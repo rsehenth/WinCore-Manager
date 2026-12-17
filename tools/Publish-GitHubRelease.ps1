@@ -54,6 +54,19 @@ if (!$LegacyUnsigned) {
 $assets = @($names | ForEach-Object { Join-Path $release $_ })
 $locks = [Collections.Generic.List[IO.FileStream]]::new()
 try {
+    if ([version]($version.Split('-')[0]) -gt [version]'1.1.0') {
+        if (!$NotesFile) { throw 'Provide -NotesFile with the approved bilingual release notes.' }
+        $approvedNotes = & (Join-Path $PSScriptRoot 'Get-ReleaseNotes.ps1') -RepositoryDirectory $repo -Version $version -Commit $approved
+        $NotesFile = (Resolve-Path -LiteralPath $NotesFile).Path
+        $notesLock = [IO.File]::OpenRead($NotesFile)
+        $locks.Add($notesLock)
+        $utf8 = [Text.UTF8Encoding]::new($false, $true)
+        $reader = [IO.StreamReader]::new($notesLock, $utf8, $false, 4096, $true)
+        try { $providedNotes = $reader.ReadToEnd().TrimStart([char]0xfeff) }
+        finally { $reader.Dispose() }
+        if ($providedNotes.Replace("`r`n", "`n") -cne $approvedNotes.Replace("`r`n", "`n")) { throw 'The supplied release notes differ from the approved commit.' }
+    }
+
     # Hold the verified upload files without write/delete sharing until publication finishes.
     foreach ($asset in $assets) { $locks.Add([IO.File]::OpenRead($asset)) }
     $verification = @{

@@ -30,6 +30,13 @@ jobs:
           dotnet test tests/NebulaFeaturesHarness.Tests/NebulaFeaturesHarness.Tests.csproj -c Release --no-build
       - name: Test release workflow identity
         run: powershell -NoProfile -File tools/Test-ReleaseGate.ps1
+      - name: Validate the bilingual changelog and release notes
+        shell: powershell
+        run: |
+          ./tools/Test-ReleaseNotes.ps1
+          [xml] $props = Get-Content ./Directory.Build.props -Raw
+          $version = $props.SelectSingleNode('/Project/PropertyGroup/Version').InnerText
+          ./tools/Get-ReleaseNotes.ps1 -RepositoryDirectory . -Version $version -Commit (git rev-parse HEAD) | Out-Null
       - name: Test release tag identity
         run: powershell -NoProfile -File tools/Test-ReleasePublicationTag.ps1
       - name: Test official release menu (fixtures)
@@ -99,6 +106,10 @@ jobs:
             '1.1.0' {
               $baselineVersion = '1.0.2'
               $expected = '706DD11F0A76A698CA42CB391960395D3E35F9F82095881B99E6F396CD73580B'
+            }
+            '1.1.1' {
+              $baselineVersion = '1.1.0'
+              $expected = '455547CD4C12C984AFE44B3601A7D6759F8295E81B35AB8EFA9684869D605F96'
             }
           }
           if ($baselineVersion) {

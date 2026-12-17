@@ -2,26 +2,26 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:c="clr-namespace:WinCoreManager.Components">
 
+    <!-- Barra de progresso de operações, determinada e indeterminada. É também o estilo padrão de ProgressBar
+         (Controls.xaml); fica neste dicionário próprio porque a Splash não usa os recursos do aplicativo. -->
     <Style x:Key="MarqueeProgressBar" TargetType="ProgressBar">
-        <Setter Property="Height" Value="6" />
-        <Setter Property="Foreground" Value="{DynamicResource ProgressFillBrush}" />
-        <Setter Property="Background" Value="{DynamicResource ProgressTrackBrush}" />
+        <Setter Property="Height" Value="10" />
         <Setter Property="BorderThickness" Value="0" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ProgressBar">
                     <Grid>
-                        <Border x:Name="PART_Track" Background="{TemplateBinding Background}" CornerRadius="4" />
-                        <Border x:Name="PART_Indicator" Background="{TemplateBinding Foreground}" CornerRadius="4"
-                                HorizontalAlignment="Left" />
-                        <c:WinCoreMarquee x:Name="marquee" Margin="1" Visibility="Collapsed" />
+                        <!-- As partes do ProgressBar continuam presentes; quem desenha é o WinCoreMarquee. -->
+                        <Border x:Name="PART_Track" Background="Transparent" />
+                        <Border x:Name="PART_Indicator" HorizontalAlignment="Left" />
+                        <c:WinCoreMarquee x:Name="marquee"
+                                          Value="{TemplateBinding Value}"
+                                          Minimum="{TemplateBinding Minimum}"
+                                          Maximum="{TemplateBinding Maximum}"
+                                          IsIndeterminate="{TemplateBinding IsIndeterminate}"
+                                          IsCanceled="{Binding Path=(c:WinCoreMarquee.Canceled), RelativeSource={RelativeSource TemplatedParent}}"
+                                          IsFailed="{Binding Path=(c:WinCoreMarquee.Failed), RelativeSource={RelativeSource TemplatedParent}}" />
                     </Grid>
-                    <ControlTemplate.Triggers>
-                        <Trigger Property="IsIndeterminate" Value="True">
-                            <Setter TargetName="marquee" Property="Visibility" Value="Visible" />
-                            <Setter TargetName="PART_Indicator" Property="Visibility" Value="Collapsed" />
-                        </Trigger>
-                    </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>

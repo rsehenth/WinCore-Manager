@@ -93,7 +93,7 @@
                            AutomationProperties.LiveSetting="Polite" />
             </WrapPanel>
             <TextBlock Text="{loc:Localized CountText}" Style="{StaticResource CaptionText}" />
-            <ProgressBar c:WinCoreLoader.Variant="Large" IsIndeterminate="True" Margin="0,4,0,0" AutomationProperties.Name="{loc:Loc Startup.Reading}"
+            <ProgressBar IsIndeterminate="True" Margin="0,4,0,0" AutomationProperties.Name="{loc:Loc Startup.Reading}"
                          Visibility="{Binding ShowBusyLoader, Converter={StaticResource Show}}" />
             <StackPanel x:Name="ReadingProgressPanel" Margin="0,6,0,0" Visibility="{Binding IsReading, Converter={StaticResource Show}}">
                 <TextBlock x:Name="ReadingProgressText" Text="{loc:Localized ReadProgressText}" Style="{StaticResource CaptionText}"

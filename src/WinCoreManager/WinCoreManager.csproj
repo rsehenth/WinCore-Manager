@@ -56,6 +56,7 @@
     <Resource Include="Assets\logo.png" />
     <Resource Include="Assets\Nebula\*.png" />
     <Resource Include="Assets\Icons\*.png" />
+    <Resource Include="Assets\Visual\*.png" />
     <Resource Include="Assets\AppLogos\*.png" />
     <EmbeddedResource Include="Assets\AppCenter\vscodium.ico" />
     <EmbeddedResource Include="Assets\Network\ieee-oui.tsv.br" LogicalName="WinCoreManager.Network.ieee-oui.tsv.br" />

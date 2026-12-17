@@ -8,9 +8,16 @@ using WinCoreManager.Services.Hardware;
 namespace WinCoreManager.ViewModels;
 
 /// <summary>Medidor do painel. <see cref="Percent"/> = NaN quando não há leitura: nunca um número inventado.</summary>
-public sealed record DashboardGauge(string Label, string IconKey, double Percent, string Value, string Detail)
+public sealed record DashboardGauge(string Label, string IconKey, double Percent, string Value, string Detail,
+    string Temperature = "", Helpers.ThermalBand? Band = null)
 {
-    public override string ToString() => Localization.PresentationText.Translate(Label, Localization.LocalizationService.Current.Culture) + ": " + Localization.PresentationText.Translate(Value, Localization.LocalizationService.Current.Culture);
+    public override string ToString()
+    {
+        var culture = Localization.LocalizationService.Current.Culture;
+        var name = Localization.PresentationText.Translate(Label, culture) + ": " + Localization.PresentationText.Translate(Value, culture);
+        // A faixa térmica vai por extenso: a cor da cápsula não é a única pista.
+        return Temperature.Length == 0 ? name : $"{name}, {Temperature}, {Localization.PresentationText.Translate(Detail, culture)}";
+    }
 }
 
 // Visão geral: reaproveita a sessão de Sensores e o inventário de Meu Computador, sem coletores próprios.
@@ -79,16 +86,18 @@ public partial class DashboardViewModel
         var gpu = graphics.FirstOrDefault(group => group.Readings.Any(reading => reading.Percentage.HasValue)) ?? graphics.FirstOrDefault();
         var gpuTemperature = gpu?.Readings.FirstOrDefault(reading => reading.Unit == "°C");
 
-        UpdateGauge(0, Gauge("CPU", "Icon.Cpu", Load(cpu), Temperature(package)));
+        UpdateGauge(0, ThermalGauge("CPU", "Icon.Cpu", Load(cpu), package));
         UpdateGauge(1, Gauge("RAM", "Icon.Ram", Load(ram), ram?.Readings.FirstOrDefault(reading => reading.Unit == "B") is { Value: ulong free }
             ? LocalizationService.Source("Dashboard.Free", HardwareReading.FormatBytes(free, LocalizationService.SourceCulture)) : ""));
-        UpdateGauge(2, Gauge("GPU", "Icon.Gpu", Load(gpu), Temperature(gpuTemperature)));
+        UpdateGauge(2, ThermalGauge("GPU", "Icon.Gpu", Load(gpu), gpuTemperature));
         UpdateGauge(3, DiskGauge());
         Gauges = _gaugeItems;
 
-        // Rotulado para "Acesso restrito" não parecer referir-se ao uso mostrado no medidor.
-        static string Temperature(HardwareReading? reading) =>
-            reading is null ? "" : LocalizationService.Source("Dashboard.Temperature", reading.Display);
+        static DashboardGauge ThermalGauge(string label, string icon, double percent, HardwareReading? reading)
+        {
+            var thermal = Helpers.ThermalDisplay.From(reading);
+            return Gauge(label, icon, percent, thermal.Detail) with { Temperature = thermal.Text, Band = thermal.Band };
+        }
 
         static double Load(SensorGroup? group) =>
             group?.Readings.FirstOrDefault(reading => reading.Percentage.HasValue)?.Percentage ?? double.NaN;

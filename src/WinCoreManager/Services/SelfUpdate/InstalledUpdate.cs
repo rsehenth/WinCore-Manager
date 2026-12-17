@@ -13,7 +13,7 @@ internal sealed class InstalledUpdate(string path, PortableFileSystem fileSystem
 
     internal static async Task<InstalledUpdate> PrepareAsync(GitHubReleases releases, UpdateOffer offer,
         string directory, string publisherKey, IProgress<double>? progress, IProgress<UpdateState> phase,
-        CancellationToken token)
+        CancellationToken token, IProgress<UpdateTransfer>? transfer = null)
     {
         if (offer.Distribution != DistributionKind.Installed || !offer.HasSignature)
             throw new UpdateException(UpdateState.VerificationFailed);
@@ -37,7 +37,7 @@ internal sealed class InstalledUpdate(string path, PortableFileSystem fileSystem
             }
 
             stage = Path.Combine(directory, $"{Guid.NewGuid():N}.exe");
-            await releases.DownloadAsync(offer, stage, progress, token, phase).ConfigureAwait(false);
+            await releases.DownloadAsync(offer, stage, progress, token, phase, transfer).ConfigureAwait(false);
             pinned = PortableFileSystem.OpenRead(stage);
             using var signature = new MemoryStream(proofs.AssetSignature, writable: false);
             ReleaseTrust.Verify(pinned, signature, publisherKey);

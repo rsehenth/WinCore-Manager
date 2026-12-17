@@ -292,7 +292,10 @@ Confira que o app, o helper, o ZIP portátil e o ZIP de fontes correspondem à m
 
 O modo assinado é o padrão do script de publicação. Use o checkout limpo do SHA aprovado e proteja as tags de release de atualização e exclusão no GitHub. O script resolve a tag local, consulta a tag real do GitHub e compara o commit, inclusive para tags anotadas, ao SHA verde no CI e ao ZIP de fontes. A confirmação interativa do proprietário exige a tag e o SHA por extenso. O upload é feito em rascunho e as verificações de CI e da tag são repetidas antes de torná-lo público. Se houver falha nessa etapa, o rascunho deve permanecer privado.
 
-    .\tools\Publish-GitHubRelease.ps1 -ReleaseDirectory $staging -Commit $approvedSha -PortablePublicKeyFile $public -ApprovedSpkiSha256 $approvedFingerprint
+Desde a 1.1.1, as notas e o changelog seguem o [padrão bilíngue do menu oficial](RELEASE-MENU.md). No exemplo abaixo, `$version` é a versão aprovada em `Directory.Build.props`.
+
+    $notes = Join-Path $PWD "docs/releases/v$version.md"
+    .\tools\Publish-GitHubRelease.ps1 -ReleaseDirectory $staging -Commit $approvedSha -PortablePublicKeyFile $public -ApprovedSpkiSha256 $approvedFingerprint -NotesFile $notes
 
 O modo -LegacyUnsigned é explícito e restrito às versões legadas até 1.0.0-rc.14. Ele aceita somente o ZIP portátil sem assinatura de manifesto, o ZIP de fontes e SHA256SUMS.txt. Use o procedimento histórico somente para uma publicação legada autorizada. Um candidato, mesmo assinado corretamente, tem canal Candidate e não passa pelo modo de distribuição assinado.
 
@@ -361,6 +364,17 @@ O helper passa à sondagem o contrato de dados (`PortableUpdateTransaction.DataC
 - A mensagem de atualização interrompida só indica o recuperador local quando a declaração confere. Caso contrário, orienta a cópia nova verificada de [RECUPERACAO-RECOVERY.md](../tasks/RECUPERACAO-RECOVERY.md).
 - `PortableReleaseVerifier` e `--verify-wincore-release` exigem a declaração válida no ZIP.
 - Limite: com o app e o helper também comprometidos na mesma pasta, não há âncora local. A âncora independente é o bootstrap manual: SHA-256 do ZIP e impressão digital do SPKI por canal autenticado, extração em pasta nova e cópia de `Data/` e `settings.json`. Sem Authenticode de produção, o Windows não confere o recuperador antes de executá-lo.
+
+## Laboratório da edição instalada (Splash e UAC real)
+
+O modo `--update-lab` do [VisualHarness](../tools/VisualHarness/UpdateLab.cs) executa a Splash e o `SelfUpdateViewModel` reais da edição instalada. A release vem da memória do processo, e o cliente do GitHub não acessa a rede. As assinaturas usam uma chave P-256 gerada a cada execução e descartada no fim, então a chave oficial e o aplicativo distribuído não mudam. O harness fica fora da solução e dos pacotes, e o app publicado não tem parâmetro equivalente.
+
+- Por padrão, o modo `--uac dry-run` registra o pedido de elevação, responde como uma recusa do UAC e não executa nada.
+- O modo `--uac real` abre o instalador verificado com `runas`. Ele só funciona no Windows Sandbox ou com `--confirm-disposable-machine <nome do computador>`. O harness recusa a execução a partir de um processo elevado, e no modo real a escolha na Splash é sempre feita por uma pessoa.
+- `--decision-timeout`, `--simulate-logon`, `--tamper` e `--lang` reproduzem o prazo de 60 segundos, a abertura pelo logon do Windows, o instalador adulterado e o idioma.
+- Cada execução grava um log em `--out`, com as fases, o pedido de elevação, o SHA-256 do arquivo em staging e o estado final.
+
+Nunca use o modo real em um computador com uma instalação do WinCore que precise ser mantida. O roteiro de homologação acompanha cada candidata.
 
 ## Critérios para o primeiro candidato de produção
 

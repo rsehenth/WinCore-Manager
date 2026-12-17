@@ -97,11 +97,70 @@
                         <Setter Property="TextTrimming" Value="CharacterEllipsis" />
                         <Setter Property="ToolTip" Value="{Binding Text, RelativeSource={RelativeSource Self}}" />
                     </Style>
+                    <Style x:Key="DriverQuickFilterButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                        <Setter Property="Padding" Value="12,6" />
+                        <Setter Property="Margin" Value="0,0,8,4" />
+                        <Setter Property="MinHeight" Value="34" />
+                    </Style>
+                    <Style x:Key="DriverAllFilterStyle" TargetType="Button" BasedOn="{StaticResource DriverQuickFilterButton}">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsAllFilter}" Value="True">
+                                <Setter Property="Background" Value="{DynamicResource AccentSubtleBrush}" />
+                                <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                                <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}" />
+                                <Setter Property="FontWeight" Value="SemiBold" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                    <Style x:Key="DriverProblemFilterStyle" TargetType="Button" BasedOn="{StaticResource DriverQuickFilterButton}">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsProblemFilter}" Value="True">
+                                <Setter Property="Background" Value="{DynamicResource AccentSubtleBrush}" />
+                                <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                                <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}" />
+                                <Setter Property="FontWeight" Value="SemiBold" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                    <Style x:Key="DriverMissingFilterStyle" TargetType="Button" BasedOn="{StaticResource DriverQuickFilterButton}">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsMissingFilter}" Value="True">
+                                <Setter Property="Background" Value="{DynamicResource AccentSubtleBrush}" />
+                                <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                                <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}" />
+                                <Setter Property="FontWeight" Value="SemiBold" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
                 </StackPanel.Resources>
                 <WrapPanel Margin="0,4,0,10">
-                    <TextBlock Text="{loc:Loc DriverInfo.Total}" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,5,0" /><TextBlock Text="{Binding Total}" FontWeight="SemiBold" Margin="0,0,20,0" />
-                    <TextBlock Text="{loc:Loc DriverInfo.Problems}" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,5,0" /><TextBlock Text="{Binding ProblemCount}" FontWeight="SemiBold" Margin="0,0,20,0" />
-                    <TextBlock Text="{loc:Loc DriverInfo.Missing}" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,5,0" /><TextBlock Text="{Binding MissingCount}" FontWeight="SemiBold" />
+                    <v:FilterButton x:Name="DriverAllFilterButton" IsSelected="{Binding IsAllFilter, Mode=OneWay}" Style="{StaticResource DriverAllFilterStyle}"
+                            Command="{Binding SelectAllDevicesCommand}"
+                            ToolTip="{loc:Loc DriverInfo.Filter.AllHint}">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="{loc:Loc DriverInfo.Filter.All}" />
+                            <TextBlock Text="{Binding Total}" FontWeight="SemiBold" Margin="6,0,0,0"
+                                       Typography.NumeralAlignment="Tabular" />
+                        </StackPanel>
+                    </v:FilterButton>
+                    <v:FilterButton x:Name="DriverProblemFilterButton" IsSelected="{Binding IsProblemFilter, Mode=OneWay}" Style="{StaticResource DriverProblemFilterStyle}"
+                            Command="{Binding SelectProblemDevicesCommand}"
+                            ToolTip="{loc:Loc DriverInfo.Filter.ProblemsHint}">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="{loc:Loc DriverInfo.Problems}" />
+                            <TextBlock Text="{Binding ProblemCount}" FontWeight="SemiBold" Margin="6,0,0,0"
+                                       Typography.NumeralAlignment="Tabular" />
+                        </StackPanel>
+                    </v:FilterButton>
+                    <v:FilterButton x:Name="DriverMissingFilterButton" IsSelected="{Binding IsMissingFilter, Mode=OneWay}" Style="{StaticResource DriverMissingFilterStyle}"
+                            Command="{Binding SelectMissingDevicesCommand}"
+                            ToolTip="{loc:Loc DriverInfo.Filter.MissingHint}">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="{loc:Loc DriverInfo.Missing}" />
+                            <TextBlock Text="{Binding MissingCount}" FontWeight="SemiBold" Margin="6,0,0,0"
+                                       Typography.NumeralAlignment="Tabular" />
+                        </StackPanel>
+                    </v:FilterButton>
                 </WrapPanel>
                 <WrapPanel Margin="0,0,0,4">
                     <c:SearchField Width="280" Query="{Binding Search, Mode=TwoWay}" Placeholder="{loc:Loc Drivers.SearchDevices}" Margin="0,0,8,4" />

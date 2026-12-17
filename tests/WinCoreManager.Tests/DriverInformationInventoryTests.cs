@@ -235,4 +235,169 @@ public sealed class DriverInformationInventoryTests
         }
         finally { ThemeResources.Install(Application.Current.Resources, AppTheme.Dark); LocalizationService.Current.Apply("pt-BR"); }
     });
+
+    private static IReadOnlyList<DriverInformationDevice> QuickFilterDevices() =>
+    [
+        new("OK Device", "Net", "Maker", true, "OK", 0, "Provider", "1", null, null, true, "Signer"),
+        new("Problem Device", "USB", "Maker", true, "Error", 10, "Provider", "1", null, null, true, "Signer"),
+        new("Missing Device", "USB", "Maker", true, "Error", 28, null, null, null, null, null, null),
+        new("Absent Device", "USB", "Maker", false, null, null, null, null, null, null, null, null),
+        new("Disabled Device", "USB", "Maker", true, "Error", 22, "Provider", "1", null, null, true, "Signer"),
+    ];
+
+    [Fact]
+    public async Task Quick_filters_use_same_classification_sync_with_state_filter_and_clear_other_filters()
+    {
+        var vm = new DriverInformationViewModel(_ =>
+            Task.FromResult(new DriverInformationResult(QuickFilterDevices(), false)));
+        await vm.OpenAsync();
+
+        Assert.Equal(5, vm.Total);
+        Assert.Equal(2, vm.ProblemCount);
+        Assert.Equal(1, vm.MissingCount);
+        Assert.True(vm.IsAllFilter);
+        Assert.False(vm.IsProblemFilter);
+        Assert.False(vm.IsMissingFilter);
+
+        vm.StateFilter = 1;
+        Assert.True(vm.IsProblemFilter);
+        Assert.Equal(2, vm.Devices.Cast<object>().Count());
+
+        vm.Search = "Problem";
+        vm.Category = "USB";
+        vm.SelectMissingDevicesCommand.Execute(null);
+        Assert.Equal(2, vm.StateFilter);
+        Assert.True(vm.IsMissingFilter);
+        Assert.False(vm.IsProblemFilter);
+        Assert.Equal(string.Empty, vm.Search);
+        Assert.Null(vm.Category);
+        var missing = Assert.IsType<DriverInformationDevice>(Assert.Single(vm.Devices.Cast<object>()));
+        Assert.Equal("Missing Device", missing.Name);
+
+        vm.SelectProblemDevicesCommand.Execute(null);
+        Assert.Equal(1, vm.StateFilter);
+        Assert.True(vm.IsProblemFilter);
+        Assert.Equal(2, vm.Devices.Cast<object>().Count());
+
+        vm.SelectAllDevicesCommand.Execute(null);
+        Assert.Equal(0, vm.StateFilter);
+        Assert.True(vm.IsAllFilter);
+        Assert.Equal(5, vm.Devices.Cast<object>().Count());
+    }
+
+    [Fact]
+    public async Task Quick_filters_disable_actions_when_counts_are_zero()
+    {
+        var onlyOk = new DriverInformationViewModel(_ =>
+            Task.FromResult(new DriverInformationResult(
+                [new("OK Device", "Net", "Maker", true, "OK", 0, "Provider", "1", null, null, true, "Signer")], false)));
+        await onlyOk.OpenAsync();
+        Assert.True(onlyOk.CanSelectAll);
+        Assert.False(onlyOk.CanSelectProblems);
+        Assert.False(onlyOk.CanSelectMissing);
+        Assert.True(onlyOk.SelectAllDevicesCommand.CanExecute(null));
+        Assert.False(onlyOk.SelectProblemDevicesCommand.CanExecute(null));
+        Assert.False(onlyOk.SelectMissingDevicesCommand.CanExecute(null));
+        onlyOk.SelectProblemDevicesCommand.Execute(null);
+        Assert.Equal(0, onlyOk.StateFilter);
+
+        var empty = new DriverInformationViewModel(_ =>
+            Task.FromResult(new DriverInformationResult([], false)));
+        await empty.OpenAsync();
+        Assert.False(empty.CanSelectAll);
+        Assert.False(empty.SelectAllDevicesCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public Task Driver_quick_filter_buttons_render_active_state_and_synchronize_the_grid() => WpfTestThread.Run(async () =>
+    {
+        var drivers = new DriverInformationViewModel(_ =>
+            Task.FromResult(new DriverInformationResult(QuickFilterDevices(), false)));
+        var vm = new HardwareViewModel(new HardwareTestInventory(), new HardwareTestScheduler()) { Drivers = drivers };
+        var page = new HardwarePage { DataContext = vm };
+        var window = new Window
+        {
+            Content = page, Width = 1100, Height = 850, ShowInTaskbar = false, ShowActivated = false, Opacity = 0,
+        };
+        try
+        {
+            window.Show();
+            await vm.ShowDriversViewCommand.ExecuteAsync(null);
+            window.UpdateLayout();
+            var all = Assert.IsType<FilterButton>(page.FindName("DriverAllFilterButton"));
+            var problems = Assert.IsType<FilterButton>(page.FindName("DriverProblemFilterButton"));
+            var missing = Assert.IsType<FilterButton>(page.FindName("DriverMissingFilterButton"));
+            var grid = Assert.IsType<DataGrid>(page.FindName("DriverInfoGrid"));
+            Assert.Equal(5, grid.Items.Count);
+            Assert.True(problems.Command!.CanExecute(null));
+            Assert.True(missing.Command!.CanExecute(null));
+
+            problems.Command.Execute(null);
+            window.UpdateLayout();
+            Assert.Equal(1, drivers.StateFilter);
+            Assert.True(drivers.IsProblemFilter);
+            Assert.Equal(2, grid.Items.Count);
+            var loc = LocalizationService.Current;
+            var problemsPeer = Peer(problems);
+            Assert.Equal(System.Windows.Automation.Peers.AutomationControlType.RadioButton, problemsPeer.GetAutomationControlType());
+            Assert.True(Selection(problemsPeer).IsSelected);
+            Assert.False(Selection(Peer(all)).IsSelected);
+            Assert.Null(problemsPeer.GetPattern(System.Windows.Automation.Peers.PatternInterface.Invoke));
+            Assert.Equal($"{loc["DriverInfo.Problems"]}, {drivers.ProblemCount}", problemsPeer.GetName());
+            Assert.Equal($"{loc["DriverInfo.Filter.All"]}, {drivers.Total}", Peer(all).GetName());
+            Assert.True(problemsPeer.IsEnabled());
+            Selection(Peer(all)).Select();
+            await page.Dispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.Background);
+            Assert.Equal(0, drivers.StateFilter);
+            Assert.True(Selection(Peer(all)).IsSelected);
+            problems.Command.Execute(null);
+            window.UpdateLayout();
+
+            missing.Command.Execute(null);
+            window.UpdateLayout();
+            Assert.Equal(2, drivers.StateFilter);
+            Assert.True(drivers.IsMissingFilter);
+            Assert.Equal("Missing Device", Assert.IsType<DriverInformationDevice>(Assert.Single(grid.Items)).Name);
+
+            all.Command!.Execute(null);
+            window.UpdateLayout();
+            Assert.Equal(0, drivers.StateFilter);
+            Assert.Equal(5, grid.Items.Count);
+            var accent = Application.Current.TryFindResource("AccentSubtleBrush");
+            Assert.Same(accent, all.Background);
+            Assert.NotSame(accent, problems.Background);
+        }
+        finally { window.Close(); }
+
+        var okDrivers = new DriverInformationViewModel(_ =>
+            Task.FromResult(new DriverInformationResult(
+                [new("OK Device", "Net", "Maker", true, "OK", 0, "Provider", "1", null, null, true, "Signer")], false)));
+        var okVm = new HardwareViewModel(new HardwareTestInventory(), new HardwareTestScheduler()) { Drivers = okDrivers };
+        var okPage = new HardwarePage { DataContext = okVm };
+        var okWindow = new Window
+        {
+            Content = okPage, Width = 1100, Height = 850, ShowInTaskbar = false, ShowActivated = false, Opacity = 0,
+        };
+        try
+        {
+            okWindow.Show();
+            await okVm.ShowDriversViewCommand.ExecuteAsync(null);
+            okWindow.UpdateLayout();
+            Assert.False(Assert.IsType<FilterButton>(okPage.FindName("DriverProblemFilterButton")).IsEnabled);
+            Assert.False(Peer(Assert.IsType<FilterButton>(okPage.FindName("DriverProblemFilterButton"))).IsEnabled());
+            Assert.Throws<System.Windows.Automation.ElementNotEnabledException>(() =>
+                Selection(Peer(Assert.IsType<FilterButton>(okPage.FindName("DriverMissingFilterButton")))).Select());
+            Assert.False(Assert.IsType<FilterButton>(okPage.FindName("DriverMissingFilterButton")).IsEnabled);
+            Assert.True(Assert.IsType<FilterButton>(okPage.FindName("DriverAllFilterButton")).IsEnabled);
+        }
+        finally { okWindow.Close(); }
+    });
+
+    private static System.Windows.Automation.Peers.AutomationPeer Peer(FilterButton button) =>
+        System.Windows.Automation.Peers.UIElementAutomationPeer.CreatePeerForElement(button);
+
+    private static System.Windows.Automation.Provider.ISelectionItemProvider Selection(
+        System.Windows.Automation.Peers.AutomationPeer peer) =>
+        Assert.IsAssignableFrom<System.Windows.Automation.Provider.ISelectionItemProvider>(
+            peer.GetPattern(System.Windows.Automation.Peers.PatternInterface.SelectionItem));
 }

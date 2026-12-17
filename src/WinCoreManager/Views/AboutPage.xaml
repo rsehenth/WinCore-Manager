@@ -47,7 +47,7 @@
                 <Grid>
                 <Image Source="pack://application:,,,/WinCoreManager;component/Assets/Nebula/banner.png" Height="104" Stretch="Uniform"
                        HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-14,-14,0" IsHitTestVisible="False"
-                       RenderOptions.BitmapScalingMode="HighQuality" />
+                       Visibility="{DynamicResource DecorativeArtVisibility}" RenderOptions.BitmapScalingMode="HighQuality" />
                 <StackPanel TextElement.Foreground="{DynamicResource OnHeroBrush}">
                     <Grid>
                         <Grid.ColumnDefinitions>

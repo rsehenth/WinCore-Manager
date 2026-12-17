@@ -1,0 +1,144 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=System.Runtime">
+    <!-- WinCore Manager — skin Full Black. Gerado por tools/New-ThemeTokens.py; edite a tabela, não este arquivo. -->
+
+    <!-- superfícies -->
+    <SolidColorBrush x:Key="SidebarBgBrush" Color="#000000" />
+    <SolidColorBrush x:Key="WindowBgBrush" Color="#000000" />
+    <SolidColorBrush x:Key="CardBgBrush" Color="#000000" />
+    <SolidColorBrush x:Key="CardHoverBrush" Color="#161616" />
+    <SolidColorBrush x:Key="SubtleBgBrush" Color="#000000" />
+    <SolidColorBrush x:Key="InsetBgBrush" Color="#000000" />
+    <SolidColorBrush x:Key="PopupBgBrush" Color="#000000" />
+    <SolidColorBrush x:Key="ButtonBgBrush" Color="#161616" />
+    <SolidColorBrush x:Key="RowHoverBrush" Color="#161616" />
+    <SolidColorBrush x:Key="RowAltBrush" Color="#000000" />
+    <SolidColorBrush x:Key="HoverLayerBrush" Color="#161616" />
+
+    <!-- contornos -->
+    <SolidColorBrush x:Key="BorderBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="BorderStrongBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="BorderControlBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="GridLineBrush" Color="#3A3A3A" />
+    <SolidColorBrush x:Key="ScrollThumbBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="ScrollThumbHoverBrush" Color="#1AEBFF" />
+    <SolidColorBrush x:Key="ScrollThumbDragBrush" Color="#1AEBFF" />
+    <SolidColorBrush x:Key="ToggleOffBrush" Color="#3A3A3A" />
+
+    <!-- texto -->
+    <SolidColorBrush x:Key="TextPrimaryBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="TextSecondaryBrush" Color="#D0D0D0" />
+    <SolidColorBrush x:Key="TextMutedBrush" Color="#B0B0B0" />
+    <SolidColorBrush x:Key="TextDisabledBrush" Color="#8A8A8A" />
+
+    <!-- acento -->
+    <SolidColorBrush x:Key="AccentBrush" Color="#1AEBFF" />
+    <SolidColorBrush x:Key="AccentHoverBrush" Color="#1AEBFF" />
+    <SolidColorBrush x:Key="AccentPressedBrush" Color="#1AEBFF" />
+    <SolidColorBrush x:Key="OnAccentBrush" Color="#000000" />
+    <SolidColorBrush x:Key="AccentTextBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="AccentSubtleBrush" Color="#000000" />
+    <SolidColorBrush x:Key="AccentSubtleHoverBrush" Color="#000000" />
+    <SolidColorBrush x:Key="AccentBorderBrush" Color="#1AEBFF" />
+    <SolidColorBrush x:Key="RowSelectedBrush" Color="#000000" />
+
+    <!-- estados -->
+    <SolidColorBrush x:Key="SuccessBrush" Color="#54E78F" />
+    <SolidColorBrush x:Key="SuccessSubtleBrush" Color="#000000" />
+    <SolidColorBrush x:Key="WarningBrush" Color="#FFC46A" />
+    <SolidColorBrush x:Key="WarningSubtleBrush" Color="#000000" />
+    <SolidColorBrush x:Key="DiskUsedValueBrush" Color="#FF9B55" />
+    <SolidColorBrush x:Key="DiskMapDarkOrangeBrush" Color="#000000" />
+    <SolidColorBrush x:Key="DiskMapOrangeBrush" Color="#000000" />
+    <SolidColorBrush x:Key="DiskMapAmberBrush" Color="#000000" />
+    <SolidColorBrush x:Key="DiskMapGreenBrush" Color="#000000" />
+    <SolidColorBrush x:Key="DiskMapTealBrush" Color="#000000" />
+    <SolidColorBrush x:Key="DiskMapBlueBrush" Color="#000000" />
+    <SolidColorBrush x:Key="DangerBrush" Color="#C63D4F" />
+    <SolidColorBrush x:Key="DangerTextBrush" Color="#FF8998" />
+    <SolidColorBrush x:Key="DangerBorderBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="DangerSubtleBrush" Color="#000000" />
+    <SolidColorBrush x:Key="DangerHoverBrush" Color="#A93243" />
+    <SolidColorBrush x:Key="InfoSubtleBrush" Color="#000000" />
+
+    <!-- medidores: a temperatura colore só o texto da cápsula; o WinCore Score não usa cor térmica -->
+    <SolidColorBrush x:Key="ThermalColdTextBrush" Color="#4AA3FF" />
+    <SolidColorBrush x:Key="ThermalNormalTextBrush" Color="#3ED598" />
+    <SolidColorBrush x:Key="ThermalWarmTextBrush" Color="#F2C14E" />
+    <SolidColorBrush x:Key="ThermalHotTextBrush" Color="#FF6B6B" />
+    <SolidColorBrush x:Key="ScoreGaugeBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="GaugeCpuBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="GaugeRamBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="GaugeGpuBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="GaugeDiskBrush" Color="#1AEBFF" />
+    <SolidColorBrush x:Key="PurpleBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="CyanBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="WidgetCpuBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="WidgetGpuBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="WidgetRamBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="WidgetDiskBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="GlowBorderBrush" Color="#1AEBFF" />
+
+    <!-- painéis de arte: azul-marinho nas duas skins para os recortes comporem sem moldura -->
+    <SolidColorBrush x:Key="OnHeroBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="OnHeroMutedBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="OnHeroAccentBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="OnPrimaryBrush" Color="#000000" />
+
+    <!-- placa do ícone selecionado na navegação e trilha de progresso -->
+    <SolidColorBrush x:Key="IconPlateBrush" Color="#000000" />
+    <SolidColorBrush x:Key="ProgressTrackBrush" Color="#2B2B2B" />
+
+    <!-- cartão de estimativa da Limpeza: claro na Light, azul-marinho na Dark -->
+    <SolidColorBrush x:Key="OnCleanupMutedBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="OnCleanupAccentBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="CleanupBorderBrush" Color="#1AEBFF" />
+
+    <!-- gradientes prontos: Controls.xaml e as páginas não declaram cor -->
+    <SolidColorBrush x:Key="PageGradientBrush" Color="#000000" />
+    <SolidColorBrush x:Key="SidebarGradientBrush" Color="#000000" />
+    <SolidColorBrush x:Key="CardGradientBrush" Color="#000000" />
+    <SolidColorBrush x:Key="TableHeaderBrush" Color="#000000" />
+    <SolidColorBrush x:Key="PrimaryGradientBrush" Color="#1AEBFF" />
+    <SolidColorBrush x:Key="NavSelectedBrush" Color="#1AEBFF" />
+    <SolidColorBrush x:Key="HeroBrush" Color="#000000" />
+    <SolidColorBrush x:Key="TileBlueBrush" Color="#000000" />
+    <SolidColorBrush x:Key="TilePurpleBrush" Color="#000000" />
+    <SolidColorBrush x:Key="TileAmberBrush" Color="#000000" />
+    <SolidColorBrush x:Key="TileCyanBrush" Color="#000000" />
+    <SolidColorBrush x:Key="ProgressFillBrush" Color="#1AEBFF" />
+    <SolidColorBrush x:Key="CleanupHeroBrush" Color="#000000" />
+
+    <!-- cores brutas, sombra de popup e opacidade da arte decorativa -->
+    <Color x:Key="AccentColor">#1AEBFF</Color>
+    <Color x:Key="AccentColorClear">#001AEBFF</Color>
+    <Color x:Key="ShadowColor">#00000000</Color>
+    <sys:Double x:Key="PopupShadowOpacity">0</sys:Double>
+    <sys:Double x:Key="ArtOpacity">0</sys:Double>
+    <Color x:Key="ProgressGlowColor">#1AEBFF</Color>
+    <sys:Double x:Key="SidebarArtOpacity">0</sys:Double>
+    <sys:Double x:Key="BannerOpacity">0</sys:Double>
+    <sys:Boolean x:Key="RichVisuals">False</sys:Boolean>
+    <Visibility x:Key="DecorativeArtVisibility">Collapsed</Visibility>
+
+    <!-- arte do cartão da Limpeza -->
+    <ImageBrush x:Key="CleanupArtBrush" />
+    <ImageBrush x:Key="CleanupWavesBrush" />
+
+    <!-- medidor 3D -->
+    <DrawingImage x:Key="TechGaugeBezelImage" />
+    <DrawingImage x:Key="TechGaugeNeedleImage" />
+    <SolidColorBrush x:Key="TechGaugeFaceBrush" Color="#000000" />
+
+    <!-- barra de resultado do Benchmark -->
+    <DrawingImage x:Key="ScoreBarFrameImage" />
+    <DrawingImage x:Key="ScoreBarGlassImage" />
+    <SolidColorBrush x:Key="ScoreBarTrackBrush" Color="#2B2B2B" />
+    <SolidColorBrush x:Key="ScoreBarFillBrush" Color="#1AEBFF" />
+    <SolidColorBrush x:Key="ScoreBarNeutralFillBrush" Color="#B0B0B0" />
+    <SolidColorBrush x:Key="ScoreBarRimBrush" Color="Transparent" />
+    <SolidColorBrush x:Key="ScoreBarGlowBrush" Color="Transparent" />
+    <SolidColorBrush x:Key="ScoreBarOverflowBrush" Color="#000000" />
+    <SolidColorBrush x:Key="{x:Static SystemColors.ControlBrushKey}" Color="Transparent" />
+</ResourceDictionary>

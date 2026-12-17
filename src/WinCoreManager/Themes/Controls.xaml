@@ -255,6 +255,7 @@
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
         <Setter Property="CaretBrush" Value="{DynamicResource AccentTextBrush}" />
+        <Setter Property="Cursor" Value="IBeam" />
         <Setter Property="SelectionBrush" Value="{DynamicResource AccentBrush}" />
         <Setter Property="SelectionOpacity" Value="0.45" />
         <Setter Property="Padding" Value="10,0" />
@@ -582,9 +583,11 @@
     </Style>
 
     <!-- ============ 16. PROGRESSBAR ============ -->
-    <!-- Determinado: PART_Track + PART_Indicator com o valor real. Indeterminado: WinCoreLoader, sem trilha;
-         c:WinCoreLoader.Variant no ProgressBar escolhe o tamanho. -->
-    <Style TargetType="ProgressBar">
+    <!-- Operações: a cápsula de MarqueeProgress.xaml, determinada ou indeterminada. -->
+    <Style TargetType="ProgressBar" BasedOn="{StaticResource MarqueeProgressBar}" />
+
+    <!-- Medidores (uso de disco, sensores, vida útil): não são carregamento e mantêm a barra plana. -->
+    <Style x:Key="MeterProgressBar" TargetType="ProgressBar">
         <Setter Property="Height" Value="6" />
         <Setter Property="Foreground" Value="{DynamicResource ProgressFillBrush}" />
         <Setter Property="Background" Value="{DynamicResource ProgressTrackBrush}" />
@@ -593,24 +596,10 @@
             <Setter.Value>
                 <ControlTemplate TargetType="ProgressBar">
                     <Grid>
-                        <Border x:Name="PART_Track"
-                                Background="{TemplateBinding Background}"
-                                CornerRadius="4" />
-                        <Border x:Name="PART_Indicator"
-                                Background="{TemplateBinding Foreground}"
-                                CornerRadius="4"
+                        <Border x:Name="PART_Track" Background="{TemplateBinding Background}" CornerRadius="4" />
+                        <Border x:Name="PART_Indicator" Background="{TemplateBinding Foreground}" CornerRadius="4"
                                 HorizontalAlignment="Left" />
-                        <c:WinCoreLoader x:Name="loader" Visibility="Collapsed" />
                     </Grid>
-                    <ControlTemplate.Triggers>
-                        <Trigger Property="IsIndeterminate" Value="True">
-                            <Setter TargetName="loader" Property="Visibility" Value="Visible" />
-                            <Setter TargetName="PART_Track" Property="Visibility" Value="Collapsed" />
-                            <Setter TargetName="PART_Indicator" Property="Visibility" Value="Collapsed" />
-                            <!-- MinHeight vence a altura fina definida nas páginas, para os pontos não serem cortados. -->
-                            <Setter Property="MinHeight" Value="18" />
-                        </Trigger>
-                    </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
@@ -1422,7 +1411,7 @@
                     <TextBlock Text="{loc:Localized Heading}" Style="{StaticResource CardTitleText}" TextWrapping="Wrap" />
                     <TextBlock Text="{loc:Localized Description}" TextWrapping="Wrap" Margin="0,3,0,0"
                                Visibility="{Binding Description, Converter={StaticResource HasText}}" />
-                    <ProgressBar Height="5" Margin="0,10,0,4" IsIndeterminate="{Binding Indeterminate}"
+                    <ProgressBar Margin="0,10,0,4" IsIndeterminate="{Binding Indeterminate}"
                                  Visibility="{Binding Indeterminate, Converter={StaticResource Show}}"
                                  AutomationProperties.Name="{loc:Localized Heading}" />
                     <TextBlock Text="{loc:Localized Activity}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,3,0,0"

@@ -39,6 +39,7 @@ public partial class UpdatesViewModel
 
     partial void OnIsUpdatingChanged(bool value)
     {
+        if (value) IconActivity = UpdatesIconActivity.Working;
         if (!value && ListPreferenceMessage == LocalizationService.Source("Message.UpdatesList.HideBlocked"))
             ListPreferenceMessage = string.Empty;
     }

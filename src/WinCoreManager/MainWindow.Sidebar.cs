@@ -16,8 +16,18 @@ public partial class MainWindow
         "SidebarWidth", typeof(double), typeof(MainWindow),
         new PropertyMetadata(248d, (d, e) => ((MainWindow)d).SidebarColumn.Width = new GridLength((double)e.NewValue)));
 
+    private MotionGate? _sidebarMotion;
     private bool _sidebarAnimating;
     private int _sidebarTransition;
+
+    private void InitializeSidebarMotion()
+    {
+        _sidebarMotion = new MotionGate(SidebarPanel, () =>
+        {
+            if (_sidebarAnimating && _sidebarMotion?.Allowed != true)
+                ApplySidebarPreference(animate: false);
+        });
+    }
 
     private bool SidebarCollapsedPreference => DataContext is MainViewModel { IsSidebarCollapsed: true };
 
@@ -44,7 +54,7 @@ public partial class MainWindow
         var id = ++_sidebarTransition;
         var from = (double)GetValue(SidebarWidthProperty);
         if (collapsed) SetSidebarPresentation(true);
-        if (!animate || !IsVisible || !SystemParameters.ClientAreaAnimation || Math.Abs(from - target) < 0.5)
+        if (!animate || _sidebarMotion?.Allowed != true || Math.Abs(from - target) < 0.5)
         {
             BeginAnimation(SidebarWidthProperty, null);
             _sidebarAnimating = false;

@@ -37,6 +37,7 @@ internal static partial class Program
                 Args[key] = "";
             }
         }
+        if (Args.ContainsKey("update-lab")) return RunUpdateLab();
         if (Args.TryGetValue("disk-benchmark", out var count))
             return MeasureDiskScan(int.Parse(count), Args["out"]);
         if (Args.TryGetValue("host-readonly", out var drive))
@@ -59,7 +60,7 @@ internal static partial class Program
         if (Args.ContainsKey("appcenter-2") || Args.ContainsKey("rc20-applogos") || Args.ContainsKey("rc22-updates-progress") ||
             Args.ContainsKey("stable-1.0.1") || Args.ContainsKey("stable-etapa05") || Args.ContainsKey("etapa04-dns") ||
             Args.ContainsKey("etapa05e-diagnostics") || Args.ContainsKey("etapa06e-design") || Args.ContainsKey("etapa07a") ||
-            Args.ContainsKey("etapa07b"))
+            Args.ContainsKey("etapa07b") || Args.ContainsKey("v111"))
             Args["out"] = Path.GetFullPath(Args["out"]);
         if (Args.ContainsKey("rc22-etapa16b-capture") || Args.ContainsKey("rc22-etapa16b-profile"))
         {
@@ -133,6 +134,7 @@ internal static partial class Program
             if (Args.ContainsKey("etapa05e-diagnostics")) ConfigureEtapa05EDiagnostics(services);
             if (Args.ContainsKey("etapa06e-design") || Args.ContainsKey("etapa07a")) ConfigureEtapa06EDesign(services);
             if (Args.ContainsKey("etapa07b")) ConfigureEtapa07B(services);
+            if (Args.ContainsKey("v111")) ConfigureV111(services);
         });
         app.InitializeComponent();
         app.Startup += (_, _) => app.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(async () =>
@@ -157,7 +159,7 @@ internal static partial class Program
         var scale = double.Parse(Args.GetValueOrDefault("scale", "1"), System.Globalization.CultureInfo.InvariantCulture);
         var tag = Args.GetValueOrDefault("tag", "shot");
         var wait = int.Parse(Args.GetValueOrDefault("wait", "2500"));
-        if (Args.ContainsKey("etapa07a") || Args.ContainsKey("etapa07b"))
+        if (Args.ContainsKey("etapa07a") || Args.ContainsKey("etapa07b") || Args.ContainsKey("v111"))
         {
             var startup = System.Diagnostics.Stopwatch.StartNew();
             while (app.MainWindow is not MainWindow && startup.Elapsed < TimeSpan.FromSeconds(20))
@@ -189,6 +191,12 @@ internal static partial class Program
         if (Args.ContainsKey("etapa04-dns"))
         {
             await CaptureEtapa04DnsAsync(window, vm, outDir, scale);
+            return;
+        }
+
+        if (Args.ContainsKey("v111"))
+        {
+            await CaptureV111Async(window, vm, outDir, scale);
             return;
         }
 

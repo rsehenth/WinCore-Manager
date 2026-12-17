@@ -48,7 +48,7 @@ public partial class BenchmarkPage : UserControl
         var readiness = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         readiness.Tick += (_, _) =>
         {
-            if (DataContext is BenchmarkViewModel { SelectedTab: 6, IsBusy: false } vm && IsVisible) vm.RefreshReadiness();
+            if (DataContext is BenchmarkViewModel { SelectedTab: 5, IsBusy: false } vm && IsVisible) vm.RefreshReadiness();
         };
         void UpdateReadinessTimer()
         {

@@ -245,7 +245,7 @@ internal sealed class AppCenterIcons(FunctionalStateStore store, HttpClient? cli
     {
         if (path is not { Length: > 0 and <= 1024 }) return null;
         token.ThrowIfCancellationRequested();
-        var darkTheme = package && ThemeResources.Current == AppTheme.Dark;
+        var darkTheme = package && ThemeResources.Current.IsDark();
         var key = new LocalCacheKey(package, path, applicationId ?? "", familyName ?? "", darkTheme);
         if (TryGetCachedLocal(key, out var cached)) return cached;
 

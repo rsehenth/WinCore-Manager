@@ -120,6 +120,7 @@ public sealed partial class DnsBenchmarkViewModel : ViewModelBase
     internal Func<string, string, bool>? Confirm { get; set; }
     internal Action? OpenCandidateSelector { get; set; }
     internal Action? OpenHistory { get; set; }
+    internal Action? ShowAllProviders { get; set; }
 
     [ObservableProperty] private NetworkAdapterChoice? _selectedAdapter;
     [ObservableProperty] private string _currentDnsSummaryText = string.Empty;
@@ -224,6 +225,7 @@ public sealed partial class DnsBenchmarkViewModel : ViewModelBase
     public bool CanConfigure => !IsRunning;
     public bool CanStart => !IsRunning && PlanIsValid;
     public bool CanCancel => IsRunning;
+    public bool CanOpenAllProviders => !IsRunning && HasResults && _currentResult is { Candidates.Count: > 0 };
     public bool ShowEmpty => !IsRunning && !HasResults;
     public bool CanExport => !IsRunning && _currentResult is { Candidates.Count: > 0 };
     public bool IsQuickMode
@@ -286,9 +288,14 @@ public sealed partial class DnsBenchmarkViewModel : ViewModelBase
         OnPropertyChanged(nameof(ShowEmpty));
         OnPropertyChanged(nameof(CanExport));
         OnPropertyChanged(nameof(CanSaveHistory));
+        OnPropertyChanged(nameof(CanOpenAllProviders));
     }
 
-    partial void OnHasResultsChanged(bool value) => OnPropertyChanged(nameof(ShowEmpty));
+    partial void OnHasResultsChanged(bool value)
+    {
+        OnPropertyChanged(nameof(ShowEmpty));
+        OnPropertyChanged(nameof(CanOpenAllProviders));
+    }
     partial void OnPlanIsValidChanged(bool value) => OnPropertyChanged(nameof(CanStart));
     partial void OnSearchQueryChanged(string value) => ApplyRowView();
     partial void OnProtocolFilterIndexChanged(int value) => ApplyRowView();
@@ -547,6 +554,13 @@ public sealed partial class DnsBenchmarkViewModel : ViewModelBase
     private void OpenHistoryWindow() => OpenHistory?.Invoke();
 
     [RelayCommand]
+    private void OpenAllProviders()
+    {
+        if (!CanOpenAllProviders) return;
+        ShowAllProviders?.Invoke();
+    }
+
+    [RelayCommand]
     private async Task StartBenchmarkAsync()
     {
         if (IsRunning) return;
@@ -758,6 +772,7 @@ public sealed partial class DnsBenchmarkViewModel : ViewModelBase
         RefreshGroupPresentation();
         OnPropertyChanged(nameof(CanExport));
         OnPropertyChanged(nameof(CanSaveHistory));
+        OnPropertyChanged(nameof(CanOpenAllProviders));
     }
 
     internal void LoadHistoryRun(DnsHistoryRun run)

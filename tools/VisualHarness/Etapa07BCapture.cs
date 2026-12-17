@@ -109,11 +109,10 @@ internal static partial class Program
             throw new InvalidOperationException("The interpretive summary section is still present.");
         await ScrollAsync("DiagnosticsScrollViewer", "DiagnosticsExternalSpeedSection");
         await SaveAsync("diagnostico-velocidade");
-        var speedButton = Find<Button>("InternetTestStartButton");
-        if (speedButton.IsEnabled || !diagnostics.HasInternetTestResult ||
-            !diagnostics.InternetTestDownloadText.Contains("Mbps") ||
-            !diagnostics.InternetTestLatencyText.Contains("ms"))
-            throw new InvalidOperationException("Shared speed test indicators or authorization gate are not visible.");
+        if (page.FindName("DiagnosticsInternetTestPanel") is not null || page.FindName("InternetTestStartButton") is not null ||
+            VisualChildren<Button>(Find<FrameworkElement>("DiagnosticsExternalSpeedSection")).Count(button =>
+                button.Name is "ExternalCloudflareButton" or "ExternalLibreSpeedButton" or "ExternalFastButton" or "ExternalSpeedtestButton") != 4)
+            throw new InvalidOperationException("External speed-test section is not clean or the internal panel is still visible.");
         await ScrollAsync("DiagnosticsScrollViewer", "DiagnosticsTracerouteSection");
         await SaveAsync("diagnostico-traceroute");
 

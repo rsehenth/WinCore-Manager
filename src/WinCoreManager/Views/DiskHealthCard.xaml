@@ -86,7 +86,7 @@
         </Style>
 
         <!-- Medidor de vida útil. A trilha usa ToggleOffBrush para continuar distinta em alto contraste. -->
-        <Style x:Key="LifeMeter" TargetType="ProgressBar" BasedOn="{StaticResource {x:Type ProgressBar}}">
+        <Style x:Key="LifeMeter" TargetType="ProgressBar" BasedOn="{StaticResource MeterProgressBar}">
             <Setter Property="Height" Value="6" />
             <Setter Property="Background" Value="{DynamicResource ToggleOffBrush}" />
             <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />

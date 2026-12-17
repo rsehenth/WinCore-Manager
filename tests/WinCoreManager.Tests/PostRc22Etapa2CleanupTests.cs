@@ -516,9 +516,9 @@ public sealed class PostRc22Etapa2CleanupTests
         });
 
     [Fact]
-    public Task Other_loaders_still_use_the_shared_dots_template() => WpfTestThread.Run(async () =>
+    public Task Every_operation_bar_shares_the_capsule_template() => WpfTestThread.Run(async () =>
     {
-        // A variante marquee é exclusiva da Limpeza: o template compartilhado (três pontos) continua sendo o padrão.
+        // Desde a 1.1.1 a cápsula é o template padrão: nenhuma barra de operação volta aos três pontos.
         var bar = new ProgressBar { IsIndeterminate = true };
         var window = new Window { Content = bar, Width = 200, Height = 80, ShowInTaskbar = false, ShowActivated = false };
         try
@@ -526,9 +526,10 @@ public sealed class PostRc22Etapa2CleanupTests
             window.Show();
             await Pump();
             bar.ApplyTemplate();
-            Assert.IsType<WinCoreLoader>(bar.Template.FindName("loader", bar));
-            Assert.Null(bar.Template.FindName("marquee", bar));
-            Assert.NotSame(Application.Current.FindResource("MarqueeProgressBar"), bar.Style);
+            Assert.IsType<WinCoreMarquee>(bar.Template.FindName("marquee", bar));
+            Assert.Null(bar.Template.FindName("loader", bar));
+            Assert.Same(((Style)Application.Current.FindResource("MarqueeProgressBar")).Setters.OfType<Setter>()
+                .Single(setter => setter.Property == System.Windows.Controls.Control.TemplateProperty).Value, bar.Template);
         }
         finally { window.Close(); }
     });

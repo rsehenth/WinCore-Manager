@@ -190,6 +190,22 @@ function Set-PortableWebView2Layout([string] $Directory) {
     }
 }
 
+function Remove-IdenticalVersionedDac([string] $Directory) {
+    $dac = Join-Path $Directory 'mscordaccore.dll'
+    $aliases = Get-ChildItem -LiteralPath $Directory -File -Filter 'mscordaccore_amd64_amd64_*.dll'
+    foreach ($alias in $aliases) {
+        # Keep the canonical DAC and remove only a byte-identical regular file from the publisher output.
+        if ($alias.Name -cmatch '^mscordaccore_amd64_amd64_[0-9.]+\.dll$' -and
+            !($alias.Attributes -band [IO.FileAttributes]::ReparsePoint) -and
+            (Test-Path -LiteralPath $dac -PathType Leaf) -and
+            !((Get-Item -LiteralPath $dac).Attributes -band [IO.FileAttributes]::ReparsePoint) -and
+            (Get-Sha256 $alias.FullName) -ceq (Get-Sha256 $dac)) {
+            Remove-Item -LiteralPath $alias.FullName
+            Write-Host "Kept mscordaccore.dll and removed identical runtime copy $($alias.Name)."
+        }
+    }
+}
+
 function New-CorrespondingSource([string] $Destination) {
     if (($PublishedBuild -and $signPortable) -or (!$PublishedBuild -and $commitLabel -ceq $sourceCommit)) {
         & git.exe -C $repo archive --format=zip "--prefix=WinCoreManager-$version-source/" "--output=$Destination" $sourceCommit
@@ -330,6 +346,7 @@ try {
 
     Publish-Project 'WinCoreManager' $portable ($pins + $updatePins + $selfContained)
     Set-PortableWebView2Layout $portable
+    Remove-IdenticalVersionedDac $portable
     Set-LegacyCompatibleSpanishLayout $portable
     $aotAssets = Join-Path $scratch 'build/WinCore.SensorSetup/obj/WinCore.SensorSetup/project.assets.json'
     $securityTool = Join-Path $PSScriptRoot 'distribution_runtime.py'

@@ -52,6 +52,8 @@ internal static class WpfTestThread
             {
                 var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
                 ThemeResources.Install(app.Resources, AppTheme.Dark);
+                // As janelas de teste não recebem foco; quem testa a pausa por janela inativa troca isto no próprio escopo.
+                WinCoreManager.Helpers.Motion.IsWindowActive = static _ => true;
                 // Tests drive input through synthetic routed events. Real keystrokes and IME/dead-key
                 // text delivered to the test windows while a modal dialog pumps can corrupt WPF's
                 // TextCompositionManager state and abort the shared dispatcher, so they are discarded.

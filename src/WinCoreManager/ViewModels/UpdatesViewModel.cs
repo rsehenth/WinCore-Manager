@@ -109,6 +109,12 @@ public partial class UpdatesViewModel : ViewModelBase
 
     public bool IsBusy => IsScanning || IsUpdating;
 
+    /// <summary>Estado do ícone do cabeçalho, derivado das operações reais; só apresentação.</summary>
+    [ObservableProperty] private UpdatesIconActivity _iconActivity;
+
+    partial void OnIsScanningChanged(bool value) => IconActivity = value ? UpdatesIconActivity.Checking
+        : ScanFailed || IsCancelRequested ? UpdatesIconActivity.Stopped : UpdatesIconActivity.Completed;
+
     public bool HasRows => Rows.Count > 0;
 
     public bool ShowEmptyState => !IsScanning && !Rows.Any(FilterRow);
@@ -450,6 +456,8 @@ public partial class UpdatesViewModel : ViewModelBase
                 _closeCompletion?.TrySetResult();
                 _closeCompletion = null;
                 // Only a queue that installed everything it was given may start a scheduled uninstall.
+                IconActivity = !HasInterruptedUpdate && inconclusive == 0 && failures == 0 && cancelled == 0 &&
+                    !ct.IsCancellationRequested && processed >= selected.Count ? UpdatesIconActivity.Completed : UpdatesIconActivity.Stopped;
                 BatchFinished?.Invoke(HasInterruptedUpdate || inconclusive > 0 ? UpdateQueueOutcome.Uncertain
                     : ct.IsCancellationRequested || cancelled > 0 || processed < selected.Count ? UpdateQueueOutcome.Stopped
                     : failures > 0 ? UpdateQueueOutcome.Failed : UpdateQueueOutcome.Completed);
@@ -478,6 +486,11 @@ public partial class UpdatesViewModel : ViewModelBase
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(CancelUpdateCommand))]
     private bool _isCancelRequested;
+
+    partial void OnIsCancelRequestedChanged(bool value)
+    {
+        if (value) IconActivity = UpdatesIconActivity.Stopped;
+    }
 
     [RelayCommand(CanExecute = nameof(CanCancelUpdate))]
     private void CancelUpdate()

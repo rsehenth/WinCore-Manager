@@ -4,7 +4,7 @@ using WinCoreManager.Services.Benchmark;
 namespace WinCoreManager.ViewModels;
 
 /// <summary>Indicador: rótulo, valor medido, unidade, nota e barra opcional (com a marca da referência WCS-1).</summary>
-public sealed record BenchmarkTile(string Label, string Value, string Unit = "", string Note = "", double Fraction = 0,
+public sealed record BenchmarkTile(string Label, string Value, string Unit = "", string Note = "", double Fraction = double.NaN,
     double Reference = 0, string Tone = "Neutral");
 public sealed record BenchmarkKernelRow(string Name, string Single, string Multi, string Scaling, double Fraction);
 public sealed record BenchmarkCore(string Name, string Value, string Threads, double Fraction);
@@ -15,6 +15,7 @@ public sealed record BenchmarkGaugeSummary(bool HasScore, string Score, double F
     string Rating, string Detail, string Note, string Hint = "")
 {
     public double Reference => 1000 / BenchmarkViewModel.Scale;
+    public bool Estimated { get; init; }
 }
 
 // Somente apresentação: nada aqui mede, pontua ou decide quando um teste pode rodar.
@@ -22,6 +23,7 @@ public sealed partial class BenchmarkViewModel
 {
     /// <summary>Posição da referência (1000 pontos) no anel e nas barras de pontuação.</summary>
     public double ReferenceMark => 1000 / Scale;
+    [ObservableProperty] private bool _scoreIsEstimated;
 
     [ObservableProperty, NotifyPropertyChangedFor(nameof(CanStartMeasurement))] private bool _isLoading;
 

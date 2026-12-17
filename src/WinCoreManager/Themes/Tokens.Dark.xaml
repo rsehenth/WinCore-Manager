@@ -61,6 +61,17 @@
     <SolidColorBrush x:Key="DangerSubtleBrush" Color="#3E2534" />
     <SolidColorBrush x:Key="DangerHoverBrush" Color="#A93243" />
     <SolidColorBrush x:Key="InfoSubtleBrush" Color="#10294A" />
+
+    <!-- medidores: a temperatura colore só o texto da cápsula; o WinCore Score não usa cor térmica -->
+    <SolidColorBrush x:Key="ThermalColdTextBrush" Color="#4AA3FF" />
+    <SolidColorBrush x:Key="ThermalNormalTextBrush" Color="#3ED598" />
+    <SolidColorBrush x:Key="ThermalWarmTextBrush" Color="#F2C14E" />
+    <SolidColorBrush x:Key="ThermalHotTextBrush" Color="#FF6B6B" />
+    <SolidColorBrush x:Key="ScoreGaugeBrush" Color="#28B9FF" />
+    <SolidColorBrush x:Key="GaugeCpuBrush" Color="#28B9FF" />
+    <SolidColorBrush x:Key="GaugeRamBrush" Color="#B79CFF" />
+    <SolidColorBrush x:Key="GaugeGpuBrush" Color="#54E78F" />
+    <SolidColorBrush x:Key="GaugeDiskBrush" Color="#0A72E0" />
     <SolidColorBrush x:Key="PurpleBrush" Color="#B79CFF" />
     <SolidColorBrush x:Key="CyanBrush" Color="#28B9FF" />
     <SolidColorBrush x:Key="WidgetCpuBrush" Color="#5CB2FF" />
@@ -152,9 +163,44 @@
     <Color x:Key="ProgressGlowColor">#8BE4FF</Color>
     <sys:Double x:Key="SidebarArtOpacity">1</sys:Double>
     <sys:Double x:Key="BannerOpacity">0.85</sys:Double>
+    <sys:Boolean x:Key="RichVisuals">True</sys:Boolean>
+    <Visibility x:Key="DecorativeArtVisibility">Visible</Visibility>
 
     <!-- arte do cartão da Limpeza -->
     <ImageBrush x:Key="CleanupArtBrush" ImageSource="pack://application:,,,/WinCoreManager;component/Assets/Nebula/reciclagem-3d.png" Viewbox="0,0,1,1" Stretch="UniformToFill" />
     <ImageBrush x:Key="CleanupWavesBrush" />
+
+    <!-- medidor 3D -->
+    <BitmapImage x:Key="TechGaugeBezelImage" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/bezel-dark.png" />
+    <BitmapImage x:Key="TechGaugeNeedleImage" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/needle-dark.png" />
+    <RadialGradientBrush x:Key="TechGaugeFaceBrush" GradientOrigin="0.38,0.3">
+        <GradientStop Color="#132A4B" Offset="0" />
+        <GradientStop Color="#0B1A31" Offset="0.78" />
+        <GradientStop Color="#06101F" Offset="1" />
+    </RadialGradientBrush>
+
+    <!-- barra de resultado do Benchmark -->
+    <BitmapImage x:Key="ScoreBarFrameImage" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/bar-rim-dark.png" />
+    <BitmapImage x:Key="ScoreBarGlassImage" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/bar-glass.png" />
+    <LinearGradientBrush x:Key="ScoreBarTrackBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#040B1E" Offset="0" />
+        <GradientStop Color="#0A1A38" Offset="1" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="ScoreBarFillBrush" StartPoint="0,0" EndPoint="1,0">
+        <GradientStop Color="#0B3C9A" Offset="0" />
+        <GradientStop Color="#1273C8" Offset="0.55" />
+        <GradientStop Color="#22C3EC" Offset="1" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="ScoreBarNeutralFillBrush" StartPoint="0,0" EndPoint="1,0">
+        <GradientStop Color="#3B4C69" Offset="0" />
+        <GradientStop Color="#8CA0BE" Offset="1" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="ScoreBarGlowBrush" StartPoint="0,0" EndPoint="1,0">
+        <GradientStop Color="#0066E4FF" Offset="0" />
+        <GradientStop Color="#3066E4FF" Offset="0.55" />
+        <GradientStop Color="#C8E6FBFF" Offset="1" />
+    </LinearGradientBrush>
+    <SolidColorBrush x:Key="ScoreBarRimBrush" Color="Transparent" />
+    <SolidColorBrush x:Key="ScoreBarOverflowBrush" Color="#FFFFFF" />
     <SolidColorBrush x:Key="{x:Static SystemColors.ControlBrushKey}" Color="Transparent" />
 </ResourceDictionary>

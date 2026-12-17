@@ -724,7 +724,8 @@ public sealed class SelfUpdateTests
         };
 
         var phases = new List<StartupUpdatePhase>();
-        await vm.UpdateOnStartupAsync(status => phases.Add(status.Phase), CancellationToken.None);
+        await vm.UpdateOnStartupAsync(status => phases.Add(status.Phase), CancellationToken.None,
+            (_, _) => throw new InvalidOperationException("The portable updater cannot ask for installer consent."));
         Assert.Equal(UpdateState.Canceled, vm.State);
         Assert.True(vm.SupportsAutomaticInstall);
         Assert.True(vm.ShowBanner);

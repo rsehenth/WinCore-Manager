@@ -223,7 +223,8 @@
                         </Style.Triggers>
                     </Style>
                 </StackPanel.Style>
-                <Image Source="pack://application:,,,/WinCoreManager;component/Assets/Nebula/empty-history.png" Width="150" Stretch="Uniform" />
+                <Image Source="pack://application:,,,/WinCoreManager;component/Assets/Nebula/empty-history.png" Width="150" Stretch="Uniform"
+                       Visibility="{DynamicResource DecorativeArtVisibility}" />
                 <TextBlock Text="{loc:Loc UI.NoRecordsFound}"
                            FontSize="16"
                            FontWeight="SemiBold"

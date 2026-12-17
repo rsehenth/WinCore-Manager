@@ -1,6 +1,8 @@
 using System.Windows;
+using System.Windows.Input;
 using System.Windows.Media.Animation;
 using System.Windows.Threading;
+using WinCoreManager.Helpers;
 using WinCoreManager.Localization;
 using WinCoreManager.Models;
 using WinCoreManager.Services;
@@ -13,7 +15,9 @@ namespace WinCoreManager.Views;
 public partial class SplashWindow : Window
 {
     private readonly string _installed;
+    private TaskCompletionSource<bool>? _updateDecision;
     internal Action? CancelStartupUpdate { get; init; }
+    internal TimeSpan UpdateDecisionTimeout { get; init; } = TimeSpan.FromSeconds(60);
 
     internal SplashWindow(AppTheme theme, string tagline, string version, string status, bool? highContrast = null)
     {
@@ -29,13 +33,14 @@ public partial class SplashWindow : Window
             Source = new Uri("pack://application:,,,/WinCoreManager;component/Themes/MarqueeProgress.xaml"),
         });
         InitializeComponent();
-        TransferProgress.Style = (Style)Resources["MarqueeProgressBar"];
+        Loader.Style = TransferProgress.Style = (Style)Resources["MarqueeProgressBar"];
 
         Tagline.Text = tagline;
         _installed = version;
         Version.Text = "v" + version;
         Status.Text = status;
-        if (contrast)
+        var flat = contrast || theme is AppTheme.FullBlack or AppTheme.FullWhite;
+        if (flat)
         {
             Mountains.Visibility = Halo.Visibility = Visibility.Collapsed;
         }
@@ -49,13 +54,14 @@ public partial class SplashWindow : Window
         }
         else
         {
-            Mountains.Opacity = 0.65; // os pontos do carregador ficam sobre a arte
+            Mountains.Opacity = 0.65; // a barra de carregamento fica sobre a arte
         }
 
         // Aparição suave; o carregador cuida da própria animação. Sem animações no Windows, aparece na hora.
-        if (SystemParameters.ClientAreaAnimation)
+        if (!flat && Motion.SystemAllows())
         {
-            BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(220)));
+            BeginAnimation(OpacityProperty,
+                new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(220)) { FillBehavior = FillBehavior.Stop });
         }
     }
 
@@ -68,6 +74,8 @@ public partial class SplashWindow : Window
     internal void ShowUpdate(StartupUpdateStatus update)
     {
         var loc = LocalizationService.Current;
+        CancelTransfer.Content = loc["Common.Cancel"];
+        CancelTransfer.Visibility = update.CanCancel ? Visibility.Visible : Visibility.Collapsed;
         StatusText = update.Phase == StartupUpdatePhase.Handoff
             ? loc.Format("Splash.Update.Handoff", update.Version)
             : loc[$"Splash.Update.{update.Phase}"];
@@ -91,6 +99,51 @@ public partial class SplashWindow : Window
         TransferMetrics.Visibility = Visibility.Visible;
         System.Windows.Automation.AutomationProperties.SetName(TransferProgress, loc["Updater.DownloadProgress"]);
         ShowDownload(update.Transfer, loc);
+    }
+
+    internal async Task<bool> ConfirmInstalledUpdateAsync(string version, CancellationToken token)
+    {
+        if (!IsVisible || WindowState == WindowState.Minimized) return false;
+        ShowUpdate(new(StartupUpdatePhase.Available, version));
+        Loader.Visibility = Visibility.Collapsed;
+        var loc = LocalizationService.Current;
+        DeferUpdate.Content = loc["Updater.Later"];
+        AcceptUpdate.Content = loc["Updater.DownloadAndUpdate"];
+        var decision = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _updateDecision = decision;
+        UpdateChoices.Visibility = Visibility.Visible;
+        Activate();
+        DeferUpdate.Focus();
+        // The deadline covers only the question; an unanswered offer is "Not now", never consent.
+        try { return await decision.Task.WaitAsync(UpdateDecisionTimeout, token); }
+        catch (TimeoutException) { return false; }
+        finally
+        {
+            UpdateChoices.Visibility = Visibility.Collapsed;
+            _updateDecision = null;
+        }
+    }
+
+    private void DeferUpdate_Click(object sender, RoutedEventArgs e) => _updateDecision?.TrySetResult(false);
+    private void AcceptUpdate_Click(object sender, RoutedEventArgs e) => _updateDecision?.TrySetResult(true);
+
+    private void CancelTransfer_Click(object sender, RoutedEventArgs e)
+    {
+        CancelTransfer.IsEnabled = false;
+        CancelStartupUpdate?.Invoke();
+    }
+
+    protected override void OnPreviewKeyDown(KeyEventArgs e)
+    {
+        base.OnPreviewKeyDown(e);
+        if (e.Key == Key.Escape && _updateDecision is { } decision)
+            e.Handled = decision.TrySetResult(false);
+    }
+
+    protected override void OnStateChanged(EventArgs e)
+    {
+        base.OnStateChanged(e);
+        if (WindowState == WindowState.Minimized) _updateDecision?.TrySetResult(false);
     }
 
     // Only data reported by the downloader reaches the splash. With no total the bar stays indeterminate,
@@ -173,6 +226,7 @@ public partial class SplashWindow : Window
 
     protected override void OnClosed(EventArgs e)
     {
+        _updateDecision?.TrySetResult(false);
         base.OnClosed(e);
         CancelStartupUpdate?.Invoke();
     }
@@ -259,7 +313,16 @@ internal sealed class SplashHost
 
     internal void Report(string status) => Post(window => window.StatusText = status);
     internal void ReportUpdate(StartupUpdateStatus update) => Post(window => window.ShowUpdate(update));
+    internal Task<bool> ConfirmInstalledUpdateAsync(string version, CancellationToken token)
+    {
+        if (!IsAvailable || _window is not { } window) return Task.FromResult(false);
+        return window.Dispatcher.InvokeAsync(() => window.ConfirmInstalledUpdateAsync(version, token),
+            DispatcherPriority.Normal, token).Task.Unwrap().WaitAsync(token);
+    }
+
     internal void ReportComponents(WinGetComponentProgress progress) => Post(window => window.ShowComponents(progress));
+    // The Splash has no taskbar button; a relaunch must surface it while it waits for an update decision.
+    internal void BringToForeground() => Post(WindowPlacement.BringToForeground);
 
     internal void Close()
     {

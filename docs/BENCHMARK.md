@@ -1,6 +1,6 @@
 # WinCore Benchmark — metodologia WCS-1
 
-Módulo **Benchmark** do WinCore Manager: oito abas (Visão geral, Processador, Gráficos, Memória, Discos, Rede, Teste de estresse
+Módulo **Benchmark** do WinCore Manager: sete abas (Visão geral, Processador, Gráficos, Memória, Discos, Teste de estresse
 e Histórico). Os testes e a normalização foram portados do módulo *Benchmark Testing* do
 [StellarHub 3.0.0 "Orion"](https://github.com/estebanarosemena/StellarHub/tree/v3.0.0) (tag `v3.0.0`, commit
 `b06b84b5a55f82d1e78fdf18640dd835d957fe30`), © Esteban Arosemena, GPL-3.0. Veja o inventário na seção 6 e em
@@ -49,7 +49,6 @@ O contexto WebGL é destruído (`WEBGL_lose_context`) ao fim de cada teste e o W
 | **Memória** | Dois buffers nativos alinhados de 256 MB (128 MB com 1–3 GB livres; recusa abaixo de 1 GB). Cópia (`Buffer.MemoryCopy`), leitura (comparação de buffers iguais, 2 bytes lidos por byte) e escrita (`Span.Fill`) divididas entre até 8 threads; melhor de 8 passadas. Latência: percurso aleatório dependente sobre 64 MB menos o mesmo percurso em 16 KB (L1), mediana de 12 rodadas. Memória liberada em `finally`. | ~3 s |
 | **Disco** | Arquivo temporário exclusivo; E/S `FILE_FLAG_NO_BUFFERING` + `FILE_FLAG_WRITE_THROUGH`, buffers `VirtualAlloc`, fila real por I/O completion port (`GetQueuedCompletionStatusEx`). SEQ1M Q8, SEQ1M Q1, RND4K Q32, RND4K Q1, leitura e escrita, 3 s cada. MB/s, IOPS (aleatórios) e latência média (Q1). | ~25 s + preparação |
 | **Gráficos** | Nebulosa por raymarching (preenchimento e shaders) e campo de 9000 asteroides instanciados (geometria), 1920 × 1080 num framebuffer próprio. Vazão = cenas concluídas por segundo, contadas por fences da GPU numa janela de 6 s após aquecimento (3 s na primeira cena, 1,5 s na segunda). | ~20 s |
-| **Rede** (só sob pedido) | Latência e variação pelo tempo de abertura de 12 conexões TCP (descarta a primeira); download e upload com 4 conexões em `speed.cloudflare.com` por 7 s, descartando o primeiro segundo. | ~20 s |
 
 ### Salvaguardas do teste de disco
 

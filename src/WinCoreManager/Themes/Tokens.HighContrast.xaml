@@ -61,6 +61,17 @@
     <SolidColorBrush x:Key="DangerSubtleBrush" Color="{DynamicResource {x:Static SystemColors.WindowColorKey}}" />
     <SolidColorBrush x:Key="DangerHoverBrush" Color="{DynamicResource {x:Static SystemColors.HighlightColorKey}}" />
     <SolidColorBrush x:Key="InfoSubtleBrush" Color="{DynamicResource {x:Static SystemColors.WindowColorKey}}" />
+
+    <!-- medidores: a temperatura colore só o texto da cápsula; o WinCore Score não usa cor térmica -->
+    <SolidColorBrush x:Key="ThermalColdTextBrush" Color="{DynamicResource {x:Static SystemColors.WindowTextColorKey}}" />
+    <SolidColorBrush x:Key="ThermalNormalTextBrush" Color="{DynamicResource {x:Static SystemColors.WindowTextColorKey}}" />
+    <SolidColorBrush x:Key="ThermalWarmTextBrush" Color="{DynamicResource {x:Static SystemColors.WindowTextColorKey}}" />
+    <SolidColorBrush x:Key="ThermalHotTextBrush" Color="{DynamicResource {x:Static SystemColors.WindowTextColorKey}}" />
+    <SolidColorBrush x:Key="ScoreGaugeBrush" Color="{DynamicResource {x:Static SystemColors.WindowTextColorKey}}" />
+    <SolidColorBrush x:Key="GaugeCpuBrush" Color="{DynamicResource {x:Static SystemColors.WindowTextColorKey}}" />
+    <SolidColorBrush x:Key="GaugeRamBrush" Color="{DynamicResource {x:Static SystemColors.WindowTextColorKey}}" />
+    <SolidColorBrush x:Key="GaugeGpuBrush" Color="{DynamicResource {x:Static SystemColors.WindowTextColorKey}}" />
+    <SolidColorBrush x:Key="GaugeDiskBrush" Color="{DynamicResource {x:Static SystemColors.HighlightColorKey}}" />
     <SolidColorBrush x:Key="PurpleBrush" Color="{DynamicResource {x:Static SystemColors.WindowTextColorKey}}" />
     <SolidColorBrush x:Key="CyanBrush" Color="{DynamicResource {x:Static SystemColors.WindowTextColorKey}}" />
     <SolidColorBrush x:Key="WidgetCpuBrush" Color="{DynamicResource {x:Static SystemColors.WindowTextColorKey}}" />
@@ -108,8 +119,25 @@
     <Color x:Key="ProgressGlowColor">#FFFFFFFF</Color>
     <sys:Double x:Key="SidebarArtOpacity">0</sys:Double>
     <sys:Double x:Key="BannerOpacity">0</sys:Double>
+    <sys:Boolean x:Key="RichVisuals">False</sys:Boolean>
+    <Visibility x:Key="DecorativeArtVisibility">Collapsed</Visibility>
 
     <!-- arte do cartão da Limpeza -->
     <ImageBrush x:Key="CleanupArtBrush" />
     <ImageBrush x:Key="CleanupWavesBrush" />
+
+    <!-- medidor 3D -->
+    <DrawingImage x:Key="TechGaugeBezelImage" />
+    <DrawingImage x:Key="TechGaugeNeedleImage" />
+    <SolidColorBrush x:Key="TechGaugeFaceBrush" Color="{DynamicResource {x:Static SystemColors.WindowColorKey}}" />
+
+    <!-- barra de resultado do Benchmark -->
+    <DrawingImage x:Key="ScoreBarFrameImage" />
+    <DrawingImage x:Key="ScoreBarGlassImage" />
+    <SolidColorBrush x:Key="ScoreBarTrackBrush" Color="{DynamicResource {x:Static SystemColors.WindowColorKey}}" />
+    <SolidColorBrush x:Key="ScoreBarFillBrush" Color="{DynamicResource {x:Static SystemColors.HighlightColorKey}}" />
+    <SolidColorBrush x:Key="ScoreBarNeutralFillBrush" Color="{DynamicResource {x:Static SystemColors.GrayTextColorKey}}" />
+    <SolidColorBrush x:Key="ScoreBarRimBrush" Color="{DynamicResource {x:Static SystemColors.WindowTextColorKey}}" />
+    <SolidColorBrush x:Key="ScoreBarGlowBrush" Color="Transparent" />
+    <SolidColorBrush x:Key="ScoreBarOverflowBrush" Color="{DynamicResource {x:Static SystemColors.HighlightTextColorKey}}" />
 </ResourceDictionary>

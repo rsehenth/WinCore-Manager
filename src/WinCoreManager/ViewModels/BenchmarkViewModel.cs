@@ -62,6 +62,9 @@ public sealed partial class BenchmarkViewModel : ViewModelBase
     internal Func<string, string, string?>? PickSavePath { get; set; }
     /// <summary>Teste de rede injetável (endpoint de produção por padrão).</summary>
     internal Func<NetworkBenchmark> NetworkFactory { get; set; } = () => new NetworkBenchmark();
+    // The built-in speed test stays unreachable until the provider's authorization is documented.
+    internal bool NetworkTestAuthorized { get; init; } = InternetTestAuthorization.ProviderUseAuthorized;
+    public bool IsNetworkTestAvailable => NetworkTestAuthorized;
     internal INetworkOperationGate? NetworkOperations { get; init; }
     /// <summary>Escala de duração dos testes (1 = metodologia WCS-1). Menor só nos testes automatizados.</summary>
     internal double DurationScale { get; set; } = 1;
@@ -323,7 +326,7 @@ public sealed partial class BenchmarkViewModel : ViewModelBase
     /// <summary>Executa um teste com exclusão mútua, cancelamento e tempo máximo; salva o resultado (inclusive falha e cancelamento).</summary>
     internal async Task Run(BenchmarkKind kind)
     {
-        if (IsLoading) return;
+        if (IsLoading || kind == BenchmarkKind.Network && !NetworkTestAuthorized) return;
         if (!await _gate.WaitAsync(0))
         {
             Message = L("Benchmark.Busy");
@@ -335,7 +338,7 @@ public sealed partial class BenchmarkViewModel : ViewModelBase
         var declined = (kind == BenchmarkKind.Full && ConfirmFull?.Invoke() != true) ||
             (kind == BenchmarkKind.Network && Confirm?.Invoke(L("Benchmark.Network.Title"),
                 L("Benchmark.Network.Confirm", NetworkBenchmark.DefaultEndpoint.Host, N(NetworkBenchmark.DefaultCapBytes * 2 / 1e6)),
-                "Benchmark.Network.Run") == false);
+                "Benchmark.Network.Run") != true);
         if (declined)
         {
             _gate.Release();
@@ -643,6 +646,7 @@ public sealed partial class BenchmarkViewModel : ViewModelBase
             : composed is not null ? L("Benchmark.Overview.ComposedTitle")
             : estimate?.Score is not null ? L("Benchmark.Overview.EstimatedTitle")
             : L("Benchmark.Overview.UnavailableTitle");
+        ScoreIsEstimated = estimate?.Score is not null;
         ScoreMethod = estimate?.Score is not null ? L("Benchmark.Overview.EstimatedMethod")
             : HasScore ? L("Benchmark.Methodology") : "";
         ScoreCaption = full is not null ? L("Benchmark.Overview.MeasuredOn", SelectedDrive?.Letter)
@@ -678,7 +682,7 @@ public sealed partial class BenchmarkViewModel : ViewModelBase
                 detail = L("Benchmark.Provisional.Short") + " · " + detail;
             if (c.Id == "gpu" && latest is null && _runs.FirstOrDefault(r => r.Gpu?.Software == true) is not null)
                 detail = L("Benchmark.Gpu.Software");
-            return new BenchmarkComponentRow(c.Id, L(c.Key), N(value), value is { } v ? Math.Min(1, v / Scale) : 0,
+            return new BenchmarkComponentRow(c.Id, L(c.Key), N(value), value is { } v ? v / Scale : double.NaN,
                 before is null || value is null ? "" : Percent(value, before), Tone(value, before), detail,
                 OfReference(value), value is not null, ReferenceTip(c.Id, value, latest), ReferenceName(c.Id));
         }).ToArray();
@@ -716,7 +720,8 @@ public sealed partial class BenchmarkViewModel : ViewModelBase
         EstimateSummary = new(estimated, N(estimate.Score), Fill(estimate.Score),
             L(estimated ? "Benchmark.Overview.EstimatedTitle" : "Benchmark.Overview.UnavailableTitle"),
             L("Benchmark.Overview.EstimatedMethod"), Rating(estimate.Tier), Confidence(estimate),
-            L(!IsLoaded ? "Dashboard.Carousel.Loading" : estimated ? "Dashboard.Carousel.EstimateNote" : "Benchmark.Overview.EstimatedRequired"));
+            L(!IsLoaded ? "Dashboard.Carousel.Loading" : estimated ? "Dashboard.Carousel.EstimateNote" : "Benchmark.Overview.EstimatedRequired"))
+            { Estimated = true };
 
         var score = full?.Score ?? composed?.Score;
         var measured = score is > 0;
@@ -804,10 +809,10 @@ public sealed partial class BenchmarkViewModel : ViewModelBase
             R(StorageSize.BinaryMegabytesToDecimal(c.Single.GetValueOrDefault(k))),
             R(StorageSize.BinaryMegabytesToDecimal(c.Multi.GetValueOrDefault(k))),
             c.Single.GetValueOrDefault(k) > 0 ? N(c.Multi.GetValueOrDefault(k) / c.Single[k], 2) + "×" : "—",
-            fastest > 0 ? Ratio(k) / fastest : 0)).ToArray();
+            fastest > 0 && c.Multi.ContainsKey(k) ? Ratio(k) / fastest : double.NaN)).ToArray();
 
         BenchmarkTile Score(string label, int? value, string note) =>
-            new(label, N(value), "", note, Math.Min(1, (value ?? 0) / Scale), value is > 0 ? ReferenceMark : 0);
+            new(label, N(value), "", note, (value ?? double.NaN) / Scale, value is > 0 ? ReferenceMark : 0);
         CpuScores =
         [
             Score(L("Benchmark.Cpu.ScoreSingle"), c.ScoreSingle, OfReference(c.ScoreSingle)),
@@ -823,7 +828,7 @@ public sealed partial class BenchmarkViewModel : ViewModelBase
         var top = c.PerCore.Count == 0 ? 0 : c.PerCore.Max(p => p.Relative);
         var cores = c.PerCore.Select((p, i) => (p.EfficiencyClass, Core: new BenchmarkCore(
             L("Benchmark.Cpu.Core", i, "").Trim(),
-            N(p.Relative, 2), string.Join(" / ", p.Threads.Select(t => N(t, 2))), top > 0 ? p.Relative / top : 0))).ToArray();
+            N(p.Relative, 2), string.Join(" / ", p.Threads.Select(t => N(t, 2))), top > 0 ? p.Relative / top : double.NaN))).ToArray();
         CpuPerformanceCores = classes.Length > 1 ? cores.Where(x => x.EfficiencyClass == classes[0]).Select(x => x.Core).ToArray() : [];
         CpuEfficiencyCores = classes.Length > 1 ? cores.Where(x => x.EfficiencyClass != classes[0]).Select(x => x.Core).ToArray() : [];
         CpuUniformCores = classes.Length > 1 ? [] : cores.Select(x => x.Core).ToArray();
@@ -842,11 +847,11 @@ public sealed partial class BenchmarkViewModel : ViewModelBase
         GpuAdapterNote = g.Software ? L("Benchmark.Gpu.Software") : L("Benchmark.Component.Measured", Date(run.At));
 
         BenchmarkTile Scene(string label, double? fps, double reference, string note) => new(label, R(fps), "fps", note,
-            Math.Min(1, (fps ?? 0) / (reference * 2.4)), fps is > 0 ? ReferenceMark : 0);
+            (fps ?? double.NaN) / (reference * 2.4), fps is > 0 ? ReferenceMark : 0);
         GpuTiles =
         [
             new(L("Benchmark.Gpu.Score"), g.Software ? "—" : N(g.Score), "",
-                g.Software ? L("Benchmark.Gpu.NoScore") : OfReference(g.Score), g.Software ? 0 : Math.Min(1, (g.Score ?? 0) / Scale),
+                g.Software ? L("Benchmark.Gpu.NoScore") : OfReference(g.Score), g.Software ? double.NaN : (g.Score ?? double.NaN) / Scale,
                 g.Software ? 0 : ReferenceMark),
             Scene(L("Benchmark.Gpu.Fill"), g.Fill, BenchmarkScoring.GpuRef.Fill, L("Benchmark.Gpu.FillNote")),
             Scene(L("Benchmark.Gpu.Geometry"), g.Geometry, BenchmarkScoring.GpuRef.Geometry, L("Benchmark.Gpu.GeometryNote")),
@@ -864,14 +869,14 @@ public sealed partial class BenchmarkViewModel : ViewModelBase
         var r = BenchmarkScoring.MemoryRef;
         MemoryTiles =
         [
-            new(L("Benchmark.Memory.Score"), N(m.Score), "", OfReference(m.Score), Math.Min(1, (m.Score ?? 0) / Scale),
+            new(L("Benchmark.Memory.Score"), N(m.Score), "", OfReference(m.Score), (m.Score ?? double.NaN) / Scale,
                 m.Score is > 0 ? ReferenceMark : 0),
             new(L("Benchmark.Memory.Latency"), N(m.Latency, 1), "ns", L("Benchmark.Memory.LatencyNote")),
         ];
         // as três larguras de banda na mesma escala, cada uma com a própria referência marcada
         var scale = new[] { m.Read ?? 0, m.Write ?? 0, m.Copy ?? 0, r.Read, r.Write, r.Copy }.Max() * 1.05;
         BenchmarkTile Bar(string label, double? value, double reference, string note = "") => new(label, R(value), "GB/s", note,
-            (value ?? 0) / scale, value is > 0 ? reference / scale : 0);
+            (value ?? double.NaN) / scale, value is > 0 ? reference / scale : 0);
         MemoryBars =
         [
             Bar(L("Benchmark.Memory.Read"), m.Read, r.Read, L("Benchmark.Memory.ReadNote")),
@@ -895,11 +900,11 @@ public sealed partial class BenchmarkViewModel : ViewModelBase
             return new BenchmarkDiskRow(DiskTestName(t.Key), L("Benchmark.Disk.Test." + t.Key), R(x?.Read), R(x?.Write),
                 x?.ReadIops is null ? "—" : $"{N(x.ReadIops)} / {N(x.WriteIops)}",
                 x?.ReadLatencyUs is null ? "—" : $"{N(x.ReadLatencyUs, 1)} / {N(x.WriteLatencyUs, 1)}",
-                fastest > 0 ? (x?.Read ?? 0) / fastest : 0, fastest > 0 ? (x?.Write ?? 0) / fastest : 0);
+                fastest > 0 ? (x?.Read ?? double.NaN) / fastest : double.NaN, fastest > 0 ? (x?.Write ?? double.NaN) / fastest : double.NaN);
         }).ToArray();
         DiskTiles =
         [
-            new(L("Benchmark.Disk.Score"), N(d.Score), "", OfReference(d.Score), Math.Min(1, (d.Score ?? 0) / Scale),
+            new(L("Benchmark.Disk.Score"), N(d.Score), "", OfReference(d.Score), (d.Score ?? double.NaN) / Scale,
                 d.Score is > 0 ? ReferenceMark : 0),
             new(L("Benchmark.Disk.Drive"), d.Drive, "", L("Benchmark.Disk.FileSize", StorageSize.Format((long)d.SizeMb * StorageSize.Mebibyte, Culture)) + ". " +
                 L("Benchmark.Component.Measured", Date(run.At))),
@@ -910,7 +915,7 @@ public sealed partial class BenchmarkViewModel : ViewModelBase
     private void RenderNetwork()
     {
         var run = InternetTestResults.LatestCompatible(_runs);
-        NetworkEmpty = run is null ? L("Benchmark.Network.Empty") : "";
+        NetworkEmpty = run is not null ? "" : L(NetworkTestAuthorized ? "Benchmark.Network.Empty" : "Benchmark.Network.UseExternal");
         NetworkCap = L("Benchmark.Network.Cap", N(NetworkBenchmark.DefaultCapBytes * 2 / 1e6));
         var n = run?.Network;
         NetworkTiles =

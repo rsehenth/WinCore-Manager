@@ -52,12 +52,29 @@ SOLID = [
     ("SuccessSubtleBrush", "#0B352C", "#E2F4E9", "Window"),
     ("WarningBrush", "#FFC46A", "#8A5200", "WindowText"),
     ("WarningSubtleBrush", "#3B2C19", "#FCF0DC", "Window"),
+    ("DiskUsedValueBrush", "#FF9B55", "#A34108", "WindowText"),
+    ("DiskMapDarkOrangeBrush", "#703219", "#EAA172", "Window"),
+    ("DiskMapOrangeBrush", "#8D401B", "#FFC586", "Window"),
+    ("DiskMapAmberBrush", "#684C0F", "#FFE19A", "Window"),
+    ("DiskMapGreenBrush", "#315221", "#CBE7A7", "Window"),
+    ("DiskMapTealBrush", "#145651", "#AEE6DB", "Window"),
+    ("DiskMapBlueBrush", "#234B78", "#B3D1FA", "Window"),
     ("DangerBrush", "#C63D4F", "#C0392B", "Highlight"),
     ("DangerTextBrush", "#FF8998", "#B3261E", "WindowText"),
     ("DangerBorderBrush", "#8C3F52", "#E5AAA6", "WindowText"),
     ("DangerSubtleBrush", "#3E2534", "#FBE9EC", "Window"),
     ("DangerHoverBrush", "#A93243", "#A22F23", "Highlight"),
     ("InfoSubtleBrush", "#10294A", "#E3EFFD", "Window"),
+    "medidores: a temperatura colore só o texto da cápsula; o WinCore Score não usa cor térmica",
+    ("ThermalColdTextBrush", "#4AA3FF", "#0A5CB8", "WindowText"),
+    ("ThermalNormalTextBrush", "#3ED598", "#0F6B34", "WindowText"),
+    ("ThermalWarmTextBrush", "#F2C14E", "#7A5200", "WindowText"),
+    ("ThermalHotTextBrush", "#FF6B6B", "#A8231C", "WindowText"),
+    ("ScoreGaugeBrush", "#28B9FF", "#0A66CC", "WindowText"),
+    ("GaugeCpuBrush", "#28B9FF", "#0A66CC", "WindowText"),
+    ("GaugeRamBrush", "#B79CFF", "#6D4FD0", "WindowText"),
+    ("GaugeGpuBrush", "#54E78F", "#14703A", "WindowText"),
+    ("GaugeDiskBrush", "#0A72E0", "#0A66CC", "Highlight"),
     ("PurpleBrush", "#B79CFF", "#5B3FC4", "WindowText"),
     ("CyanBrush", "#28B9FF", "#0A66CC", "WindowText"),
     ("WidgetCpuBrush", "#5CB2FF", "#1456B8", "WindowText"),
@@ -106,7 +123,28 @@ RAW = [
     ("Color", "ProgressGlowColor", "#8BE4FF", "#00A6E0", "#FFFFFFFF"),
     ("sys:Double", "SidebarArtOpacity", "1", "0", "0"),
     ("sys:Double", "BannerOpacity", "0.85", "0.95", "0"),
+    ("sys:Boolean", "RichVisuals", "True", "True", "False"),
+    ("Visibility", "DecorativeArtVisibility", "Visible", "Visible", "Collapsed"),
 ]
+
+# Medidor 3D por skin: (arte pré-renderizada, paradas do mostrador); no alto contraste o medidor é plano.
+VISUAL = "pack://application:,,,/WinCoreManager;component/Assets/Visual/"
+GAUGE = {
+    "Dark": ("dark", ["#132A4B 0", "#0B1A31 0.78", "#06101F 1"]),
+    "Light": ("light", ["#FFFFFF 0", "#F1F6FD 0.78", "#DCE6F4 1"]),
+}
+
+# Barra de resultado do Benchmark por skin: trilho (vertical), preenchimento, preenchimento neutro e brilho da ponta (horizontais).
+SCORE_BAR = {
+    "Dark": ("dark", ["#040B1E 0,#0A1A38 1", "#0B3C9A 0,#1273C8 0.55,#22C3EC 1", "#3B4C69 0,#8CA0BE 1", "#0066E4FF 0,#3066E4FF 0.55,#C8E6FBFF 1"]),
+    "Light": ("light", ["#CCDAEE 0,#E8EFF9 1", "#0A4FB8 0,#0A72D6 0.55,#12A5DA 1", "#596C8E 0,#93A5C2 1", "#00CFF4FF 0,#30CFF4FF 0.55,#C0E4F9FF 1"]),
+}
+# Skins chapadas e Alto Contraste: trilho, preenchimento, neutro, contorno, sinal de "acima da escala".
+SCORE_BAR_FLAT = {
+    "FullBlack": ("#2B2B2B", "#1AEBFF", "#B0B0B0", "Transparent", "#000000"),
+    "FullWhite": ("#EAEAEA", "#0A66CC", "#5C5C5C", "Transparent", "#FFFFFF"),
+    "HighContrast": tuple(sys_color(n) for n in ("Window", "Highlight", "GrayText", "WindowText", "HighlightText")),
+}
 
 # Arte do cartão da Limpeza por skin: (chave, dark, light); no alto contraste não há arte.
 NEBULA = "pack://application:,,,/WinCoreManager;component/Assets/Nebula/"
@@ -115,14 +153,46 @@ ART = [
     ("CleanupWavesBrush", None, ("limpeza-light", "0,0.72,1,0.28")),
 ]
 
+# Skins chapadas: o mesmo mapa de papéis do Alto Contraste, com cores fixas no lugar das cores do sistema.
+# (skin base, cor por papel, ajustes por chave). Estados e temperaturas vêm da skin base, para não perder o significado.
+KEEP = ["SuccessBrush", "WarningBrush", "DangerBrush", "DangerTextBrush", "DangerHoverBrush", "DiskUsedValueBrush",
+        "ThermalColdTextBrush", "ThermalNormalTextBrush", "ThermalWarmTextBrush", "ThermalHotTextBrush"]
+FLAT = {
+    "FullBlack": (0, {"Window": "#000000", "WindowText": "#FFFFFF", "Control": "#161616", "ControlText": "#FFFFFF",
+                      "Highlight": "#1AEBFF", "HighlightText": "#000000", "GrayText": "#8A8A8A", "HotTrack": "#1AEBFF"}, {
+        "TextSecondaryBrush": "#D0D0D0", "TextMutedBrush": "#B0B0B0", "ProgressTrackBrush": "#2B2B2B", "ToggleOffBrush": "#3A3A3A",
+        "GridLineBrush": "#3A3A3A", "GaugeDiskBrush": "#1AEBFF",
+    }),
+    "FullWhite": (1, {"Window": "#FFFFFF", "WindowText": "#111111", "Control": "#F3F3F3", "ControlText": "#111111",
+                      "Highlight": "#0A66CC", "HighlightText": "#FFFFFF", "GrayText": "#8A8A8A", "HotTrack": "#0A66CC"}, {
+        "TextSecondaryBrush": "#444444", "TextMutedBrush": "#5C5C5C", "ProgressTrackBrush": "#EAEAEA", "ToggleOffBrush": "#D6D6D6",
+        "BorderBrush": "#E3E3E3", "BorderStrongBrush": "#C4C4C4", "BorderControlBrush": "#767676", "GridLineBrush": "#EDEDED",
+        "ScrollThumbBrush": "#8A8A8A", "ScrollThumbHoverBrush": "#6E6E6E", "ScrollThumbDragBrush": "#555555",
+        "AccentSubtleBrush": "#EEF5FD", "AccentSubtleHoverBrush": "#E0EDFB", "RowSelectedBrush": "#EAF2FC",
+        "GaugeDiskBrush": "#0A66CC",
+    }),
+}
+RAW_FLAT = {
+    "FullBlack": {"AccentColor": "#1AEBFF", "AccentColorClear": "#001AEBFF", "ProgressGlowColor": "#1AEBFF"},
+    "FullWhite": {"AccentColor": "#0A66CC", "AccentColorClear": "#000A66CC", "ProgressGlowColor": "#0A66CC"},
+}
+
 NOTES = {
     "Dark": "WinCore Manager — skin Nebula Dark. Gerado por tools/New-ThemeTokens.py; edite a tabela, não este arquivo.",
     "Light": "WinCore Manager — skin Nebula Light. Gerado por tools/New-ThemeTokens.py; edite a tabela, não este arquivo.",
     "HighContrast": "Cores do esquema de contraste do Windows. Gerado por tools/New-ThemeTokens.py; edite a tabela, não este arquivo.",
+    "FullBlack": "WinCore Manager — skin Full Black. Gerado por tools/New-ThemeTokens.py; edite a tabela, não este arquivo.",
+    "FullWhite": "WinCore Manager — skin Full White. Gerado por tools/New-ThemeTokens.py; edite a tabela, não este arquivo.",
 }
 
-for index, theme in enumerate(["Dark", "Light", "HighContrast"]):
-    contrast = theme == "HighContrast"
+for theme in ["Dark", "Light", "HighContrast", "FullBlack", "FullWhite"]:
+    system_colors = theme == "HighContrast"
+    contrast = system_colors or theme in FLAT  # sem gradientes, sem arte, medidor plano
+    base, roles, fixed = FLAT.get(theme, (None, None, {}))
+    index = {"Dark": 0, "Light": 1}.get(theme, 2)
+
+    def role_color(name):
+        return sys_color(name) if system_colors else roles[name]
     out = ['<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"',
            '                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"',
            '                    xmlns:sys="clr-namespace:System;assembly=System.Runtime">',
@@ -132,12 +202,17 @@ for index, theme in enumerate(["Dark", "Light", "HighContrast"]):
             out += ["", f"    <!-- {entry} -->"]
             continue
         key, dark, light, system = entry
-        value = (dark, light, sys_color(system))[index]
+        if index < 2:
+            value = (dark, light)[index]
+        elif base is not None and key in KEEP:
+            value = (dark, light)[base]
+        else:
+            value = fixed.get(key) or role_color(system)
         out.append(f'    <SolidColorBrush x:Key="{key}" Color="{value}" />')
     out += ["", "    <!-- gradientes prontos: Controls.xaml e as páginas não declaram cor -->"]
     for key, dark, light, system, points in GRADIENTS:
         if contrast:
-            out.append(f'    <SolidColorBrush x:Key="{key}" Color="{sys_color(system)}" />')
+            out.append(f'    <SolidColorBrush x:Key="{key}" Color="{role_color(system)}" />')
             continue
         start, end = points.split("|")
         out.append(f'    <LinearGradientBrush x:Key="{key}" StartPoint="{start}" EndPoint="{end}">')
@@ -147,7 +222,7 @@ for index, theme in enumerate(["Dark", "Light", "HighContrast"]):
         out.append("    </LinearGradientBrush>")
     out += ["", "    <!-- cores brutas, sombra de popup e opacidade da arte decorativa -->"]
     for kind, key, dark, light, high in RAW:
-        out.append(f'    <{kind} x:Key="{key}">{(dark, light, high)[index]}</{kind}>')
+        out.append(f'    <{kind} x:Key="{key}">{RAW_FLAT.get(theme, {}).get(key) or (dark, light, high)[index]}</{kind}>')
     out += ["", "    <!-- arte do cartão da Limpeza -->"]
     for key, *skins in ART:
         art = None if contrast else skins[index]
@@ -155,7 +230,41 @@ for index, theme in enumerate(["Dark", "Light", "HighContrast"]):
             out.append(f'    <ImageBrush x:Key="{key}" />')
         else:
             out.append(f'    <ImageBrush x:Key="{key}" ImageSource="{NEBULA}{art[0]}.png" Viewbox="{art[1]}" Stretch="UniformToFill" />')
-    if not contrast:
+    out += ["", "    <!-- medidor 3D -->"]
+    if contrast:
+        out += ['    <DrawingImage x:Key="TechGaugeBezelImage" />', '    <DrawingImage x:Key="TechGaugeNeedleImage" />',
+                f'    <SolidColorBrush x:Key="TechGaugeFaceBrush" Color="{role_color("Window")}" />']
+    else:
+        skin, stops = GAUGE[theme]
+        out += [f'    <BitmapImage x:Key="TechGaugeBezelImage" UriSource="{VISUAL}bezel-{skin}.png" />',
+                f'    <BitmapImage x:Key="TechGaugeNeedleImage" UriSource="{VISUAL}needle-{skin}.png" />',
+                '    <RadialGradientBrush x:Key="TechGaugeFaceBrush" GradientOrigin="0.38,0.3">']
+        for stop in stops:
+            color, offset = stop.split()
+            out.append(f'        <GradientStop Color="{color}" Offset="{offset}" />')
+        out.append("    </RadialGradientBrush>")
+    out += ["", "    <!-- barra de resultado do Benchmark -->"]
+    def solid(key, color):
+        out.append(f'    <SolidColorBrush x:Key="ScoreBar{key}" Color="{color}" />')
+    if contrast:
+        out += ['    <DrawingImage x:Key="ScoreBarFrameImage" />', '    <DrawingImage x:Key="ScoreBarGlassImage" />']
+        track, fill, neutral, rim, overflow = SCORE_BAR_FLAT[theme]
+        for key, color in zip(["TrackBrush", "FillBrush", "NeutralFillBrush", "RimBrush", "GlowBrush", "OverflowBrush"],
+                              [track, fill, neutral, rim, "Transparent", overflow]):
+            solid(key, color)
+    else:
+        skin, gradients = SCORE_BAR[theme]
+        out += [f'    <BitmapImage x:Key="ScoreBarFrameImage" UriSource="{VISUAL}bar-rim-{skin}.png" />',
+                f'    <BitmapImage x:Key="ScoreBarGlassImage" UriSource="{VISUAL}bar-glass.png" />']
+        for key, stops, end in zip(["TrackBrush", "FillBrush", "NeutralFillBrush", "GlowBrush"], gradients, ["0,1", "1,0", "1,0", "1,0"]):
+            out.append(f'    <LinearGradientBrush x:Key="ScoreBar{key}" StartPoint="0,0" EndPoint="{end}">')
+            for stop in stops.split(","):
+                color, offset = stop.split()
+                out.append(f'        <GradientStop Color="{color}" Offset="{offset}" />')
+            out.append("    </LinearGradientBrush>")
+        solid("RimBrush", "Transparent")
+        solid("OverflowBrush", "#FFFFFF")
+    if not system_colors:
         out.append('    <SolidColorBrush x:Key="{x:Static SystemColors.ControlBrushKey}" Color="Transparent" />')
     out.append("</ResourceDictionary>")
     (THEMES / f"Tokens.{theme}.xaml").write_text("\n".join(out) + "\n", encoding="utf-8")

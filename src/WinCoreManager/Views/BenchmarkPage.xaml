@@ -35,11 +35,6 @@
                 <Setter Property="VerticalAlignment" Value="Bottom" />
                 <Setter Property="Margin" Value="8,0,0,6" />
             </Style>
-            <Style x:Key="Meter" TargetType="c:MeterBar">
-                <Setter Property="Track" Value="{DynamicResource ProgressTrackBrush}" />
-                <Setter Property="Fill" Value="{DynamicResource AccentBrush}" />
-                <Setter Property="Mark" Value="{DynamicResource TextPrimaryBrush}" />
-            </Style>
             <Style x:Key="Chart" TargetType="c:LineChart">
                 <Setter Property="Height" Value="120" />
                 <Setter Property="Stroke" Value="{DynamicResource AccentBrush}" />
@@ -89,7 +84,7 @@
                             <TextBlock x:Name="Value" Text="{Binding Value}" Style="{StaticResource Metric}" />
                             <TextBlock Text="{Binding Unit}" Style="{StaticResource Caption}" Margin="5,0,0,5" VerticalAlignment="Bottom" />
                         </WrapPanel>
-                        <c:MeterBar Style="{StaticResource Meter}" Fraction="{Binding Fraction}" Reference="{Binding Reference}" Margin="0,2,0,4" />
+                        <c:ScoreBar Fraction="{Binding Fraction}" Reference="{Binding Reference}" Margin="0,2,0,4" />
                         <TextBlock Text="{Binding Note}" Style="{StaticResource OptionalCaptionText}" />
                     </StackPanel>
                 </Border>
@@ -105,7 +100,7 @@
                     <StackPanel>
                         <TextBlock Text="{Binding Name}" Style="{StaticResource Caption}" />
                         <TextBlock Text="{Binding Value}" Style="{StaticResource ValueText}" />
-                        <c:MeterBar Style="{StaticResource Meter}" Fraction="{Binding Fraction}" Margin="0,4,0,4" />
+                        <c:ScoreBar Fraction="{Binding Fraction}" Margin="0,4,0,4" />
                         <TextBlock Text="{Binding Threads}" Style="{StaticResource Caption}" />
                     </StackPanel>
                 </Border>
@@ -116,7 +111,7 @@
                     <StackPanel>
                         <TextBlock Text="{Binding Name}" Style="{StaticResource Caption}" />
                         <TextBlock Text="{Binding Value}" Style="{StaticResource ValueText}" />
-                        <c:MeterBar Style="{StaticResource Meter}" Fill="{DynamicResource TextMutedBrush}" Fraction="{Binding Fraction}" Margin="0,4,0,4" />
+                        <c:ScoreBar Neutral="True" Fraction="{Binding Fraction}" Margin="0,4,0,4" />
                         <TextBlock Text="{Binding Threads}" Style="{StaticResource Caption}" />
                     </StackPanel>
                 </Border>
@@ -267,7 +262,7 @@
                             <TextBlock Text="{Binding PhaseText}" Style="{StaticResource Caption}" />
                         </StackPanel>
                     </DockPanel>
-                    <ProgressBar Value="{Binding Progress, Mode=OneWay}" Maximum="1" Height="6" Margin="0,10,0,6"
+                    <ProgressBar Value="{Binding Progress, Mode=OneWay}" Maximum="1" Margin="0,10,0,6"
                                  AutomationProperties.Name="{Binding RunningLabel}" />
                     <TextBlock Text="{Binding LiveTelemetry}" Style="{StaticResource Caption}" />
                 </StackPanel>
@@ -312,16 +307,22 @@
                         <Border Style="{StaticResource Panel}" Padding="22,20">
                             <DockPanel>
                                 <StackPanel DockPanel.Dock="Left" Width="190" Margin="0,0,24,0" VerticalAlignment="Top">
-                                <Grid Height="190">
-                                    <c:ScoreRing Fraction="{Binding ScoreFraction}" Reference="{Binding ReferenceMark, Mode=OneWay}" Thickness="12"
-                                                 Track="{DynamicResource ProgressTrackBrush}" Fill="{DynamicResource AccentBrush}"
-                                                 Mark="{DynamicResource TextPrimaryBrush}" />
-                                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
-                                        <TextBlock Text="{Binding ScoreText}" Style="{StaticResource Metric}" FontSize="44" HorizontalAlignment="Center"
-                                                   AutomationProperties.Name="{Binding ScoreText}" />
-                                        <TextBlock Text="{Binding ScoreMethod}" Style="{StaticResource CaptionText}" HorizontalAlignment="Center" />
-                                    </StackPanel>
-                                </Grid>
+                                <c:TechGauge Width="190" Height="190" Maximum="1" Value="{Binding ScoreFraction, Mode=OneWay}" HasReading="{Binding HasScore, Mode=OneWay}"
+                                             Reference="{Binding ReferenceMark, Mode=OneWay}" Hollow="{Binding ScoreIsEstimated, Mode=OneWay}"
+                                             Stroke="{DynamicResource ScoreGaugeBrush}" Text="{Binding ScoreText}" Label="{loc:Loc Benchmark.Gauge.Points}">
+                                    <c:TechGauge.Style>
+                                        <Style TargetType="c:TechGauge">
+                                            <Setter Property="CapsuleText" Value="{loc:Loc Benchmark.Gauge.Measured}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding ScoreIsEstimated}" Value="True">
+                                                    <Setter Property="CapsuleText" Value="{loc:Loc Benchmark.Gauge.Estimated}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </c:TechGauge.Style>
+                                </c:TechGauge>
+                                <TextBlock Text="{Binding ScoreMethod}" Style="{StaticResource CaptionText}" HorizontalAlignment="Center"
+                                           TextAlignment="Center" TextWrapping="Wrap" Margin="0,4,0,0" />
                                 <Button x:Name="UnderstandScoreButton" Style="{StaticResource GhostButton}" Content="{loc:Loc Benchmark.Guide.Open}"
                                         Margin="0,8,0,0" FontSize="13" Foreground="{DynamicResource AccentTextBrush}" Click="OpenGuide" />
                                 </StackPanel>
@@ -390,7 +391,7 @@
                                                     <TextBlock Text="{Binding Name}" FontWeight="SemiBold" VerticalAlignment="Center" />
                                                 </DockPanel>
                                                 <TextBlock Text="{Binding Score}" Style="{StaticResource Metric}" Margin="0,6,0,4" />
-                                                <c:MeterBar Style="{StaticResource Meter}" Fraction="{Binding Fraction}"
+                                                <c:ScoreBar Fraction="{Binding Fraction}"
                                                             Reference="{Binding DataContext.ReferenceMark, RelativeSource={RelativeSource AncestorType=UserControl}, Mode=OneWay}" />
                                                 <StackPanel Orientation="Horizontal" Margin="0,4,0,0"
                                                             Visibility="{Binding Relative, Converter={StaticResource HasText}}">
@@ -538,7 +539,7 @@
                                                         </Grid.ColumnDefinitions>
                                                         <StackPanel>
                                                             <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
-                                                            <c:MeterBar Style="{StaticResource Meter}" Fraction="{Binding Fraction}" Margin="0,6,12,0" />
+                                                            <c:ScoreBar Fraction="{Binding Fraction}" Margin="0,6,12,0" />
                                                         </StackPanel>
                                                         <TextBlock Grid.Column="1" Text="{Binding Single}" Style="{StaticResource Number}" />
                                                         <TextBlock Grid.Column="2" Text="{Binding Multi}" Style="{StaticResource Number}" />
@@ -685,7 +686,7 @@
                                                         <TextBlock DockPanel.Dock="Right" Text="{Binding Value}" Style="{StaticResource ValueText}" />
                                                         <TextBlock Text="{Binding Label}" FontWeight="SemiBold" VerticalAlignment="Bottom" />
                                                     </DockPanel>
-                                                    <c:MeterBar Style="{StaticResource Meter}" Fraction="{Binding Fraction}" Reference="{Binding Reference}" Margin="0,6,0,2" />
+                                                    <c:ScoreBar Fraction="{Binding Fraction}" Reference="{Binding Reference}" Margin="0,6,0,2" />
                                                     <TextBlock Text="{Binding Note}" Style="{StaticResource OptionalCaptionText}" />
                                                 </StackPanel>
                                             </DataTemplate>
@@ -796,11 +797,11 @@
                                                         </StackPanel>
                                                         <StackPanel Grid.Column="1" Margin="8,0,0,0">
                                                             <TextBlock Text="{Binding Read}" Style="{StaticResource Number}" />
-                                                            <c:MeterBar Style="{StaticResource Meter}" Fraction="{Binding ReadFraction}" Margin="0,6,0,0" />
+                                                            <c:ScoreBar Fraction="{Binding ReadFraction}" Margin="0,6,0,0" />
                                                         </StackPanel>
                                                         <StackPanel Grid.Column="2" Margin="8,0,0,0">
                                                             <TextBlock Text="{Binding Write}" Style="{StaticResource Number}" />
-                                                            <c:MeterBar Style="{StaticResource Meter}" Fraction="{Binding WriteFraction}" Margin="0,6,0,0" />
+                                                            <c:ScoreBar Fraction="{Binding WriteFraction}" Margin="0,6,0,0" />
                                                         </StackPanel>
                                                         <TextBlock Grid.Column="3" Text="{Binding Iops}" Style="{StaticResource Number}" FontSize="12"
                                                                    TextWrapping="Wrap" Margin="8,2,0,0" />
@@ -824,51 +825,7 @@
                 </ScrollViewer>
             </TabItem>
 
-            <!-- 6. Rede -->
-            <TabItem Header="{loc:Loc Benchmark.Tab.Network}">
-                <ScrollViewer VerticalScrollBarVisibility="Auto" Cursor="Arrow">
-                    <StackPanel Margin="0,4,8,12" MaxWidth="1120" HorizontalAlignment="Left">
-                        <Border Style="{StaticResource WarningBanner}" Margin="0,0,0,12">
-                            <DockPanel>
-                                <TextBlock Text="&#xE7BA;" Style="{StaticResource IconText}" Margin="0,2,10,0" VerticalAlignment="Top"
-                                           Foreground="{DynamicResource WarningBrush}" />
-                                <StackPanel>
-                                    <TextBlock Text="{loc:Loc Benchmark.Network.Warning}" TextWrapping="Wrap" />
-                                    <TextBlock Text="{loc:Loc Benchmark.Network.Privacy}" TextWrapping="Wrap" Margin="0,6,0,0" />
-                                </StackPanel>
-                            </DockPanel>
-                        </Border>
-                        <Border Style="{StaticResource Panel}">
-                            <DockPanel>
-                                <Button DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Content="{loc:Loc Benchmark.Network.Run}"
-                                        Command="{Binding RunNetworkCommand}" IsEnabled="{Binding IsIdle}" VerticalAlignment="Center" Margin="16,0,0,0" />
-                                <StackPanel>
-                                    <TextBlock Text="{loc:Loc Benchmark.Network.Intro}" TextWrapping="Wrap" />
-                                    <TextBlock Text="{loc:Loc Benchmark.Network.EndpointTitle}" Style="{StaticResource Caption}" Margin="0,10,0,0" />
-                                    <TextBlock Text="{Binding NetworkHost, Mode=OneWay}" Style="{StaticResource MonoText}" FontSize="13"
-                                               Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap" />
-                                    <TextBlock Text="{Binding NetworkCap}" Style="{StaticResource Caption}" Margin="0,4,0,0" />
-                                    <TextBlock Text="{loc:Loc Benchmark.Network.NotScored}" Style="{StaticResource Caption}" Margin="0,4,0,0" />
-                                </StackPanel>
-                            </DockPanel>
-                        </Border>
-                        <ItemsControl ItemsSource="{Binding NetworkTiles}" ItemTemplate="{StaticResource Tile}" Focusable="False" Margin="0,0,0,12">
-                            <ItemsControl.ItemsPanel>
-                                <ItemsPanelTemplate><c:TileGrid MinColumnWidth="160" MaxColumns="3" /></ItemsPanelTemplate>
-                            </ItemsControl.ItemsPanel>
-                        </ItemsControl>
-                        <ContentControl Style="{StaticResource Empty}" Tag="{StaticResource Icon.Download}" Content="{Binding NetworkEmpty}" />
-                        <Border Style="{StaticResource Panel}" Visibility="{Binding NetworkEmpty, Converter={x:Static v:BenchmarkPage.WhenEmpty}}">
-                            <StackPanel>
-                                <TextBlock Text="{loc:Loc Benchmark.Network.Consumption}" Style="{StaticResource PanelHeading}" />
-                                <ItemsControl ItemsSource="{Binding NetworkRows}" ItemTemplate="{StaticResource FactRow}" Focusable="False" />
-                            </StackPanel>
-                        </Border>
-                    </StackPanel>
-                </ScrollViewer>
-            </TabItem>
-
-            <!-- 7. Teste de estresse -->
+            <!-- 6. Teste de estresse -->
             <TabItem Header="{loc:Loc Benchmark.Tab.Stress}">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" Cursor="Arrow">
                     <StackPanel Margin="0,4,8,12" MaxWidth="1120" HorizontalAlignment="Left">
@@ -948,7 +905,7 @@
                                         <TextBlock Text="{Binding StressRemaining}" Style="{StaticResource Metric}" FontSize="40" />
                                         <TextBlock Text="{loc:Loc Benchmark.Stress.Left}" Style="{StaticResource CaptionText}" Margin="8,0,0,9" VerticalAlignment="Bottom" />
                                     </WrapPanel>
-                                    <ProgressBar Value="{Binding StressProgress, Mode=OneWay}" Maximum="1" Height="8" Margin="0,8,0,10"
+                                    <ProgressBar Value="{Binding StressProgress, Mode=OneWay}" Maximum="1" Margin="0,8,0,10"
                                                  AutomationProperties.Name="{loc:Loc Benchmark.Stress.Left}" />
                                     <TextBlock Text="{loc:Loc Benchmark.Stress.ThrottleLabel}" Style="{StaticResource Caption}" />
                                     <TextBlock Text="{Binding StressThrottle}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
@@ -1007,7 +964,7 @@
                 </ScrollViewer>
             </TabItem>
 
-            <!-- 8. Histórico -->
+            <!-- 7. Histórico -->
             <TabItem Header="{loc:Loc Benchmark.Tab.History}">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" Cursor="Arrow">
                     <StackPanel Margin="0,4,8,12" MaxWidth="1120" HorizontalAlignment="Left">

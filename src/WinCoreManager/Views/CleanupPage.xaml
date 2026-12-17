@@ -41,7 +41,7 @@
                                     <TextBlock DockPanel.Dock="Right" FontWeight="SemiBold" Margin="12,0,0,0">
                                         <Run Text="{Binding UsedPercent, StringFormat={}{0:0.0}, Mode=OneWay}" /><Run Text="%" />
                                     </TextBlock>
-                                    <ProgressBar Height="10" Maximum="100" Value="{Binding UsedPercent, Mode=OneWay}" VerticalAlignment="Center"
+                                    <ProgressBar Style="{StaticResource MeterProgressBar}" Height="10" Maximum="100" Value="{Binding UsedPercent, Mode=OneWay}" VerticalAlignment="Center"
                                                  AutomationProperties.Name="{loc:Localized CapacityText}" />
                                 </DockPanel>
                             </StackPanel>
@@ -97,7 +97,7 @@
                                 </TextBlock>
                             </StackPanel>
                             <ProgressBar Maximum="{Binding ProgressMaximum}" Value="{Binding ProgressValue, Mode=OneWay}"
-                                         IsIndeterminate="{Binding ProgressIndeterminate}" Height="8" Margin="0,8,0,0"
+                                         IsIndeterminate="{Binding ProgressIndeterminate}" Margin="0,8,0,0"
                                          Visibility="{Binding ShowOperationProgress, Converter={StaticResource BoolToVis}}"
                                          AutomationProperties.Name="{loc:Loc UI.CleanupProgress}" />
                             <TextBlock Text="{loc:Localized Status}" AutomationProperties.LiveSetting="Polite" TextWrapping="Wrap">
@@ -118,7 +118,7 @@
                             <StackPanel x:Name="CleanupAnalysisPanel" Margin="0,6,0,6"
                                         Visibility="{Binding IsAnalyzing, Converter={StaticResource BoolToVis}}">
                                 <!-- Barra horizontal desde o início: indeterminada enquanto nenhuma categoria termina. -->
-                                <ProgressBar x:Name="CleanupAnalysisBar" Height="8" Style="{StaticResource MarqueeProgressBar}"
+                                <ProgressBar x:Name="CleanupAnalysisBar" Style="{StaticResource MarqueeProgressBar}"
                                              IsVisibleChanged="OnAnalysisVisibilityChanged"
                                              Maximum="{Binding AnalysisProgress.Maximum, FallbackValue=1}"
                                              Value="{Binding AnalysisProgress.Value, Mode=OneWay, FallbackValue=0}"

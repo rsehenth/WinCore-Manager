@@ -6048,7 +6048,6 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="Benchmark.Tab.Gpu" xml:space="preserve"><value>Gráficos</value></data>
   <data name="Benchmark.Tab.Memory" xml:space="preserve"><value>Memória</value></data>
   <data name="Benchmark.Tab.Disk" xml:space="preserve"><value>Discos</value></data>
-  <data name="Benchmark.Tab.Network" xml:space="preserve"><value>Rede</value></data>
   <data name="Benchmark.Tab.Stress" xml:space="preserve"><value>Teste de estresse</value></data>
   <data name="Benchmark.Tab.History" xml:space="preserve"><value>Histórico</value></data>
   <data name="Benchmark.Kind.Full" xml:space="preserve"><value>Benchmark completo</value></data>
@@ -9296,4 +9295,89 @@ Reduz o tempo de espera dos submenus compatíveis. Não aumenta o desempenho do 
   <data name="Network.Diagnostics.InternetTest.MeasuredAt" xml:space="preserve"><value>Última medição: {0}</value></data>
   <data name="Network.Diagnostics.InternetTest.NoMeasurement" xml:space="preserve"><value>Nenhuma medição de velocidade compatível no histórico compartilhado.</value></data>
   <data name="Network.Diagnostics.InternetTest.HistoryFailed" xml:space="preserve"><value>A medição foi exibida, mas não pôde ser salva no histórico compartilhado.</value></data>
+  <data name="Network.Scanner.Description" xml:space="preserve"><value>Descubra os dispositivos conectados à sua rede local. O scanner procura endereços IP ativos e, quando possível, identifica computadores, celulares, roteadores, impressoras e outros equipamentos, exibindo seus nomes, fabricantes e endereços MAC. A identificação depende das respostas de cada dispositivo, então nem todos podem ser reconhecidos.</value></data>
+  <data name="Network.Dns.Simple.Description" xml:space="preserve"><value>O DNS ajuda seu computador a encontrar os sites que você acessa. Este teste compara o desempenho e a confiabilidade de diferentes servidores DNS na sua conexão e indica opções que você pode configurar manualmente no Windows. O teste é somente informativo e não altera configurações.</value></data>
+  <data name="Network.Dns.AllProviders.Open" xml:space="preserve"><value>Ver todos</value></data>
+  <data name="Network.Dns.AllProviders.Title" xml:space="preserve"><value>Todos os provedores e candidatos DNS</value></data>
+  <data name="Network.Dns.AllProviders.Subtitle" xml:space="preserve"><value>Resultados da execução atual, sem iniciar um novo teste nem alterar as configurações do Windows.</value></data>
+  <data name="Network.Dns.AllProviders.Tab.Providers" xml:space="preserve"><value>Provedores e candidatos</value></data>
+  <data name="Network.Dns.AllProviders.Tab.Measurements" xml:space="preserve"><value>Combinações medidas</value></data>
+  <data name="Network.Dns.AllProviders.SearchPlaceholder" xml:space="preserve"><value>Pesquisar nome ou endereço</value></data>
+  <data name="Network.Dns.AllProviders.AllEvaluated" xml:space="preserve"><value>Todos os avaliados</value></data>
+  <data name="Network.Dns.AllProviders.OnlyRecommended" xml:space="preserve"><value>Somente recomendados</value></data>
+  <data name="Network.Dns.AllProviders.Column.ProviderProfile" xml:space="preserve"><value>Provedor e perfil</value></data>
+  <data name="Network.Dns.AllProviders.Column.Type" xml:space="preserve"><value>Protocolo · Família</value></data>
+  <data name="Network.Dns.AllProviders.Column.Status" xml:space="preserve"><value>Situação da recomendação</value></data>
+  <data name="Network.Dns.AllProviders.NotMeasured" xml:space="preserve"><value>Não medido</value></data>
+  <data name="Network.Dns.AllProviders.NotApplicable" xml:space="preserve"><value>Não aplicável</value></data>
+  <data name="Network.Dns.AllProviders.NotApplicableDoh" xml:space="preserve"><value>Não aplicável (DoH)</value></data>
+  <data name="Network.Dns.AllProviders.NotApplicableDot" xml:space="preserve"><value>Não aplicável (DoT)</value></data>
+  <data name="Network.Dns.AllProviders.Recommended" xml:space="preserve"><value>Recomendado para configuração manual</value></data>
+  <data name="Network.Dns.AllProviders.NotRecommended" xml:space="preserve"><value>Não recomendado</value></data>
+  <data name="Network.Dns.AllProviders.NotEvaluated" xml:space="preserve"><value>Não avaliado</value></data>
+  <data name="Network.Dns.AllProviders.Eligible" xml:space="preserve"><value>Tecnicamente elegível</value></data>
+  <data name="Network.Dns.AllProviders.Column.MeasurementStatus" xml:space="preserve"><value>Resultado técnico da medição</value></data>
+  <data name="Network.Dns.AllProviders.InRecommendedPair" xml:space="preserve"><value>Tecnicamente elegível · integra um par recomendado</value></data>
+  <data name="Network.Dns.AllProviders.CopyPreferred" xml:space="preserve"><value>Copiar DNS preferencial {0}</value></data>
+  <data name="Network.Dns.AllProviders.CopyAlternate" xml:space="preserve"><value>Copiar DNS alternativo {0}</value></data>
+  <data name="Network.Dns.AllProviders.CopyAddress" xml:space="preserve"><value>Copiar endereço {0}</value></data>
+  <data name="Network.Dns.AllProviders.Count" xml:space="preserve"><value>Exibindo {0} de {1}</value></data>
+  <data name="Network.Dns.AllProviders.ProvidersNote" xml:space="preserve"><value>Endereços alternativos são exibidos somente quando medidos. A recomendação segue as mesmas regras e limites da tela principal.</value></data>
+  <data name="Network.Dns.AllProviders.MeasurementsNote" xml:space="preserve"><value>Cada linha representa uma combinação de protocolo e endpoint medida ou tentada. DoH e DoT não são convertidos em endereços convencionais do Windows. “Tecnicamente elegível” indica que a medição atendeu aos critérios de amostras e confiabilidade; a recomendação para configuração manual no Windows é feita por par, na aba Provedores e candidatos.</value></data>
+  <data name="Network.Dns.AllProviders.Empty" xml:space="preserve"><value>Nenhum provedor ou candidato corresponde aos filtros.</value></data>
+  <data name="Network.Dns.AllProviders.MeasurementsEmpty" xml:space="preserve"><value>Nenhuma combinação medida corresponde aos filtros.</value></data>
+  <data name="Network.Dns.AllProviders.Reason.Eligible" xml:space="preserve"><value>Par oficial medido com ambos os endereços aprovados.</value></data>
+  <data name="Network.Dns.AllProviders.Reason.Pending" xml:space="preserve"><value>Ainda não medido nesta execução.</value></data>
+  <data name="Network.Dns.AllProviders.Reason.ControlOnly" xml:space="preserve"><value>Controle: não é avaliado para recomendação.</value></data>
+  <data name="Network.Dns.AllProviders.Reason.LocalIpv6Unavailable" xml:space="preserve"><value>IPv6 local indisponível nesta conexão.</value></data>
+  <data name="Network.Dns.AllProviders.Reason.FailFast" xml:space="preserve"><value>Medição interrompida após falhas.</value></data>
+  <data name="Network.Dns.AllProviders.Reason.NxDomainFailed" xml:space="preserve"><value>Falhou na verificação NXDOMAIN.</value></data>
+  <data name="Network.Dns.AllProviders.Reason.UnexpectedAnswersFailed" xml:space="preserve"><value>Recebeu respostas inesperadas.</value></data>
+  <data name="Network.Dns.AllProviders.Reason.InsufficientValidSamples" xml:space="preserve"><value>Amostras válidas insuficientes ({0} de no mínimo {1}).</value></data>
+  <data name="Network.Dns.AllProviders.Reason.LowReliability" xml:space="preserve"><value>Confiabilidade abaixo de 90% ({0}).</value></data>
+  <data name="Network.Dns.AllProviders.Reason.InsufficientCompleted" xml:space="preserve"><value>Poucas respostas concluídas para o total planejado.</value></data>
+  <data name="Network.Dns.AllProviders.Reason.MissingCategoryMeasurements" xml:space="preserve"><value>Faltam medições em uma ou mais categorias obrigatórias.</value></data>
+  <data name="Network.Dns.AllProviders.Reason.NoOfficialPair" xml:space="preserve"><value>Sem par oficial verificado para configuração manual no Windows.</value></data>
+  <data name="Network.Dns.AllProviders.Reason.EncryptedProtocol" xml:space="preserve"><value>Protocolo criptografado: não é um endereço convencional para configuração manual no Windows.</value></data>
+  <data name="Network.Dns.AllProviders.Reason.ProtocolNotRecommended" xml:space="preserve"><value>A recomendação automática considera apenas UDP.</value></data>
+  <data name="Network.Dns.AllProviders.Reason.UnknownPolicy" xml:space="preserve"><value>Política de filtragem desconhecida.</value></data>
+  <data name="Network.Dns.AllProviders.Reason.PreferredNotMeasured" xml:space="preserve"><value>Endereço preferencial não medido nesta execução.</value></data>
+  <data name="Network.Dns.AllProviders.Reason.AlternateNotMeasured" xml:space="preserve"><value>Endereço alternativo não medido nesta execução.</value></data>
+  <data name="Network.Dns.AllProviders.Reason.AlternateNotEligible" xml:space="preserve"><value>Endereço alternativo não elegível: {0}</value></data>
+  <data name="Network.Dns.AllProviders.Reason.PairNotRecommended" xml:space="preserve"><value>Par oficial não atende aos critérios de recomendação.</value></data>
+  <data name="Benchmark.Network.UseExternal" xml:space="preserve"><value>O teste de internet integrado não está disponível nesta versão. Para medir a velocidade da conexão, use os serviços externos em Rede e Internet → Diagnóstico de Rede.</value></data>
+  <data name="DriverInfo.Filter.All" xml:space="preserve"><value>Dispositivos</value></data>
+  <data name="DriverInfo.Filter.AllHint" xml:space="preserve"><value>Mostrar todos os dispositivos e limpar pesquisa, categoria e estado.</value></data>
+  <data name="DriverInfo.Filter.ProblemsHint" xml:space="preserve"><value>Mostrar somente dispositivos presentes com problema diferente de desativado.</value></data>
+  <data name="DriverInfo.Filter.MissingHint" xml:space="preserve"><value>Mostrar somente dispositivos presentes com falta de driver (código 28).</value></data>
+  <data name="Dashboard.Thermal.Cold" xml:space="preserve">
+    <value>Temperatura baixa</value>
+  </data>
+  <data name="Dashboard.Thermal.Normal" xml:space="preserve">
+    <value>Temperatura normal</value>
+  </data>
+  <data name="Dashboard.Thermal.Warm" xml:space="preserve">
+    <value>Temperatura elevada</value>
+  </data>
+  <data name="Dashboard.Thermal.Hot" xml:space="preserve">
+    <value>Temperatura alta</value>
+  </data>
+  <data name="Dashboard.Thermal.Unavailable" xml:space="preserve">
+    <value>Temperatura indisponível</value>
+  </data>
+  <data name="Benchmark.Gauge.Estimated" xml:space="preserve">
+    <value>Estimada</value>
+  </data>
+  <data name="Benchmark.Gauge.Measured" xml:space="preserve">
+    <value>Medida</value>
+  </data>
+  <data name="Benchmark.Gauge.Points" xml:space="preserve">
+    <value>pontos</value>
+  </data>
+  <data name="Message.FullBlack" xml:space="preserve">
+    <value>Full Black</value>
+  </data>
+  <data name="Message.FullWhite" xml:space="preserve">
+    <value>Full White</value>
+  </data>
 </root>

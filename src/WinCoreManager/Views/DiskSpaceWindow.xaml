@@ -184,7 +184,7 @@
                                                 <TextBlock x:Name="FreeText" Style="{StaticResource MetricValue}" />
                                             </StackPanel>
                                         </UniformGrid>
-                                        <ProgressBar x:Name="VolumeBar" Height="6" Maximum="100" Margin="0,7,0,9"
+                                        <ProgressBar x:Name="VolumeBar" Style="{StaticResource MeterProgressBar}" Height="6" Maximum="100" Margin="0,7,0,9"
                                                      AutomationProperties.Name="{loc:Loc DiskSpace.Used}" />
                                         <WrapPanel>
                                             <TextBlock x:Name="LogicalText" FontWeight="SemiBold" Margin="0,0,14,3" />
@@ -433,7 +433,7 @@
                                ToolTip="{loc:Loc DiskSpace.EtaHelp}">
                         <Run Text="{loc:Loc DiskSpace.EtaLabel}" FontWeight="SemiBold" /><Run Text=" · " /><Run x:Name="EtaValue" />
                     </TextBlock>
-                    <ProgressBar x:Name="ScanProgress" Height="5" Margin="0,4,0,0" IsIndeterminate="True" Visibility="Collapsed"
+                    <ProgressBar x:Name="ScanProgress" Margin="0,4,0,0" IsIndeterminate="True" Visibility="Collapsed"
                                  AutomationProperties.Name="{loc:Loc DiskSpace.Title}" />
                 </StackPanel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
