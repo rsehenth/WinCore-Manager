@@ -135,15 +135,15 @@ public sealed class BannerFx : Border
             _build = null;
             return;
         }
-        if (Child is null) Child = new Viewbox { Child = CreateLayers() };
+        // Opacidade 0 até o primeiro quadro animado: carregar com a janela inativa mostra só a arte.
+        if (Child is null) Child = new Viewbox { Child = CreateLayers(), Opacity = 0 };
         if (_gate.Allowed) { Child.Opacity = 1; _loop.Run(_build!); }
         else _loop.Pause();
     }
 
     private Canvas CreateLayers()
     {
-        // Opacidade 0 até o primeiro quadro animado: carregar com a janela inativa mostra só a arte.
-        var canvas = new Canvas { Width = 1133, Height = 240, ClipToBounds = true, Opacity = 0 };
+        var canvas = new Canvas { Width = 1133, Height = 240, ClipToBounds = true };
         var parts = new List<(IAnimatable, DependencyProperty, AnimationTimeline)>();
 
         var drift = new TranslateTransform();
@@ -202,8 +202,40 @@ public sealed class BannerFx : Border
         glide.KeyFrames.Add(new LinearDoubleKeyFrame(1.2, KeyTime.FromTimeSpan(TimeSpan.FromSeconds(14))));
         parts.Add((sweep, TranslateTransform.XProperty, glide));
 
+        // Lufadas de vento que cruzam o escudo pela frente, uma depois da outra, com respiro entre os ciclos.
+        Gust("M 735,100 C 820,42 905,128 975,92 S 1070,34 1120,58", Color.FromRgb(0xBF, 0xF3, 0xFF), 0);
+        Gust("M 715,158 C 805,98 895,184 965,146 S 1060,72 1115,98", Color.FromRgb(0x6F, 0xE4, 0xFF), 2.3);
+        Gust("M 750,206 C 840,152 925,226 995,188 S 1080,128 1122,148", Color.FromRgb(0x9C, 0xD4, 0xFF), 4.6);
+
         _build = () => [.. parts];
         return canvas;
+
+        void Gust(string data, Color color, double start)
+        {
+            var shift = new TranslateTransform(-1, 0);
+            var geometry = Geometry.Parse(data);
+            geometry.Freeze();
+            // Halo largo e fraco por baixo, fio claro por cima; os dois andam com o mesmo deslocamento.
+            foreach (var (thickness, alpha) in new[] { (13d, (byte)0x3A), (3.4, (byte)0xC8) })
+            {
+                var clear = Color.FromArgb(0, color.R, color.G, color.B);
+                canvas.Children.Add(new Path
+                {
+                    Data = geometry, StrokeThickness = thickness, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round,
+                    Stroke = new LinearGradientBrush
+                    {
+                        StartPoint = new Point(0, .5), EndPoint = new Point(1, .5), RelativeTransform = shift,
+                        GradientStops = { new(clear, .12), new(Color.FromArgb(alpha, color.R, color.G, color.B), .5), new(clear, .88) },
+                    },
+                });
+            }
+            var pass = new DoubleAnimationUsingKeyFrames { Duration = TimeSpan.FromSeconds(9), RepeatBehavior = RepeatBehavior.Forever };
+            pass.KeyFrames.Add(new DiscreteDoubleKeyFrame(-1, KeyTime.FromTimeSpan(TimeSpan.Zero)));
+            pass.KeyFrames.Add(new LinearDoubleKeyFrame(-1, KeyTime.FromTimeSpan(TimeSpan.FromSeconds(start))));
+            pass.KeyFrames.Add(new EasingDoubleKeyFrame(1, KeyTime.FromTimeSpan(TimeSpan.FromSeconds(start + 3.8)), new SineEase { EasingMode = EasingMode.EaseInOut }));
+            pass.KeyFrames.Add(new LinearDoubleKeyFrame(1, KeyTime.FromTimeSpan(TimeSpan.FromSeconds(9))));
+            parts.Add((shift, TranslateTransform.XProperty, pass));
+        }
 
         void Stream(string data, Color color, double thickness, double seconds, double phase)
         {

@@ -512,6 +512,19 @@ public sealed partial class StartupPresentationTests
         Assert.DoesNotContain(null, Descendants<DependencyObject>(scope.Window).ToArray());
     });
 
+    // Relógio rodando não basta: a camada precisa aparecer na tela.
+    [Fact]
+    public Task Visual03D_banner_layers_are_visible_while_running() => WpfTestThread.Run(async () =>
+    {
+        var banner = new BannerFx { Height = 104 };
+        using var scope = new MotionScope(banner);
+        await scope.SettleAsync();
+        Assert.Equal(MotionLoopState.Running, banner.LoopState);
+        var canvas = Assert.Single(Descendants<Canvas>(banner));
+        for (DependencyObject? node = canvas; node != banner; node = VisualTreeHelper.GetParent(node))
+            if (node is UIElement element) Assert.Equal(1d, element.Opacity);
+    });
+
     [Fact]
     public Task Visual03D_idle_updates_icon_does_not_animate() => WpfTestThread.Run(async () =>
     {
