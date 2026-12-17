@@ -292,7 +292,10 @@ Confira que o app, o helper, o ZIP portátil e o ZIP de fontes correspondem à m
 
 O modo assinado é o padrão do script de publicação. Use o checkout limpo do SHA aprovado e proteja as tags de release de atualização e exclusão no GitHub. O script resolve a tag local, consulta a tag real do GitHub e compara o commit, inclusive para tags anotadas, ao SHA verde no CI e ao ZIP de fontes. A confirmação interativa do proprietário exige a tag e o SHA por extenso. O upload é feito em rascunho e as verificações de CI e da tag são repetidas antes de torná-lo público. Se houver falha nessa etapa, o rascunho deve permanecer privado.
 
-    .\tools\Publish-GitHubRelease.ps1 -ReleaseDirectory $staging -Commit $approvedSha -PortablePublicKeyFile $public -ApprovedSpkiSha256 $approvedFingerprint
+Desde a 1.1.1, as notas e o changelog seguem o [padrão bilíngue do menu oficial](RELEASE-MENU.md). No exemplo abaixo, `$version` é a versão aprovada em `Directory.Build.props`.
+
+    $notes = Join-Path $PWD "docs/releases/v$version.md"
+    .\tools\Publish-GitHubRelease.ps1 -ReleaseDirectory $staging -Commit $approvedSha -PortablePublicKeyFile $public -ApprovedSpkiSha256 $approvedFingerprint -NotesFile $notes
 
 O modo -LegacyUnsigned é explícito e restrito às versões legadas até 1.0.0-rc.14. Ele aceita somente o ZIP portátil sem assinatura de manifesto, o ZIP de fontes e SHA256SUMS.txt. Use o procedimento histórico somente para uma publicação legada autorizada. Um candidato, mesmo assinado corretamente, tem canal Candidate e não passa pelo modo de distribuição assinado.
 

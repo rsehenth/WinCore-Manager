@@ -182,7 +182,12 @@ Assert-Condition ($Version -ceq $fixtureVersion -and (Test-Path -LiteralPath $Po
     Assert-Condition ($LASTEXITCODE -eq 0) 'Could not isolate fixture hooks.'
     $null = New-Item -ItemType Directory -Path (Join-Path $fixtureCheckout 'docs/releases')
     $relativeNotes = "docs/releases/v$fixtureVersion.md"
-    $validNotes = "# WinCore Manager v$fixtureVersion`n`n## Bug Fixes`n`n- Completes recovery after an interrupted update."
+    $body = "## English (EN-US)`n`n### Bug Fixes`n`n- Completes recovery after an interrupted update.`n`n## Português Brasil (PT-BR)`n`n### Correções`n`n- Conclui a recuperação após uma atualização interrompida."
+    $validNotes = "# WinCore Manager v$fixtureVersion`n`n$body"
+    $changelogBody = $body -replace '(?m)^##', '###'
+    [IO.File]::WriteAllText((Join-Path $fixtureCheckout 'CHANGELOG.md'), "# Changelog`n`n## $fixtureVersion - Pre-release`n`n$changelogBody")
+    git.exe -C $fixtureCheckout add -- CHANGELOG.md
+    Assert-Condition ($LASTEXITCODE -eq 0) 'Could not stage the bilingual changelog fixture.'
     $shaWithoutNotes = New-NotesFixtureCommit 'docs/releases/v9.0.0-rc.15.md' ("# WinCore Manager v9.0.0-rc.15" + [char]10 + 'Fixture')
     $shaWithWrongNotes = New-NotesFixtureCommit $relativeNotes ("# WinCore Manager v9.0.0-rc.15" + [char]10 + 'Fixture')
     $shaWithEmptyNotes = New-NotesFixtureCommit $relativeNotes "# WinCore Manager v$fixtureVersion"
@@ -410,6 +415,27 @@ Path(sys.argv[4]).write_text("{}", encoding="utf-8")
         ($state.Prompts -notmatch 'SPKI público').Count -eq $state.Prompts.Count) 'Invalid notes reached signing inputs.'
     $fixtureSha = $approvedNotesSha
     Write-Host 'PASS invalid notes stop before signing inputs and build'
+
+    $directPublisher = Join-Path $tools 'Publish-GitHubRelease.ps1'
+    $env:WINCORE_P256_PRIVATE_KEY_FILE = $null
+    try {
+        try {
+            & $directPublisher -ReleaseDirectory $root -Commit $fixtureSha
+            throw 'The direct publisher accepted missing notes.'
+        } catch {
+            if ($_.Exception.Message -notmatch 'Provide -NotesFile') { throw }
+        }
+        $wrongNotesFile = Join-Path $root 'different approved-looking notes.md'
+        [IO.File]::WriteAllText($wrongNotesFile, ($validNotes + "`n- Conteúdo diferente."))
+        try {
+            & $directPublisher -ReleaseDirectory $root -Commit $fixtureSha -NotesFile $wrongNotesFile
+            throw 'The direct publisher accepted different notes.'
+        } catch {
+            if ($_.Exception.Message -notmatch 'differ from the approved commit') { throw }
+        }
+    } finally { $env:WINCORE_P256_PRIVATE_KEY_FILE = 'inherited-test-marker' }
+    Assert-Condition ($state.Uploads.Count -eq 0) 'Invalid notes reached the remote publisher.'
+    Write-Host 'PASS direct publication requires the approved bilingual notes'
 
     $race = Join-Path $root 'reserved by someone else'
     $reserveDuringPrompt = {

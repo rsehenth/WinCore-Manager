@@ -14,7 +14,7 @@
     <Window.Resources>
         <BooleanToVisibilityConverter x:Key="Show" />
         <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource {x:Type DataGridColumnHeader}}">
-            <Setter Property="ToolTip" Value="{Binding Header, RelativeSource={RelativeSource Self}}" />
+            <Setter Property="ToolTip" Value="{Binding Content, RelativeSource={RelativeSource Self}}" />
         </Style>
         <Style x:Key="TrimmedCell" TargetType="TextBlock">
             <Setter Property="VerticalAlignment" Value="Center" />

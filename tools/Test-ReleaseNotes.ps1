@@ -54,14 +54,25 @@ try {
     $null = Invoke-FixtureGit -C $repo config --local core.hooksPath (Join-Path $root 'no-hooks')
     $null = New-Item -ItemType Directory -Path (Join-Path $repo 'docs/releases') -Force
 
-    $valid = "# WinCore Manager v$version`n`n## What's New`n`n- Adds a startup update prompt.`n`n## Bug Fixes`n`n- Keeps the dashboard available after a failed update.`n`n## Downloads`n`n- <https://example.invalid/setup.exe>`n"
+    $english = '## English (EN-US)'
+    $portuguese = '## Português Brasil (PT-BR)'
+    $englishBody = "$english`n`n### What's New`n`n- Adds a startup update prompt.`n`n### Bug Fixes`n`n- Keeps the dashboard available after a failed update.`n`n### Downloads`n`n- <https://example.invalid/setup.exe>"
+    $portugueseBody = "$portuguese`n`n### Novidades`n`n- Adiciona um aviso de atualização na inicialização.`n`n### Correções`n`n- Mantém o painel disponível após uma falha de atualização.`n`n### Downloads`n`n- <https://example.invalid/setup.exe>"
+    $valid = "# WinCore Manager v$version`n`n$englishBody`n`n$portugueseBody`n"
+    $bilingualChangelog = ($englishBody + "`n`n" + $portugueseBody) -replace '(?m)^##', '###'
+    $legacyChangelog = "## 1.1.0 - Stable`n`n### Español`n`n- Historical entry.`n"
+    $validChangelog = "# Changelog`n`n## $version - Pre-release`n`n$bilingualChangelog`n`n$legacyChangelog"
+    $changelogPath = Join-Path $repo 'CHANGELOG.md'
+    [IO.File]::WriteAllText($changelogPath, $validChangelog)
+    $null = Invoke-FixtureGit -C $repo add -- CHANGELOG.md
     $validCommit = New-NotesCommit $valid
     $actual = Read-Notes $validCommit
     if ($actual -cne $valid) { throw 'The approved notes were not returned byte-for-byte.' }
-    Write-Host 'PASS valid EN-US notes with optional sections omitted'
+    Write-Host 'PASS bilingual notes and current changelog with optional sections omitted and historical entry preserved'
 
     # The working tree copy must not be used when the approved commit has valid notes.
     Set-NotesFile "# WinCore Manager $version`n`nInvalid working tree copy.`n"
+    [IO.File]::WriteAllText($changelogPath, 'Invalid working tree changelog.')
     $actual = Read-Notes $validCommit
     if ($actual -cne $valid) { throw 'The notes script read the working tree instead of the approved blob.' }
     Write-Host 'PASS approved blob wins over the working tree'
@@ -99,31 +110,36 @@ try {
     $invalidUtf8Commit = Invoke-FixtureGit -C $repo rev-parse HEAD
     Assert-Refused 'invalid UTF-8' $invalidUtf8Commit @('codificação inválida', 'UTF-8')
 
-    $bomContent = "# WinCore Manager v$version`n`n## Improvements`n`n- BOM fixture.`n"
+    $bomContent = $valid.Replace("Adds a startup update prompt.", "Adds a startup update notice.")
     $bomCommit = New-NotesCommit $bomContent 'bom' -Bom
     $actual = Read-Notes $bomCommit
     if ($actual -cne $bomContent) { throw 'A UTF-8 BOM was not accepted or was left in the returned notes.' }
     Write-Host 'PASS UTF-8 BOM is accepted and removed from the returned notes'
 
-    $crlfContent = "# WinCore Manager v$version`r`n`r`n## Security`r`n`r`n- CRLF fixture.`r`n"
+    $crlfContent = $valid.Replace("`n", "`r`n")
     $crlfCommit = New-NotesCommit $crlfContent 'crlf'
     $actual = Read-Notes $crlfCommit
     if ($actual -cne $crlfContent) { throw 'CRLF notes were not preserved.' }
     Write-Host 'PASS CRLF notes are accepted and preserved'
 
     $invalidBodies = [ordered]@{
-        'former English-first format' = "## English`n- Fixture.`n## Português`n- Notas da versão."
-        'translated Portuguese heading' = "## Melhorias`n- Notas da versão."
-        'appended Spanish section' = "## Improvements`n- Fixture.`n## Español`n- Notas de la versión."
-        'appended HTML heading' = "## Improvements`n- Fixture.`n<h2>Español</h2>`n- Notas de la versión."
-        'prohibited limitations section' = "## Limitations`n- Fixture."
-        'case-sensitive headings' = "## improvements`n- Fixture."
-        'duplicate section' = "## Improvements`n- First.`n## Improvements`n- Second."
-        'incorrect section order' = "## Security`n- First.`n## Improvements`n- Second."
-        'empty section' = "## Improvements`n`n## Bug Fixes`n- Fixture."
-        'empty last section' = "## Improvements`n- Fixture.`n## Downloads`n-"
-        'template instructions' = "<!-- Write in EN-US. -->`n## Improvements`n- Fixture."
-        'template placeholder' = "## Improvements`n- <User-facing improvement.>"
+        'former English-only format' = "## Improvements`n- Fixture."
+        'missing Portuguese block' = $englishBody
+        'missing English block' = $portugueseBody
+        'Portuguese before English' = "$portugueseBody`n`n$englishBody"
+        'duplicate English block' = "$englishBody`n`n$englishBody`n`n$portugueseBody"
+        'unexpected Spanish language block' = "$englishBody`n`n$portugueseBody`n`n## Español`n- Notas de la versión."
+        'category name in the wrong language' = $englishBody.Replace("### What's New", '### Novidades') + "`n`n$portugueseBody"
+        'appended HTML heading' = "$englishBody`n`n$portugueseBody`n<h2>Español</h2>`n- Notas de la versión."
+        'prohibited limitations section' = "$englishBody`n`n$portugueseBody`n`n### Limitações`n- Fixture."
+        'case-sensitive category heading' = $englishBody.Replace('### Bug Fixes', '### bug fixes') + "`n`n$portugueseBody"
+        'duplicate category' = "$englishBody`n`n### Downloads`n- Second download.`n`n$portugueseBody"
+        'incorrect category order' = "$english`n### Security`n- First.`n### Improvements`n- Second.`n`n$portugueseBody"
+        'empty category' = "$english`n### What's New`n`n### Bug Fixes`n- Fixture.`n`n$portugueseBody"
+        'empty category at end' = "$englishBody`n`n$portuguese`n### Downloads`n-"
+        'missing matching translated category' = "$englishBody`n`n$portuguese`n### Downloads`n- Tradução."
+        'template instructions' = "$englishBody`n`n<!-- Write in EN-US. -->`n`n$portugueseBody"
+        'template placeholder' = "$english`n### Improvements`n- <User-facing improvement.>`n`n$portugueseBody"
         'unsectioned notes' = '- Fixture.'
     }
     foreach ($name in $invalidBodies.Keys) {
@@ -137,6 +153,24 @@ try {
     $null = Invoke-FixtureGit -C $repo -c user.name=Fixture -c user.email=fixture@example.invalid -c commit.gpgsign=false commit --quiet -m 'utf16'
     $utf16Commit = Invoke-FixtureGit -C $repo rev-parse HEAD
     Assert-Refused 'UTF-16 with BOM' $utf16Commit @('codificação inválida', 'UTF-8')
+
+    $invalidChangelogs = [ordered]@{
+        'missing changelog entry' = "# Changelog`n`n$legacyChangelog"
+        'duplicate changelog entry' = "$validChangelog`n## $version - Pre-release`n`n$bilingualChangelog"
+        'changelog with English only' = "## $version - Pre-release`n`n" + ($englishBody -replace '(?m)^##', '###')
+        'changelog with Spanish block' = $validChangelog.Replace($legacyChangelog, "### Español`n- Tercer idioma.`n`n$legacyChangelog")
+        'changelog with incorrect heading levels' = $validChangelog.Replace($bilingualChangelog, "$englishBody`n`n$portugueseBody")
+    }
+    foreach ($name in $invalidChangelogs.Keys) {
+        [IO.File]::WriteAllText($changelogPath, $invalidChangelogs[$name])
+        $null = Invoke-FixtureGit -C $repo add -- CHANGELOG.md
+        $invalidCommit = New-NotesCommit $valid $name
+        Assert-Refused $name $invalidCommit @('Notas oficiais incompatíveis', 'CHANGELOG.md')
+    }
+
+    $null = Invoke-FixtureGit -C $repo rm --quiet -- CHANGELOG.md
+    $noChangelog = New-NotesCommit $valid 'missing changelog file'
+    Assert-Refused 'missing changelog file' $noChangelog @('Notas oficiais ausentes', 'CHANGELOG.md')
 
     $legacy = '1.1.0'
     $relativeNotes = "docs/releases/v$legacy.md"

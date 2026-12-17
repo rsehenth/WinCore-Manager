@@ -21,9 +21,9 @@
 
 ## Padrão editorial de releases
 
-- Obrigatório a partir da primeira release posterior à 1.1.0 Stable, inclusive pré-lançamentos. Não altere retrospectivamente o histórico do `CHANGELOG.md` nem a release pública 1.1.0.
-- Escreva novas entradas do `CHANGELOG.md` e notas de releases do GitHub exclusivamente em inglês EN-US, sem repeti-las em português ou espanhol. Preserve o suporte trilíngue do aplicativo, do site e da documentação existente.
-- Use somente as seções pertinentes: `What's New`, `Improvements`, `Bug Fixes`, `Security` e `Downloads`; omita as vazias. Não crie seção `Limitations`, `Known Limitations` ou equivalente nas notas de release.
+- Obrigatório desde a 1.1.1 para releases estáveis e para pré-lançamentos a partir dessa versão. Não altere retrospectivamente o histórico do `CHANGELOG.md` nem a release pública 1.1.0.
+- Escreva novas entradas do `CHANGELOG.md` e notas de releases do GitHub com `English (EN-US)` primeiro e `Português Brasil (PT-BR)` em segundo. Use somente esses idiomas nessas entradas e notas. Preserve o suporte trilíngue do aplicativo, do site e da documentação existente.
+- Preencha as mesmas categorias pertinentes nos dois idiomas e omita as vazias. Em EN-US, use na ordem `What's New`, `Improvements`, `Bug Fixes`, `Security` e `Downloads`. Em PT-BR, use `Novidades`, `Melhorias`, `Correções`, `Segurança` e `Downloads`. Não crie seção `Limitations`, `Known Limitations` ou equivalente nas notas de release.
 - Escreva com clareza, objetividade e linguagem acessível, sem promoção exagerada, repetição ou detalhes técnicos excessivos. Anuncie apenas funcionalidades disponíveis e afirmações comprováveis.
 - Mantenha informações permanentes sobre compatibilidade, requisitos, assinatura digital, permissões e Sensores Avançados na documentação técnica e no FAQ. Inclua nas notas avisos de segurança, incompatibilidades relevantes e instruções essenciais de migração quando necessários para uma instalação ou atualização segura.
 - Use [o template de release](docs/releases/RELEASE-TEMPLATE.md) e siga a revisão editorial em [docs/RELEASE-MENU.md](docs/RELEASE-MENU.md). Não publique notas automáticas sem revisão nem use o fallback `--generate-notes` do publicador direto.

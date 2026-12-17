@@ -30,7 +30,7 @@ jobs:
           dotnet test tests/NebulaFeaturesHarness.Tests/NebulaFeaturesHarness.Tests.csproj -c Release --no-build
       - name: Test release workflow identity
         run: powershell -NoProfile -File tools/Test-ReleaseGate.ps1
-      - name: Validate official release notes
+      - name: Validate the bilingual changelog and release notes
         shell: powershell
         run: |
           ./tools/Test-ReleaseNotes.ps1

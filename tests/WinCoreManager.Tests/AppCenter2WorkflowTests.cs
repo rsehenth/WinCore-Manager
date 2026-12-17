@@ -353,15 +353,24 @@ public sealed class AppCenter2WorkflowTests : IDisposable
         priorWindow.Close();
 
         var current = Create();
-        var notified = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        previous.AppHub!.InstallCommand.CanExecuteChanged += (_, _) => dispatcher.VerifyAccess();
+        var previousNotification = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var currentNotification = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        previous.AppHub!.InstallCommand.CanExecuteChanged += (_, _) =>
+        {
+            dispatcher.VerifyAccess();
+            previousNotification.TrySetResult();
+        };
         current.AppHub!.InstallCommand.CanExecuteChanged += (_, _) =>
         {
             dispatcher.VerifyAccess();
-            notified.TrySetResult();
+            currentNotification.TrySetResult();
         };
-        await Task.Run(() => LocalizationService.Current.Apply("en-US"));
-        await notified.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        // The localization subscription is weak. Both models must survive until the dispatcher handles the change.
+        GC.Collect();
+        await Task.Run(() => LocalizationService.Current.Apply(LocalizationService.English));
+        await Task.WhenAll(previousNotification.Task, currentNotification.Task).WaitAsync(TimeSpan.FromSeconds(5));
+        GC.KeepAlive(previous);
+        GC.KeepAlive(current);
         GC.KeepAlive(priorView);
     });
 

@@ -5,6 +5,7 @@ using System.Net.Sockets;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using WinCoreManager.Components;
 using WinCoreManager.Localization;
@@ -387,6 +388,9 @@ public sealed class DnsAllProvidersTests
             Assert.True(measurements.EnableRowVirtualization && measurements.CanUserResizeColumns);
             Assert.NotEmpty(providers.Items);
             Assert.NotEmpty(measurements.Items);
+            var headers = Descendants<DataGridColumnHeader>(providers).Where(header => header.Content is string).ToArray();
+            Assert.NotEmpty(headers);
+            Assert.All(headers, header => Assert.Equal(header.Content, header.ToolTip));
             Assert.Equal(loc["Network.Dns.AllProviders.Tab.Providers"], ((TabItem)((TabControl)window.FindName("ProviderTabs")).Items[0]).Header);
             Assert.Equal(loc["Network.Dns.AllProviders.Title"], window.Title);
 

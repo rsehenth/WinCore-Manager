@@ -1,25 +1,49 @@
 # WinCore Manager v<version>
 
-<!-- Copy to docs/releases/v<version>.md. Write in EN-US. Remove these instructions, all placeholders, and every section that does not apply. Include only verified, available changes. -->
+<!-- Copy to docs/releases/v<version>.md. Use both language blocks in this order. Keep the same applicable categories in both blocks. Remove these instructions, placeholders, and empty sections. -->
 
-## What's New
+## English (EN-US)
+
+### What's New
 
 - <User-facing new feature or capability.>
 
-## Improvements
+### Improvements
 
 - <User-facing improvement.>
 
-## Bug Fixes
+### Bug Fixes
 
 - <Issue fixed and its effect.>
 
-## Security
+### Security
 
 - <Security change or warning needed for a safe installation or update.>
 
-## Downloads
+### Downloads
 
 - <Verified download asset or link and essential instructions, if applicable.>
 
-<!-- Include relevant incompatibilities and essential migration instructions in an applicable section when needed for a safe installation or update. Keep permanent requirements, compatibility, digital signatures, permissions, and Advanced Sensors information in technical documentation and the FAQ. Do not add a Limitations section or equivalent. -->
+## Português Brasil (PT-BR)
+
+### Novidades
+
+- <Tradução da novidade disponível para o usuário.>
+
+### Melhorias
+
+- <Tradução da melhoria disponível para o usuário.>
+
+### Correções
+
+- <Tradução do problema corrigido e do seu efeito.>
+
+### Segurança
+
+- <Tradução da mudança ou do aviso de segurança necessário.>
+
+### Downloads
+
+- <Arquivo ou link de download verificado e instruções essenciais, quando aplicáveis.>
+
+<!-- Include relevant incompatibilities and essential migration instructions in both languages. Keep permanent requirements, compatibility, digital signatures, permissions, and Advanced Sensors information in technical documentation and the FAQ. -->
