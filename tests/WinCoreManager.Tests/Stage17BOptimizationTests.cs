@@ -273,14 +273,14 @@ public sealed class Stage17BOptimizationTests
         var vm = new ProcessMonitorViewModel(sensors, new NoopHistory());
         var now = DateTimeOffset.UtcNow;
         var created = now.AddMinutes(-5).ToFileTime();
-        var s1 = new ProcessSample(new(1001, created), 0, "Alpha.exe", null, 1, 4, 20, 100UL << 20, 50UL << 20, null, null, null, true, ProcessProtection.Candidate) { Cpu = 12.5, ReadRate = 1000, WriteRate = 0 };
-        var s2 = new ProcessSample(new(1002, created + 1), 0, "Beta.exe", null, 1, 8, 40, 500UL << 20, 200UL << 20, null, null, null, false, ProcessProtection.Candidate) { Cpu = 65.0, Gpu = 30.0, ReadRate = 9000, WriteRate = 0 };
+        var s1 = new ProcessSample(new(1001, created), 0, "Alpha.exe", null, 1, 4, 20, 100UL << 20, 50UL << 20, null, null, null, true, ProcessProtection.Candidate) { Cpu = 12.5, ReadRate = 1000, WriteRate = 0, PrivateWorkingSet = 40UL << 20 };
+        var s2 = new ProcessSample(new(1002, created + 1), 0, "Beta.exe", null, 1, 8, 40, 500UL << 20, 200UL << 20, null, null, null, false, ProcessProtection.Candidate) { Cpu = 65.0, Gpu = 30.0, ReadRate = 9000, WriteRate = 0, PrivateWorkingSet = 180UL << 20 };
         vm.Apply(new ProcessFrame(now, 1, [s1, s2], true));
 
         var highlights = vm.Highlights.ToDictionary(card => card.Label);
         Assert.Equal(5, highlights.Count);
         // RC.25 (d572bb3): leaders show the friendly name without the ".exe" extension.
-        foreach (var key in new[] { "CpuNow", "WorkingSet", "Gpu", "Io" })
+        foreach (var key in new[] { "CpuNow", "ProcessMemory", "Gpu", "Io" })
             Assert.Equal("Beta", highlights[ProcessMonitorViewModel.L(key)].Name);
         Assert.Equal("1", highlights[ProcessMonitorViewModel.L("Hung")].Amount);
         Assert.DoesNotContain(ProcessMonitorViewModel.L("CpuSustained"), highlights.Keys);

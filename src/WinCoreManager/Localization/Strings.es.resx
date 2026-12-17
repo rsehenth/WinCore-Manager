@@ -12092,8 +12092,11 @@ La valoración no indica el rendimiento en juegos concretos ni identifica cuello
   <data name="ProcessMonitor.CpuSustained" xml:space="preserve">
     <value>CPU sostenida más alta</value>
   </data>
+  <data name="ProcessMonitor.ProcessMemory" xml:space="preserve">
+    <value>Memoria</value>
+  </data>
   <data name="ProcessMonitor.WorkingSet" xml:space="preserve">
-    <value>Conjunto de trabajo (RAM)</value>
+    <value>Conjunto de trabajo total (RAM)</value>
   </data>
   <data name="ProcessMonitor.Private" xml:space="preserve">
     <value>Memoria confirmada privada</value>
@@ -12452,6 +12455,9 @@ La valoración no indica el rendimiento en juegos concretos ni identifica cuello
   <data name="ProcessMonitor.Highlight.Explain.CpuSustained" xml:space="preserve">
     <value>Media de la ventana reciente, mostrada solo cuando el uso se mantuvo elevado.</value>
   </data>
+  <data name="ProcessMonitor.Highlight.Explain.ProcessMemory" xml:space="preserve">
+    <value>RAM física privada retenida actualmente por este proceso (sin páginas compartidas), comparada con la RAM instalada.</value>
+  </data>
   <data name="ProcessMonitor.Highlight.Explain.WorkingSet" xml:space="preserve">
     <value>RAM retenida actualmente por este proceso, incluidas las páginas compartidas, comparada con la RAM instalada.</value>
   </data>
@@ -12602,8 +12608,11 @@ La valoración no indica el rendimiento en juegos concretos ni identifica cuello
   <data name="ProcessMonitor.Tip.Cpu" xml:space="preserve">
     <value>Proporción de todos los procesadores lógicos que usó este proceso en el último intervalo.</value>
   </data>
+  <data name="ProcessMonitor.Tip.ProcessMemory" xml:space="preserve">
+    <value>RAM física privada en uso actual por este proceso (Conjunto de trabajo privado), equivalente a la columna Memoria del Administrador de tareas. Excluye páginas compartidas. WinCore usa unidades decimales (1 MB = 1000 KB).</value>
+  </data>
   <data name="ProcessMonitor.Tip.WorkingSet" xml:space="preserve">
-    <value>Conjunto de trabajo: RAM física retenida actualmente por el proceso, incluidas las páginas compartidas. No es lo mismo que la memoria confirmada.</value>
+    <value>Conjunto de trabajo total: RAM física retenida actualmente por el proceso, incluidas las páginas compartidas. No es lo mismo que la memoria privada o la memoria confirmada.</value>
   </data>
   <data name="ProcessMonitor.Tip.Private" xml:space="preserve">
     <value>Memoria confirmada privada: memoria reservada solo para este proceso. Puede no estar residente en la RAM.</value>

@@ -88,7 +88,7 @@ public sealed class ProcessMonitorRefinementTests
             Assert.Null(byLabel[ProcessMonitorViewModel.L("Io")].Fraction);
             Assert.False(byLabel[ProcessMonitorViewModel.L("Io")].HasFraction);
             // Installed RAM is unknown without a global sample, so no bar is drawn instead of guessing a maximum.
-            Assert.Null(byLabel[ProcessMonitorViewModel.L("WorkingSet")].Fraction);
+            Assert.Null(byLabel[ProcessMonitorViewModel.L("ProcessMemory")].Fraction);
             Assert.All(monitor.Highlights, card => Assert.NotEqual("DangerBrush", card.Accent));
             return Task.CompletedTask;
         });

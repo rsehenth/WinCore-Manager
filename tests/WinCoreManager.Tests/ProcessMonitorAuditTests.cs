@@ -299,11 +299,12 @@ public sealed class ProcessMonitorAuditTests
     });
 
     [Fact]
-    public Task Working_set_is_sorted_numerically_and_the_user_sort_survives_updates() => WpfTestThread.Run(async () =>
+    public Task Private_working_set_is_sorted_numerically_and_the_user_sort_survives_updates() => WpfTestThread.Run(async () =>
     {
         var monitor = new ProcessMonitorViewModel(new SensorPanelViewModel(new NullSensors()), new FakeHistoryService());
-        var small = ProcessMonitorTests.Sample(10, 1) with { WorkingSet = 900L << 20 };
-        var large = ProcessMonitorTests.Sample(20, 2) with { WorkingSet = 1L << 30 };
+        // Higher total WorkingSet must not outrank higher PrivateWorkingSet in the default memory sort.
+        var small = ProcessMonitorTests.Sample(10, 1) with { WorkingSet = 2UL << 30, PrivateWorkingSet = 900UL << 20 };
+        var large = ProcessMonitorTests.Sample(20, 2) with { WorkingSet = 1200UL << 20, PrivateWorkingSet = 1UL << 30 };
         var now = DateTimeOffset.UtcNow;
         monitor.Apply(new(now, 1, [small, large], true));
         Assert.Equal(new[] { 20, 10 }, monitor.Rows.Cast<ProcessRow>().Select(row => row.Pid));
@@ -311,7 +312,7 @@ public sealed class ProcessMonitorAuditTests
         monitor.Selected = monitor.CurrentRows.Single(row => row.Pid == 20);
         monitor.Rows.SortDescriptions.Clear();
         monitor.Rows.SortDescriptions.Add(new(nameof(ProcessRow.Pid), ListSortDirection.Ascending));
-        monitor.Apply(new(now.AddSeconds(1), 2, [small, large with { WorkingSet = 2L << 30 }], true));
+        monitor.Apply(new(now.AddSeconds(1), 2, [small, large with { PrivateWorkingSet = 2UL << 30 }], true));
         Assert.Equal(new[] { 10, 20 }, monitor.Rows.Cast<ProcessRow>().Select(row => row.Pid));
         Assert.Same(monitor.Selected, monitor.Rows.Cast<ProcessRow>().Last());
         await monitor.CloseAsync();

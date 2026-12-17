@@ -34,7 +34,7 @@ public partial class ProcessMonitorPage : UserControl
         InitializeComponent();
         foreach (var (column, key) in new (DataGridColumn, string)[]
         {
-            (NameColumn, "Name"), (ExeColumn, "Executable"), (PidColumn, "Pid"), (CpuColumn, "Cpu"), (RamColumn, "WorkingSet"),
+            (NameColumn, "Name"), (ExeColumn, "Executable"), (PidColumn, "Pid"), (CpuColumn, "Cpu"), (RamColumn, "ProcessMemory"),
             (GpuColumn, "Gpu"), (IoColumn, "Io"), (StateColumn, "State"), (ProtectionColumn, "ProtectionLabel")
         }) BindingOperations.SetBinding(column, DataGridColumn.HeaderProperty,
             new Binding("[ProcessMonitor." + key + "]") { Source = LocalizationService.Current });

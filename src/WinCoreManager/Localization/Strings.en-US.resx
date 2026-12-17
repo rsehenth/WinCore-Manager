@@ -6992,7 +6992,8 @@ The rating does not indicate performance in specific games or identify bottlenec
   <data name="ProcessMonitor.HighlightHint" xml:space="preserve"><value>Leaders are relative. Compare usage with expected activity.</value></data>
   <data name="ProcessMonitor.CpuNow" xml:space="preserve"><value>Highest current CPU</value></data>
   <data name="ProcessMonitor.CpuSustained" xml:space="preserve"><value>Highest sustained CPU</value></data>
-  <data name="ProcessMonitor.WorkingSet" xml:space="preserve"><value>Working Set (RAM)</value></data>
+  <data name="ProcessMonitor.ProcessMemory" xml:space="preserve"><value>Memory</value></data>
+  <data name="ProcessMonitor.WorkingSet" xml:space="preserve"><value>Total Working Set (RAM)</value></data>
   <data name="ProcessMonitor.Private" xml:space="preserve"><value>Private committed memory</value></data>
   <data name="ProcessMonitor.Io" xml:space="preserve"><value>Total I/O</value></data>
   <data name="ProcessMonitor.Read" xml:space="preserve"><value>I/O read</value></data>
@@ -7112,6 +7113,7 @@ The rating does not indicate performance in specific games or identify bottlenec
   <data name="ProcessMonitor.Highlight.NoneHung" xml:space="preserve"><value>No app is unresponsive</value></data>
   <data name="ProcessMonitor.Highlight.Explain.CpuNow" xml:space="preserve"><value>Share of the total CPU this process used in the latest sample.</value></data>
   <data name="ProcessMonitor.Highlight.Explain.CpuSustained" xml:space="preserve"><value>Average over the recent window, shown only when use stayed elevated.</value></data>
+  <data name="ProcessMonitor.Highlight.Explain.ProcessMemory" xml:space="preserve"><value>Private physical RAM currently held by this process (excluding shared pages), compared with installed RAM.</value></data>
   <data name="ProcessMonitor.Highlight.Explain.WorkingSet" xml:space="preserve"><value>RAM currently held by this process, including shared pages, compared with installed RAM.</value></data>
   <data name="ProcessMonitor.Highlight.Explain.Gpu" xml:space="preserve"><value>Use of the busiest GPU engine by this process.</value></data>
   <data name="ProcessMonitor.Highlight.Explain.Io" xml:space="preserve"><value>Bytes read and written per second across files, devices and other I/O. It is not disk activity alone, so no bar is shown.</value></data>
@@ -7162,7 +7164,8 @@ The rating does not indicate performance in specific games or identify bottlenec
   <data name="ProcessMonitor.Details.Resources" xml:space="preserve"><value>Resources in use</value></data>
   <data name="ProcessMonitor.Details.Purpose" xml:space="preserve"><value>What it is for</value></data>
   <data name="ProcessMonitor.Tip.Cpu" xml:space="preserve"><value>Share of all logical processors this process used in the last interval.</value></data>
-  <data name="ProcessMonitor.Tip.WorkingSet" xml:space="preserve"><value>Working Set: physical RAM currently held by the process, including shared pages. It is not the same as committed memory.</value></data>
+  <data name="ProcessMonitor.Tip.ProcessMemory" xml:space="preserve"><value>Private physical RAM currently used by this process (Private Working Set), matching the Memory column in Task Manager. Excludes shared pages. WinCore uses decimal units (1 MB = 1,000 KB).</value></data>
+  <data name="ProcessMonitor.Tip.WorkingSet" xml:space="preserve"><value>Total Working Set: physical RAM currently held by the process, including shared pages. It is not the same as private memory or committed memory.</value></data>
   <data name="ProcessMonitor.Tip.Private" xml:space="preserve"><value>Private committed memory: memory reserved for this process alone. It may not be resident in RAM.</value></data>
   <data name="ProcessMonitor.Tip.Io" xml:space="preserve"><value>Total I/O: bytes read and written per second across files, devices and other I/O. It is not exclusive disk activity.</value></data>
   <data name="ProcessMonitor.Tip.Gpu" xml:space="preserve"><value>Use of the busiest GPU engine by this process. Unavailable when the provider has no counter for it.</value></data>

@@ -68,6 +68,14 @@
                 </DataTrigger>
             </Style.Triggers>
         </Style>
+        <Style x:Key="RamCellText" TargetType="TextBlock" BasedOn="{StaticResource Num}">
+            <Setter Property="Margin" Value="0" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Ram}" Value="{x:Null}">
+                    <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
         <Style x:Key="IoCellText" TargetType="TextBlock" BasedOn="{StaticResource Num}">
             <Setter Property="Margin" Value="0" />
             <Style.Triggers>
@@ -602,10 +610,10 @@
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
-                            <DataGridTextColumn x:Name="RamColumn" Binding="{Binding RamText}" SortMemberPath="Ram" Width="128" ElementStyle="{StaticResource NumCell}">
+                            <DataGridTextColumn x:Name="RamColumn" Binding="{Binding RamText}" SortMemberPath="Ram" Width="128" ElementStyle="{StaticResource RamCellText}">
                                 <DataGridTextColumn.HeaderStyle>
                                     <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource ProcessHeader}">
-                                        <Setter Property="ToolTip" Value="{loc:Loc ProcessMonitor.Tip.WorkingSet}" />
+                                        <Setter Property="ToolTip" Value="{loc:Loc ProcessMonitor.Tip.ProcessMemory}" />
                                         <Setter Property="HorizontalContentAlignment" Value="Right" />
                                     </Style>
                                 </DataGridTextColumn.HeaderStyle>
@@ -809,9 +817,9 @@
                                                 <TextBlock Text="{Binding Selected.CpuText}" FontSize="15" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular" />
                                             </StackPanel>
                                         </Border>
-                                        <Border Style="{StaticResource CardPanel}" Padding="10,6" Margin="0,0,6,6" MinWidth="104" ToolTip="{loc:Loc ProcessMonitor.Tip.WorkingSet}">
+                                        <Border Style="{StaticResource CardPanel}" Padding="10,6" Margin="0,0,6,6" MinWidth="104" ToolTip="{loc:Loc ProcessMonitor.Tip.ProcessMemory}">
                                             <StackPanel>
-                                                <TextBlock Text="{loc:Loc ProcessMonitor.WorkingSet}" Style="{StaticResource LabelText}" v:Accent.Key="WidgetRamBrush" />
+                                                <TextBlock Text="{loc:Loc ProcessMonitor.ProcessMemory}" Style="{StaticResource LabelText}" v:Accent.Key="WidgetRamBrush" />
                                                 <TextBlock Text="{Binding Selected.RamText}" FontSize="15" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular" />
                                             </StackPanel>
                                         </Border>

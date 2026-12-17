@@ -22,6 +22,7 @@ internal sealed record ProcessSample(ProcessIdentity Id, int ParentPid, string E
     internal ProcessGpuMemory? GpuMemory { get; init; }
     internal string? Owner { get; init; }
     internal bool IsMemoryCompression { get; init; }
+    internal ulong? PrivateWorkingSet { get; init; }
 }
 
 internal sealed record ProcessFrame(DateTimeOffset At, long Stamp, IReadOnlyList<ProcessSample> Samples, bool Complete)
@@ -100,6 +101,17 @@ internal sealed class WindowsProcessInventory : IProcessInventory
         var windows = includeWindows ? ProcessNative.GetWindows(token, out windowsRead) : [];
         var samples = entries is null ? new List<ProcessSample>() : new List<ProcessSample>(entries.Count);
         var checkedWindows = 0;
+        var fallbackQueried = false;
+        IReadOnlyDictionary<ProcessIdentity, ulong>? fallbackPrivateWorkingSets = null;
+        IReadOnlyDictionary<ProcessIdentity, ulong>? GetFallbackPrivateWorkingSets()
+        {
+            if (!fallbackQueried)
+            {
+                fallbackQueried = true;
+                fallbackPrivateWorkingSets = ProcessNative.ReadPrivateWorkingSetsFallback();
+            }
+            return fallbackPrivateWorkingSets;
+        }
         if (entries is null)
         {
             do
@@ -148,6 +160,7 @@ internal sealed class WindowsProcessInventory : IProcessInventory
             ulong? read = null;
             ulong? write = null;
             ulong? ws = null;
+            ulong? privateWs = null;
             ulong? privateBytes = null;
             uint? handles = null;
             int? session = null;
@@ -167,11 +180,10 @@ internal sealed class WindowsProcessInventory : IProcessInventory
                     read = io.ReadBytes;
                     write = io.WriteBytes;
                 }
-                if (ProcessNative.Memory(handle, out var memory, ProcessNative.MemorySize))
-                {
-                    ws = memory.WorkingSet;
-                    privateBytes = memory.PrivateUsage;
-                }
+                var memory = ProcessNative.ReadMemory(handle, pid, birth, GetFallbackPrivateWorkingSets);
+                privateWs = memory.PrivateWorkingSet;
+                ws = memory.WorkingSet;
+                privateBytes = memory.PrivateBytes;
                 if (ProcessNative.Handles(handle, out var count)) handles = count;
                 if (windows.TryGetValue(pid, out var window) && ProcessNative.WindowPid(window) == pid)
                 {
@@ -180,7 +192,11 @@ internal sealed class WindowsProcessInventory : IProcessInventory
                 }
             }
             samples.Add(new(new(pid, created), (int)process.Parent, process.Executable, path, session, (int)process.Threads,
-                handles, ws, privateBytes, cpu, read, write, responding, protection) { Owner = owner });
+                handles, ws, privateBytes, cpu, read, write, responding, protection)
+            {
+                Owner = owner,
+                PrivateWorkingSet = privateWs
+            });
         }
     }
     // Memory Compression runs inside the kernel as the system account and has no image of its own.

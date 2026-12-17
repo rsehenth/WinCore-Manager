@@ -6992,7 +6992,8 @@ A classificação não indica desempenho em jogos específicos nem identifica ga
   <data name="ProcessMonitor.HighlightHint" xml:space="preserve"><value>A liderança é relativa. Compare o consumo com a atividade esperada.</value></data>
   <data name="ProcessMonitor.CpuNow" xml:space="preserve"><value>Maior CPU atual</value></data>
   <data name="ProcessMonitor.CpuSustained" xml:space="preserve"><value>Maior CPU persistente</value></data>
-  <data name="ProcessMonitor.WorkingSet" xml:space="preserve"><value>Working Set (RAM)</value></data>
+  <data name="ProcessMonitor.ProcessMemory" xml:space="preserve"><value>Memória</value></data>
+  <data name="ProcessMonitor.WorkingSet" xml:space="preserve"><value>Working Set total (RAM)</value></data>
   <data name="ProcessMonitor.Private" xml:space="preserve"><value>Memória privada comprometida</value></data>
   <data name="ProcessMonitor.Io" xml:space="preserve"><value>E/S geral</value></data>
   <data name="ProcessMonitor.Read" xml:space="preserve"><value>Leitura de E/S</value></data>
@@ -7112,6 +7113,7 @@ A classificação não indica desempenho em jogos específicos nem identifica ga
   <data name="ProcessMonitor.Highlight.NoneHung" xml:space="preserve"><value>Nenhum aplicativo sem resposta</value></data>
   <data name="ProcessMonitor.Highlight.Explain.CpuNow" xml:space="preserve"><value>Parcela da CPU total que este processo usou na última amostra.</value></data>
   <data name="ProcessMonitor.Highlight.Explain.CpuSustained" xml:space="preserve"><value>Média da janela recente, exibida apenas quando o uso permaneceu elevado.</value></data>
+  <data name="ProcessMonitor.Highlight.Explain.ProcessMemory" xml:space="preserve"><value>RAM privada mantida agora por este processo (excluindo páginas compartilhadas), em relação à RAM instalada.</value></data>
   <data name="ProcessMonitor.Highlight.Explain.WorkingSet" xml:space="preserve"><value>RAM mantida agora por este processo, incluindo páginas compartilhadas, em relação à RAM instalada.</value></data>
   <data name="ProcessMonitor.Highlight.Explain.Gpu" xml:space="preserve"><value>Uso do mecanismo de GPU mais ocupado por este processo.</value></data>
   <data name="ProcessMonitor.Highlight.Explain.Io" xml:space="preserve"><value>Bytes lidos e gravados por segundo em arquivos, dispositivos e outros meios. Não é só atividade de disco, por isso não há barra.</value></data>
@@ -7162,7 +7164,8 @@ A classificação não indica desempenho em jogos específicos nem identifica ga
   <data name="ProcessMonitor.Details.Resources" xml:space="preserve"><value>Recursos em uso</value></data>
   <data name="ProcessMonitor.Details.Purpose" xml:space="preserve"><value>Para que serve</value></data>
   <data name="ProcessMonitor.Tip.Cpu" xml:space="preserve"><value>Parcela de todos os processadores lógicos que este processo usou no último intervalo.</value></data>
-  <data name="ProcessMonitor.Tip.WorkingSet" xml:space="preserve"><value>Working Set: RAM física mantida agora pelo processo, incluindo páginas compartilhadas. Não é o mesmo que memória comprometida.</value></data>
+  <data name="ProcessMonitor.Tip.ProcessMemory" xml:space="preserve"><value>Memória privada em uso na RAM física (Private Working Set), equivalente à coluna Memória do Gerenciador de Tarefas. Exclui páginas compartilhadas. O WinCore usa base decimal (1 MB = 1.000 KB).</value></data>
+  <data name="ProcessMonitor.Tip.WorkingSet" xml:space="preserve"><value>Working Set total: RAM física mantida agora pelo processo, incluindo páginas compartilhadas. Não é o mesmo que memória privada ou memória comprometida.</value></data>
   <data name="ProcessMonitor.Tip.Private" xml:space="preserve"><value>Memória privada comprometida: memória reservada só para este processo. Pode não estar residente na RAM.</value></data>
   <data name="ProcessMonitor.Tip.Io" xml:space="preserve"><value>E/S geral: bytes lidos e gravados por segundo em arquivos, dispositivos e outros meios. Não é atividade exclusiva de disco.</value></data>
   <data name="ProcessMonitor.Tip.Gpu" xml:space="preserve"><value>Uso do mecanismo de GPU mais ocupado por este processo. Indisponível quando o provedor não tem contador.</value></data>

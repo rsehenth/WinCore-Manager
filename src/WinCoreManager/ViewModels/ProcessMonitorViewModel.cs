@@ -45,12 +45,14 @@ public sealed partial class ProcessRow : ObservableObject
     internal bool IconAttempted { get; set; }
     public double? Cpu => Sample.Cpu;
     public double? Gpu => Sample.Gpu;
-    public ulong? Ram => Sample.WorkingSet;
+    public ulong? Ram => Sample.PrivateWorkingSet;
+    public ulong? WorkingSet => Sample.WorkingSet;
     public double? Io => Sample.IoRate;
     public string CpuText => ProcessMonitorViewModel.Percent(Cpu);
     private string? _gpuStatus;
     public string GpuText => Gpu.HasValue ? ProcessMonitorViewModel.Percent(Gpu) : ProcessMonitorViewModel.L(_gpuStatus ?? "Metric.Waiting");
     public string RamText => ProcessMonitorViewModel.Bytes(Ram);
+    public string WorkingSetText => ProcessMonitorViewModel.Bytes(WorkingSet);
     public string IoText => ProcessMonitorViewModel.Bytes(Io, true);
     public bool IsHung => !Exited && Sample.Responding == false;
     public string StateGlyph => Exited ? "\uE711" : IsHung ? "\uE7BA" : "";
@@ -113,7 +115,8 @@ public sealed partial class ProcessRow : ObservableObject
             _gpuStatus = gpuStatus;
             OnPropertyChanged(nameof(GpuText));
         }
-        if (old.WorkingSet != sample.WorkingSet) { OnPropertyChanged(nameof(Ram)); OnPropertyChanged(nameof(RamText)); }
+        if (old.PrivateWorkingSet != sample.PrivateWorkingSet) { OnPropertyChanged(nameof(Ram)); OnPropertyChanged(nameof(RamText)); }
+        if (old.WorkingSet != sample.WorkingSet) { OnPropertyChanged(nameof(WorkingSet)); OnPropertyChanged(nameof(WorkingSetText)); }
         if (old.IoRate != sample.IoRate) { OnPropertyChanged(nameof(Io)); OnPropertyChanged(nameof(IoText)); }
     }
 
@@ -735,20 +738,20 @@ public sealed partial class ProcessMonitorViewModel : ViewModelBase
         {
             var count = 0;
             var allCpu = true;
-            var allCommit = true;
-            double cpuSum = 0, commitSum = 0;
+            var allRam = true;
+            double cpuSum = 0, ramSum = 0;
             foreach (var row in group)
             {
                 count++;
                 if (row.Cpu is { } c) cpuSum += c;
                 else allCpu = false;
-                if (row.Sample.PrivateBytes is { } pb) commitSum += pb;
-                else allCommit = false;
+                if (row.Ram is { } ram) ramSum += ram;
+                else allRam = false;
             }
             if (count < 2) continue;
             var cpu = allCpu ? Math.Min(100, cpuSum) : (double?)null;
-            var commit = allCommit ? commitSum : (double?)null;
-            next[group.Key] = $" · CPU {Percent(cpu)} · {L("Private")} {Bytes(commit)}";
+            var memory = allRam ? ramSum : (double?)null;
+            next[group.Key] = $" · CPU {Percent(cpu)} · {L("ProcessMemory")} {Bytes(memory)}";
         }
         if (next.Count == GroupSummaries.Count && next.All(pair => GroupSummaries.TryGetValue(pair.Key, out var existing) && existing == pair.Value))
             return;
@@ -868,7 +871,7 @@ public sealed partial class ProcessMonitorViewModel : ViewModelBase
         var nextHighlights = new List<ProcessHighlight>(6)
         {
             BuildPeak("CpuNow", "WidgetCpuBrush", "\uE950", cpuNowRow, cpuNowMax, Percent, value => value / 100, "OfTotalCpu"),
-            BuildPeak("WorkingSet", "WidgetRamBrush", "\uE964", ramRow, ramMax, x => Bytes(x), value => installed is { } total ? value / total : null, "OfInstalledRam"),
+            BuildPeak("ProcessMemory", "WidgetRamBrush", "\uE964", ramRow, ramMax, x => Bytes(x), value => installed is { } total ? value / total : null, "OfInstalledRam"),
             BuildPeak("Io", "TextSecondaryBrush", "\uE8AB", ioRow, ioMax, x => Bytes(x, true), null, null)
         };
         PersistentCpuNote = cpuSustRow is not null ? null : L(hasCpuWindow ? "Highlight.NoPersistent" : "Highlight.CpuSampling");
@@ -911,7 +914,7 @@ public sealed partial class ProcessMonitorViewModel : ViewModelBase
             recommendations.Add(Card("Recommendation", L("Memory"), null, LocalizationService.Current.Format("ProcessMonitor.Rec.ObservedMemory",
                 ramSample.Load.ToString("0", LocalizationService.Current.Culture)), L("Rec.Why.Memory"), L("Advice.Memory"), L("Rec.Cons.Memory"), "WidgetRamBrush", "\uE964"));
             if (browserRow is not null)
-                recommendations.Add(Card("Recommendation", browserRow.DisplayName, browserRow, $"{L("WorkingSet")}: {browserRow.RamText}.",
+                recommendations.Add(Card("Recommendation", browserRow.DisplayName, browserRow, $"{L("ProcessMemory")}: {browserRow.RamText}.",
                     L("Rec.Why.Browser"), L("Advice.Browser"), L("Rec.Cons.Close"), "WidgetRamBrush", "\uE774"));
         }
         if (cpuCandidates is not null)
