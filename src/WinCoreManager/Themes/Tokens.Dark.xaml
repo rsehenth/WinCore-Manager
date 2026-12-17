@@ -114,9 +114,10 @@
         <GradientStop Color="#17304F" Offset="0" />
         <GradientStop Color="#142849" Offset="1" />
     </LinearGradientBrush>
-    <LinearGradientBrush x:Key="PrimaryGradientBrush" StartPoint="0,0" EndPoint="1,1">
-        <GradientStop Color="#0A74E6" Offset="0" />
-        <GradientStop Color="#0852B8" Offset="1" />
+    <LinearGradientBrush x:Key="PrimaryGradientBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#0E74E2" Offset="0" />
+        <GradientStop Color="#0A61CC" Offset="0.5" />
+        <GradientStop Color="#084DAC" Offset="1" />
     </LinearGradientBrush>
     <LinearGradientBrush x:Key="NavSelectedBrush" StartPoint="0,0" EndPoint="1,0.4">
         <GradientStop Color="#0A74E6" Offset="0" />
@@ -202,5 +203,22 @@
     </LinearGradientBrush>
     <SolidColorBrush x:Key="ScoreBarRimBrush" Color="Transparent" />
     <SolidColorBrush x:Key="ScoreBarOverflowBrush" Color="#FFFFFF" />
+
+    <!-- botão primário -->
+    <LinearGradientBrush x:Key="PrimaryButtonGlossBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#2CFFFFFF" Offset="0" />
+        <GradientStop Color="#10FFFFFF" Offset="0.45" />
+        <GradientStop Color="#00FFFFFF" Offset="0.55" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="PrimaryButtonBevelBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#5CCFF0FF" Offset="0" />
+        <GradientStop Color="#0CFFFFFF" Offset="0.35" />
+        <GradientStop Color="#00000A20" Offset="0.65" />
+        <GradientStop Color="#48000A20" Offset="1" />
+    </LinearGradientBrush>
+    <SolidColorBrush x:Key="PrimaryButtonDepthBrush" Color="#80020A1C" />
+    <SolidColorBrush x:Key="PrimaryButtonHoverRimBrush" Color="#A066D4FF" />
+    <SolidColorBrush x:Key="PrimaryButtonPressedBrush" Color="#30000A20" />
+    <TranslateTransform x:Key="PrimaryButtonPressTransform" Y="1" />
     <SolidColorBrush x:Key="{x:Static SystemColors.ControlBrushKey}" Color="Transparent" />
 </ResourceDictionary>

@@ -140,4 +140,12 @@
     <SolidColorBrush x:Key="ScoreBarRimBrush" Color="{DynamicResource {x:Static SystemColors.WindowTextColorKey}}" />
     <SolidColorBrush x:Key="ScoreBarGlowBrush" Color="Transparent" />
     <SolidColorBrush x:Key="ScoreBarOverflowBrush" Color="{DynamicResource {x:Static SystemColors.HighlightTextColorKey}}" />
+
+    <!-- botão primário -->
+    <SolidColorBrush x:Key="PrimaryButtonGlossBrush" Color="Transparent" />
+    <SolidColorBrush x:Key="PrimaryButtonBevelBrush" Color="Transparent" />
+    <SolidColorBrush x:Key="PrimaryButtonDepthBrush" Color="Transparent" />
+    <SolidColorBrush x:Key="PrimaryButtonHoverRimBrush" Color="Transparent" />
+    <SolidColorBrush x:Key="PrimaryButtonPressedBrush" Color="{DynamicResource {x:Static SystemColors.HighlightTextColorKey}}" Opacity="0.18" />
+    <TranslateTransform x:Key="PrimaryButtonPressTransform" />
 </ResourceDictionary>

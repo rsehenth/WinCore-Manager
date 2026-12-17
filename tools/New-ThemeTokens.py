@@ -102,7 +102,7 @@ GRADIENTS = [
     ("SidebarGradientBrush", "#0C1C34 0,#091426 0.6,#07101F 1", "#E9F0FA 0,#E3EBF7 0.6,#DCE6F5 1", "Window", "0,0|0,1"),
     ("CardGradientBrush", "#102441 0,#0B192E 1", "#FFFFFF 0,#FAFCFF 1", "Window", "0,0|1,1"),
     ("TableHeaderBrush", "#17304F 0,#142849 1", "#EBF2FC 0,#E3ECF9 1", "Window", "0,0|0,1"),
-    ("PrimaryGradientBrush", "#0A74E6 0,#0852B8 1", "#0A6BD6 0,#0750AD 1", "Highlight", "0,0|1,1"),
+    ("PrimaryGradientBrush", "#0E74E2 0,#0A61CC 0.5,#084DAC 1", "#0D6DD9 0,#0A5DC4 0.5,#074AA3 1", "Highlight", "0,0|0,1"),
     ("NavSelectedBrush", "#0A74E6 0,#0B4A9E 0.55,#0A2F66 1", "#0A6BD6 0,#0857AE 1", "Highlight", "0,0|1,0.4"),
     ("HeroBrush", "#12315A 0,#0A1B33 0.55,#081428 1", "#14365F 0,#0D2443 0.55,#0A1B33 1", "Window", "0,0|1,1"),
     ("TileBlueBrush", "#11365F 0,#0C1F3A 1", "#E3EFFD 0,#F5F9FF 1", "Window", "0,0|1,1"),
@@ -147,6 +147,13 @@ SCORE_BAR_FLAT = {
 }
 
 # Arte do cartão da Limpeza por skin: (chave, dark, light); no alto contraste não há arte.
+# Botão primário 3D: (reflexo superior, chanfro, base, aro no hover, sombra ao pressionar). Plano nas demais skins.
+PRIMARY_BUTTON = {
+    "Dark": ("#2CFFFFFF 0,#10FFFFFF 0.45,#00FFFFFF 0.55", "#5CCFF0FF 0,#0CFFFFFF 0.35,#00000A20 0.65,#48000A20 1",
+             "#80020A1C", "#A066D4FF", "#30000A20"),
+    "Light": ("#30FFFFFF 0,#12FFFFFF 0.45,#00FFFFFF 0.55", "#66FFFFFF 0,#0CFFFFFF 0.35,#00001A40 0.65,#40001A40 1",
+              "#42063A80", "#C07CCBFF", "#2E001A40"),
+}
 NEBULA = "pack://application:,,,/WinCoreManager;component/Assets/Nebula/"
 ART = [
     ("CleanupArtBrush", ("reciclagem-3d", "0,0,1,1"), ("limpeza-light", "0.392,0.115,0.588,0.378")),
@@ -264,6 +271,23 @@ for theme in ["Dark", "Light", "HighContrast", "FullBlack", "FullWhite"]:
             out.append("    </LinearGradientBrush>")
         solid("RimBrush", "Transparent")
         solid("OverflowBrush", "#FFFFFF")
+    out += ["", "    <!-- botão primário -->"]
+    if contrast:
+        for key in ["GlossBrush", "BevelBrush", "DepthBrush", "HoverRimBrush"]:
+            out.append(f'    <SolidColorBrush x:Key="PrimaryButton{key}" Color="Transparent" />')
+        out += [f'    <SolidColorBrush x:Key="PrimaryButtonPressedBrush" Color="{role_color("HighlightText")}" Opacity="0.18" />',
+                '    <TranslateTransform x:Key="PrimaryButtonPressTransform" />']
+    else:
+        gloss, bevel, depth, hover, pressed = PRIMARY_BUTTON[theme]
+        for key, stops in [("GlossBrush", gloss), ("BevelBrush", bevel)]:
+            out.append(f'    <LinearGradientBrush x:Key="PrimaryButton{key}" StartPoint="0,0" EndPoint="0,1">')
+            for stop in stops.split(","):
+                color, offset = stop.split()
+                out.append(f'        <GradientStop Color="{color}" Offset="{offset}" />')
+            out.append("    </LinearGradientBrush>")
+        for key, color in [("DepthBrush", depth), ("HoverRimBrush", hover), ("PressedBrush", pressed)]:
+            out.append(f'    <SolidColorBrush x:Key="PrimaryButton{key}" Color="{color}" />')
+        out.append('    <TranslateTransform x:Key="PrimaryButtonPressTransform" Y="1" />')
     if not system_colors:
         out.append('    <SolidColorBrush x:Key="{x:Static SystemColors.ControlBrushKey}" Color="Transparent" />')
     out.append("</ResourceDictionary>")
