@@ -1,23 +1,27 @@
 # Changelog
 
-## 1.1.1 - Unreleased
+## 1.1.1 - Stable
 
 ### What's New
 
-- Added a complete DNS provider and candidate view with IPv4/IPv6 and filtering-policy filters, recommended-only filtering, search by name or address, comparable sorting, measured protocol/endpoint details and individual address copy.
-- Added short explanations above the Network Scanner adapter selection and the DNS Benchmark card.
-- Added clickable quick filters for Devices, With problems and Missing driver in My Computer → Driver Information.
-- The installed edition now offers available updates on the startup screen with Download and update and Not now. Nothing is downloaded or installed until you choose Download and update, and Windows still asks for administrator approval before installing.
+- Added Full Black and Full White themes.
+- Added quick filters for all devices, devices with problems, and devices without a driver in My Computer.
+- The installed edition now offers available updates at startup. Choose **Download and update** to begin or **Not now** to continue opening the app. Windows requests administrator approval before installation.
 
 ### Improvements
 
-- Made DNS candidate eligibility and recommendation status explicit, including clear ineligibility reasons and explicit unmeasured alternate addresses.
-- Removed the disabled integrated speed-test panel from Network Diagnostics; external speed-test links remain available on explicit user action.
-- Disabled the built-in internet test in Benchmark → Network; the external speed-test services in Network Diagnostics remain available.
+- Modernized the 3D gauges and benchmark score indicators and redesigned progress bars throughout the app.
+- Animated the startup logo and added dashboard effects.
+- Expanded DNS benchmark results with search, IPv4 and IPv6 filters, recommendation reasons, and individual address copying. Added guidance to the network scanner and DNS benchmark.
+- Improved high-contrast support and reduced rendering work for gauges and animations.
 
 ### Bug Fixes
 
 - Fixed the hand cursor appearing over non-interactive content in Network & Internet.
+
+### Downloads
+
+- See the [v1.1.1 release notes](docs/releases/v1.1.1.md) for the installer and portable ZIP.
 
 ## 1.1.0 - Stable
 

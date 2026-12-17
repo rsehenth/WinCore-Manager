@@ -58,7 +58,7 @@ As publicações oficiais são precedidas por testes automatizados, verificaçõ
 
 ## Download e instalação
 
-A última release oficial publicada (**WinCore Manager 1.1.0**) está disponível na [página oficial de Releases](https://github.com/rsehenth/WinCore-Manager/releases/latest) em duas distribuições x64 geradas a partir do mesmo commit:
+A última release oficial publicada está disponível na [página oficial de Releases](https://github.com/rsehenth/WinCore-Manager/releases/latest) em duas distribuições x64 geradas a partir do mesmo commit:
 
 - **Instalador (`WinCoreManager-<versão>-win-x64-setup.exe`):** Instala para todos os usuários mediante consentimento administrativo, cria atalho no menu Iniciar e integra reparo/desinstalação do Windows. Cada conta Windows mantém configurações e dados separados.
 - **ZIP portátil (`WinCoreManager-<versão>-win-x64-portable.zip`):** Edição autocontida sem instalação, ideal para pasta controlada pelo usuário ou mídia removível.
@@ -66,9 +66,9 @@ A última release oficial publicada (**WinCore Manager 1.1.0**) está disponíve
 > **Avisos importantes antes de instalar:**
 > - **Binários sem assinatura Authenticode:** Os executáveis publicados ainda **não possuem assinatura Authenticode**, portanto o Microsoft Defender SmartScreen pode exibir aviso de editor desconhecido. As assinaturas ECDSA P-256 de distribuição são independentes do Authenticode. Consulte [SIGNING.md](SIGNING.md).
 > - **Situação no catálogo WinGet:** A futura distribuição com o identificador pretendido `br.WinCoreManager` está planejada em [ROADMAP.md](../ROADMAP.md), mas **o WinCore Manager ainda não está disponível no catálogo oficial do WinGet**.
-> - **Diagnóstico de Rede:** Os links externos de teste de velocidade abrem no navegador padrão apenas por ação explícita do usuário. O acionamento compartilhado do motor de teste existente permanece desabilitado enquanto a autorização estiver pendente e a situação é registrada em Benchmark → Rede. As recomendações DNS são somente informativas e nenhuma configuração de rede do Windows é alterada automaticamente.
+> - **Diagnóstico de Rede:** Os links externos de teste de velocidade abrem no navegador padrão apenas por ação explícita do usuário. As recomendações DNS são somente informativas e nenhuma configuração de rede do Windows é alterada automaticamente.
 > - **Sensores Avançados:** A instalação e o reparo administrativos exigem uma build homologada com assinatura Authenticode e o Microsoft .NET Runtime x64 10.0.16 ou um patch posterior da família 10.0. Builds sem Authenticode mantêm esse caminho indisponível por segurança.
-> - **Notas da versão:** Consulte as [notas da versão v1.1.0](releases/v1.1.0.md) e o [CHANGELOG.md](../CHANGELOG.md).
+> - **Notas da versão:** Consulte o [changelog](../CHANGELOG.md) para ver as notas de cada versão.
 
 ### Verificar integridade do download (SHA-256)
 
@@ -111,7 +111,7 @@ O WinCore Manager inicia com permissões padrão e pede elevação via UAC apena
 
 ### Atualização do WinCore Manager
 
-**Atualizar automaticamente ao iniciar** vem ativada por padrão e consulta as releases oficiais no GitHub ao abrir. A edição portátil valida tamanho, SHA-256, assinatura ECDSA P-256, versão e canal antes de aplicar a atualização e mantém reversão automática com o [Guia de recuperação](../tasks/RECUPERACAO-RECOVERY.md). A edição instalada solicita confirmação antes de executar o instalador verificado. Quem usa a edição portátil 1.0.1 ou anterior deve extrair o ZIP verificado em uma pasta nova e seguir `MIGRACAO-PORTATIL.md` no ZIP para preservar `Data` e `settings.json` e receber o recuperador atualizado. A verificação automática pode ser desativada em **Configurações**.
+**Atualizar automaticamente ao iniciar** vem ativada por padrão e consulta as releases oficiais no GitHub ao abrir. A edição portátil valida tamanho, SHA-256, assinatura ECDSA P-256, versão e canal antes de aplicar a atualização e mantém reversão automática com o [Guia de recuperação](../tasks/RECUPERACAO-RECOVERY.md). Quando há uma atualização disponível na inicialização, a edição instalada pede confirmação antes de baixá-la. O instalador verificado exige aprovação administrativa no Windows. Quem usa a edição portátil 1.0.1 ou anterior deve extrair o ZIP verificado em uma pasta nova e seguir `MIGRACAO-PORTATIL.md` no ZIP para preservar `Data` e `settings.json` e receber o recuperador atualizado. A verificação automática pode ser desativada em **Configurações**.
 
 ## Funcionalidades
 
@@ -129,7 +129,7 @@ O WinCore Manager inicia com permissões padrão e pede elevação via UAC apena
 | **Privacidade e Segurança** | Controles de privacidade por categoria, leitura de status de Defender, SmartScreen, Firewall e UAC, e inspetor de 15 serviços do Windows com explicação de impacto. |
 | **Meu Computador e Sensores** | Inventário completo do sistema e hardware (exportação TXT) e telemetria de CPU/memória/discos/NVIDIA (temperatura Intel exige admin + [PawnIO](https://pawnio.eu/) 2.2+). |
 | **Monitor de Processos e Widget** | Visão geral, lista/grupos/árvore de processos, recomendações, encerramento verificado de apps, bandeja, instância única e widget flutuante **WinCore Monitor**. |
-| **Benchmark** | Testes de CPU, GPU, memória, disco e rede (pontuação `WCS-1` em [BENCHMARK.md](BENCHMARK.md)) e testes de estresse de CPU/GPU com proteção térmica. |
+| **Benchmark** | Testes de CPU, GPU, memória e disco (pontuação `WCS-1` em [BENCHMARK.md](BENCHMARK.md)) e testes de estresse de CPU/GPU com proteção térmica. |
 | **Central de Apps** | Catálogo com 77 aplicativos recomendados via `winget`, `msstore` ou fabricante, verificação de instalados, kits salvos e ativação de `.NET Framework 3.5`. |
 | **Configurações e Idiomas** | Histórico local pesquisável em SQLite, interface em **Português (Brasil)**, **English (US)** e **Español**, temas Claro, Escuro e Alto Contraste e efeitos sonoros configuráveis. |
 
@@ -139,9 +139,9 @@ O WinCore Manager inicia com permissões padrão e pede elevação via UAC apena
 - **Atualizações e App Installer:** Uma falha individual não interrompe o restante válido da fila quando não há conflito. No máximo uma vez a cada 24 horas na abertura, o aplicativo verifica o App Installer do WinGet e o atualiza pela Microsoft Store apenas se for inferior à versão mínima suportada (`1.12.470`), sem elevação.
 - **Fallback sem KTM no Desinstalador:** Quando o Kernel Transaction Manager (KTM) do Windows está indisponível, o aplicativo preserva as chaves do Registro e gera backups verificáveis para os itens elegíveis.
 - **Escopo do Monitor de Processos:** Não há medição de rede por processo (apenas totais dos adaptadores físicos). Memory Compression fica oculto das listas e recomendações sem alterar os totais globais de RAM.
-- **Escopo de Rede e Internet:** A identificação de dispositivos locais depende dos dados e permissões disponíveis no Windows (ARP, mDNS/DNS, Registro e consulta OUI); alguns dispositivos podem aparecer sem nome, fabricante ou endereço MAC. Scanner, benchmark DNS e diagnóstico executam somente por ação explícita do usuário e não alteram configurações de rede do Windows automaticamente. As recomendações DNS são informativas. O Diagnóstico de Rede não exibe painel integrado de teste de velocidade; o acionamento compartilhado permanece desabilitado enquanto a autorização estiver pendente e a situação é registrada em Benchmark → Rede.
+- **Escopo de Rede e Internet:** A identificação de dispositivos locais depende dos dados e permissões disponíveis no Windows (ARP, mDNS/DNS, Registro e consulta OUI); alguns dispositivos podem aparecer sem nome, fabricante ou endereço MAC. Scanner, benchmark DNS e diagnóstico executam somente por ação explícita do usuário e não alteram configurações de rede do Windows automaticamente. As recomendações DNS são informativas.
 - **Sensores Avançados:** A instalação/reparo administrativos exigem build homologada com Authenticode e o runtime compartilhado .NET x64 10.0.16+; builds sem Authenticode mantêm esse caminho indisponível. As telas somente leitura de sensores continuam sujeitas ao runtime e ao hardware disponíveis.
-- **Escopo do Benchmark:** Não existe teste de estresse de memória RAM ou disco; o teste de internet só executa quando solicitado e transfere até 200 MB em cada direção.
+- **Escopo do Benchmark:** Os testes de estresse estão disponíveis para CPU e GPU.
 
 </details>
 

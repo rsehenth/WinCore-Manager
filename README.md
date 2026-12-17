@@ -58,7 +58,7 @@ Public releases are preceded by automated tests, regression runs, technical revi
 
 ## Download and install
 
-The latest official release (**WinCore Manager 1.1.0**) is available on the [GitHub Releases page](https://github.com/rsehenth/WinCore-Manager/releases/latest) in two x64 distributions built from the same commit:
+The latest official release is available on the [GitHub Releases page](https://github.com/rsehenth/WinCore-Manager/releases/latest) in two x64 distributions built from the same commit:
 
 - **Installer (`WinCoreManager-<version>-win-x64-setup.exe`):** Installs for all users with administrator consent, adds Start menu integration, and supports Windows repair/uninstall. Each Windows user keeps separate settings and data.
 - **Portable ZIP (`WinCoreManager-<version>-win-x64-portable.zip`):** Self-contained folder edition with no installation required.
@@ -66,9 +66,9 @@ The latest official release (**WinCore Manager 1.1.0**) is available on the [Git
 > **Important notes before installing:**
 > - **Unsigned Windows binaries:** Published executables are **not Authenticode-signed**, so Microsoft Defender SmartScreen may warn about an unknown publisher. The distribution ECDSA P-256 signatures are separate from Authenticode. See [docs/SIGNING.md](docs/SIGNING.md).
 > - **WinGet catalog status:** A future submission under `br.WinCoreManager` is planned in [ROADMAP.md](ROADMAP.md), but **WinCore Manager is not yet available in the official WinGet catalog**.
-> - **Network Diagnostics:** External speed-test links open in the default browser only on explicit user action. The shared trigger for the existing speed-test engine remains disabled pending authorization and its status is recorded in Benchmark → Network. DNS recommendations are informational only, and no Windows network settings are changed automatically.
+> - **Network Diagnostics:** External speed-test links open in the default browser only on explicit user action. DNS recommendations are informational only, and no Windows network settings are changed automatically.
 > - **Advanced Sensors:** Administrative installation and repair require an Authenticode-signed homologated build and Microsoft .NET Runtime x64 10.0.16 or a later 10.0 patch. Unsigned builds keep this path safely unavailable.
-> - **Release notes:** See [WinCore Manager v1.1.0 Release Notes](docs/releases/v1.1.0.md) and [CHANGELOG.md](CHANGELOG.md).
+> - **Release notes:** See the [changelog](CHANGELOG.md) for version-specific release notes.
 
 ### Verify download integrity (SHA-256)
 
@@ -111,7 +111,7 @@ WinCore Manager starts with standard permissions and requests UAC elevation only
 
 ### Updating WinCore Manager
 
-**Automatically update on startup** is enabled by default and checks official GitHub Releases on launch. Portable editions verify size, SHA-256, ECDSA P-256 signature, version, and channel before applying an update and keep automatic rollback + [Recovery guide](tasks/RECUPERACAO-RECOVERY.md) if a startup fails. Installed editions prompt before running the verified Setup installer. Portable users on 1.0.1 or earlier should extract the verified ZIP into a new folder and follow `MIGRACAO-PORTATIL.md` in the ZIP to preserve `Data` and `settings.json` and receive the updated recovery helper. You can turn off automatic checks in **Settings**.
+**Automatically update on startup** is enabled by default and checks official GitHub Releases on launch. Portable editions verify size, SHA-256, ECDSA P-256 signature, version, and channel before applying an update and keep automatic rollback + [Recovery guide](tasks/RECUPERACAO-RECOVERY.md) if a startup fails. When an update is available at startup, the installed edition asks for consent before downloading it. The verified Setup installer requires Windows administrator approval. Portable users on 1.0.1 or earlier should extract the verified ZIP into a new folder and follow `MIGRACAO-PORTATIL.md` in the ZIP to preserve `Data` and `settings.json` and receive the updated recovery helper. You can turn off automatic checks in **Settings**.
 
 ## Features
 
@@ -129,7 +129,7 @@ WinCore Manager starts with standard permissions and requests UAC elevation only
 | **Privacy & Security** | Categorized privacy policy controls, read-only Defender/SmartScreen/Firewall/UAC status, and a 15-service Windows Services inspector with impact explanations. |
 | **My Computer & Sensors** | Full hardware and OS inventory (TXT export) plus CPU/memory/drive/NVIDIA telemetry (Intel CPU temp requires admin + [PawnIO](https://pawnio.eu/) 2.2+). |
 | **Process Monitor & Widget** | Overview, app-grouped/tree process list, recommendations, verified app close/termination actions, tray mode, single-instance focus, and floating **WinCore Monitor** widget. |
-| **Benchmark** | CPU, GPU, memory, disk, and network benchmarks (`WCS-1` score in [docs/BENCHMARK.md](docs/BENCHMARK.md)) plus thermal-protected CPU/GPU stress tests. |
+| **Benchmark** | CPU, GPU, memory, and disk benchmarks (`WCS-1` score in [docs/BENCHMARK.md](docs/BENCHMARK.md)) plus thermal-protected CPU/GPU stress tests. |
 | **App Center** | 77 curated recommended apps across categories via `winget`, `msstore`, or publisher links, installed-status checks, saved kits, and `.NET Framework 3.5` toggle. |
 | **Settings & Localization** | Searchable local SQLite operation history, **English (US)**, **Português (Brasil)**, and **Español** UI, Light/Dark/High Contrast themes, and optional sound effects. |
 
@@ -139,9 +139,9 @@ WinCore Manager starts with standard permissions and requests UAC elevation only
 - **Updates & App Installer check:** Individual update failures do not stop valid remaining items when no conflict exists. At most once every 24 hours on startup, WinCore checks WinGet App Installer and updates it via the Microsoft Store only when older than the minimum supported version (`1.12.470`), running as the current non-elevated user.
 - **Uninstaller KTM fallback:** When Windows Kernel Transaction Manager (KTM) is unavailable, WinCore leaves Registry keys intact and creates verifiable backups for eligible entries.
 - **Process Monitor scope:** Per-process network usage is **not** available (only physical adapter totals). Memory Compression is excluded from process lists and recommendations while global RAM figures remain accurate.
-- **Network & Internet scope:** Local device identification depends on the data and permissions available to Windows (ARP, mDNS/DNS, registry and OUI lookup); some devices may appear without a name, manufacturer or MAC address. Scanner, DNS benchmark and diagnostics run only on explicit user action and do not change Windows network settings automatically. DNS recommendations are informational. Network Diagnostics does not display an integrated speed-test panel; the shared trigger remains disabled pending authorization and its status is recorded in Benchmark → Network.
+- **Network & Internet scope:** Local device identification depends on the data and permissions available to Windows (ARP, mDNS/DNS, registry and OUI lookup); some devices may appear without a name, manufacturer or MAC address. Scanner, DNS benchmark and diagnostics run only on explicit user action and do not change Windows network settings automatically. DNS recommendations are informational.
 - **Advanced Sensors:** Administrative install/repair requires an Authenticode-signed homologated build and the shared .NET Runtime x64 10.0.16+; unsigned builds keep this path unavailable. Read-only sensor views remain subject to the available runtime and hardware.
-- **Benchmark scope:** There is **no** memory or disk stress test; the internet speed test runs only on explicit request and transfers up to 200 MB in each direction.
+- **Benchmark scope:** Stress tests are available for CPU and GPU.
 
 </details>
 
