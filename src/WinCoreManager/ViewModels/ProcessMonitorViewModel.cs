@@ -140,10 +140,42 @@ public sealed partial class ProcessMetric(string label, string accent = "AccentB
     [ObservableProperty] private string? _summary;
     [ObservableProperty] private double?[] _samples = [];
     internal SampleHistory History { get; } = new();
-    internal void OnLanguageChanged() => OnPropertyChanged(nameof(Label));
+    private string? _deviceId;
+    private string _missing = "Metric.Waiting";
+    public DateTimeOffset? FirstSampleAt { get; private set; }
+    public DateTimeOffset? LastSampleAt { get; private set; }
+    internal void SetDevice(string? id)
+    {
+        if (id is null || id == _deviceId) return;
+        _deviceId = id;
+        History.Reset();
+        Samples = [];
+        Summary = null;
+        FirstSampleAt = LastSampleAt = null;
+        OnPropertyChanged(nameof(FirstSampleAt));
+        OnPropertyChanged(nameof(LastSampleAt));
+    }
+    internal void OnLanguageChanged()
+    {
+        OnPropertyChanged(nameof(Label));
+        if (!HasPercentScale) return;
+        Value = History.Current is { } current ? ProcessMonitorViewModel.Percent(current) : ProcessMonitorViewModel.L(_missing);
+        var count = 0;
+        double sum = 0, max = double.NegativeInfinity;
+        foreach (var sample in Samples)
+        {
+            if (sample is not { } value) continue;
+            count++;
+            sum += value;
+            max = Math.Max(max, value);
+        }
+        Summary = count == 0 ? null : LocalizationService.Current.Format("ProcessMonitor.SampleSummary",
+            count, ProcessMonitorViewModel.Percent(sum / count), ProcessMonitorViewModel.Percent(max));
+    }
 
     internal void Apply(double? number, DateTimeOffset? at, string missing = "Metric.Waiting")
     {
+        _missing = missing;
         Value = number.HasValue ? ProcessMonitorViewModel.Percent(number) : ProcessMonitorViewModel.L(missing);
         Available = number.HasValue;
         if (History.Record(number, at))
@@ -152,18 +184,24 @@ public sealed partial class ProcessMetric(string label, string accent = "AccentB
             var samples = new double?[count];
             var known = 0;
             double sum = 0, max = double.NegativeInfinity;
+            DateTimeOffset? firstSample = null;
             for (var i = 0; i < count; i++)
             {
                 var sample = History[i];
                 samples[i] = sample;
                 if (sample is { } val)
                 {
+                    firstSample ??= History.TimeAt(i);
                     known++;
                     sum += val;
                     if (val > max) max = val;
                 }
             }
             Samples = samples;
+            FirstSampleAt = firstSample;
+            LastSampleAt = History.LastSampleAt;
+            OnPropertyChanged(nameof(FirstSampleAt));
+            OnPropertyChanged(nameof(LastSampleAt));
             Summary = known == 0 ? null : LocalizationService.Current.Format("ProcessMonitor.SampleSummary",
                 known, ProcessMonitorViewModel.Percent(sum / known), ProcessMonitorViewModel.Percent(max));
         }
@@ -264,6 +302,7 @@ public sealed partial class ProcessMonitorViewModel : ViewModelBase
     private HashSet<ProcessIdentity> _seenForGpu = [];
     private DateTimeOffset? _gpuAt;
     private DateTimeOffset? _diskAt;
+    private string? _diskName;
     private DateTimeOffset? _previousFrame;
     private bool _hasFrame, _initialInventoryComplete, _failed, _manualReading;
     private bool _windowsRead, _hasOpenedProcessList, _showGpuHighlight;
@@ -285,7 +324,7 @@ public sealed partial class ProcessMonitorViewModel : ViewModelBase
 
     public ICollectionView Rows { get; }
     public ProcessMetric[] Metrics { get; } = [new("Cpu", "WidgetCpuBrush", ""), new("Memory", "WidgetRamBrush", ""),
-        new("Gpu", "WidgetGpuBrush", "", shown: false), new("Disk", "WidgetDiskBrush", ""), new("GlobalNetwork", "AccentTextBrush", "", hasPercentScale: false)];
+        new("Gpu", "WidgetGpuBrush", ""), new("Disk", "WidgetDiskBrush", ""), new("GlobalNetwork", "AccentTextBrush", "", hasPercentScale: false)];
     public ProcessChoice[] Filters { get; } = [new("All", 0), new("Apps", 1), new("Background", 2),
         new("Windows", 3), new("Protected", 4), new("Unknown", 5)];
     public ProcessChoice[] Layouts { get; } = [new("Flat", 0), new("ByApp", 1), new("TreeView", 2)];
@@ -793,8 +832,13 @@ public sealed partial class ProcessMonitorViewModel : ViewModelBase
         {
             _global.Apply(sensor, null);
             _global.Expire(now);
-            var storage = FreshReadings(sensor, "Sensors.DiskActive", now, "%", 55).MaxBy(reading => reading.Value);
+            var storage = FreshReadings(sensor, "Sensors.DiskActive", now, "%", 55)
+                .Where(reading => reading.Value is double value && value is >= 0 and <= 100)
+                .MaxBy(reading => (double)reading.Value!);
             _diskAt = storage?.Timestamp;
+            Metrics[3].SetDevice(storage?.ComponentId);
+            if (storage is not null)
+                _diskName = sensor.Groups.FirstOrDefault(group => group.Id == storage.ComponentId)?.Name ?? storage.ComponentId;
             Metrics[3].Apply(storage?.Value as double?, _diskAt);
             var vram = FreshReadings(sensor, "Message.ReportedVRAMUsage", now, "B", 20)
                 .FirstOrDefault(reading => reading.ComponentId == _global.GpuId);
@@ -807,12 +851,14 @@ public sealed partial class ProcessMonitorViewModel : ViewModelBase
                 : _global.GpuName;
         }
         Metrics[0].Apply(_global.CpuLoad.Current, _global.CpuLoad.LastSampleAt);
+        Metrics[0].Context = _global.CpuName;
         Metrics[1].Apply(_global.RamLoad.Current, _global.RamLoad.LastSampleAt);
+        Metrics[2].SetDevice(_global.GpuId);
         if (_global.GpuLoad.Current is not null) Metrics[2].Shown = true;
         Metrics[2].Apply(_global.GpuLoad.Current, _global.GpuLoad.LastSampleAt, "Metric.Stale");
         Metrics[1].Context = _global.Memory is { } ram
             ? LocalizationService.Current.Format("ProcessMonitor.MemoryTotals", Bytes(ram.Total - ram.Available), Bytes(ram.Available), Bytes(ram.Total)) : null;
-        Metrics[3].Context = L("DiskNote");
+        Metrics[3].Context = _diskName is { } name ? $"{name} · {L("DiskNote")}" : L("DiskNote");
         ApplyNetwork();
         OnPropertyChanged(nameof(TotalRamUsageText));
 

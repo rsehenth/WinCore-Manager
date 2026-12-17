@@ -188,6 +188,12 @@ internal static partial class Program
         window.Width = double.Parse(size[0]); window.Height = double.Parse(size[1]);
         await Settle(300);
 
+        if (Args.ContainsKey("expanded-chart-check"))
+        {
+            await CaptureExpandedChartsAsync(window, vm, outDir, scale);
+            return;
+        }
+
         if (Args.ContainsKey("etapa04-dns"))
         {
             await CaptureEtapa04DnsAsync(window, vm, outDir, scale);

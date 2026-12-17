@@ -7102,6 +7102,9 @@ A classificação não indica desempenho em jogos específicos nem identifica ga
   <data name="ProcessMonitor.State.Paused" xml:space="preserve"><value>Pausado</value></data>
   <data name="ProcessMonitor.State.Updating" xml:space="preserve"><value>Atualizando</value></data>
   <data name="ProcessMonitor.State.Unavailable" xml:space="preserve"><value>Dados indisponíveis</value></data>
+  <data name="ProcessMonitor.ExpandChart" xml:space="preserve"><value>Ampliar gráfico</value></data>
+  <data name="ProcessMonitor.ChartNoSamples" xml:space="preserve"><value>Média e pico indisponíveis: nenhuma amostra.</value></data>
+  <data name="ProcessMonitor.ChartSampleAxis" xml:space="preserve"><value>Amostras igualmente espaçadas; horários da primeira e da última medição disponível.</value></data>
   <data name="ProcessMonitor.SampleSummary" xml:space="preserve"><value>Últimas {0} amostras · média {1} · pico {2}</value></data>
   <data name="ProcessMonitor.NoData" xml:space="preserve"><value>Sem dados</value></data>
   <data name="ProcessMonitor.LatestSample" xml:space="preserve"><value>amostra atual</value></data>

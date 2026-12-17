@@ -12422,6 +12422,9 @@ La valoración no indica el rendimiento en juegos concretos ni identifica cuello
   <data name="ProcessMonitor.State.Unavailable" xml:space="preserve">
     <value>Datos no disponibles</value>
   </data>
+  <data name="ProcessMonitor.ExpandChart" xml:space="preserve"><value>Ampliar gráfico</value></data>
+  <data name="ProcessMonitor.ChartNoSamples" xml:space="preserve"><value>Media y pico no disponibles: no hay muestras.</value></data>
+  <data name="ProcessMonitor.ChartSampleAxis" xml:space="preserve"><value>Las muestras están espaciadas uniformemente; las horas indican la primera y la última medición disponible.</value></data>
   <data name="ProcessMonitor.SampleSummary" xml:space="preserve">
     <value>Últimas {0} muestras · media {1} · máximo {2}</value>
   </data>

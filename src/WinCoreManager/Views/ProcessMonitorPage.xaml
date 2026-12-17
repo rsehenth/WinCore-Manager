@@ -415,7 +415,8 @@
                             </ItemsControl.ItemContainerStyle>
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <Border Style="{StaticResource CardPanel}" MinHeight="168" Margin="0,0,10,10">
+                                    <Grid Margin="0,0,10,10">
+                                    <Border Style="{StaticResource CardPanel}" MinHeight="168">
                                         <StackPanel>
                                             <DockPanel>
                                                 <TextBlock DockPanel.Dock="Left" Style="{StaticResource IconText}" Text="{Binding Glyph}" FontSize="15"
@@ -457,6 +458,23 @@
                                             <TextBlock Text="{Binding Context}" Style="{StaticResource Muted}" Margin="0,2,0,0" />
                                         </StackPanel>
                                     </Border>
+                                    <Button Click="OpenChart" ToolTip="{loc:Loc ProcessMonitor.ExpandChart}"
+                                            AutomationProperties.Name="{Binding Label}" FocusVisualStyle="{StaticResource FocusRing}"
+                                            Visibility="{Binding HasPercentScale, Converter={StaticResource BoolToVis}}"
+                                            HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" Cursor="Hand">
+                                        <Button.Template>
+                                            <ControlTemplate TargetType="Button">
+                                                <Border x:Name="hit" Background="Transparent" BorderBrush="Transparent" BorderThickness="2" CornerRadius="{StaticResource RadiusLg}">
+                                                    <TextBlock Text="&#xE740;" Style="{StaticResource IconText}" FontSize="12" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,12,12,0" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                </Border>
+                                                <ControlTemplate.Triggers>
+                                                    <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="hit" Property="BorderBrush" Value="{DynamicResource AccentBrush}" /></Trigger>
+                                                    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="hit" Property="BorderBrush" Value="{DynamicResource BorderStrongBrush}" /></Trigger>
+                                                </ControlTemplate.Triggers>
+                                            </ControlTemplate>
+                                        </Button.Template>
+                                    </Button>
+                                    </Grid>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>

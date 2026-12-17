@@ -4,6 +4,8 @@ using System.Windows.Automation.Peers;
 using System.Windows.Controls;
 using System.Windows.Media;
 using WinCoreManager.Localization;
+using WinCoreManager.Models;
+using WinCoreManager.Services;
 
 namespace WinCoreManager.Views;
 
@@ -38,6 +40,7 @@ public sealed class ProcessChart : FrameworkElement
     private Brush? _cachedLabelBrush;
     private CultureInfo? _cachedCulture;
     private double _cachedDpi;
+    private double _cachedScaleSize;
     private FormattedText? _label100, _label50, _label0;
     private int _hover = -1;
 
@@ -120,12 +123,14 @@ public sealed class ProcessChart : FrameworkElement
         _line = new Pen(stroke, 1.5) { LineJoin = PenLineJoin.Round, StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round };
         if (_line.CanFreeze) _line.Freeze();
         var gridBrush = ((Brush)GetValue(GridBrushProperty)).CloneCurrentValue();
-        gridBrush.Opacity = 0.3;
+        gridBrush.Opacity = SystemParameters.HighContrast ? 1 : 0.3;
         if (gridBrush.CanFreeze) gridBrush.Freeze();
         _grid = new Pen(gridBrush, 0.75) { DashStyle = new DashStyle([2, 3], 0) };
         if (_grid.CanFreeze) _grid.Freeze();
         var color = (stroke as SolidColorBrush)?.Color ?? Colors.Gray;
-        _fill = new LinearGradientBrush(Color.FromArgb(52, color.R, color.G, color.B), Color.FromArgb(0, color.R, color.G, color.B), 90);
+        _fill = SystemParameters.HighContrast ? Brushes.Transparent : ThemeResources.Current is AppTheme.FullBlack or AppTheme.FullWhite
+            ? new SolidColorBrush(Color.FromArgb(35, color.R, color.G, color.B))
+            : new LinearGradientBrush(Color.FromArgb(52, color.R, color.G, color.B), Color.FromArgb(0, color.R, color.G, color.B), 90);
         if (_fill.CanFreeze) _fill.Freeze();
         _halo = new SolidColorBrush(Color.FromArgb(70, color.R, color.G, color.B));
         if (_halo.CanFreeze) _halo.Freeze();
@@ -149,7 +154,7 @@ public sealed class ProcessChart : FrameworkElement
             DrawScaleLabel(context, _label50!, mid);
             DrawScaleLabel(context, _label0!, bottom);
         }
-        if (Values is not { Count: > 0 } values)
+        if (Values is not { Count: > 0 } values || !values.Any(value => value is >= 0 and <= 100))
         {
             if (ShowScale) Label(context, LocalizationService.Current["ProcessMonitor.NoData"], mid, right - Pad, true);
             return;
@@ -210,13 +215,15 @@ public sealed class ProcessChart : FrameworkElement
         var brush = (Brush)GetValue(LabelBrushProperty);
         var culture = LocalizationService.Current.Culture;
         var dpi = VisualTreeHelper.GetDpi(this).PixelsPerDip;
-        if (_label100 is not null && ReferenceEquals(_cachedLabelBrush, brush) && Equals(_cachedCulture, culture) && _cachedDpi == dpi) return;
+        var size = ActualHeight >= 120 ? 12 : 9;
+        if (_label100 is not null && ReferenceEquals(_cachedLabelBrush, brush) && Equals(_cachedCulture, culture) && _cachedDpi == dpi && _cachedScaleSize == size) return;
         _cachedLabelBrush = brush;
         _cachedCulture = culture;
         _cachedDpi = dpi;
-        _label100 = new FormattedText("100%", culture, FlowDirection.LeftToRight, ScaleTypeface, 9, brush, dpi);
-        _label50 = new FormattedText("50%", culture, FlowDirection.LeftToRight, ScaleTypeface, 9, brush, dpi);
-        _label0 = new FormattedText("0%", culture, FlowDirection.LeftToRight, ScaleTypeface, 9, brush, dpi);
+        _cachedScaleSize = size;
+        _label100 = new FormattedText("100%", culture, FlowDirection.LeftToRight, ScaleTypeface, size, brush, dpi);
+        _label50 = new FormattedText("50%", culture, FlowDirection.LeftToRight, ScaleTypeface, size, brush, dpi);
+        _label0 = new FormattedText("0%", culture, FlowDirection.LeftToRight, ScaleTypeface, size, brush, dpi);
     }
 
     private void DrawScaleLabel(DrawingContext context, FormattedText formatted, double y) =>
