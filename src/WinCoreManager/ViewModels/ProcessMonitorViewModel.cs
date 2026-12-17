@@ -142,11 +142,18 @@ public sealed partial class ProcessMetric(string label, string accent = "AccentB
     internal SampleHistory History { get; } = new();
     private string? _deviceId;
     private string _missing = "Metric.Waiting";
+    private bool _deviceChanged;
     public DateTimeOffset? FirstSampleAt { get; private set; }
     public DateTimeOffset? LastSampleAt { get; private set; }
+    /// <summary>Accessible name of the expand button, e.g. "Expand CPU chart".</summary>
+    public string? ExpandName => HasPercentScale ? ProcessMonitorViewModel.L("ExpandChart." + label) : null;
+    /// <summary>Shown while the chart holds only the series started after the monitored device changed.</summary>
+    public string? SeriesNote => _deviceChanged ? ProcessMonitorViewModel.L("ChartDeviceChanged") : null;
     internal void SetDevice(string? id)
     {
         if (id is null || id == _deviceId) return;
+        // Never mix devices: a new device starts a new series, and the first assignment is not a change.
+        SetDeviceChanged(_deviceId is not null);
         _deviceId = id;
         History.Reset();
         Samples = [];
@@ -155,9 +162,17 @@ public sealed partial class ProcessMetric(string label, string accent = "AccentB
         OnPropertyChanged(nameof(FirstSampleAt));
         OnPropertyChanged(nameof(LastSampleAt));
     }
+    private void SetDeviceChanged(bool value)
+    {
+        if (_deviceChanged == value) return;
+        _deviceChanged = value;
+        OnPropertyChanged(nameof(SeriesNote));
+    }
     internal void OnLanguageChanged()
     {
         OnPropertyChanged(nameof(Label));
+        OnPropertyChanged(nameof(ExpandName));
+        OnPropertyChanged(nameof(SeriesNote));
         if (!HasPercentScale) return;
         Value = History.Current is { } current ? ProcessMonitorViewModel.Percent(current) : ProcessMonitorViewModel.L(_missing);
         var count = 0;
@@ -198,6 +213,7 @@ public sealed partial class ProcessMetric(string label, string accent = "AccentB
                 }
             }
             Samples = samples;
+            if (count >= SampleHistory.Capacity) SetDeviceChanged(false);
             // Some sensors stamp in UTC (GPU engine counters); the expanded chart shows wall-clock time.
             FirstSampleAt = firstSample?.ToLocalTime();
             LastSampleAt = History.LastSampleAt?.ToLocalTime();
@@ -855,8 +871,9 @@ public sealed partial class ProcessMonitorViewModel : ViewModelBase
         Metrics[0].Context = _global.CpuName;
         Metrics[1].Apply(_global.RamLoad.Current, _global.RamLoad.LastSampleAt);
         Metrics[2].SetDevice(_global.GpuId);
-        if (_global.GpuLoad.Current is not null) Metrics[2].Shown = true;
-        Metrics[2].Apply(_global.GpuLoad.Current, _global.GpuLoad.LastSampleAt, "Metric.Stale");
+        // The GPU card stays visible; with no reading for this adapter it says Unavailable, never 0%.
+        Metrics[2].Apply(_global.GpuLoad.Current, _global.GpuLoad.LastSampleAt,
+            Metrics[2].History.LastSampleAt is null ? "Unavailable" : "Metric.Stale");
         Metrics[1].Context = _global.Memory is { } ram
             ? LocalizationService.Current.Format("ProcessMonitor.MemoryTotals", Bytes(ram.Total - ram.Available), Bytes(ram.Available), Bytes(ram.Total)) : null;
         Metrics[3].Context = _diskName is { } name ? $"{name} · {L("DiskNote")}" : L("DiskNote");

@@ -32,6 +32,17 @@
                     </Style>
                 </TextBlock.Style>
             </TextBlock>
+            <TextBlock x:Name="SeriesNote" Text="{Binding SeriesNote}" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" Margin="0,4,0,0">
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding SeriesNote}" Value="{x:Null}">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
         </StackPanel>
         <Border Grid.Row="2" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" Padding="10" Background="{DynamicResource CardBgBrush}">
             <v:ProcessChart Values="{Binding Samples}" ShowScale="True" v:Accent.Key="{Binding Accent}"

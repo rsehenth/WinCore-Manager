@@ -456,10 +456,11 @@
                                                 </TextBlock.Style>
                                             </TextBlock>
                                             <TextBlock Text="{Binding Context}" Style="{StaticResource Muted}" Margin="0,2,0,0" />
+                                            <TextBlock x:Name="SeriesNote" Text="{Binding SeriesNote}" Style="{StaticResource ShownWhenText}" FontSize="11" TextWrapping="Wrap" Margin="0,2,0,0" />
                                         </StackPanel>
                                     </Border>
                                     <Button Click="OpenChart" ToolTip="{loc:Loc ProcessMonitor.ExpandChart}"
-                                            AutomationProperties.Name="{Binding Label}" FocusVisualStyle="{StaticResource FocusRing}"
+                                            AutomationProperties.Name="{Binding ExpandName}" FocusVisualStyle="{StaticResource FocusRing}"
                                             Visibility="{Binding HasPercentScale, Converter={StaticResource BoolToVis}}"
                                             HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" Cursor="Hand">
                                         <Button.Template>

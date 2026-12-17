@@ -7103,6 +7103,11 @@ The rating does not indicate performance in specific games or identify bottlenec
   <data name="ProcessMonitor.State.Updating" xml:space="preserve"><value>Updating</value></data>
   <data name="ProcessMonitor.State.Unavailable" xml:space="preserve"><value>Data unavailable</value></data>
   <data name="ProcessMonitor.ExpandChart" xml:space="preserve"><value>Expand chart</value></data>
+  <data name="ProcessMonitor.ExpandChart.Cpu" xml:space="preserve"><value>Expand CPU chart</value></data>
+  <data name="ProcessMonitor.ExpandChart.Memory" xml:space="preserve"><value>Expand RAM chart</value></data>
+  <data name="ProcessMonitor.ExpandChart.Gpu" xml:space="preserve"><value>Expand GPU chart</value></data>
+  <data name="ProcessMonitor.ExpandChart.Disk" xml:space="preserve"><value>Expand busiest disk chart</value></data>
+  <data name="ProcessMonitor.ChartDeviceChanged" xml:space="preserve"><value>The monitored device changed; a new series of measurements started.</value></data>
   <data name="ProcessMonitor.ChartNoSamples" xml:space="preserve"><value>Average and peak unavailable: no samples.</value></data>
   <data name="ProcessMonitor.ChartSampleAxis" xml:space="preserve"><value>Samples are equally spaced; times show the first and last available readings.</value></data>
   <data name="ProcessMonitor.SampleSummary" xml:space="preserve"><value>Last {0} samples · average {1} · peak {2}</value></data>

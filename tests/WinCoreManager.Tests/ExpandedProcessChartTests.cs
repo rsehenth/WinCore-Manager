@@ -6,6 +6,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Input;
+using System.Windows.Automation;
 using WinCoreManager.Models;
 using WinCoreManager.Services;
 
@@ -135,6 +136,99 @@ public sealed class ExpandedProcessChartTests
             Assert.Empty(owner.OwnedWindows.OfType<ProcessChartWindow>());
         }
         finally { owner.Close(); await monitor.CloseAsync(); }
+    });
+
+    [Fact]
+    public void Device_change_starts_a_new_series_and_says_so_until_it_fills()
+    {
+        var metric = new ProcessMetric("Disk", "WidgetDiskBrush", "");
+        var now = DateTimeOffset.UtcNow;
+        metric.SetDevice("disk/0");
+        metric.Apply(20, now);
+        Assert.Null(metric.SeriesNote);
+        metric.SetDevice("disk/1");
+        Assert.Empty(metric.Samples);
+        Assert.Equal(ProcessMonitorViewModel.L("ChartDeviceChanged"), metric.SeriesNote);
+        Assert.DoesNotContain("ChartDeviceChanged", metric.SeriesNote);
+        for (var i = 1; i < SampleHistory.Capacity; i++) metric.Apply(50, now.AddSeconds(i));
+        Assert.NotNull(metric.SeriesNote);
+        Assert.DoesNotContain(20d, metric.Samples.OfType<double>());
+        metric.Apply(50, now.AddSeconds(SampleHistory.Capacity));
+        Assert.Null(metric.SeriesNote);
+    }
+
+    [Fact]
+    public Task Gpu_card_stays_visible_and_reports_unavailable_instead_of_zero() => WpfTestThread.Run(async () =>
+    {
+        var monitor = new ProcessMonitorViewModel(new SensorPanelViewModel(new NullSensors()), new FakeHistoryService());
+        try
+        {
+            var now = DateTimeOffset.UtcNow;
+            var gpu = monitor.Metrics[2];
+            Apply(now, null);
+            Assert.True(gpu.Shown);
+            Assert.False(gpu.Available);
+            Assert.Equal(ProcessMonitorViewModel.L("Unavailable"), gpu.Value);
+            Assert.DoesNotContain(0d, gpu.Samples.OfType<double>());
+            Apply(now.AddSeconds(1), 30);
+            Assert.Equal(ProcessMonitorViewModel.Percent(30), gpu.Value);
+            Apply(now.AddSeconds(40), null);
+            Assert.False(gpu.Available);
+            Assert.Equal(ProcessMonitorViewModel.L("Metric.Stale"), gpu.Value);
+            Assert.Equal(new double?[] { 30d, null }, gpu.Samples);
+
+            void Apply(DateTimeOffset at, double? load)
+            {
+                var disk = HardwareReading.Create("disk/0", LocalizationService.Source("Sensors.DiskActive"), 5, "test", at, "%");
+                var groups = new List<SensorGroup> { new("disk/0", "Disk 0", [disk]) };
+                if (load is { } value)
+                    groups.Add(new("gpu/0", "GPU 0", [HardwareReading.Create("gpu/0", LocalizationService.Source("Message.GPUUtilization"), value, "test", at, "%")]));
+                monitor.ApplySensor(new(at, groups, []));
+                monitor.Apply(new(at, at.ToUnixTimeMilliseconds(), [ProcessMonitorTests.Sample(10, 10)], true));
+            }
+        }
+        finally { await monitor.CloseAsync(); }
+    });
+
+    [Fact]
+    public Task Expand_buttons_name_their_chart_in_each_language() => WpfTestThread.Run(async () =>
+    {
+        var original = LocalizationService.Current.Culture.Name;
+        var monitor = new ProcessMonitorViewModel(new SensorPanelViewModel(new NullSensors()), new FakeHistoryService());
+        var page = new ProcessMonitorPage { DataContext = monitor };
+        var owner = new Window { Content = page, Width = 1200, Height = 800, ShowInTaskbar = false };
+        owner.Show();
+        try
+        {
+            var expected = new Dictionary<string, string[]>
+            {
+                ["pt-BR"] = ["Ampliar gráfico de CPU", "Ampliar gráfico de memória RAM", "Ampliar gráfico de GPU", "Ampliar gráfico do disco mais ativo"],
+                ["en-US"] = ["Expand CPU chart", "Expand RAM chart", "Expand GPU chart", "Expand busiest disk chart"],
+                ["es-ES"] = ["Ampliar gráfico de CPU", "Ampliar gráfico de memoria RAM", "Ampliar gráfico de GPU", "Ampliar gráfico del disco más activo"],
+            };
+            foreach (var (language, names) in expected)
+            {
+                LocalizationService.Current.Apply(language);
+                monitor.RefreshLanguage();
+                owner.UpdateLayout();
+                var buttons = Descendants(page).OfType<Button>().Where(button => button.DataContext is ProcessMetric).ToArray();
+                for (var i = 0; i < 4; i++)
+                {
+                    var button = Assert.Single(buttons, candidate => ReferenceEquals(candidate.DataContext, monitor.Metrics[i]));
+                    Assert.Equal(names[i], AutomationProperties.GetName(button));
+                    Assert.Equal(LocalizationService.Current["ProcessMonitor.ExpandChart"], button.ToolTip);
+                    Assert.True(button.Focusable);
+                }
+                Assert.Null(monitor.Metrics[4].ExpandName);
+                Assert.DoesNotContain("ChartDeviceChanged", ProcessMonitorViewModel.L("ChartDeviceChanged"));
+            }
+        }
+        finally
+        {
+            LocalizationService.Current.Apply(original);
+            owner.Close();
+            await monitor.CloseAsync();
+        }
     });
 
     private static IEnumerable<DependencyObject> Descendants(DependencyObject root)
