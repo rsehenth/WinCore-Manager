@@ -170,6 +170,8 @@ public sealed partial class AppHubPresentation : FunctionalPresentation
     public bool IsQueueEmpty => !HasQueue;
     public int QueueTotal => _model.InstallationProgress.Count;
     public int QueueDone => _model.InstallationProgress.Count(row => row.State is not (AppInstallState.Waiting or AppInstallState.Installing));
+    public bool QueueHasFailures => _model.InstallationProgress.Any(row => row.State is AppInstallState.Failed or AppInstallState.Interrupted);
+    public bool QueueHasCancellations => _model.InstallationProgress.Any(row => row.State is AppInstallState.Cancelled);
     public string QueueText => F("AppHub.QueueSummary", QueueDone, QueueTotal);
     public bool RestartRequired => _model.InstallationProgress.Any(row => row.State == AppInstallState.RestartRequired);
     public IReadOnlyList<AppHubHistoryRow> History => _model.AppInstallationHistory.Select(row => new AppHubHistoryRow(row)).ToArray();
@@ -360,7 +362,7 @@ public sealed partial class AppHubPresentation : FunctionalPresentation
     private void NotifyQueue()
     {
         PruneKnownPackages();
-        foreach (var property in new[] { nameof(Queue), nameof(QueueTotal), nameof(QueueDone), nameof(QueueText),
+        foreach (var property in new[] { nameof(Queue), nameof(QueueTotal), nameof(QueueDone), nameof(QueueText), nameof(QueueHasFailures), nameof(QueueHasCancellations),
             nameof(HasQueue), nameof(IsQueueEmpty), nameof(RestartRequired), nameof(QueueMessage), nameof(ShowPackageRecovery) })
             OnPropertyChanged(property);
     }

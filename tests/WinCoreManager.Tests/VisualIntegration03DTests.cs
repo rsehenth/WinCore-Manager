@@ -475,7 +475,7 @@ public sealed partial class StartupPresentationTests
         WpfTestThread.Run(async () =>
         {
             var loader = new WinCoreLoader();
-            var marquee = new WinCoreMarquee();
+            var marquee = new WinCoreMarquee { IsIndeterminate = true, Height = 10 };
             var host = new StackPanel { Children = { loader, marquee } };
             var gauge = Gauge();
             host.Children.Add(gauge);

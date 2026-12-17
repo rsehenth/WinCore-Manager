@@ -84,7 +84,7 @@
                     </DockPanel>
                     <TextBlock Text="{Binding CheckCurrentText}" Style="{StaticResource CaptionText}" TextWrapping="Wrap"
                                Margin="0,2,0,0" Visibility="{Binding CheckCurrentText, Converter={StaticResource HasText}}" />
-                    <ProgressBar x:Name="CheckInstalledProgress" Height="8" Maximum="100"
+                    <ProgressBar x:Name="CheckInstalledProgress" Maximum="100"
                                  Style="{StaticResource MarqueeProgressBar}"
                                  Value="{Binding CheckProgressValue, Mode=OneWay}"
                                  IsIndeterminate="{Binding CheckProgressIndeterminate}" Margin="0,8,0,0"
@@ -314,7 +314,7 @@
                                        Visibility="{Binding Error, Converter={StaticResource HasText}}" />
                             <Button Content="{loc:Loc Common.Retry}" Command="{Binding RetrySearchCommand}" HorizontalAlignment="Left"
                                     Margin="0,6,0,0" Visibility="{Binding CanRetrySearch, Converter={StaticResource Show}}" />
-                            <ProgressBar c:WinCoreLoader.Variant="Small" IsIndeterminate="True" Margin="0,6,0,0"
+                            <ProgressBar IsIndeterminate="True" Margin="0,6,0,0"
                                          Visibility="{Binding IsSearching, Converter={StaticResource Show}}" />
                         </StackPanel>
                         <ListBox x:Name="WinGetResults" Grid.Row="1" ItemsSource="{Binding SearchRows}"
@@ -560,6 +560,8 @@
                             <StackPanel VerticalAlignment="Center">
                                 <TextBlock Text="{Binding QueueText}" Margin="0,0,0,6" AutomationProperties.LiveSetting="Polite" />
                                 <ProgressBar Maximum="{Binding QueueTotal, Mode=OneWay}" Value="{Binding QueueDone, Mode=OneWay}"
+                                             c:WinCoreMarquee.Failed="{Binding QueueHasFailures, Mode=OneWay}"
+                                             c:WinCoreMarquee.Canceled="{Binding QueueHasCancellations, Mode=OneWay}"
                                              AutomationProperties.Name="{loc:Loc AppHub.TabQueue}" />
                             </StackPanel>
                         </DockPanel>
@@ -586,7 +588,7 @@
                                                         <TextBlock Text="{Binding PercentText}" Style="{StaticResource CaptionText}" VerticalAlignment="Center"
                                                                    Margin="10,0,0,0" />
                                                     </WrapPanel>
-                                                    <ProgressBar c:WinCoreLoader.Variant="Small" Margin="0,6,0,0" Maximum="100" Value="{Binding PercentValue, Mode=OneWay}"
+                                                    <ProgressBar Margin="0,6,0,0" Maximum="100" Value="{Binding PercentValue, Mode=OneWay}"
                                                                  IsIndeterminate="{Binding IsIndeterminate, Mode=OneWay}"
                                                                  AutomationProperties.Name="{Binding Name}"
                                                                  Visibility="{Binding IsActive, Converter={StaticResource Show}}" />

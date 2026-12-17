@@ -323,7 +323,7 @@
                             <TextBlock Text="{loc:Localized Settings.SelfUpdate.BannerTitleText}" FontWeight="SemiBold" TextWrapping="Wrap" />
                             <ContentControl Content="{Binding Settings.SelfUpdate}" ContentTemplate="{StaticResource UpdaterStatusTemplate}"
                                             FontSize="12" IsTabStop="False" Margin="0,2,0,0" />
-                            <ProgressBar Value="{Binding Settings.SelfUpdate.Progress, Mode=OneWay}" Maximum="1" Height="8" Margin="0,6,0,0"
+                            <ProgressBar Value="{Binding Settings.SelfUpdate.Progress, Mode=OneWay}" Maximum="1" Margin="0,6,0,0"
                                          AutomationProperties.Name="{loc:Loc Updater.DownloadProgress}"
                                          Visibility="{Binding Settings.SelfUpdate.IsDownloading, Converter={StaticResource BannerVisibility}}" />
                         </StackPanel>

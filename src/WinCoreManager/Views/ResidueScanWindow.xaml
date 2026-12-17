@@ -422,7 +422,6 @@
                             Margin="16,0,0,0" />
                 </Grid>
                 <ProgressBar Margin="0,10,0,0"
-                             Height="8"
                              Style="{StaticResource MarqueeProgressBar}"
                              Minimum="0"
                              Maximum="100"

@@ -63,10 +63,10 @@
                 </DockPanel>
                 <TextBlock x:Name="TransferDetails" FontSize="12" Margin="0,4,0,0" TextWrapping="Wrap"
                            Foreground="{DynamicResource TextSecondaryBrush}" Visibility="Collapsed" />
-                <Grid Height="13" Margin="0,8,0,8">
-                    <c:WinCoreLoader x:Name="Loader" Variant="Splash" />
-                    <ProgressBar x:Name="TransferProgress" Height="6" Maximum="1" Visibility="Collapsed"
-                                 Foreground="{DynamicResource ProgressFillBrush}" />
+                <Grid Height="10" Margin="0,8,0,8">
+                    <ProgressBar x:Name="Loader" IsIndeterminate="True"
+                                 AutomationProperties.LabeledBy="{Binding ElementName=Status}" />
+                    <ProgressBar x:Name="TransferProgress" Maximum="1" Visibility="Collapsed" />
                 </Grid>
                 <Grid x:Name="TransferMetrics" Margin="0,0,0,8" Visibility="Collapsed">
                     <Grid.ColumnDefinitions>

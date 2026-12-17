@@ -33,7 +33,7 @@ public partial class SplashWindow : Window
             Source = new Uri("pack://application:,,,/WinCoreManager;component/Themes/MarqueeProgress.xaml"),
         });
         InitializeComponent();
-        TransferProgress.Style = (Style)Resources["MarqueeProgressBar"];
+        Loader.Style = TransferProgress.Style = (Style)Resources["MarqueeProgressBar"];
 
         Tagline.Text = tagline;
         _installed = version;
@@ -54,7 +54,7 @@ public partial class SplashWindow : Window
         }
         else
         {
-            Mountains.Opacity = 0.65; // os pontos do carregador ficam sobre a arte
+            Mountains.Opacity = 0.65; // a barra de carregamento fica sobre a arte
         }
 
         // Aparição suave; o carregador cuida da própria animação. Sem animações no Windows, aparece na hora.

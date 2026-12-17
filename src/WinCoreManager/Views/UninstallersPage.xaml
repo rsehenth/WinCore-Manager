@@ -289,7 +289,6 @@
                                 Margin="16,0,0,0" />
                     </Grid>
                     <ProgressBar x:Name="UninstallProgressBar"
-                                 Height="8"
                                  Style="{StaticResource MarqueeProgressBar}"
                                  Margin="0,10,0,0"
                                  Minimum="0"
