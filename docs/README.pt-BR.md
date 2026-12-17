@@ -45,7 +45,7 @@ O **WinCore Manager** é um utilitário gratuito e de código aberto para Window
 ### Destaques
 
 - **Nova identidade visual:** nova marca, tela de abertura animada, medidores 3D, barras de pontuação e progresso e botões primários 3D.
-- **Temas:** Claro, Escuro, Full Black, Full White e Alto Contraste.
+- **Temas:** Claro, Escuro, Full Black e Full White, além de uma paleta de Alto Contraste que segue a configuração de alto contraste do Windows.
 - **Rede e Internet:** scanner de rede local, benchmark de DNS com recomendações informativas e diagnóstico de rede.
 - **Atualizações:** controles revisados, diagnóstico de atualizações interrompidas e melhorias no atualizador instalado.
 - **Monitoramento e manutenção:** gráficos ampliáveis em tempo real, acesso ao Monitor de Confiabilidade e verificação de integridade WMI.
@@ -140,7 +140,7 @@ O WinCore Manager inicia com permissões padrão e pede elevação via UAC apena
 | **Monitor de Processos e Widget** | Visão geral, lista/grupos/árvore de processos, recomendações, encerramento verificado de apps, bandeja, instância única, gráficos ampliados em tempo real e widget flutuante **WinCore Monitor**. |
 | **Benchmark** | Testes de CPU, GPU, memória e disco com medidores e barras de pontuação (pontuação `WCS-1` em [BENCHMARK.md](BENCHMARK.md)) e testes de estresse de CPU/GPU com proteção térmica. |
 | **Central de Apps** | Catálogo com 77 aplicativos recomendados via `winget`, `msstore` ou fabricante, verificação de instalados, kits salvos e ativação de `.NET Framework 3.5`. |
-| **Configurações e Idiomas** | Histórico local pesquisável em SQLite, interface em **Português (Brasil)**, **English (US)** e **Español**, temas Claro, Escuro, Full Black, Full White e Alto Contraste, tela de abertura animada e efeitos sonoros configuráveis. |
+| **Configurações e Idiomas** | Histórico local pesquisável em SQLite, interface em **Português (Brasil)**, **English (US)** e **Español**, temas Claro, Escuro, Full Black e Full White, uma paleta de Alto Contraste que segue a configuração do Windows, tela de abertura animada e efeitos sonoros configuráveis. |
 
 <details>
 <summary>Observações técnicas por módulo</summary>
@@ -319,7 +319,7 @@ As capturas a seguir foram feitas com a interface em **inglês (Estados Unidos)*
 #### Limitações conhecidas
 
 - **Sem assinatura Authenticode:** O SmartScreen do Windows pode exibir aviso de editor desconhecido ([SIGNING.md](SIGNING.md)).
-- **Variação por hardware e sistema:** Ajustes, sensores e ações disponíveis dependem da versão/edição do Windows, políticas, hardware e drivers. A compatibilidade mínima com o WinGet (`1.12.470`) foi conferida no código-fonte.
+- **Variação por hardware e sistema:** Ajustes, sensores e ações disponíveis dependem da versão/edição do Windows, políticas, hardware e drivers. O WinGet `1.12.470` é a versão mínima para as instalações supervisionadas da Central de Apps e para as operações supervisionadas de Atualizações.
 - **Limites de elevação:** Restaurar a janela entre níveis de integridade diferentes é limitado pelas regras do Windows.
 - **Monitoramento e benchmarks:** Não há rede por processo; GPU por processo depende dos contadores do Windows; temperatura de CPU Intel exige administrador + PawnIO 2.2+; temperaturas da placa-mãe não são exibidas; não há teste de estresse de RAM ou disco.
 - **Lixeira em pasta protegida:** Pastas de resíduos vão para a Lixeira a partir da pasta de staging, portanto o **Restaurar** do Explorador as devolve para lá, não para a origem.
@@ -331,7 +331,7 @@ As capturas a seguir foram feitas com a interface em **inglês (Estados Unidos)*
 
 - **Sistema operacional:** Windows 10 ou Windows 11, 64 bits (`x64`).
 - **Runtime:** Incluso (aplicativo autocontido em .NET 10 para desktop Windows).
-- **Gerenciador de pacotes:** [WinGet](https://learn.microsoft.com/windows/package-manager/winget/) (Instalador de Aplicativo) `1.12.470` ou posterior para Atualizações e Central de Apps.
+- **Gerenciador de pacotes:** [WinGet](https://learn.microsoft.com/windows/package-manager/winget/) (Instalador de Aplicativo) `1.12.470` ou posterior para as operações supervisionadas de Atualizações e para a Central de Apps.
 - **Benchmark gráfico:** Microsoft Edge WebView2 Runtime.
 - **Permissões:** Usuário padrão para consultas e alterações por usuário; Administrador (UAC) para reparos de manutenção, políticas, serviços e ajustes globais.
 

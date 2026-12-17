@@ -45,7 +45,7 @@ English | [Português (Brasil)](docs/README.pt-BR.md)
 ### Highlights
 
 - **New visual identity:** refreshed brand, animated startup screen, 3D gauges, score and progress bars, and 3D primary buttons.
-- **Themes:** Light, Dark, Full Black, Full White, and High Contrast.
+- **Themes:** Light, Dark, Full Black, and Full White, plus a High Contrast palette that follows the Windows high-contrast setting.
 - **Network & Internet:** local network scanner, DNS benchmark with informational recommendations, and network diagnostics.
 - **Updates:** revised update controls, diagnostics for interrupted updates, and improvements to the installed updater.
 - **Monitoring and maintenance:** enlargeable real-time charts, Reliability Monitor access, and WMI integrity verification.
@@ -140,7 +140,7 @@ WinCore Manager starts with standard permissions and requests UAC elevation only
 | **Process Monitor & Widget** | Overview, app-grouped/tree process list, recommendations, verified app close/termination actions, tray mode, single-instance focus, enlargeable real-time charts, and floating **WinCore Monitor** widget. |
 | **Benchmark** | CPU, GPU, memory, and disk benchmarks with score gauges and bars (`WCS-1` score in [docs/BENCHMARK.md](docs/BENCHMARK.md)) plus thermal-protected CPU/GPU stress tests. |
 | **App Center** | 77 curated recommended apps across categories via `winget`, `msstore`, or publisher links, installed-status checks, saved kits, and `.NET Framework 3.5` toggle. |
-| **Settings & Localization** | Searchable local SQLite operation history, **English (US)**, **Português (Brasil)**, and **Español** UI, Light, Dark, Full Black, Full White, and High Contrast themes, an animated startup screen, and optional sound effects. |
+| **Settings & Localization** | Searchable local SQLite operation history, **English (US)**, **Português (Brasil)**, and **Español** UI, Light, Dark, Full Black, and Full White themes, a High Contrast palette that follows the Windows setting, an animated startup screen, and optional sound effects. |
 
 <details>
 <summary>Detailed module notes</summary>
@@ -319,7 +319,7 @@ The screenshots below were captured in **English (United States)** from a develo
 #### Known limitations
 
 - **No Authenticode signature:** Windows SmartScreen may show an unknown publisher warning ([docs/SIGNING.md](docs/SIGNING.md)).
-- **Hardware and OS variance:** Available tweaks, sensors, and actions depend on Windows version/edition, policies, hardware, and drivers. Minimum WinGet compatibility (`1.12.470`) was verified in source code.
+- **Hardware and OS variance:** Available tweaks, sensors, and actions depend on Windows version/edition, policies, hardware, and drivers. WinGet `1.12.470` is the minimum version for supervised App Center installs and Updates operations.
 - **Elevation boundaries:** Restoring an existing window across elevation levels is restricted by Windows integrity rules.
 - **Monitoring and benchmarks:** No per-process network usage; per-process GPU depends on Windows performance counters; Intel CPU temperatures require admin + PawnIO 2.2+; motherboard temperatures are not shown; no RAM/disk stress tests.
 - **Recycle Bin staging:** Leftover folders enter the Recycle Bin from a protected staging folder, so Explorer **Restore** returns them to staging rather than their original path.
@@ -331,7 +331,7 @@ The screenshots below were captured in **English (United States)** from a develo
 
 - **OS:** Windows 10 or Windows 11, 64-bit (`x64`).
 - **Runtime:** Included (self-contained .NET 10 Windows desktop build).
-- **Package management:** [WinGet](https://learn.microsoft.com/windows/package-manager/winget/) (App Installer) `1.12.470` or later for Updates and App Center installs.
+- **Package management:** [WinGet](https://learn.microsoft.com/windows/package-manager/winget/) (App Installer) `1.12.470` or later for supervised Updates operations and App Center installs.
 - **Graphics benchmark:** Microsoft Edge WebView2 Runtime.
 - **Permissions:** Standard user for read-only inspection and per-user actions; Administrator (UAC) for maintenance repairs, policies, services, and machine-wide changes.
 
