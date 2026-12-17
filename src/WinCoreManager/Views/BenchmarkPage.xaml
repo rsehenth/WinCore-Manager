@@ -825,52 +825,7 @@
                 </ScrollViewer>
             </TabItem>
 
-            <!-- 6. Rede -->
-            <TabItem Header="{loc:Loc Benchmark.Tab.Network}">
-                <ScrollViewer VerticalScrollBarVisibility="Auto" Cursor="Arrow">
-                    <StackPanel Margin="0,4,8,12" MaxWidth="1120" HorizontalAlignment="Left">
-                        <Border Style="{StaticResource WarningBanner}" Margin="0,0,0,12"
-                                Visibility="{Binding IsNetworkTestAvailable, Converter={StaticResource Show}}">
-                            <DockPanel>
-                                <TextBlock Text="&#xE7BA;" Style="{StaticResource IconText}" Margin="0,2,10,0" VerticalAlignment="Top"
-                                           Foreground="{DynamicResource WarningBrush}" />
-                                <StackPanel>
-                                    <TextBlock Text="{loc:Loc Benchmark.Network.Warning}" TextWrapping="Wrap" />
-                                    <TextBlock Text="{loc:Loc Benchmark.Network.Privacy}" TextWrapping="Wrap" Margin="0,6,0,0" />
-                                </StackPanel>
-                            </DockPanel>
-                        </Border>
-                        <Border Style="{StaticResource Panel}" Visibility="{Binding IsNetworkTestAvailable, Converter={StaticResource Show}}">
-                            <DockPanel>
-                                <Button DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Content="{loc:Loc Benchmark.Network.Run}"
-                                        Command="{Binding RunNetworkCommand}" IsEnabled="{Binding IsIdle}" VerticalAlignment="Center" Margin="16,0,0,0" />
-                                <StackPanel>
-                                    <TextBlock Text="{loc:Loc Benchmark.Network.Intro}" TextWrapping="Wrap" />
-                                    <TextBlock Text="{loc:Loc Benchmark.Network.EndpointTitle}" Style="{StaticResource Caption}" Margin="0,10,0,0" />
-                                    <TextBlock Text="{Binding NetworkHost, Mode=OneWay}" Style="{StaticResource MonoText}" FontSize="13"
-                                               Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap" />
-                                    <TextBlock Text="{Binding NetworkCap}" Style="{StaticResource Caption}" Margin="0,4,0,0" />
-                                    <TextBlock Text="{loc:Loc Benchmark.Network.NotScored}" Style="{StaticResource Caption}" Margin="0,4,0,0" />
-                                </StackPanel>
-                            </DockPanel>
-                        </Border>
-                        <ItemsControl ItemsSource="{Binding NetworkTiles}" ItemTemplate="{StaticResource Tile}" Focusable="False" Margin="0,0,0,12">
-                            <ItemsControl.ItemsPanel>
-                                <ItemsPanelTemplate><c:TileGrid MinColumnWidth="160" MaxColumns="3" /></ItemsPanelTemplate>
-                            </ItemsControl.ItemsPanel>
-                        </ItemsControl>
-                        <ContentControl Style="{StaticResource Empty}" Tag="{StaticResource Icon.Download}" Content="{Binding NetworkEmpty}" />
-                        <Border Style="{StaticResource Panel}" Visibility="{Binding NetworkEmpty, Converter={x:Static v:BenchmarkPage.WhenEmpty}}">
-                            <StackPanel>
-                                <TextBlock Text="{loc:Loc Benchmark.Network.Consumption}" Style="{StaticResource PanelHeading}" />
-                                <ItemsControl ItemsSource="{Binding NetworkRows}" ItemTemplate="{StaticResource FactRow}" Focusable="False" />
-                            </StackPanel>
-                        </Border>
-                    </StackPanel>
-                </ScrollViewer>
-            </TabItem>
-
-            <!-- 7. Teste de estresse -->
+            <!-- 6. Teste de estresse -->
             <TabItem Header="{loc:Loc Benchmark.Tab.Stress}">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" Cursor="Arrow">
                     <StackPanel Margin="0,4,8,12" MaxWidth="1120" HorizontalAlignment="Left">
@@ -1009,7 +964,7 @@
                 </ScrollViewer>
             </TabItem>
 
-            <!-- 8. Histórico -->
+            <!-- 7. Histórico -->
             <TabItem Header="{loc:Loc Benchmark.Tab.History}">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" Cursor="Arrow">
                     <StackPanel Margin="0,4,8,12" MaxWidth="1120" HorizontalAlignment="Left">

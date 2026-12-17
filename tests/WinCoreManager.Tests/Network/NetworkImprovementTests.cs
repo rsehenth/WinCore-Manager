@@ -73,7 +73,8 @@ public sealed class NetworkImprovementTests
             directory = directory.Parent;
         var xaml = File.ReadAllText(Path.Combine(directory!.FullName, "src", "WinCoreManager", "Views", "BenchmarkPage.xaml"));
         Assert.DoesNotContain("Benchmark.Network.SharedStatus", xaml);
-        Assert.Contains("IsNetworkTestAvailable", xaml);
+        Assert.DoesNotContain("Benchmark.Tab.Network", xaml);
+        Assert.DoesNotContain("IsNetworkTestAvailable", xaml);
         foreach (var culture in new[]
                  {
                      System.Globalization.CultureInfo.GetCultureInfo("pt-BR"),

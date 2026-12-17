@@ -9276,9 +9276,6 @@ Carpeta sugerida
   <data name="Benchmark.Tab.Disk" xml:space="preserve">
     <value>Discos</value>
   </data>
-  <data name="Benchmark.Tab.Network" xml:space="preserve">
-    <value>Red</value>
-  </data>
   <data name="Benchmark.Tab.Stress" xml:space="preserve">
     <value>Prueba de esfuerzo</value>
   </data>

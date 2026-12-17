@@ -6048,7 +6048,6 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Benchmark.Tab.Gpu" xml:space="preserve"><value>Graphics</value></data>
   <data name="Benchmark.Tab.Memory" xml:space="preserve"><value>Memory</value></data>
   <data name="Benchmark.Tab.Disk" xml:space="preserve"><value>Disks</value></data>
-  <data name="Benchmark.Tab.Network" xml:space="preserve"><value>Network</value></data>
   <data name="Benchmark.Tab.Stress" xml:space="preserve"><value>Stress test</value></data>
   <data name="Benchmark.Tab.History" xml:space="preserve"><value>History</value></data>
   <data name="Benchmark.Kind.Full" xml:space="preserve"><value>Full benchmark</value></data>

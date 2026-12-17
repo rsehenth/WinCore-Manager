@@ -6048,7 +6048,6 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="Benchmark.Tab.Gpu" xml:space="preserve"><value>Gráficos</value></data>
   <data name="Benchmark.Tab.Memory" xml:space="preserve"><value>Memória</value></data>
   <data name="Benchmark.Tab.Disk" xml:space="preserve"><value>Discos</value></data>
-  <data name="Benchmark.Tab.Network" xml:space="preserve"><value>Rede</value></data>
   <data name="Benchmark.Tab.Stress" xml:space="preserve"><value>Teste de estresse</value></data>
   <data name="Benchmark.Tab.History" xml:space="preserve"><value>Histórico</value></data>
   <data name="Benchmark.Kind.Full" xml:space="preserve"><value>Benchmark completo</value></data>
