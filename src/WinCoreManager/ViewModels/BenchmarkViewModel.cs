@@ -682,7 +682,7 @@ public sealed partial class BenchmarkViewModel : ViewModelBase
                 detail = L("Benchmark.Provisional.Short") + " · " + detail;
             if (c.Id == "gpu" && latest is null && _runs.FirstOrDefault(r => r.Gpu?.Software == true) is not null)
                 detail = L("Benchmark.Gpu.Software");
-            return new BenchmarkComponentRow(c.Id, L(c.Key), N(value), value is { } v ? Math.Min(1, v / Scale) : 0,
+            return new BenchmarkComponentRow(c.Id, L(c.Key), N(value), value is { } v ? v / Scale : double.NaN,
                 before is null || value is null ? "" : Percent(value, before), Tone(value, before), detail,
                 OfReference(value), value is not null, ReferenceTip(c.Id, value, latest), ReferenceName(c.Id));
         }).ToArray();
@@ -809,10 +809,10 @@ public sealed partial class BenchmarkViewModel : ViewModelBase
             R(StorageSize.BinaryMegabytesToDecimal(c.Single.GetValueOrDefault(k))),
             R(StorageSize.BinaryMegabytesToDecimal(c.Multi.GetValueOrDefault(k))),
             c.Single.GetValueOrDefault(k) > 0 ? N(c.Multi.GetValueOrDefault(k) / c.Single[k], 2) + "×" : "—",
-            fastest > 0 ? Ratio(k) / fastest : 0)).ToArray();
+            fastest > 0 && c.Multi.ContainsKey(k) ? Ratio(k) / fastest : double.NaN)).ToArray();
 
         BenchmarkTile Score(string label, int? value, string note) =>
-            new(label, N(value), "", note, Math.Min(1, (value ?? 0) / Scale), value is > 0 ? ReferenceMark : 0);
+            new(label, N(value), "", note, (value ?? double.NaN) / Scale, value is > 0 ? ReferenceMark : 0);
         CpuScores =
         [
             Score(L("Benchmark.Cpu.ScoreSingle"), c.ScoreSingle, OfReference(c.ScoreSingle)),
@@ -828,7 +828,7 @@ public sealed partial class BenchmarkViewModel : ViewModelBase
         var top = c.PerCore.Count == 0 ? 0 : c.PerCore.Max(p => p.Relative);
         var cores = c.PerCore.Select((p, i) => (p.EfficiencyClass, Core: new BenchmarkCore(
             L("Benchmark.Cpu.Core", i, "").Trim(),
-            N(p.Relative, 2), string.Join(" / ", p.Threads.Select(t => N(t, 2))), top > 0 ? p.Relative / top : 0))).ToArray();
+            N(p.Relative, 2), string.Join(" / ", p.Threads.Select(t => N(t, 2))), top > 0 ? p.Relative / top : double.NaN))).ToArray();
         CpuPerformanceCores = classes.Length > 1 ? cores.Where(x => x.EfficiencyClass == classes[0]).Select(x => x.Core).ToArray() : [];
         CpuEfficiencyCores = classes.Length > 1 ? cores.Where(x => x.EfficiencyClass != classes[0]).Select(x => x.Core).ToArray() : [];
         CpuUniformCores = classes.Length > 1 ? [] : cores.Select(x => x.Core).ToArray();
@@ -847,11 +847,11 @@ public sealed partial class BenchmarkViewModel : ViewModelBase
         GpuAdapterNote = g.Software ? L("Benchmark.Gpu.Software") : L("Benchmark.Component.Measured", Date(run.At));
 
         BenchmarkTile Scene(string label, double? fps, double reference, string note) => new(label, R(fps), "fps", note,
-            Math.Min(1, (fps ?? 0) / (reference * 2.4)), fps is > 0 ? ReferenceMark : 0);
+            (fps ?? double.NaN) / (reference * 2.4), fps is > 0 ? ReferenceMark : 0);
         GpuTiles =
         [
             new(L("Benchmark.Gpu.Score"), g.Software ? "—" : N(g.Score), "",
-                g.Software ? L("Benchmark.Gpu.NoScore") : OfReference(g.Score), g.Software ? 0 : Math.Min(1, (g.Score ?? 0) / Scale),
+                g.Software ? L("Benchmark.Gpu.NoScore") : OfReference(g.Score), g.Software ? double.NaN : (g.Score ?? double.NaN) / Scale,
                 g.Software ? 0 : ReferenceMark),
             Scene(L("Benchmark.Gpu.Fill"), g.Fill, BenchmarkScoring.GpuRef.Fill, L("Benchmark.Gpu.FillNote")),
             Scene(L("Benchmark.Gpu.Geometry"), g.Geometry, BenchmarkScoring.GpuRef.Geometry, L("Benchmark.Gpu.GeometryNote")),
@@ -869,14 +869,14 @@ public sealed partial class BenchmarkViewModel : ViewModelBase
         var r = BenchmarkScoring.MemoryRef;
         MemoryTiles =
         [
-            new(L("Benchmark.Memory.Score"), N(m.Score), "", OfReference(m.Score), Math.Min(1, (m.Score ?? 0) / Scale),
+            new(L("Benchmark.Memory.Score"), N(m.Score), "", OfReference(m.Score), (m.Score ?? double.NaN) / Scale,
                 m.Score is > 0 ? ReferenceMark : 0),
             new(L("Benchmark.Memory.Latency"), N(m.Latency, 1), "ns", L("Benchmark.Memory.LatencyNote")),
         ];
         // as três larguras de banda na mesma escala, cada uma com a própria referência marcada
         var scale = new[] { m.Read ?? 0, m.Write ?? 0, m.Copy ?? 0, r.Read, r.Write, r.Copy }.Max() * 1.05;
         BenchmarkTile Bar(string label, double? value, double reference, string note = "") => new(label, R(value), "GB/s", note,
-            (value ?? 0) / scale, value is > 0 ? reference / scale : 0);
+            (value ?? double.NaN) / scale, value is > 0 ? reference / scale : 0);
         MemoryBars =
         [
             Bar(L("Benchmark.Memory.Read"), m.Read, r.Read, L("Benchmark.Memory.ReadNote")),
@@ -900,11 +900,11 @@ public sealed partial class BenchmarkViewModel : ViewModelBase
             return new BenchmarkDiskRow(DiskTestName(t.Key), L("Benchmark.Disk.Test." + t.Key), R(x?.Read), R(x?.Write),
                 x?.ReadIops is null ? "—" : $"{N(x.ReadIops)} / {N(x.WriteIops)}",
                 x?.ReadLatencyUs is null ? "—" : $"{N(x.ReadLatencyUs, 1)} / {N(x.WriteLatencyUs, 1)}",
-                fastest > 0 ? (x?.Read ?? 0) / fastest : 0, fastest > 0 ? (x?.Write ?? 0) / fastest : 0);
+                fastest > 0 ? (x?.Read ?? double.NaN) / fastest : double.NaN, fastest > 0 ? (x?.Write ?? double.NaN) / fastest : double.NaN);
         }).ToArray();
         DiskTiles =
         [
-            new(L("Benchmark.Disk.Score"), N(d.Score), "", OfReference(d.Score), Math.Min(1, (d.Score ?? 0) / Scale),
+            new(L("Benchmark.Disk.Score"), N(d.Score), "", OfReference(d.Score), (d.Score ?? double.NaN) / Scale,
                 d.Score is > 0 ? ReferenceMark : 0),
             new(L("Benchmark.Disk.Drive"), d.Drive, "", L("Benchmark.Disk.FileSize", StorageSize.Format((long)d.SizeMb * StorageSize.Mebibyte, Culture)) + ". " +
                 L("Benchmark.Component.Measured", Date(run.At))),

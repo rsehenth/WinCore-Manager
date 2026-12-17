@@ -35,11 +35,6 @@
                 <Setter Property="VerticalAlignment" Value="Bottom" />
                 <Setter Property="Margin" Value="8,0,0,6" />
             </Style>
-            <Style x:Key="Meter" TargetType="c:MeterBar">
-                <Setter Property="Track" Value="{DynamicResource ProgressTrackBrush}" />
-                <Setter Property="Fill" Value="{DynamicResource AccentBrush}" />
-                <Setter Property="Mark" Value="{DynamicResource TextPrimaryBrush}" />
-            </Style>
             <Style x:Key="Chart" TargetType="c:LineChart">
                 <Setter Property="Height" Value="120" />
                 <Setter Property="Stroke" Value="{DynamicResource AccentBrush}" />
@@ -89,7 +84,7 @@
                             <TextBlock x:Name="Value" Text="{Binding Value}" Style="{StaticResource Metric}" />
                             <TextBlock Text="{Binding Unit}" Style="{StaticResource Caption}" Margin="5,0,0,5" VerticalAlignment="Bottom" />
                         </WrapPanel>
-                        <c:MeterBar Style="{StaticResource Meter}" Fraction="{Binding Fraction}" Reference="{Binding Reference}" Margin="0,2,0,4" />
+                        <c:ScoreBar Fraction="{Binding Fraction}" Reference="{Binding Reference}" Margin="0,2,0,4" />
                         <TextBlock Text="{Binding Note}" Style="{StaticResource OptionalCaptionText}" />
                     </StackPanel>
                 </Border>
@@ -105,7 +100,7 @@
                     <StackPanel>
                         <TextBlock Text="{Binding Name}" Style="{StaticResource Caption}" />
                         <TextBlock Text="{Binding Value}" Style="{StaticResource ValueText}" />
-                        <c:MeterBar Style="{StaticResource Meter}" Fraction="{Binding Fraction}" Margin="0,4,0,4" />
+                        <c:ScoreBar Fraction="{Binding Fraction}" Margin="0,4,0,4" />
                         <TextBlock Text="{Binding Threads}" Style="{StaticResource Caption}" />
                     </StackPanel>
                 </Border>
@@ -116,7 +111,7 @@
                     <StackPanel>
                         <TextBlock Text="{Binding Name}" Style="{StaticResource Caption}" />
                         <TextBlock Text="{Binding Value}" Style="{StaticResource ValueText}" />
-                        <c:MeterBar Style="{StaticResource Meter}" Fill="{DynamicResource TextMutedBrush}" Fraction="{Binding Fraction}" Margin="0,4,0,4" />
+                        <c:ScoreBar Neutral="True" Fraction="{Binding Fraction}" Margin="0,4,0,4" />
                         <TextBlock Text="{Binding Threads}" Style="{StaticResource Caption}" />
                     </StackPanel>
                 </Border>
@@ -396,7 +391,7 @@
                                                     <TextBlock Text="{Binding Name}" FontWeight="SemiBold" VerticalAlignment="Center" />
                                                 </DockPanel>
                                                 <TextBlock Text="{Binding Score}" Style="{StaticResource Metric}" Margin="0,6,0,4" />
-                                                <c:MeterBar Style="{StaticResource Meter}" Fraction="{Binding Fraction}"
+                                                <c:ScoreBar Fraction="{Binding Fraction}"
                                                             Reference="{Binding DataContext.ReferenceMark, RelativeSource={RelativeSource AncestorType=UserControl}, Mode=OneWay}" />
                                                 <StackPanel Orientation="Horizontal" Margin="0,4,0,0"
                                                             Visibility="{Binding Relative, Converter={StaticResource HasText}}">
@@ -544,7 +539,7 @@
                                                         </Grid.ColumnDefinitions>
                                                         <StackPanel>
                                                             <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
-                                                            <c:MeterBar Style="{StaticResource Meter}" Fraction="{Binding Fraction}" Margin="0,6,12,0" />
+                                                            <c:ScoreBar Fraction="{Binding Fraction}" Margin="0,6,12,0" />
                                                         </StackPanel>
                                                         <TextBlock Grid.Column="1" Text="{Binding Single}" Style="{StaticResource Number}" />
                                                         <TextBlock Grid.Column="2" Text="{Binding Multi}" Style="{StaticResource Number}" />
@@ -691,7 +686,7 @@
                                                         <TextBlock DockPanel.Dock="Right" Text="{Binding Value}" Style="{StaticResource ValueText}" />
                                                         <TextBlock Text="{Binding Label}" FontWeight="SemiBold" VerticalAlignment="Bottom" />
                                                     </DockPanel>
-                                                    <c:MeterBar Style="{StaticResource Meter}" Fraction="{Binding Fraction}" Reference="{Binding Reference}" Margin="0,6,0,2" />
+                                                    <c:ScoreBar Fraction="{Binding Fraction}" Reference="{Binding Reference}" Margin="0,6,0,2" />
                                                     <TextBlock Text="{Binding Note}" Style="{StaticResource OptionalCaptionText}" />
                                                 </StackPanel>
                                             </DataTemplate>
@@ -802,11 +797,11 @@
                                                         </StackPanel>
                                                         <StackPanel Grid.Column="1" Margin="8,0,0,0">
                                                             <TextBlock Text="{Binding Read}" Style="{StaticResource Number}" />
-                                                            <c:MeterBar Style="{StaticResource Meter}" Fraction="{Binding ReadFraction}" Margin="0,6,0,0" />
+                                                            <c:ScoreBar Fraction="{Binding ReadFraction}" Margin="0,6,0,0" />
                                                         </StackPanel>
                                                         <StackPanel Grid.Column="2" Margin="8,0,0,0">
                                                             <TextBlock Text="{Binding Write}" Style="{StaticResource Number}" />
-                                                            <c:MeterBar Style="{StaticResource Meter}" Fraction="{Binding WriteFraction}" Margin="0,6,0,0" />
+                                                            <c:ScoreBar Fraction="{Binding WriteFraction}" Margin="0,6,0,0" />
                                                         </StackPanel>
                                                         <TextBlock Grid.Column="3" Text="{Binding Iops}" Style="{StaticResource Number}" FontSize="12"
                                                                    TextWrapping="Wrap" Margin="8,2,0,0" />

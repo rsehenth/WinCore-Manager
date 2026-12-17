@@ -134,6 +134,18 @@ GAUGE = {
     "Light": ("light", ["#FFFFFF 0", "#F1F6FD 0.78", "#DCE6F4 1"]),
 }
 
+# Barra de resultado do Benchmark por skin: trilho (vertical), preenchimento, preenchimento neutro e brilho da ponta (horizontais).
+SCORE_BAR = {
+    "Dark": ("dark", ["#040B1E 0,#0A1A38 1", "#0B3C9A 0,#1273C8 0.55,#22C3EC 1", "#3B4C69 0,#8CA0BE 1", "#0066E4FF 0,#3066E4FF 0.55,#C8E6FBFF 1"]),
+    "Light": ("light", ["#CCDAEE 0,#E8EFF9 1", "#0A4FB8 0,#0A72D6 0.55,#12A5DA 1", "#596C8E 0,#93A5C2 1", "#00CFF4FF 0,#30CFF4FF 0.55,#C0E4F9FF 1"]),
+}
+# Skins chapadas e Alto Contraste: trilho, preenchimento, neutro, contorno, sinal de "acima da escala".
+SCORE_BAR_FLAT = {
+    "FullBlack": ("#2B2B2B", "#1AEBFF", "#B0B0B0", "Transparent", "#000000"),
+    "FullWhite": ("#EAEAEA", "#0A66CC", "#5C5C5C", "Transparent", "#FFFFFF"),
+    "HighContrast": tuple(sys_color(n) for n in ("Window", "Highlight", "GrayText", "WindowText", "HighlightText")),
+}
+
 # Arte do cartão da Limpeza por skin: (chave, dark, light); no alto contraste não há arte.
 NEBULA = "pack://application:,,,/WinCoreManager;component/Assets/Nebula/"
 ART = [
@@ -231,6 +243,27 @@ for theme in ["Dark", "Light", "HighContrast", "FullBlack", "FullWhite"]:
             color, offset = stop.split()
             out.append(f'        <GradientStop Color="{color}" Offset="{offset}" />')
         out.append("    </RadialGradientBrush>")
+    out += ["", "    <!-- barra de resultado do Benchmark -->"]
+    def solid(key, color):
+        out.append(f'    <SolidColorBrush x:Key="ScoreBar{key}" Color="{color}" />')
+    if contrast:
+        out += ['    <DrawingImage x:Key="ScoreBarFrameImage" />', '    <DrawingImage x:Key="ScoreBarGlassImage" />']
+        track, fill, neutral, rim, overflow = SCORE_BAR_FLAT[theme]
+        for key, color in zip(["TrackBrush", "FillBrush", "NeutralFillBrush", "RimBrush", "GlowBrush", "OverflowBrush"],
+                              [track, fill, neutral, rim, "Transparent", overflow]):
+            solid(key, color)
+    else:
+        skin, gradients = SCORE_BAR[theme]
+        out += [f'    <BitmapImage x:Key="ScoreBarFrameImage" UriSource="{VISUAL}bar-rim-{skin}.png" />',
+                f'    <BitmapImage x:Key="ScoreBarGlassImage" UriSource="{VISUAL}bar-glass.png" />']
+        for key, stops, end in zip(["TrackBrush", "FillBrush", "NeutralFillBrush", "GlowBrush"], gradients, ["0,1", "1,0", "1,0", "1,0"]):
+            out.append(f'    <LinearGradientBrush x:Key="ScoreBar{key}" StartPoint="0,0" EndPoint="{end}">')
+            for stop in stops.split(","):
+                color, offset = stop.split()
+                out.append(f'        <GradientStop Color="{color}" Offset="{offset}" />')
+            out.append("    </LinearGradientBrush>")
+        solid("RimBrush", "Transparent")
+        solid("OverflowBrush", "#FFFFFF")
     if not system_colors:
         out.append('    <SolidColorBrush x:Key="{x:Static SystemColors.ControlBrushKey}" Color="Transparent" />')
     out.append("</ResourceDictionary>")

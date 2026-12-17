@@ -130,5 +130,15 @@
     <DrawingImage x:Key="TechGaugeBezelImage" />
     <DrawingImage x:Key="TechGaugeNeedleImage" />
     <SolidColorBrush x:Key="TechGaugeFaceBrush" Color="#000000" />
+
+    <!-- barra de resultado do Benchmark -->
+    <DrawingImage x:Key="ScoreBarFrameImage" />
+    <DrawingImage x:Key="ScoreBarGlassImage" />
+    <SolidColorBrush x:Key="ScoreBarTrackBrush" Color="#2B2B2B" />
+    <SolidColorBrush x:Key="ScoreBarFillBrush" Color="#1AEBFF" />
+    <SolidColorBrush x:Key="ScoreBarNeutralFillBrush" Color="#B0B0B0" />
+    <SolidColorBrush x:Key="ScoreBarRimBrush" Color="Transparent" />
+    <SolidColorBrush x:Key="ScoreBarGlowBrush" Color="Transparent" />
+    <SolidColorBrush x:Key="ScoreBarOverflowBrush" Color="#000000" />
     <SolidColorBrush x:Key="{x:Static SystemColors.ControlBrushKey}" Color="Transparent" />
 </ResourceDictionary>

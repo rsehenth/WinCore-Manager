@@ -4,7 +4,7 @@ using WinCoreManager.Services.Benchmark;
 namespace WinCoreManager.ViewModels;
 
 /// <summary>Indicador: rótulo, valor medido, unidade, nota e barra opcional (com a marca da referência WCS-1).</summary>
-public sealed record BenchmarkTile(string Label, string Value, string Unit = "", string Note = "", double Fraction = 0,
+public sealed record BenchmarkTile(string Label, string Value, string Unit = "", string Note = "", double Fraction = double.NaN,
     double Reference = 0, string Tone = "Neutral");
 public sealed record BenchmarkKernelRow(string Name, string Single, string Multi, string Scaling, double Fraction);
 public sealed record BenchmarkCore(string Name, string Value, string Threads, double Fraction);

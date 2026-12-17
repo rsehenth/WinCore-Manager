@@ -178,5 +178,29 @@
         <GradientStop Color="#0B1A31" Offset="0.78" />
         <GradientStop Color="#06101F" Offset="1" />
     </RadialGradientBrush>
+
+    <!-- barra de resultado do Benchmark -->
+    <BitmapImage x:Key="ScoreBarFrameImage" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/bar-rim-dark.png" />
+    <BitmapImage x:Key="ScoreBarGlassImage" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/bar-glass.png" />
+    <LinearGradientBrush x:Key="ScoreBarTrackBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#040B1E" Offset="0" />
+        <GradientStop Color="#0A1A38" Offset="1" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="ScoreBarFillBrush" StartPoint="0,0" EndPoint="1,0">
+        <GradientStop Color="#0B3C9A" Offset="0" />
+        <GradientStop Color="#1273C8" Offset="0.55" />
+        <GradientStop Color="#22C3EC" Offset="1" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="ScoreBarNeutralFillBrush" StartPoint="0,0" EndPoint="1,0">
+        <GradientStop Color="#3B4C69" Offset="0" />
+        <GradientStop Color="#8CA0BE" Offset="1" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="ScoreBarGlowBrush" StartPoint="0,0" EndPoint="1,0">
+        <GradientStop Color="#0066E4FF" Offset="0" />
+        <GradientStop Color="#3066E4FF" Offset="0.55" />
+        <GradientStop Color="#C8E6FBFF" Offset="1" />
+    </LinearGradientBrush>
+    <SolidColorBrush x:Key="ScoreBarRimBrush" Color="Transparent" />
+    <SolidColorBrush x:Key="ScoreBarOverflowBrush" Color="#FFFFFF" />
     <SolidColorBrush x:Key="{x:Static SystemColors.ControlBrushKey}" Color="Transparent" />
 </ResourceDictionary>

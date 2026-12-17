@@ -12,6 +12,7 @@ incorpora só os PNGs.
 | `gear.png` | `gear.sculta` (engrenagem da Splash), sombreado por `shade.py` |
 | `updates-arrows.png` | `arrows.sculta` (setas de Atualizações), sombreado por `shade.py` |
 | `logo-plate.png`, `logo-core.png` | derivados do `Assets/logo.png` do projeto por `logo.py`; o original não é alterado |
+| `bar-rim-dark.png`, `bar-rim-light.png`, `bar-glass.png` | `bar.py` (moldura e vidro das barras de resultado do Benchmark, Etapa 03F), sombreados por `shade.py` |
 
 Os modelos são originais deste projeto. Não há imagem de terceiros nem imagem gerada por IA.
 
@@ -44,3 +45,5 @@ Em uma cópia desta pasta, com Node 22+ e Python com `numpy` e `opencv-python`:
    | `updates-arrows.png` | 192 | 1.20 | axial | 0.10,0.66,0.98 |
 
 5. `python logo.py`, a partir desta pasta no repositório, gera as duas camadas do logo.
+6. Barras do Benchmark: `python bar.py models`, `render.mjs` para `bar-rim` e `bar-glass` (como no passo 3) e
+   `python bar.py pngs <saida>` gera os três PNGs.
