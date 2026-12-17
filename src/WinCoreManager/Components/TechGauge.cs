@@ -205,9 +205,7 @@ public sealed class TechGauge : Grid
             {
                 _size = RenderSize;
                 Array.Clear(_fills);
-                const double step = 270.0 / Count, gap = 2.6;
-                for (var i = 0; i < Count; i++)
-                    _segments[i] = Segment(c, r * .705, r * .835, 135 + i * step + gap / 2, 135 + (i + 1) * step - gap / 2);
+                for (var i = 0; i < Count; i++) _segments[i] = BuildSegments(i, 1);
             }
 
             // Pincéis do Alto Contraste têm cores dinâmicas e não congelam: nada aqui chama Freeze neles.
@@ -251,15 +249,8 @@ public sealed class TechGauge : Grid
             }
         }
 
-        private Geometry FullSegments(int count)
-        {
-            if (_fills[count] is { } cached) return cached;
-
-            var group = new GeometryGroup();
-            for (var i = 0; i < count; i++) group.Children.Add(_segments[i]);
-            group.Freeze();
-            return _fills[count] = group;
-        }
+        // Um caminho serializado por faixa evita remontar os dados de um GeometryGroup a cada quadro.
+        private Geometry FullSegments(int count) => _fills[count] ??= BuildSegments(0, count);
 
         private void DrawFill(DrawingContext dc, Geometry geometry, Brush stroke, bool rich)
         {
@@ -280,15 +271,25 @@ public sealed class TechGauge : Grid
         private static Point At(Point c, double r, double degrees) =>
             new(c.X + r * Math.Cos(degrees * Math.PI / 180), c.Y + r * Math.Sin(degrees * Math.PI / 180));
 
-        private static Geometry Segment(Point c, double inner, double outer, double from, double to)
+        private Geometry BuildSegments(int first, int count)
         {
+            var center = new Point(_size.Width / 2, _size.Height / 2);
+            var radius = Math.Min(_size.Width, _size.Height) / 2;
+            var inner = radius * .705;
+            var outer = radius * .835;
+            const double step = 270.0 / Count, gap = 2.6;
             var geometry = new StreamGeometry();
             using (var path = geometry.Open())
             {
-                path.BeginFigure(At(c, outer, from), true, true);
-                path.ArcTo(At(c, outer, to), new Size(outer, outer), 0, false, SweepDirection.Clockwise, true, false);
-                path.LineTo(At(c, inner, to), true, false);
-                path.ArcTo(At(c, inner, from), new Size(inner, inner), 0, false, SweepDirection.Counterclockwise, true, false);
+                for (var i = first; i < first + count; i++)
+                {
+                    var from = 135 + i * step + gap / 2;
+                    var to = 135 + (i + 1) * step - gap / 2;
+                    path.BeginFigure(At(center, outer, from), true, true);
+                    path.ArcTo(At(center, outer, to), new Size(outer, outer), 0, false, SweepDirection.Clockwise, true, false);
+                    path.LineTo(At(center, inner, to), true, false);
+                    path.ArcTo(At(center, inner, from), new Size(inner, inner), 0, false, SweepDirection.Counterclockwise, true, false);
+                }
             }
             geometry.Freeze();
             return geometry;
