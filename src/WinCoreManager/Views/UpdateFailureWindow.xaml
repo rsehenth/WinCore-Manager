@@ -36,7 +36,18 @@
                     </StackPanel>
                     <StackPanel Margin="0,0,0,6">
                         <TextBlock Text="{loc:Loc UpdatesDiagnostics.Result}" Style="{StaticResource CaptionText}" />
-                        <TextBlock Text="{Binding Result}" Foreground="{DynamicResource DangerTextBrush}" FontWeight="SemiBold" />
+                        <TextBlock Text="{Binding Result}" FontWeight="SemiBold">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+                                    <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsFailure}" Value="True">
+                                            <Setter Property="Foreground" Value="{DynamicResource DangerTextBrush}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
                     </StackPanel>
                 </WrapPanel>
                 <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0" Margin="0,7,0,0" Padding="0,12,0,0">
@@ -49,8 +60,17 @@
                         <TextBlock Text="{Binding Recommendation}" TextWrapping="Wrap" Margin="0,4,0,0" />
                     </StackPanel>
                 </Border>
-                <TextBlock Text="{Binding TechnicalCodes}" Style="{StaticResource OptionalCaptionText}"
-                           TextWrapping="Wrap" Margin="0,12,0,0" />
+                <TextBlock Text="{Binding TechnicalCodes}" TextWrapping="Wrap" Margin="0,12,0,0">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock" BasedOn="{StaticResource OptionalCaptionText}">
+                            <Style.Triggers>
+                                <Trigger Property="Text" Value="">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                </Trigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
             </StackPanel>
         </ScrollViewer>
     </DockPanel>

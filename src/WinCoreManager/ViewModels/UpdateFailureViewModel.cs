@@ -14,6 +14,7 @@ internal sealed partial class UpdateFailureViewModel : ObservableObject
     private const string Prefix = "UpdatesDiagnostics.";
     private readonly UpdatePackageResult attempt;
     private readonly string cause;
+    private readonly UpdateDiagnosticKind outcome;
     private readonly Action<string> writeClipboard;
 
     internal UpdateFailureViewModel(UpdatePackageResult attempt, Action<string>? writeClipboard = null)
@@ -21,16 +22,33 @@ internal sealed partial class UpdateFailureViewModel : ObservableObject
         this.attempt = attempt;
         this.writeClipboard = writeClipboard ?? Clipboard.SetText;
         cause = Cause(attempt);
+        outcome = attempt.IsFailure ? UpdateDiagnosticKind.ConfirmedFailure
+            : attempt.DiagnosticKind ?? UpdateDiagnosticKind.ResultUndetermined;
     }
 
     public string Name => Display(attempt.Name);
     public string Installed => Display(attempt.Installed);
     public string Target => Display(attempt.TargetVersion);
-    public string Result => Text("Message.Failed");
-    public string Reason => Text(Prefix + "Reason." + cause);
-    public string Recommendation => Text(Prefix + "Advice." + cause);
+    public bool IsFailure => attempt.IsFailure;
+    public string Result => Text(IsFailure ? "Message.Failed" : outcome switch
+    {
+        UpdateDiagnosticKind.CancelledOrInterrupted => Prefix + "Result.CancelledOrInterrupted",
+        UpdateDiagnosticKind.CompletedUnconfirmed => Prefix + "Result.CompletedUnconfirmed",
+        _ => Prefix + "Result.Undetermined",
+    });
+    public string Reason => Text(Prefix + "Reason." + (IsFailure ? cause : InterruptedCategory));
+    public string Recommendation => Text(Prefix + "Advice." + (IsFailure ? cause : InterruptedCategory));
     public string TechnicalCodes => string.Join(Environment.NewLine,
-        new[] { ProcessCode, InstallerCode, StartCode }.OfType<string>());
+        new[] { ProcessCode, InstallerCode, StartCode, PhaseCode }.OfType<string>());
+
+    private string InterruptedCategory => outcome switch
+    {
+        UpdateDiagnosticKind.CancelledOrInterrupted => attempt.CancellationRequested ? "CancellationRequested" : "Interrupted",
+        UpdateDiagnosticKind.CompletedUnconfirmed => "CompletedUnconfirmed",
+        UpdateDiagnosticKind.OperationActive => "OperationActive",
+        UpdateDiagnosticKind.RestartPending => "RestartPending",
+        _ => "Undetermined",
+    };
 
     private string? ProcessCode => attempt.ExitCode is { } code
         ? Field((uint)code is >= 0x8A150000 and <= 0x8A15FFFF ? "WinGetCode" : "ProcessCode",
@@ -39,6 +57,7 @@ internal sealed partial class UpdateFailureViewModel : ObservableObject
         ? Field("InstallerCode", code < 0 ? $"0x{(uint)code:X8}" : code.ToString(CultureInfo.InvariantCulture)) : null;
     private string? StartCode => attempt.StartErrorCode is { } code
         ? Field("StartCode", code.ToString(CultureInfo.InvariantCulture)) : null;
+    private string? PhaseCode => attempt.Phase is { } phase ? Field("Phase", Text(phase)) : null;
 
     [ObservableProperty] private string _feedback = "";
 
@@ -65,7 +84,7 @@ internal sealed partial class UpdateFailureViewModel : ObservableObject
         {
             Field("App", CopyField(Name)), id, Field("Installed", CopyField(Installed)),
             Field("Target", CopyField(Target)), Field("Result", Result), Field("WhatHappened", Reason),
-            Field("Recommendation", Recommendation), ProcessCode, InstallerCode, StartCode,
+            Field("Recommendation", Recommendation), ProcessCode, InstallerCode, StartCode, PhaseCode,
         }.OfType<string>());
     }
 

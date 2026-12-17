@@ -1,3 +1,4 @@
+using System.Buffers;
 using System.Runtime.InteropServices;
 using System.Security.Principal;
 using System.Text;
@@ -8,7 +9,13 @@ namespace WinCoreManager.Services.ProcessMonitor;
 internal static class ProcessNative
 {
     internal const uint Query = 0x1000, Synchronize = 0x100000, TerminateRight = 1, Pending = 258;
+    internal const int ErrorBadLength = 24, ErrorInvalidParameter = 87;
     internal static readonly uint MemorySize = (uint)Marshal.SizeOf<MemoryCounters>();
+    internal static readonly uint MemoryEx2Size = (uint)Marshal.SizeOf<MemoryCountersEx2>();
+    private static readonly int SystemProcessInfoSize = Marshal.SizeOf<SystemProcessInfo>();
+    private const int SystemProcessInformationClass = 5;
+    private const int StatusInfoLengthMismatch = unchecked((int)0xC0000004);
+    private const int MaxSystemProcessInfoBuffer = 64 * 1024 * 1024;
 
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
     internal struct Entry
@@ -37,6 +44,131 @@ internal static class ProcessNative
             PagefileUsage, PeakPagefileUsage, PrivateUsage;
     }
 
+    [StructLayout(LayoutKind.Sequential)]
+    internal struct MemoryCountersEx2
+    {
+        internal uint Size, Faults;
+        internal nuint PeakWorkingSet, WorkingSet, PeakPagedPool, PagedPool, PeakNonPagedPool, NonPagedPool,
+            PagefileUsage, PeakPagefileUsage, PrivateUsage, PrivateWorkingSet;
+        internal ulong SharedCommitUsage;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct UnicodeString
+    {
+        internal ushort Length, MaximumLength;
+        internal nint Buffer;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct SystemProcessInfo
+    {
+        internal uint NextEntryOffset, NumberOfThreads;
+        internal ulong WorkingSetPrivateSize;
+        internal uint HardFaultCount, NumberOfThreadsHighWatermark;
+        internal ulong CycleTime;
+        internal long CreateTime, UserTime, KernelTime;
+        internal UnicodeString ImageName;
+        internal int BasePriority;
+        internal nint UniqueProcessId, InheritedFromUniqueProcessId;
+        internal uint HandleCount, SessionId;
+        internal nuint UniqueProcessKey, PeakVirtualSize, VirtualSize;
+        internal uint PageFaultCount;
+        internal nuint PeakWorkingSetSize, WorkingSetSize, QuotaPeakPagedPoolUsage, QuotaPagedPoolUsage,
+            QuotaPeakNonPagedPoolUsage, QuotaNonPagedPoolUsage, PagefileUsage, PeakPagefileUsage, PrivatePageCount;
+    }
+
+    internal readonly record struct ProcessMemoryReading(ulong? PrivateWorkingSet, ulong? WorkingSet, ulong? PrivateBytes);
+
+    internal static ProcessMemoryReading ReadMemory(SafeProcessHandle handle, int pid, long created,
+        Func<IReadOnlyDictionary<ProcessIdentity, ulong>?>? fallbackPrivateWorkingSets = null) =>
+        ResolveMemory(
+            TryReadMemoryEx2: (out MemoryCountersEx2 ex2, out int error) =>
+            {
+                ex2 = new MemoryCountersEx2 { Size = MemoryEx2Size };
+                var ok = MemoryEx2(handle, ref ex2, MemoryEx2Size);
+                error = ok ? 0 : Marshal.GetLastWin32Error();
+                return ok;
+            },
+            TryReadMemoryEx: (out MemoryCounters ex) => Memory(handle, out ex, MemorySize),
+            pid, created, fallbackPrivateWorkingSets);
+
+    internal delegate bool ReadMemoryEx2Callback(out MemoryCountersEx2 counters, out int error);
+    internal delegate bool ReadMemoryExCallback(out MemoryCounters counters);
+
+    internal static ProcessMemoryReading ResolveMemory(ReadMemoryEx2Callback TryReadMemoryEx2,
+        ReadMemoryExCallback TryReadMemoryEx, int pid, long created,
+        Func<IReadOnlyDictionary<ProcessIdentity, ulong>?>? fallbackPrivateWorkingSets)
+    {
+        if (TryReadMemoryEx2(out var ex2, out var error))
+        {
+            ulong? privateWs = ex2.Size >= MemoryEx2Size
+                ? ex2.PrivateWorkingSet
+                : LookupFallbackPrivateWorkingSet(pid, created, fallbackPrivateWorkingSets);
+            return new(privateWs, ex2.WorkingSet, ex2.PrivateUsage);
+        }
+        if (error is ErrorBadLength or ErrorInvalidParameter && TryReadMemoryEx(out var ex))
+        {
+            var privateWs = LookupFallbackPrivateWorkingSet(pid, created, fallbackPrivateWorkingSets);
+            return new(privateWs, ex.WorkingSet, ex.PrivateUsage);
+        }
+        return default;
+    }
+
+    private static ulong? LookupFallbackPrivateWorkingSet(int pid, long created,
+        Func<IReadOnlyDictionary<ProcessIdentity, ulong>?>? fallbackPrivateWorkingSets)
+    {
+        var id = new ProcessIdentity(pid, created);
+        return id.Verified && fallbackPrivateWorkingSets?.Invoke() is { } map && map.TryGetValue(id, out var value)
+            ? value : null;
+    }
+
+    /// <summary>
+    /// Fallback for Windows 10 builds prior to the September 2023 update where PROCESS_MEMORY_COUNTERS_EX2 is unavailable.
+    /// Matches entries strictly by (PID, CreateTime) so PID reuse cannot attach a reading to another process.
+    /// </summary>
+    internal static IReadOnlyDictionary<ProcessIdentity, ulong>? ReadPrivateWorkingSetsFallback()
+    {
+        var size = 512 * 1024;
+        var buffer = Marshal.AllocHGlobal(size);
+        try
+        {
+            int status;
+            int returned;
+            while ((status = NtQuerySystemInformation(SystemProcessInformationClass, buffer, size, out returned)) == StatusInfoLengthMismatch)
+            {
+                var next = Math.Max(returned + 65536, size * 2);
+                if (next <= size || next > MaxSystemProcessInfoBuffer) return null;
+                Marshal.FreeHGlobal(buffer);
+                buffer = 0;
+                size = next;
+                buffer = Marshal.AllocHGlobal(size);
+            }
+            if (status != 0) return null;
+            var limit = returned > 0 ? Math.Min(returned, size) : size;
+            var map = new Dictionary<ProcessIdentity, ulong>();
+            var offset = 0;
+            for (var count = 0; count < WindowsProcessInventory.MaximumEntries && offset >= 0 && offset + SystemProcessInfoSize <= limit; count++)
+            {
+                var info = Marshal.PtrToStructure<SystemProcessInfo>(buffer + offset);
+                var pid = (int)info.UniqueProcessId;
+                if (pid > 0 && info.CreateTime > 0)
+                    map[new ProcessIdentity(pid, info.CreateTime)] = info.WorkingSetPrivateSize;
+                if (info.NextEntryOffset == 0 || info.NextEntryOffset > (uint)(limit - offset)) break;
+                offset += (int)info.NextEntryOffset;
+            }
+            return map;
+        }
+        catch (Exception error) when (error is DllNotFoundException or EntryPointNotFoundException)
+        {
+            return null;
+        }
+        finally
+        {
+            if (buffer != 0) Marshal.FreeHGlobal(buffer);
+        }
+    }
+
     internal static ProcessProtection Protection(SafeProcessHandle handle)
     {
         if (!IsProcessCritical(handle, out var critical)) return ProcessProtection.Unverified;
@@ -47,13 +179,22 @@ internal static class ProcessNative
 
     internal static string? ImagePath(SafeProcessHandle handle)
     {
-        var buffer = new char[512];
-        var size = (uint)buffer.Length;
-        if (QueryFullProcessImageName(handle, 0, buffer, ref size)) return new string(buffer, 0, (int)size);
-        if (Marshal.GetLastWin32Error() != 122) return null;
-        buffer = new char[32768];
-        size = (uint)buffer.Length;
-        return QueryFullProcessImageName(handle, 0, buffer, ref size) ? new string(buffer, 0, (int)size) : null;
+        var buffer = ArrayPool<char>.Shared.Rent(512);
+        try
+        {
+            var size = (uint)buffer.Length;
+            if (QueryFullProcessImageName(handle, 0, buffer, ref size)) return new string(buffer, 0, (int)size);
+            if (Marshal.GetLastWin32Error() != 122) return null;
+        }
+        finally { ArrayPool<char>.Shared.Return(buffer); }
+
+        var large = ArrayPool<char>.Shared.Rent(32768);
+        try
+        {
+            var size = (uint)large.Length;
+            return QueryFullProcessImageName(handle, 0, large, ref size) ? new string(large, 0, (int)size) : null;
+        }
+        finally { ArrayPool<char>.Shared.Return(large); }
     }
 
     internal static (string? Owner, int? Session, bool? Elevated) Identity(SafeProcessHandle handle)
@@ -102,14 +243,24 @@ internal static class ProcessNative
     internal static string? PackageDirectory(SafeProcessHandle handle)
     {
         // Read registration for the package identity attached to this exact process object.
-        var name = new char[128];
-        var size = (uint)name.Length;
-        if (GetPackageFullName(handle, ref size, name) != 0 || size is < 2 or > 128) return null;
-        var package = new string(name, 0, (int)size - 1);
-        var path = new char[32768];
-        size = (uint)path.Length;
-        return GetPackagePathByFullName(package, ref size, path) == 0 && size is > 1 and <= 32768
-            ? new string(path, 0, (int)size - 1) : null;
+        var name = ArrayPool<char>.Shared.Rent(128);
+        string package;
+        try
+        {
+            var size = (uint)name.Length;
+            if (GetPackageFullName(handle, ref size, name) != 0 || size is < 2 or > 128) return null;
+            package = new string(name, 0, (int)size - 1);
+        }
+        finally { ArrayPool<char>.Shared.Return(name); }
+
+        var path = ArrayPool<char>.Shared.Rent(32768);
+        try
+        {
+            var size = (uint)path.Length;
+            return GetPackagePathByFullName(package, ref size, path) == 0 && size is > 1 and <= 32768
+                ? new string(path, 0, (int)size - 1) : null;
+        }
+        finally { ArrayPool<char>.Shared.Return(path); }
     }
 
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
@@ -160,6 +311,10 @@ internal static class ProcessNative
     internal static extern bool Io(SafeProcessHandle process, out IoCounters counters);
     [DllImport("kernel32.dll", EntryPoint = "K32GetProcessMemoryInfo", SetLastError = true)]
     internal static extern bool Memory(SafeProcessHandle process, out MemoryCounters counters, uint size);
+    [DllImport("kernel32.dll", EntryPoint = "K32GetProcessMemoryInfo", SetLastError = true)]
+    internal static extern bool MemoryEx2(SafeProcessHandle process, ref MemoryCountersEx2 counters, uint size);
+    [DllImport("ntdll.dll")]
+    private static extern int NtQuerySystemInformation(int systemInformationClass, nint systemInformation, int systemInformationLength, out int returnLength);
     [DllImport("kernel32.dll", EntryPoint = "GetProcessHandleCount", SetLastError = true)]
     internal static extern bool Handles(SafeProcessHandle process, out uint count);
     [DllImport("kernel32.dll", SetLastError = true)]

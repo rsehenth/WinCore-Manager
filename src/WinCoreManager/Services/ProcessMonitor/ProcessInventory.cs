@@ -22,6 +22,7 @@ internal sealed record ProcessSample(ProcessIdentity Id, int ParentPid, string E
     internal ProcessGpuMemory? GpuMemory { get; init; }
     internal string? Owner { get; init; }
     internal bool IsMemoryCompression { get; init; }
+    internal ulong? PrivateWorkingSet { get; init; }
 }
 
 internal sealed record ProcessFrame(DateTimeOffset At, long Stamp, IReadOnlyList<ProcessSample> Samples, bool Complete)
@@ -61,6 +62,9 @@ internal interface IProcessInventory
 internal sealed class WindowsProcessInventory : IProcessInventory
 {
     internal const int MaximumEntries = 16384;
+    private readonly record struct StaticProcessInfo(string? Path, string? Owner, int? Session);
+    private readonly Lock _staticCacheLock = new();
+    private Dictionary<ProcessIdentity, StaticProcessInfo> _staticCache = [];
 
     public ProcessFrame Read(CancellationToken token, bool includeWindows = true) =>
         ReadCore(token, includeWindows, null);
@@ -68,8 +72,11 @@ internal sealed class WindowsProcessInventory : IProcessInventory
     public ProcessFrame ReadInitial(CancellationToken token, IProgress<ProcessInventoryProgress> progress) =>
         ReadCore(token, true, progress);
 
-    private static ProcessFrame ReadCore(CancellationToken token, bool includeWindows, IProgress<ProcessInventoryProgress>? progress)
+    private ProcessFrame ReadCore(CancellationToken token, bool includeWindows, IProgress<ProcessInventoryProgress>? progress)
     {
+        Dictionary<ProcessIdentity, StaticProcessInfo> previousStatic;
+        lock (_staticCacheLock) previousStatic = _staticCache;
+        var nextStatic = new Dictionary<ProcessIdentity, StaticProcessInfo>(Math.Min(previousStatic.Count, MaximumEntries));
         var at = DateTimeOffset.UtcNow;
         var stamp = Stopwatch.GetTimestamp();
         using var snapshot = ProcessNative.Snapshot(2, 0);
@@ -100,6 +107,17 @@ internal sealed class WindowsProcessInventory : IProcessInventory
         var windows = includeWindows ? ProcessNative.GetWindows(token, out windowsRead) : [];
         var samples = entries is null ? new List<ProcessSample>() : new List<ProcessSample>(entries.Count);
         var checkedWindows = 0;
+        var fallbackQueried = false;
+        IReadOnlyDictionary<ProcessIdentity, ulong>? fallbackPrivateWorkingSets = null;
+        IReadOnlyDictionary<ProcessIdentity, ulong>? GetFallbackPrivateWorkingSets()
+        {
+            if (!fallbackQueried)
+            {
+                fallbackQueried = true;
+                fallbackPrivateWorkingSets = ProcessNative.ReadPrivateWorkingSetsFallback();
+            }
+            return fallbackPrivateWorkingSets;
+        }
         if (entries is null)
         {
             do
@@ -126,6 +144,7 @@ internal sealed class WindowsProcessInventory : IProcessInventory
 
         if (complete)
         {
+            lock (_staticCacheLock) _staticCache = nextStatic;
             var system = samples.FindIndex(IsKernelSystem);
             if (system >= 0)
             {
@@ -148,6 +167,7 @@ internal sealed class WindowsProcessInventory : IProcessInventory
             ulong? read = null;
             ulong? write = null;
             ulong? ws = null;
+            ulong? privateWs = null;
             ulong? privateBytes = null;
             uint? handles = null;
             int? session = null;
@@ -159,19 +179,32 @@ internal sealed class WindowsProcessInventory : IProcessInventory
             {
                 created = birth;
                 cpu = kernel + user;
-                path = ProcessNative.ImagePath(handle);
+                var identityKey = new ProcessIdentity(pid, birth);
+                if (previousStatic.TryGetValue(identityKey, out var cachedStatic))
+                {
+                    path = cachedStatic.Path;
+                    owner = cachedStatic.Owner;
+                    session = cachedStatic.Session;
+                    nextStatic[identityKey] = cachedStatic;
+                }
+                else
+                {
+                    path = ProcessNative.ImagePath(handle);
+                    (owner, session, _) = ProcessNative.Identity(handle);
+                    // Only cache immutable process identity fields once path and session are observed.
+                    if (path is not null && session is not null)
+                        nextStatic[identityKey] = new(path, owner, session);
+                }
                 protection = ProcessNative.Protection(handle);
-                (owner, session, _) = ProcessNative.Identity(handle);
                 if (ProcessNative.Io(handle, out var io))
                 {
                     read = io.ReadBytes;
                     write = io.WriteBytes;
                 }
-                if (ProcessNative.Memory(handle, out var memory, ProcessNative.MemorySize))
-                {
-                    ws = memory.WorkingSet;
-                    privateBytes = memory.PrivateUsage;
-                }
+                var memory = ProcessNative.ReadMemory(handle, pid, birth, GetFallbackPrivateWorkingSets);
+                privateWs = memory.PrivateWorkingSet;
+                ws = memory.WorkingSet;
+                privateBytes = memory.PrivateBytes;
                 if (ProcessNative.Handles(handle, out var count)) handles = count;
                 if (windows.TryGetValue(pid, out var window) && ProcessNative.WindowPid(window) == pid)
                 {
@@ -180,7 +213,11 @@ internal sealed class WindowsProcessInventory : IProcessInventory
                 }
             }
             samples.Add(new(new(pid, created), (int)process.Parent, process.Executable, path, session, (int)process.Threads,
-                handles, ws, privateBytes, cpu, read, write, responding, protection) { Owner = owner });
+                handles, ws, privateBytes, cpu, read, write, responding, protection)
+            {
+                Owner = owner,
+                PrivateWorkingSet = privateWs
+            });
         }
     }
     // Memory Compression runs inside the kernel as the system account and has no image of its own.

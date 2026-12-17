@@ -6,6 +6,7 @@ internal sealed class SampleHistory
 {
     internal const int Capacity = 60;
     private readonly double?[] _samples = new double?[Capacity];
+    private readonly DateTimeOffset?[] _times = new DateTimeOffset?[Capacity];
     private int _next;
     private DateTimeOffset? _lastSample;
     internal int Count { get; private set; }
@@ -13,6 +14,7 @@ internal sealed class SampleHistory
     internal double? Current { get; private set; }
     internal DateTimeOffset? LastSampleAt => _lastSample;
     internal double? this[int index] => _samples[(_next - Count + Capacity + index) % Capacity];
+    internal DateTimeOffset? TimeAt(int index) => _times[(_next - Count + Capacity + index) % Capacity];
 
     internal bool Record(double? value, DateTimeOffset? time)
     {
@@ -20,6 +22,7 @@ internal sealed class SampleHistory
         if (!value.HasValue && !Current.HasValue) return false;
         if (value.HasValue) _lastSample = time;
         _samples[_next] = Current = value;
+        _times[_next] = value.HasValue ? time : null;
         _next = (_next + 1) % Capacity;
         Count = Math.Min(Count + 1, Capacity);
         Revision++;

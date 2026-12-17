@@ -89,9 +89,8 @@
                         <Button x:Name="DeferUpdate" Padding="12,5" MinHeight="30" Margin="0,0,8,0"
                                 Background="{DynamicResource ButtonBgBrush}" Foreground="{DynamicResource TextPrimaryBrush}"
                                 BorderBrush="{DynamicResource BorderBrush}" Click="DeferUpdate_Click" />
-                        <Button x:Name="AcceptUpdate" Padding="12,5" MinHeight="30" FontWeight="SemiBold"
-                                Background="{DynamicResource AccentBrush}" Foreground="{DynamicResource OnAccentBrush}"
-                                BorderBrush="{DynamicResource AccentBorderBrush}" Click="AcceptUpdate_Click" />
+                        <Button x:Name="AcceptUpdate" Padding="12,5" MinHeight="30" FontSize="12"
+                                Click="AcceptUpdate_Click" />
                     </StackPanel>
                     <Button x:Name="CancelTransfer" DockPanel.Dock="Right" Visibility="Collapsed"
                             Padding="12,5" MinHeight="30" Background="{DynamicResource ButtonBgBrush}"

@@ -88,7 +88,7 @@ public sealed class MaintenanceToolDef
 
     // Só verificações que não alteram o Windows podem ter o processo encerrado
     // automaticamente pelo cancelamento interno do sistema.
-    internal bool SafeToTerminate => Key is "sfc_verifyonly" or "dism_checkhealth" or "dism_scanhealth";
+    internal bool SafeToTerminate => Key is "sfc_verifyonly" or "dism_checkhealth" or "dism_scanhealth" or "wmi_verifyrepository";
 
     // Reparos alteram o Windows, por isso o encerramento nunca é automático: só acontece
     // quando a própria pessoa confirma o cancelamento explícito, assumindo que o reparo

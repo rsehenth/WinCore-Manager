@@ -65,8 +65,8 @@ public partial class UpdatesPage : UserControl
     {
         if (sender is not Button button || Window.GetWindow(this) is not { } owner) return;
         var row = button.DataContext as UpdateItemRow;
-        var attempt = row is { Status: UpdateRowStatus.Failed } ? row.LastAttempt : button.DataContext as UpdatePackageResult;
-        if (attempt is not { IsFailure: true }) return;
+        var attempt = row is { Status: UpdateRowStatus.Failed or UpdateRowStatus.Interrupted } ? row.LastAttempt : button.DataContext as UpdatePackageResult;
+        if (attempt is not { HasDiagnosticDetails: true }) return;
 
         var viewModel = _viewModel;
         bool CanRetry() => viewModel is { IsBusy: false } && ReferenceEquals(viewModel, _viewModel) &&

@@ -14,12 +14,19 @@ internal sealed class NativeMaintenanceLauncher
 
     internal static string Resolve(string name)
     {
-        if (name is not ("mrt.exe" or "mdsched.exe")) throw new ArgumentException("Unsupported tool", nameof(name));
+        if (name is not ("mrt.exe" or "mdsched.exe" or "perfmon.exe")) throw new ArgumentException("Unsupported tool", nameof(name));
         var windows = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
         if (string.IsNullOrWhiteSpace(windows) || !Path.IsPathFullyQualified(windows))
             throw new InvalidOperationException("Windows directory unavailable");
         return Path.Combine(windows, Environment.Is64BitOperatingSystem && !Environment.Is64BitProcess ? "Sysnative" : "System32", name);
     }
+
+    internal static string ArgumentsFor(string name) => name switch
+    {
+        "perfmon.exe" => "/rel",
+        "mrt.exe" or "mdsched.exe" => "",
+        _ => throw new ArgumentException("Unsupported tool", nameof(name)),
+    };
 
     internal (NativeLaunchStatus Status, Process? Process) Launch(string name)
     {
@@ -28,7 +35,7 @@ internal sealed class NativeMaintenanceLauncher
             var path = Resolve(name);
             if (!Exists(path)) return (NativeLaunchStatus.Missing, null);
             // E15A-B05: elevated, the absolute image starts directly instead of through the exefile association.
-            var process = Start(WindowsFeatures.WindowsTools.NativeStart(path, Elevated()));
+            var process = Start(WindowsFeatures.WindowsTools.NativeStart(path, Elevated(), ArgumentsFor(name)));
             return process is null ? (NativeLaunchStatus.Failed, null) : (NativeLaunchStatus.Opened, process);
         }
         catch (Win32Exception ex) when (ex.NativeErrorCode == 1223) { return (NativeLaunchStatus.Cancelled, null); }

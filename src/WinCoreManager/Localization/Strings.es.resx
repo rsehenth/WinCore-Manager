@@ -12092,8 +12092,11 @@ La valoración no indica el rendimiento en juegos concretos ni identifica cuello
   <data name="ProcessMonitor.CpuSustained" xml:space="preserve">
     <value>CPU sostenida más alta</value>
   </data>
+  <data name="ProcessMonitor.ProcessMemory" xml:space="preserve">
+    <value>Memoria</value>
+  </data>
   <data name="ProcessMonitor.WorkingSet" xml:space="preserve">
-    <value>Conjunto de trabajo (RAM)</value>
+    <value>Conjunto de trabajo total (RAM)</value>
   </data>
   <data name="ProcessMonitor.Private" xml:space="preserve">
     <value>Memoria confirmada privada</value>
@@ -12419,6 +12422,14 @@ La valoración no indica el rendimiento en juegos concretos ni identifica cuello
   <data name="ProcessMonitor.State.Unavailable" xml:space="preserve">
     <value>Datos no disponibles</value>
   </data>
+  <data name="ProcessMonitor.ExpandChart" xml:space="preserve"><value>Ampliar gráfico</value></data>
+  <data name="ProcessMonitor.ExpandChart.Cpu" xml:space="preserve"><value>Ampliar gráfico de CPU</value></data>
+  <data name="ProcessMonitor.ExpandChart.Memory" xml:space="preserve"><value>Ampliar gráfico de memoria RAM</value></data>
+  <data name="ProcessMonitor.ExpandChart.Gpu" xml:space="preserve"><value>Ampliar gráfico de GPU</value></data>
+  <data name="ProcessMonitor.ExpandChart.Disk" xml:space="preserve"><value>Ampliar gráfico del disco más activo</value></data>
+  <data name="ProcessMonitor.ChartDeviceChanged" xml:space="preserve"><value>El dispositivo supervisado cambió; se inició una nueva serie de mediciones.</value></data>
+  <data name="ProcessMonitor.ChartNoSamples" xml:space="preserve"><value>Media y pico no disponibles: no hay muestras.</value></data>
+  <data name="ProcessMonitor.ChartSampleAxis" xml:space="preserve"><value>Las muestras están espaciadas uniformemente; las horas indican la primera y la última medición disponible.</value></data>
   <data name="ProcessMonitor.SampleSummary" xml:space="preserve">
     <value>Últimas {0} muestras · media {1} · máximo {2}</value>
   </data>
@@ -12451,6 +12462,9 @@ La valoración no indica el rendimiento en juegos concretos ni identifica cuello
   </data>
   <data name="ProcessMonitor.Highlight.Explain.CpuSustained" xml:space="preserve">
     <value>Media de la ventana reciente, mostrada solo cuando el uso se mantuvo elevado.</value>
+  </data>
+  <data name="ProcessMonitor.Highlight.Explain.ProcessMemory" xml:space="preserve">
+    <value>RAM física privada retenida actualmente por este proceso (sin páginas compartidas), comparada con la RAM instalada.</value>
   </data>
   <data name="ProcessMonitor.Highlight.Explain.WorkingSet" xml:space="preserve">
     <value>RAM retenida actualmente por este proceso, incluidas las páginas compartidas, comparada con la RAM instalada.</value>
@@ -12602,8 +12616,11 @@ La valoración no indica el rendimiento en juegos concretos ni identifica cuello
   <data name="ProcessMonitor.Tip.Cpu" xml:space="preserve">
     <value>Proporción de todos los procesadores lógicos que usó este proceso en el último intervalo.</value>
   </data>
+  <data name="ProcessMonitor.Tip.ProcessMemory" xml:space="preserve">
+    <value>RAM física privada en uso actual por este proceso (Conjunto de trabajo privado), equivalente a la columna Memoria del Administrador de tareas. Excluye páginas compartidas. WinCore usa unidades decimales (1 MB = 1000 KB).</value>
+  </data>
   <data name="ProcessMonitor.Tip.WorkingSet" xml:space="preserve">
-    <value>Conjunto de trabajo: RAM física retenida actualmente por el proceso, incluidas las páginas compartidas. No es lo mismo que la memoria confirmada.</value>
+    <value>Conjunto de trabajo total: RAM física retenida actualmente por el proceso, incluidas las páginas compartidas. No es lo mismo que la memoria privada o la memoria confirmada.</value>
   </data>
   <data name="ProcessMonitor.Tip.Private" xml:space="preserve">
     <value>Memoria confirmada privada: memoria reservada solo para este proceso. Puede no estar residente en la RAM.</value>
@@ -16250,10 +16267,109 @@ Reduce el tiempo de espera de los submenús compatibles. No aumenta el rendimien
   <data name="Benchmark.Gauge.Points" xml:space="preserve">
     <value>puntos</value>
   </data>
+  <data name="UpdatesDiagnostics.InterruptionHelp" xml:space="preserve">
+    <value>Abrir detalles de la interrupción</value>
+  </data>
+  <data name="UpdatesDiagnostics.Result.CancelledOrInterrupted" xml:space="preserve">
+    <value>Cancelación o interrupción</value>
+  </data>
+  <data name="UpdatesDiagnostics.Result.CompletedUnconfirmed" xml:space="preserve">
+    <value>Instalación finalizada sin confirmación de la versión</value>
+  </data>
+  <data name="UpdatesDiagnostics.Result.Undetermined" xml:space="preserve">
+    <value>No se pudo determinar el resultado</value>
+  </data>
+  <data name="UpdatesDiagnostics.Reason.CancellationRequested" xml:space="preserve">
+    <value>La actualización se canceló o se interrumpió antes de poder confirmar su finalización.</value>
+  </data>
+  <data name="UpdatesDiagnostics.Advice.CancellationRequested" xml:space="preserve">
+    <value>Compruebe si hay una operación en curso y actualice la lista para confirmar la versión instalada. Vuelva a intentarlo solo después de confirmar que la aplicación no se está actualizando.</value>
+  </data>
+  <data name="UpdatesDiagnostics.Reason.Interrupted" xml:space="preserve">
+    <value>La ejecución de WinGet se interrumpió antes de informar que la actualización finalizó.</value>
+  </data>
+  <data name="UpdatesDiagnostics.Advice.Interrupted" xml:space="preserve">
+    <value>Compruebe si hay una operación en curso y actualice la lista para confirmar la versión instalada. Si la aplicación sigue desactualizada, vuelva a intentarlo.</value>
+  </data>
+  <data name="UpdatesDiagnostics.Reason.CompletedUnconfirmed" xml:space="preserve">
+    <value>El instalador finalizó sin errores, pero WinGet no confirmó la versión instalada tras nuevas consultas.</value>
+  </data>
+  <data name="UpdatesDiagnostics.Advice.CompletedUnconfirmed" xml:space="preserve">
+    <value>Actualice la lista para confirmar la versión instalada. Vuelva a intentarlo solo si la versión instalada sigue desactualizada.</value>
+  </data>
+  <data name="UpdatesDiagnostics.Reason.OperationActive" xml:space="preserve">
+    <value>Hay indicios de que la actualización aún puede estar en curso.</value>
+  </data>
+  <data name="UpdatesDiagnostics.Advice.OperationActive" xml:space="preserve">
+    <value>Compruebe si hay una operación en curso y espere antes de volver a intentarlo. Actualice la lista para confirmar la versión instalada.</value>
+  </data>
+  <data name="UpdatesDiagnostics.Reason.RestartPending" xml:space="preserve">
+    <value>El instalador solicitó reiniciar Windows y la finalización aún no se confirmó.</value>
+  </data>
+  <data name="UpdatesDiagnostics.Advice.RestartPending" xml:space="preserve">
+    <value>Reinicie Windows y después actualice la lista para confirmar la versión instalada.</value>
+  </data>
+  <data name="UpdatesDiagnostics.Reason.Undetermined" xml:space="preserve">
+    <value>WinGet no informó un resultado concluyente para la operación.</value>
+  </data>
+  <data name="UpdatesDiagnostics.Advice.Undetermined" xml:space="preserve">
+    <value>Revise el mensaje de error disponible, compruebe si hay una operación en curso y actualice la lista para confirmar la versión instalada. Vuelva a intentarlo solo cuando el estado de la aplicación sea claro.</value>
+  </data>
   <data name="Message.FullBlack" xml:space="preserve">
     <value>Full Black</value>
   </data>
   <data name="Message.FullWhite" xml:space="preserve">
     <value>Full White</value>
+  </data>
+  <data name="About.OfficialSite" xml:space="preserve">
+    <value>Sitio oficial</value>
+  </data>
+  <data name="Maintenance.Native.Reliability.Title" xml:space="preserve">
+    <value>Monitor de confiabilidad</value>
+  </data>
+  <data name="Maintenance.Native.Reliability.Description" xml:space="preserve">
+    <value>Consulte el historial de errores, bloqueos y estabilidad de Windows para identificar posibles problemas.</value>
+  </data>
+  <data name="Maintenance.Native.Reliability.Action" xml:space="preserve">
+    <value>Ver estabilidad</value>
+  </data>
+  <data name="Maintenance.Summary.Analysis.perfmon" xml:space="preserve">
+    <value>Apertura del Monitor de confiabilidad de Windows.</value>
+  </data>
+  <data name="Maintenance.WmiReport.Title" xml:space="preserve">
+    <value>Comprobación de integridad de WMI</value>
+  </data>
+  <data name="Maintenance.WmiReport.Description" xml:space="preserve">
+    <value>Comprueba la consistencia del repositorio que proporciona información sobre hardware, servicios y sistema de Windows sin realizar reparaciones.</value>
+  </data>
+  <data name="Maintenance.WmiReport.Effects" xml:space="preserve">
+    <value>La comprobación es de solo lectura y no repara, reconstruye ni restablece el repositorio WMI.</value>
+  </data>
+  <data name="Maintenance.WmiReport.Duration" xml:space="preserve">
+    <value>Segundos a pocos minutos</value>
+  </data>
+  <data name="Maintenance.Phase.WmiVerify" xml:space="preserve">
+    <value>Comprobando la consistencia del repositorio WMI…</value>
+  </data>
+  <data name="Maintenance.Summary.Analysis.wmi_verifyrepository" xml:space="preserve">
+    <value>Se pidió a winmgmt que solo verificara la consistencia del repositorio WMI sin realizar reparaciones.</value>
+  </data>
+  <data name="Maintenance.Summary.Result.WmiRepositoryConsistent" xml:space="preserve">
+    <value>Windows informó que el repositorio WMI es consistente. No se detectó ninguna inconsistencia en esta comprobación.</value>
+  </data>
+  <data name="Maintenance.Summary.Result.WmiRepositoryInconsistent" xml:space="preserve">
+    <value>Windows informó que el repositorio WMI es inconsistente. La comprobación es solo diagnóstica y no modificó el repositorio.</value>
+  </data>
+  <data name="Maintenance.Summary.Result.WmiCheckFailed" xml:space="preserve">
+    <value>Windows no completó la comprobación del repositorio WMI. Un fallo de ejecución por sí solo no confirma una inconsistencia del repositorio.</value>
+  </data>
+  <data name="Maintenance.Summary.Next.WmiInconsistent" xml:space="preserve">
+    <value>Revise el registro y busque orientación de soporte antes de reparar o reconstruir el repositorio WMI. Esta etapa no modifica el repositorio.</value>
+  </data>
+  <data name="Maintenance.Summary.Next.WmiFailed" xml:space="preserve">
+    <value>Revise el registro para comprobar el mensaje y el código devueltos. Un fallo de ejecución no confirma una inconsistencia del repositorio.</value>
+  </data>
+  <data name="Maintenance.Summary.Next.WmiAccess" xml:space="preserve">
+    <value>Ejecute la comprobación en una sesión con privilegios de administrador y confirme la elevación solicitada por Windows.</value>
   </data>
 </root>

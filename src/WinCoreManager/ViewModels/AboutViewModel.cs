@@ -22,6 +22,7 @@ public partial class AboutViewModel : ViewModelBase
         : AppVersion.Contains("-rc.", StringComparison.Ordinal) ? null : LocalizationService.Source("About.Development");
     public string AuthorName => "Lucas Sehnem";
     public string AuthorProfileText => "github.com/rsehenth";
+    public string OfficialSiteUrl => WindowsExternalNavigation.OfficialSite.AbsoluteUri;
     [ObservableProperty] private string _linkMessage = "";
 
     public AboutViewModel(IExternalNavigation external)
@@ -35,6 +36,9 @@ public partial class AboutViewModel : ViewModelBase
 
     [RelayCommand]
     private void OpenFixMyPc() => Open(WindowsExternalNavigation.FixMyPc);
+
+    [RelayCommand]
+    private void OpenOfficialSite() => Open(WindowsExternalNavigation.OfficialSite);
 
     [RelayCommand]
     private void OpenAuthor() => Open(WindowsExternalNavigation.AuthorProfile);

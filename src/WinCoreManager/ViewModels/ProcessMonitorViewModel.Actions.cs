@@ -135,7 +135,7 @@ public sealed partial class ProcessMonitorViewModel
             $"{L("Company")}: {row.File?.Company ?? L("Unavailable")}  ·  {L("Description")}: {row.File?.Description ?? L("Unavailable")}",
             $"{L("Signature")}: {L("Signature." + (row.File?.Signature ?? SignatureState.Unavailable))}  ·  {row.File?.Publisher ?? L("Unavailable")}",
             $"{L("Cpu")}: {row.CpuText}  ·  {L("Gpu")}: {row.GpuText}  ·  {L("ProcessVram")}: {Bytes(s.GpuMemory?.Dedicated)}  ·  {L("ProcessGpuShared")}: {Bytes(s.GpuMemory?.Shared)}  ·  {L("Network")}: {L("NetworkNote")}",
-            $"{L("WorkingSet")}: {row.RamText}  ·  {L("Private")}: {Bytes(s.PrivateBytes)}",
+            $"{L("ProcessMemory")}: {row.RamText}  ·  {L("WorkingSet")}: {row.WorkingSetText}  ·  {L("Private")}: {Bytes(s.PrivateBytes)}",
             $"{L("Read")}: {Bytes(s.ReadRate, true)}  ·  {L("Write")}: {Bytes(s.WriteRate, true)}  ·  {L("Threads")}: {s.Threads}  ·  {L("Handles")}: {s.Handles?.ToString(loc.Culture) ?? L("Unavailable")}",
             "", description, known?.Reference ?? "", "", MayAct ? L("Action.Available") : L("Action.Policy"));
         DetailHistory = row.Window.Copy();
@@ -160,6 +160,7 @@ public sealed partial class ProcessMonitorViewModel
             (L("Session"), s.Session?.ToString(loc.Culture) ?? L("Unavailable")),
             (L("Owner"), Unavailable(_identity.User)),
             (L("Description"), Unavailable(row.File?.Description)),
+            (L("WorkingSet"), row.WorkingSetText),
             (L("Private"), Bytes(s.PrivateBytes)),
             (L("Read"), Bytes(s.ReadRate, true)),
             (L("Write"), Bytes(s.WriteRate, true)),

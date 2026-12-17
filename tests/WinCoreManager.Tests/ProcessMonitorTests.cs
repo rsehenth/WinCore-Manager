@@ -260,7 +260,10 @@ public sealed class ProcessMonitorTests
         });
 
     internal static ProcessSample Sample(int pid, long created, int parent = 0) =>
-        new(new(pid, created), parent, $"fixture-{pid}.exe", null, 1, 2, 5, 512, 1024, 5, 4, 3, true, ProcessProtection.Candidate);
+        new(new(pid, created), parent, $"fixture-{pid}.exe", null, 1, 2, 5, 512, 1024, 5, 4, 3, true, ProcessProtection.Candidate)
+        {
+            PrivateWorkingSet = 256
+        };
 
     private sealed class WaitingInventory : IProcessInventory
     {

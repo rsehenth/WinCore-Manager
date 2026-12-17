@@ -45,12 +45,14 @@ public sealed partial class ProcessRow : ObservableObject
     internal bool IconAttempted { get; set; }
     public double? Cpu => Sample.Cpu;
     public double? Gpu => Sample.Gpu;
-    public ulong? Ram => Sample.WorkingSet;
+    public ulong? Ram => Sample.PrivateWorkingSet;
+    public ulong? WorkingSet => Sample.WorkingSet;
     public double? Io => Sample.IoRate;
     public string CpuText => ProcessMonitorViewModel.Percent(Cpu);
     private string? _gpuStatus;
     public string GpuText => Gpu.HasValue ? ProcessMonitorViewModel.Percent(Gpu) : ProcessMonitorViewModel.L(_gpuStatus ?? "Metric.Waiting");
     public string RamText => ProcessMonitorViewModel.Bytes(Ram);
+    public string WorkingSetText => ProcessMonitorViewModel.Bytes(WorkingSet);
     public string IoText => ProcessMonitorViewModel.Bytes(Io, true);
     public bool IsHung => !Exited && Sample.Responding == false;
     public string StateGlyph => Exited ? "\uE711" : IsHung ? "\uE7BA" : "";
@@ -113,7 +115,8 @@ public sealed partial class ProcessRow : ObservableObject
             _gpuStatus = gpuStatus;
             OnPropertyChanged(nameof(GpuText));
         }
-        if (old.WorkingSet != sample.WorkingSet) { OnPropertyChanged(nameof(Ram)); OnPropertyChanged(nameof(RamText)); }
+        if (old.PrivateWorkingSet != sample.PrivateWorkingSet) { OnPropertyChanged(nameof(Ram)); OnPropertyChanged(nameof(RamText)); }
+        if (old.WorkingSet != sample.WorkingSet) { OnPropertyChanged(nameof(WorkingSet)); OnPropertyChanged(nameof(WorkingSetText)); }
         if (old.IoRate != sample.IoRate) { OnPropertyChanged(nameof(Io)); OnPropertyChanged(nameof(IoText)); }
     }
 
@@ -137,10 +140,57 @@ public sealed partial class ProcessMetric(string label, string accent = "AccentB
     [ObservableProperty] private string? _summary;
     [ObservableProperty] private double?[] _samples = [];
     internal SampleHistory History { get; } = new();
-    internal void OnLanguageChanged() => OnPropertyChanged(nameof(Label));
+    private string? _deviceId;
+    private string _missing = "Metric.Waiting";
+    private bool _deviceChanged;
+    public DateTimeOffset? FirstSampleAt { get; private set; }
+    public DateTimeOffset? LastSampleAt { get; private set; }
+    /// <summary>Accessible name of the expand button, e.g. "Expand CPU chart".</summary>
+    public string? ExpandName => HasPercentScale ? ProcessMonitorViewModel.L("ExpandChart." + label) : null;
+    /// <summary>Shown while the chart holds only the series started after the monitored device changed.</summary>
+    public string? SeriesNote => _deviceChanged ? ProcessMonitorViewModel.L("ChartDeviceChanged") : null;
+    internal void SetDevice(string? id)
+    {
+        if (id is null || id == _deviceId) return;
+        // Never mix devices: a new device starts a new series, and the first assignment is not a change.
+        SetDeviceChanged(_deviceId is not null);
+        _deviceId = id;
+        History.Reset();
+        Samples = [];
+        Summary = null;
+        FirstSampleAt = LastSampleAt = null;
+        OnPropertyChanged(nameof(FirstSampleAt));
+        OnPropertyChanged(nameof(LastSampleAt));
+    }
+    private void SetDeviceChanged(bool value)
+    {
+        if (_deviceChanged == value) return;
+        _deviceChanged = value;
+        OnPropertyChanged(nameof(SeriesNote));
+    }
+    internal void OnLanguageChanged()
+    {
+        OnPropertyChanged(nameof(Label));
+        OnPropertyChanged(nameof(ExpandName));
+        OnPropertyChanged(nameof(SeriesNote));
+        if (!HasPercentScale) return;
+        Value = History.Current is { } current ? ProcessMonitorViewModel.Percent(current) : ProcessMonitorViewModel.L(_missing);
+        var count = 0;
+        double sum = 0, max = double.NegativeInfinity;
+        foreach (var sample in Samples)
+        {
+            if (sample is not { } value) continue;
+            count++;
+            sum += value;
+            max = Math.Max(max, value);
+        }
+        Summary = count == 0 ? null : LocalizationService.Current.Format("ProcessMonitor.SampleSummary",
+            count, ProcessMonitorViewModel.Percent(sum / count), ProcessMonitorViewModel.Percent(max));
+    }
 
     internal void Apply(double? number, DateTimeOffset? at, string missing = "Metric.Waiting")
     {
+        _missing = missing;
         Value = number.HasValue ? ProcessMonitorViewModel.Percent(number) : ProcessMonitorViewModel.L(missing);
         Available = number.HasValue;
         if (History.Record(number, at))
@@ -149,18 +199,26 @@ public sealed partial class ProcessMetric(string label, string accent = "AccentB
             var samples = new double?[count];
             var known = 0;
             double sum = 0, max = double.NegativeInfinity;
+            DateTimeOffset? firstSample = null;
             for (var i = 0; i < count; i++)
             {
                 var sample = History[i];
                 samples[i] = sample;
                 if (sample is { } val)
                 {
+                    firstSample ??= History.TimeAt(i);
                     known++;
                     sum += val;
                     if (val > max) max = val;
                 }
             }
             Samples = samples;
+            if (count >= SampleHistory.Capacity) SetDeviceChanged(false);
+            // Some sensors stamp in UTC (GPU engine counters); the expanded chart shows wall-clock time.
+            FirstSampleAt = firstSample?.ToLocalTime();
+            LastSampleAt = History.LastSampleAt?.ToLocalTime();
+            OnPropertyChanged(nameof(FirstSampleAt));
+            OnPropertyChanged(nameof(LastSampleAt));
             Summary = known == 0 ? null : LocalizationService.Current.Format("ProcessMonitor.SampleSummary",
                 known, ProcessMonitorViewModel.Percent(sum / known), ProcessMonitorViewModel.Percent(max));
         }
@@ -261,6 +319,7 @@ public sealed partial class ProcessMonitorViewModel : ViewModelBase
     private HashSet<ProcessIdentity> _seenForGpu = [];
     private DateTimeOffset? _gpuAt;
     private DateTimeOffset? _diskAt;
+    private string? _diskName;
     private DateTimeOffset? _previousFrame;
     private bool _hasFrame, _initialInventoryComplete, _failed, _manualReading;
     private bool _windowsRead, _hasOpenedProcessList, _showGpuHighlight;
@@ -282,7 +341,7 @@ public sealed partial class ProcessMonitorViewModel : ViewModelBase
 
     public ICollectionView Rows { get; }
     public ProcessMetric[] Metrics { get; } = [new("Cpu", "WidgetCpuBrush", ""), new("Memory", "WidgetRamBrush", ""),
-        new("Gpu", "WidgetGpuBrush", "", shown: false), new("Disk", "WidgetDiskBrush", ""), new("GlobalNetwork", "AccentTextBrush", "", hasPercentScale: false)];
+        new("Gpu", "WidgetGpuBrush", ""), new("Disk", "WidgetDiskBrush", ""), new("GlobalNetwork", "AccentTextBrush", "", hasPercentScale: false)];
     public ProcessChoice[] Filters { get; } = [new("All", 0), new("Apps", 1), new("Background", 2),
         new("Windows", 3), new("Protected", 4), new("Unknown", 5)];
     public ProcessChoice[] Layouts { get; } = [new("Flat", 0), new("ByApp", 1), new("TreeView", 2)];
@@ -442,6 +501,10 @@ public sealed partial class ProcessMonitorViewModel : ViewModelBase
             _hasFrame = false;
             if (_initialInventoryComplete) Status = L("PreviousInventory");
             _highlights.Clear();
+            _seen.Clear();
+            _pidIndex.Clear();
+            _seen.TrimExcess(256);
+            _pidIndex.TrimExcess(256);
             PersistentCpuNote = HungNote = ProcessGpuNote = null;
         }
         UpdateSession();
@@ -735,20 +798,20 @@ public sealed partial class ProcessMonitorViewModel : ViewModelBase
         {
             var count = 0;
             var allCpu = true;
-            var allCommit = true;
-            double cpuSum = 0, commitSum = 0;
+            var allRam = true;
+            double cpuSum = 0, ramSum = 0;
             foreach (var row in group)
             {
                 count++;
                 if (row.Cpu is { } c) cpuSum += c;
                 else allCpu = false;
-                if (row.Sample.PrivateBytes is { } pb) commitSum += pb;
-                else allCommit = false;
+                if (row.Ram is { } ram) ramSum += ram;
+                else allRam = false;
             }
             if (count < 2) continue;
             var cpu = allCpu ? Math.Min(100, cpuSum) : (double?)null;
-            var commit = allCommit ? commitSum : (double?)null;
-            next[group.Key] = $" · CPU {Percent(cpu)} · {L("Private")} {Bytes(commit)}";
+            var memory = allRam ? ramSum : (double?)null;
+            next[group.Key] = $" · CPU {Percent(cpu)} · {L("ProcessMemory")} {Bytes(memory)}";
         }
         if (next.Count == GroupSummaries.Count && next.All(pair => GroupSummaries.TryGetValue(pair.Key, out var existing) && existing == pair.Value))
             return;
@@ -786,8 +849,13 @@ public sealed partial class ProcessMonitorViewModel : ViewModelBase
         {
             _global.Apply(sensor, null);
             _global.Expire(now);
-            var storage = FreshReadings(sensor, "Sensors.DiskActive", now, "%", 55).MaxBy(reading => reading.Value);
+            var storage = FreshReadings(sensor, "Sensors.DiskActive", now, "%", 55)
+                .Where(reading => reading.Value is double value && value is >= 0 and <= 100)
+                .MaxBy(reading => (double)reading.Value!);
             _diskAt = storage?.Timestamp;
+            Metrics[3].SetDevice(storage?.ComponentId);
+            if (storage is not null)
+                _diskName = sensor.Groups.FirstOrDefault(group => group.Id == storage.ComponentId)?.Name ?? storage.ComponentId;
             Metrics[3].Apply(storage?.Value as double?, _diskAt);
             var vram = FreshReadings(sensor, "Message.ReportedVRAMUsage", now, "B", 20)
                 .FirstOrDefault(reading => reading.ComponentId == _global.GpuId);
@@ -800,12 +868,15 @@ public sealed partial class ProcessMonitorViewModel : ViewModelBase
                 : _global.GpuName;
         }
         Metrics[0].Apply(_global.CpuLoad.Current, _global.CpuLoad.LastSampleAt);
+        Metrics[0].Context = _global.CpuName;
         Metrics[1].Apply(_global.RamLoad.Current, _global.RamLoad.LastSampleAt);
-        if (_global.GpuLoad.Current is not null) Metrics[2].Shown = true;
-        Metrics[2].Apply(_global.GpuLoad.Current, _global.GpuLoad.LastSampleAt, "Metric.Stale");
+        Metrics[2].SetDevice(_global.GpuId);
+        // The GPU card stays visible; with no reading for this adapter it says Unavailable, never 0%.
+        Metrics[2].Apply(_global.GpuLoad.Current, _global.GpuLoad.LastSampleAt,
+            Metrics[2].History.LastSampleAt is null ? "Unavailable" : "Metric.Stale");
         Metrics[1].Context = _global.Memory is { } ram
             ? LocalizationService.Current.Format("ProcessMonitor.MemoryTotals", Bytes(ram.Total - ram.Available), Bytes(ram.Available), Bytes(ram.Total)) : null;
-        Metrics[3].Context = L("DiskNote");
+        Metrics[3].Context = _diskName is { } name ? $"{name} · {L("DiskNote")}" : L("DiskNote");
         ApplyNetwork();
         OnPropertyChanged(nameof(TotalRamUsageText));
 
@@ -868,7 +939,7 @@ public sealed partial class ProcessMonitorViewModel : ViewModelBase
         var nextHighlights = new List<ProcessHighlight>(6)
         {
             BuildPeak("CpuNow", "WidgetCpuBrush", "\uE950", cpuNowRow, cpuNowMax, Percent, value => value / 100, "OfTotalCpu"),
-            BuildPeak("WorkingSet", "WidgetRamBrush", "\uE964", ramRow, ramMax, x => Bytes(x), value => installed is { } total ? value / total : null, "OfInstalledRam"),
+            BuildPeak("ProcessMemory", "WidgetRamBrush", "\uE964", ramRow, ramMax, x => Bytes(x), value => installed is { } total ? value / total : null, "OfInstalledRam"),
             BuildPeak("Io", "TextSecondaryBrush", "\uE8AB", ioRow, ioMax, x => Bytes(x, true), null, null)
         };
         PersistentCpuNote = cpuSustRow is not null ? null : L(hasCpuWindow ? "Highlight.NoPersistent" : "Highlight.CpuSampling");
@@ -911,7 +982,7 @@ public sealed partial class ProcessMonitorViewModel : ViewModelBase
             recommendations.Add(Card("Recommendation", L("Memory"), null, LocalizationService.Current.Format("ProcessMonitor.Rec.ObservedMemory",
                 ramSample.Load.ToString("0", LocalizationService.Current.Culture)), L("Rec.Why.Memory"), L("Advice.Memory"), L("Rec.Cons.Memory"), "WidgetRamBrush", "\uE964"));
             if (browserRow is not null)
-                recommendations.Add(Card("Recommendation", browserRow.DisplayName, browserRow, $"{L("WorkingSet")}: {browserRow.RamText}.",
+                recommendations.Add(Card("Recommendation", browserRow.DisplayName, browserRow, $"{L("ProcessMemory")}: {browserRow.RamText}.",
                     L("Rec.Why.Browser"), L("Advice.Browser"), L("Rec.Cons.Close"), "WidgetRamBrush", "\uE774"));
         }
         if (cpuCandidates is not null)

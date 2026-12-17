@@ -27,6 +27,7 @@ public partial class ProcessMonitorPage : UserControl
     private readonly Dictionary<ProcessIdentity, ProcessTreeNode> _nodes = [];
     private readonly ObservableCollection<ProcessTreeNode> _roots = [];
     private ProcessMonitorViewModel? _model;
+    private ProcessChartWindow? _chartWindow;
     private bool _settingGroup;
 
     public ProcessMonitorPage()
@@ -34,7 +35,7 @@ public partial class ProcessMonitorPage : UserControl
         InitializeComponent();
         foreach (var (column, key) in new (DataGridColumn, string)[]
         {
-            (NameColumn, "Name"), (ExeColumn, "Executable"), (PidColumn, "Pid"), (CpuColumn, "Cpu"), (RamColumn, "WorkingSet"),
+            (NameColumn, "Name"), (ExeColumn, "Executable"), (PidColumn, "Pid"), (CpuColumn, "Cpu"), (RamColumn, "ProcessMemory"),
             (GpuColumn, "Gpu"), (IoColumn, "Io"), (StateColumn, "State"), (ProtectionColumn, "ProtectionLabel")
         }) BindingOperations.SetBinding(column, DataGridColumn.HeaderProperty,
             new Binding("[ProcessMonitor." + key + "]") { Source = LocalizationService.Current });
@@ -141,6 +142,7 @@ public partial class ProcessMonitorPage : UserControl
 
     private void OnUnloaded(object sender, RoutedEventArgs e)
     {
+        _chartWindow?.Close();
         if (_model is not { } model) return;
         model.DetailsExpanded = DetailsPanel.IsExpanded;
         if (FindScroll(Table) is { } scroll)
@@ -155,6 +157,17 @@ public partial class ProcessMonitorPage : UserControl
         _nodes.Clear();
         _roots.Clear();
         _model = null;
+    }
+
+    private void OpenChart(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { DataContext: ProcessMetric metric } || _model is not { } monitor ||
+            Window.GetWindow(this) is not { } owner) return;
+        _chartWindow?.Close();
+        var window = new ProcessChartWindow(metric, monitor) { Owner = owner };
+        _chartWindow = window;
+        window.Closed += (_, _) => { if (ReferenceEquals(_chartWindow, window)) _chartWindow = null; };
+        window.Show();
     }
 
     private void OnMonitorPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)

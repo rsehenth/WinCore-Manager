@@ -204,15 +204,44 @@ public partial class UpdatesViewModel
     }
 }
 
+internal enum UpdateDiagnosticKind
+{
+    ConfirmedFailure,
+    CancelledOrInterrupted,
+    CompletedUnconfirmed,
+    OperationActive,
+    RestartPending,
+    ResultUndetermined,
+}
+
 public sealed record UpdatePackageResult(string Name, string Id, string Status, string Message, string Log,
     string? Installed = null, string? TargetVersion = null, int? ExitCode = null, DateTimeOffset? Timestamp = null,
     bool HistoryExcerpt = false, bool LogTruncated = false, string? Phase = null)
 {
     public bool IsFailure { get; init; }
+    public bool HasDiagnosticDetails => IsFailure || DiagnosticKind is not null;
+    internal UpdateDiagnosticKind? DiagnosticKind { get; init; }
+    internal bool CancellationRequested { get; init; }
     internal int? InstallerCode { get; init; }
     internal int? StartErrorCode { get; init; }
 
     public string Diagnosis => UpdatesViewModel.FormatDiagnosis(this);
     public string VersionSummary => string.IsNullOrWhiteSpace(Installed) || string.IsNullOrWhiteSpace(TargetVersion)
         ? string.Empty : $"{Installed} → {TargetVersion}";
+}
+
+internal static class UpdateDiagnosticClassifier
+{
+    internal static UpdateDiagnosticKind ClassifyInterrupted(WinGetAttemptDecision decision, ProcessRunResult result,
+        bool cancellationRequested)
+    {
+        if (decision.IsClosedUnconfirmed) return UpdateDiagnosticKind.CompletedUnconfirmed;
+        if (cancellationRequested || decision.Status == WinGetAttemptStatus.Cancelled)
+            return UpdateDiagnosticKind.CancelledOrInterrupted;
+        if (decision.PendingReason == WinGetPendingReason.RestartRequired) return UpdateDiagnosticKind.RestartPending;
+        if (decision.PendingReason == WinGetPendingReason.Active) return UpdateDiagnosticKind.OperationActive;
+        if (decision.PendingReason == WinGetPendingReason.Interrupted || result.Interrupted)
+            return UpdateDiagnosticKind.CancelledOrInterrupted;
+        return UpdateDiagnosticKind.ResultUndetermined;
+    }
 }

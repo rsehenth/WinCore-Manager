@@ -235,17 +235,100 @@
     <!-- Botões sem Style explícito usam o padrão do app. -->
     <Style TargetType="Button" BasedOn="{StaticResource AppButton}" />
 
+    <!-- Relevo, reflexo e base vêm dos tokens PrimaryButton*: transparentes nas skins planas e no alto contraste. -->
+    <ControlTemplate x:Key="PrimaryButtonTemplate" TargetType="Button">
+        <Grid x:Name="layoutRoot">
+            <VisualStateManager.CustomVisualStateManager>
+                <h:MotionVisualStateManager />
+            </VisualStateManager.CustomVisualStateManager>
+            <VisualStateManager.VisualStateGroups>
+                <VisualStateGroup x:Name="CommonStates">
+                    <VisualStateGroup.Transitions>
+                        <VisualTransition GeneratedDuration="0:0:0.12" GeneratedEasingFunction="{StaticResource EaseOut}" />
+                    </VisualStateGroup.Transitions>
+                    <VisualState x:Name="Normal" />
+                    <VisualState x:Name="MouseOver">
+                        <Storyboard>
+                            <DoubleAnimation Storyboard.TargetName="stateLayer" Storyboard.TargetProperty="Opacity" To="0.09" Duration="0" />
+                            <DoubleAnimation Storyboard.TargetName="hoverRim" Storyboard.TargetProperty="Opacity" To="1" Duration="0" />
+                        </Storyboard>
+                    </VisualState>
+                    <VisualState x:Name="Pressed">
+                        <Storyboard>
+                            <DoubleAnimation Storyboard.TargetName="pressLayer" Storyboard.TargetProperty="Opacity" To="1" Duration="0" />
+                            <DoubleAnimation Storyboard.TargetName="gloss" Storyboard.TargetProperty="Opacity" To="0.35" Duration="0" />
+                            <DoubleAnimation Storyboard.TargetName="depth" Storyboard.TargetProperty="Opacity" To="0" Duration="0" />
+                        </Storyboard>
+                    </VisualState>
+                    <VisualState x:Name="Disabled">
+                        <Storyboard>
+                            <DoubleAnimation Storyboard.TargetName="layoutRoot" Storyboard.TargetProperty="Opacity" To="0.4" Duration="0" />
+                        </Storyboard>
+                    </VisualState>
+                </VisualStateGroup>
+            </VisualStateManager.VisualStateGroups>
+            <Border x:Name="depth" Margin="0,2,0,-1.5"
+                    Background="{DynamicResource PrimaryButtonDepthBrush}"
+                    CornerRadius="{StaticResource RadiusSm}"
+                    IsHitTestVisible="False" />
+            <Grid x:Name="face">
+                <Border x:Name="root"
+                        Background="{TemplateBinding Background}"
+                        BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="{TemplateBinding BorderThickness}"
+                        CornerRadius="{StaticResource RadiusSm}" />
+                <Border x:Name="gloss" Margin="1" CornerRadius="8"
+                        Background="{DynamicResource PrimaryButtonGlossBrush}"
+                        IsHitTestVisible="False" />
+                <Border Margin="1" CornerRadius="8" BorderThickness="1"
+                        BorderBrush="{DynamicResource PrimaryButtonBevelBrush}"
+                        IsHitTestVisible="False" />
+                <Border x:Name="stateLayer"
+                        Background="{TemplateBinding Foreground}"
+                        CornerRadius="{StaticResource RadiusSm}"
+                        Opacity="0"
+                        IsHitTestVisible="False" />
+                <Border x:Name="pressLayer"
+                        Background="{DynamicResource PrimaryButtonPressedBrush}"
+                        CornerRadius="{StaticResource RadiusSm}"
+                        Opacity="0"
+                        IsHitTestVisible="False" />
+                <Border x:Name="hoverRim" BorderThickness="1"
+                        BorderBrush="{DynamicResource PrimaryButtonHoverRimBrush}"
+                        CornerRadius="{StaticResource RadiusSm}"
+                        Opacity="0"
+                        IsHitTestVisible="False" />
+                <ContentPresenter Margin="{TemplateBinding Padding}"
+                                  HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                  VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                  RecognizesAccessKey="True" />
+            </Grid>
+        </Grid>
+        <ControlTemplate.Triggers>
+            <Trigger Property="IsPressed" Value="True">
+                <Setter TargetName="face" Property="RenderTransform" Value="{DynamicResource PrimaryButtonPressTransform}" />
+            </Trigger>
+        </ControlTemplate.Triggers>
+    </ControlTemplate>
+
     <Style x:Key="PrimaryButton" TargetType="Button" BasedOn="{StaticResource AppButton}">
         <Setter Property="Background" Value="{DynamicResource PrimaryGradientBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource GlowBorderBrush}" />
         <Setter Property="Foreground" Value="{DynamicResource OnPrimaryBrush}" />
         <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Template" Value="{StaticResource PrimaryButtonTemplate}" />
     </Style>
 
     <Style x:Key="DangerOutlineButton" TargetType="Button" BasedOn="{StaticResource AppButton}">
         <Setter Property="Background" Value="{DynamicResource DangerSubtleBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource DangerBorderBrush}" />
         <Setter Property="Foreground" Value="{DynamicResource DangerTextBrush}" />
+    </Style>
+
+    <Style x:Key="WarningOutlineButton" TargetType="Button" BasedOn="{StaticResource AppButton}">
+        <Setter Property="Background" Value="{DynamicResource WarningSubtleBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource WarningBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
     </Style>
 
     <!-- ============ 12. TEXTBOX ============ -->

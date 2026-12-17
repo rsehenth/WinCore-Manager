@@ -40,7 +40,16 @@
 
 ## Apresentação
 
-O **WinCore Manager** é um utilitário gratuito e de código aberto para Windows escrito em C# com WPF sobre o .NET 10. Ele reúne em uma só janela atualizações de aplicativos (via WinGet) e de drivers, reparo supervisionado do sistema (`SFC`, `DISM`, `CHKDSK`), desinstalação avançada com investigação de resíduos, controle de inicialização, limpeza e análise de espaço em disco, ajustes reversíveis do Windows, diagnóstico de hardware, monitoramento de processos em tempo real e benchmarks.
+O **WinCore Manager** é um utilitário gratuito e de código aberto para Windows escrito em C# com WPF sobre o .NET 10. Ele reúne em uma só janela atualizações de aplicativos (via WinGet), reparo supervisionado do sistema (`SFC`, `DISM`, `CHKDSK`), desinstalação avançada com investigação de resíduos, controle de inicialização, limpeza e análise de espaço em disco, ajustes reversíveis do Windows, diagnóstico de hardware, monitoramento de processos em tempo real e benchmarks.
+
+### Destaques
+
+- **Nova identidade visual:** nova marca, tela de abertura animada, medidores 3D, barras de pontuação e progresso e botões primários 3D.
+- **Temas:** Claro, Escuro, Full Black e Full White, além de uma paleta de Alto Contraste que segue a configuração de alto contraste do Windows.
+- **Rede e Internet:** scanner de rede local, benchmark de DNS com recomendações informativas e diagnóstico de rede.
+- **Atualizações:** controles revisados, diagnóstico de atualizações interrompidas e melhorias no atualizador instalado.
+- **Monitoramento e manutenção:** gráficos ampliáveis em tempo real, acesso ao Monitor de Confiabilidade e verificação de integridade WMI.
+- **Estabilidade e desempenho:** correção da métrica de memória e otimizações de RAM e desempenho.
 
 ### Princípios do projeto
 
@@ -117,21 +126,21 @@ O WinCore Manager inicia com permissões padrão e pede elevação via UAC apena
 
 | Módulo | Resumo dos recursos |
 | --- | --- |
-| **Painel** | Medidores ao vivo de CPU, memória, GPU e disco do sistema, edição/ativação do Windows, resumo de hardware, saúde dos discos, alertas recentes e desempenho. |
-| **Atualizações** | Atualização em lote via WinGet com revisão da fila, progresso detalhado de download e instalação, isolamento de falhas, recuperação de fila e ocultação de pacotes. |
-| **Informações de Drivers** | Inventário local de dispositivos e drivers, somente leitura, em Meu Computador. |
+| **Painel** | Medidores 3D ao vivo de CPU, memória, GPU e disco do sistema, edição/ativação do Windows, resumo de hardware, saúde dos discos, alertas recentes e desempenho. |
+| **Atualizações** | Atualização em lote via WinGet com revisão da fila, progresso detalhado de download e instalação, isolamento de falhas, recuperação de fila, diagnóstico de atualizações interrompidas e ocultação de pacotes. |
+| **Informações de Drivers** | Inventário local de dispositivos e drivers, somente leitura, em Meu Computador, com filtros para dispositivos com problemas e drivers ausentes. |
 | **Rede e Internet** | Scanner de rede local, benchmark DNS com recomendações informativas e diagnóstico de conexão com monitoramento de estabilidade e traceroute. |
-| **Manutenção** | Execução supervisionada de `SFC`, `DISM`, `CHKDSK /scan`, Reparo Completo (`DISM` + `SFC`), limpeza de DNS, Saúde dos Discos (ATA/NVMe SMART) e visualizador somente leitura de Eventos do Windows. |
+| **Manutenção** | Execução supervisionada de `SFC`, `DISM`, `CHKDSK /scan`, Reparo Completo (`DISM` + `SFC`), limpeza de DNS, Saúde dos Discos (ATA/NVMe SMART), visualizador somente leitura de Eventos do Windows, acesso ao Monitor de Confiabilidade e verificação de integridade WMI (sem reparos). |
 | **Desinstalador Avançado** | Separa programas principais de componentes técnicos, oferece investigação opcional de resíduos com revisão em lotes, quarentena de arquivos e backups verificáveis do Registro. |
 | **Inicializar** | Gerencia entradas Run do Registro, atalhos da pasta Inicializar, tarefas agendadas e tarefas da Store com aplicação em lote e resolução de ícones locais. |
 | **Limpeza e Análise de Espaço** | Limpeza por categorias com prévia, tratamento da Lixeira e **Análise Avançada de Espaço** com mapa de pastas e confirmação de duplicados por SHA-256. |
 | **Tweaks** | Ajustes reversíveis do Windows e Edge em página única (plano de energia, tempos de tela, Explorador, Notificações, hibernação, atraso de menus etc.) com leitura do estado atual e histórico. |
 | **Privacidade e Segurança** | Controles de privacidade por categoria, leitura de status de Defender, SmartScreen, Firewall e UAC, e inspetor de 15 serviços do Windows com explicação de impacto. |
 | **Meu Computador e Sensores** | Inventário completo do sistema e hardware (exportação TXT) e telemetria de CPU/memória/discos/NVIDIA (temperatura Intel exige admin + [PawnIO](https://pawnio.eu/) 2.2+). |
-| **Monitor de Processos e Widget** | Visão geral, lista/grupos/árvore de processos, recomendações, encerramento verificado de apps, bandeja, instância única e widget flutuante **WinCore Monitor**. |
-| **Benchmark** | Testes de CPU, GPU, memória e disco (pontuação `WCS-1` em [BENCHMARK.md](BENCHMARK.md)) e testes de estresse de CPU/GPU com proteção térmica. |
+| **Monitor de Processos e Widget** | Visão geral, lista/grupos/árvore de processos, recomendações, encerramento verificado de apps, bandeja, instância única, gráficos ampliados em tempo real e widget flutuante **WinCore Monitor**. |
+| **Benchmark** | Testes de CPU, GPU, memória e disco com medidores e barras de pontuação (pontuação `WCS-1` em [BENCHMARK.md](BENCHMARK.md)) e testes de estresse de CPU/GPU com proteção térmica. |
 | **Central de Apps** | Catálogo com 77 aplicativos recomendados via `winget`, `msstore` ou fabricante, verificação de instalados, kits salvos e ativação de `.NET Framework 3.5`. |
-| **Configurações e Idiomas** | Histórico local pesquisável em SQLite, interface em **Português (Brasil)**, **English (US)** e **Español**, temas Claro, Escuro e Alto Contraste e efeitos sonoros configuráveis. |
+| **Configurações e Idiomas** | Histórico local pesquisável em SQLite, interface em **Português (Brasil)**, **English (US)** e **Español**, temas Claro, Escuro, Full Black e Full White, uma paleta de Alto Contraste que segue a configuração do Windows, tela de abertura animada e efeitos sonoros configuráveis. |
 
 <details>
 <summary>Observações técnicas por módulo</summary>
@@ -147,49 +156,46 @@ O WinCore Manager inicia com permissões padrão e pede elevação via UAC apena
 
 ## Capturas de tela
 
-As capturas a seguir mostram o **WinCore Manager 1.0.0** (e a captura atualizada da Análise Avançada de Espaço) com a interface em **inglês (Estados Unidos)** e **dados de demonstração sintéticos**. Hardware, aplicativos, processos e volumes exibidos são fictícios e a barra de título nativa não é incluída. Selecione uma imagem para vê-la em tamanho original.
+As capturas a seguir foram feitas com a interface em **inglês (Estados Unidos)** a partir de uma build de desenvolvimento da linha 1.1.x; a interface exibe a versão 1.1.1. Elas usam **dados de demonstração sintéticos**: hardware, aplicativos, processos, endereços de rede e volumes de disco são fictícios, e as barras de título nativas do Windows não são incluídas. Selecione uma imagem para vê-la em tamanho original.
 
-![WinCore Manager — Painel com medidores de CPU, memória, GPU e disco, estado do Windows, saúde dos discos e atividade recente](assets/screenshots/en/dashboard.webp)
+![WinCore Manager — Painel com medidores 3D de CPU, memória, GPU e disco, estado do Windows, saúde dos discos e atividade recente](assets/screenshots/en/dashboard.webp)
 
 <details>
-<summary><b>Temas, primeira abertura e tela de abertura</b></summary>
+<summary><b>Temas e tela de abertura</b></summary>
 <br>
 <table>
   <tr>
-    <td width="50%" valign="top" align="center"><a href="assets/screenshots/en/dashboard-light.webp"><img src="assets/screenshots/en/dashboard-light.webp" alt="WinCore Manager — Painel no tema claro"></a><br><sub>Painel no tema claro</sub></td>
-    <td width="50%" valign="top" align="center"><a href="assets/screenshots/en/app-center-light.webp"><img src="assets/screenshots/en/app-center-light.webp" alt="WinCore Manager — Central de Apps no tema claro"></a><br><sub>Central de Apps no tema claro</sub></td>
+    <td width="50%" valign="top" align="center"><a href="assets/screenshots/en/dashboard-light.webp"><img src="assets/screenshots/en/dashboard-light.webp" alt="WinCore Manager — Painel no tema claro"></a><br><sub>Painel (tema claro)</sub></td>
+    <td width="50%" valign="top" align="center"><a href="assets/screenshots/en/splash.webp"><img src="assets/screenshots/en/splash.webp" alt="WinCore Manager — Tela de abertura animada" width="300"></a><br><sub>Tela de abertura animada</sub></td>
   </tr>
   <tr>
-    <td width="50%" valign="top" align="center"><a href="assets/screenshots/en/first-run-language.webp"><img src="assets/screenshots/en/first-run-language.webp" alt="WinCore Manager — Escolha de idioma na primeira abertura" width="300"></a><br><sub>Escolha de idioma na primeira abertura</sub></td>
-    <td width="50%" valign="top" align="center"><a href="assets/screenshots/en/splash.webp"><img src="assets/screenshots/en/splash.webp" alt="WinCore Manager — Tela de abertura"></a><br><sub>Tela de abertura</sub></td>
+    <td width="50%" valign="top" align="center"><a href="assets/screenshots/en/maintenance-full-black.webp"><img src="assets/screenshots/en/maintenance-full-black.webp" alt="WinCore Manager — Manutenção no tema Full Black"></a><br><sub>Manutenção (tema Full Black)</sub></td>
+    <td width="50%" valign="top" align="center"><a href="assets/screenshots/en/maintenance-full-white.webp"><img src="assets/screenshots/en/maintenance-full-white.webp" alt="WinCore Manager — Manutenção no tema Full White"></a><br><sub>Manutenção (tema Full White)</sub></td>
   </tr>
 </table>
 </details>
 
 <details>
-<summary><b>Menu lateral, preferências e sons</b></summary>
+<summary><b>Menu lateral e configurações</b></summary>
 <br>
 <table>
   <tr>
     <td width="50%" valign="top" align="center"><a href="assets/screenshots/en/sidebar-collapsed.webp"><img src="assets/screenshots/en/sidebar-collapsed.webp" alt="WinCore Manager — Menu lateral recolhido"></a><br><sub>Menu lateral recolhido</sub></td>
-    <td width="50%" valign="top" align="center"><a href="assets/screenshots/en/settings-preferences.webp"><img src="assets/screenshots/en/settings-preferences.webp" alt="WinCore Manager — Configurações, preferência de administrador"></a><br><sub>Configurações, preferência de administrador</sub></td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top" align="center"><a href="assets/screenshots/en/settings-sounds.webp"><img src="assets/screenshots/en/settings-sounds.webp" alt="WinCore Manager — Configurações, sons e idioma"></a><br><sub>Configurações, sons e idioma</sub></td>
     <td width="50%" valign="top" align="center"><a href="assets/screenshots/en/settings.webp"><img src="assets/screenshots/en/settings.webp" alt="WinCore Manager — Configurações"></a><br><sub>Configurações</sub></td>
   </tr>
 </table>
 </details>
 
 <details>
-<summary><b>Atualizações e drivers</b></summary>
+<summary><b>Atualizações</b></summary>
 <br>
 <table>
   <tr>
     <td width="50%" valign="top" align="center"><a href="assets/screenshots/en/updates.webp"><img src="assets/screenshots/en/updates.webp" alt="WinCore Manager — Atualizações"></a><br><sub>Atualizações</sub></td>
+    <td width="50%" valign="top" align="center"><a href="assets/screenshots/en/updates-progress.webp"><img src="assets/screenshots/en/updates-progress.webp" alt="WinCore Manager — Progresso do download de atualização"></a><br><sub>Progresso do download de uma atualização</sub></td>
   </tr>
   <tr>
-    <td colspan="2" align="center" valign="top"><a href="assets/screenshots/en/updates-progress.webp"><img src="assets/screenshots/en/updates-progress.webp" alt="WinCore Manager — Progresso do download de atualização"></a><br><sub>Progresso do download de uma atualização</sub></td>
+    <td colspan="2" align="center" valign="top"><a href="assets/screenshots/en/updates-interrupted.webp"><img src="assets/screenshots/en/updates-interrupted.webp" alt="WinCore Manager — Atualizações com uma atualização interrompida a verificar"></a><br><sub>Atualização interrompida: resultado a verificar</sub></td>
   </tr>
 </table>
 </details>
@@ -199,7 +205,7 @@ As capturas a seguir mostram o **WinCore Manager 1.0.0** (e a captura atualizada
 <br>
 <table>
   <tr>
-    <td width="50%" valign="top" align="center"><a href="assets/screenshots/en/maintenance.webp"><img src="assets/screenshots/en/maintenance.webp" alt="WinCore Manager — Manutenção"></a><br><sub>Manutenção</sub></td>
+    <td width="50%" valign="top" align="center"><a href="assets/screenshots/en/maintenance.webp"><img src="assets/screenshots/en/maintenance.webp" alt="WinCore Manager — Manutenção com Monitor de Confiabilidade e verificação de integridade WMI"></a><br><sub>Manutenção (Monitor de Confiabilidade e verificação WMI)</sub></td>
     <td width="50%" valign="top" align="center"><a href="assets/screenshots/en/disk-health.webp"><img src="assets/screenshots/en/disk-health.webp" alt="WinCore Manager — Saúde dos discos"></a><br><sub>Saúde dos discos</sub></td>
   </tr>
   <tr>
@@ -226,15 +232,15 @@ As capturas a seguir mostram o **WinCore Manager 1.0.0** (e a captura atualizada
 <table>
   <tr>
     <td width="50%" valign="top" align="center"><a href="assets/screenshots/en/tweaks.webp"><img src="assets/screenshots/en/tweaks.webp" alt="WinCore Manager — Tweaks"></a><br><sub>Tweaks</sub></td>
-    <td width="50%" valign="top" align="center"><a href="assets/screenshots/en/tweaks-settings.webp"><img src="assets/screenshots/en/tweaks-settings.webp" alt="WinCore Manager — Tweaks, outros ajustes do Windows"></a><br><sub>Tweaks, outros ajustes do Windows</sub></td>
+    <td width="50%" valign="top" align="center"><a href="assets/screenshots/en/tweaks-settings.webp"><img src="assets/screenshots/en/tweaks-settings.webp" alt="WinCore Manager — Tweaks, outros ajustes do Windows"></a><br><sub>Tweaks (outros ajustes do Windows)</sub></td>
   </tr>
   <tr>
     <td width="50%" valign="top" align="center"><a href="assets/screenshots/en/menu-delay.webp"><img src="assets/screenshots/en/menu-delay.webp" alt="WinCore Manager — Acelerar abertura de menus"></a><br><sub>Acelerar abertura de menus</sub></td>
-    <td width="50%"></td>
+    <td width="50%" valign="top" align="center"><a href="assets/screenshots/en/privacy.webp"><img src="assets/screenshots/en/privacy.webp" alt="WinCore Manager — Privacidade e Segurança"></a><br><sub>Privacidade e Segurança</sub></td>
   </tr>
   <tr>
-    <td width="50%" valign="top" align="center"><a href="assets/screenshots/en/privacy.webp"><img src="assets/screenshots/en/privacy.webp" alt="WinCore Manager — Privacidade e Segurança"></a><br><sub>Privacidade e Segurança</sub></td>
-    <td width="50%" valign="top" align="center"><a href="assets/screenshots/en/services.webp"><img src="assets/screenshots/en/services.webp" alt="WinCore Manager — Explicação de um serviço"></a><br><sub>Explicação de um serviço</sub></td>
+    <td width="50%" valign="top" align="center"><a href="assets/screenshots/en/services.webp"><img src="assets/screenshots/en/services.webp" alt="WinCore Manager — Explicação de um serviço do Windows"></a><br><sub>Explicação de um serviço</sub></td>
+    <td width="50%"></td>
   </tr>
 </table>
 </details>
@@ -245,30 +251,48 @@ As capturas a seguir mostram o **WinCore Manager 1.0.0** (e a captura atualizada
 <table>
   <tr>
     <td width="50%" valign="top" align="center"><a href="assets/screenshots/en/my-computer.webp"><img src="assets/screenshots/en/my-computer.webp" alt="WinCore Manager — Meu Computador"></a><br><sub>Meu Computador</sub></td>
+    <td width="50%" valign="top" align="center"><a href="assets/screenshots/en/my-computer-drivers.webp"><img src="assets/screenshots/en/my-computer-drivers.webp" alt="WinCore Manager — Informações de drivers com filtros"></a><br><sub>Informações de Drivers (filtros)</sub></td>
+  </tr>
+  <tr>
     <td width="50%" valign="top" align="center"><a href="assets/screenshots/en/sensors.webp"><img src="assets/screenshots/en/sensors.webp" alt="WinCore Manager — Sensores"></a><br><sub>Sensores</sub></td>
+    <td width="50%" valign="top" align="center"><a href="assets/screenshots/en/process-overview.webp"><img src="assets/screenshots/en/process-overview.webp" alt="WinCore Manager — Monitor de Processos, visão geral"></a><br><sub>Monitor de Processos (visão geral)</sub></td>
   </tr>
   <tr>
-    <td width="50%" valign="top" align="center"><a href="assets/screenshots/en/process-overview.webp"><img src="assets/screenshots/en/process-overview.webp" alt="WinCore Manager — Monitor de Processos, visão geral"></a><br><sub>Monitor de Processos, visão geral</sub></td>
-    <td width="50%" valign="top" align="center"><a href="assets/screenshots/en/process-list.webp"><img src="assets/screenshots/en/process-list.webp" alt="WinCore Manager — Monitor de Processos, processos"></a><br><sub>Monitor de Processos, processos</sub></td>
+    <td width="50%" valign="top" align="center"><a href="assets/screenshots/en/process-list.webp"><img src="assets/screenshots/en/process-list.webp" alt="WinCore Manager — Monitor de Processos, processos"></a><br><sub>Monitor de Processos (processos)</sub></td>
+    <td width="50%" valign="top" align="center"><a href="assets/screenshots/en/process-recommendations.webp"><img src="assets/screenshots/en/process-recommendations.webp" alt="WinCore Manager — Monitor de Processos, recomendações"></a><br><sub>Monitor de Processos (recomendações)</sub></td>
   </tr>
   <tr>
-    <td width="50%" valign="top" align="center"><a href="assets/screenshots/en/process-recommendations.webp"><img src="assets/screenshots/en/process-recommendations.webp" alt="WinCore Manager — Monitor de Processos, recomendações"></a><br><sub>Monitor de Processos, recomendações</sub></td>
-    <td width="50%" valign="top" align="center"><a href="assets/screenshots/en/widget.webp"><img src="assets/screenshots/en/widget.webp" alt="WinCore Manager — Widget WinCore Monitor" width="300"></a><br><sub>Widget WinCore Monitor</sub></td>
+    <td width="50%" valign="top" align="center"><a href="assets/screenshots/en/expanded-chart-cpu.webp"><img src="assets/screenshots/en/expanded-chart-cpu.webp" alt="WinCore Manager — Gráfico de CPU ampliado"></a><br><sub>Gráfico de CPU ampliado</sub></td>
+    <td width="50%" valign="top" align="center"><a href="assets/screenshots/en/expanded-chart-memory.webp"><img src="assets/screenshots/en/expanded-chart-memory.webp" alt="WinCore Manager — Gráfico de memória ampliado"></a><br><sub>Gráfico de memória ampliado</sub></td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top" align="center"><a href="assets/screenshots/en/widget.webp"><img src="assets/screenshots/en/widget.webp" alt="WinCore Manager — Widget flutuante WinCore Monitor" width="300"></a><br><sub>Widget WinCore Monitor</sub></td>
+    <td width="50%"></td>
   </tr>
 </table>
 </details>
 
 <details>
-<summary><b>Benchmark, Central de Apps e Sobre</b></summary>
+<summary><b>Rede e Internet</b></summary>
 <br>
 <table>
   <tr>
-    <td width="50%" valign="top" align="center"><a href="assets/screenshots/en/benchmark.webp"><img src="assets/screenshots/en/benchmark.webp" alt="WinCore Manager — Benchmark"></a><br><sub>Benchmark</sub></td>
-    <td width="50%" valign="top" align="center"><a href="assets/screenshots/en/app-center.webp"><img src="assets/screenshots/en/app-center.webp" alt="WinCore Manager — Central de Apps"></a><br><sub>Central de Apps</sub></td>
+    <td width="50%" valign="top" align="center"><a href="assets/screenshots/en/network-scanner.webp"><img src="assets/screenshots/en/network-scanner.webp" alt="WinCore Manager — Scanner de Rede"></a><br><sub>Scanner de Rede</sub></td>
+    <td width="50%" valign="top" align="center"><a href="assets/screenshots/en/network-dns.webp"><img src="assets/screenshots/en/network-dns.webp" alt="WinCore Manager — Recomendações do Benchmark de DNS"></a><br><sub>Benchmark de DNS</sub></td>
   </tr>
   <tr>
-    <td width="50%" valign="top" align="center"><a href="assets/screenshots/en/about.webp"><img src="assets/screenshots/en/about.webp" alt="WinCore Manager — Sobre"></a><br><sub>Sobre</sub></td>
-    <td width="50%"></td>
+    <td colspan="2" align="center" valign="top"><a href="assets/screenshots/en/network-diagnostics.webp"><img src="assets/screenshots/en/network-diagnostics.webp" alt="WinCore Manager — Diagnóstico de Rede"></a><br><sub>Diagnóstico de Rede</sub></td>
+  </tr>
+</table>
+</details>
+
+<details>
+<summary><b>Benchmark e Central de Apps</b></summary>
+<br>
+<table>
+  <tr>
+    <td width="50%" valign="top" align="center"><a href="assets/screenshots/en/benchmark.webp"><img src="assets/screenshots/en/benchmark.webp" alt="WinCore Manager — Benchmark com medidores e barras de pontuação"></a><br><sub>Benchmark</sub></td>
+    <td width="50%" valign="top" align="center"><a href="assets/screenshots/en/app-center.webp"><img src="assets/screenshots/en/app-center.webp" alt="WinCore Manager — Central de Apps"></a><br><sub>Central de Apps</sub></td>
   </tr>
 </table>
 </details>
@@ -278,7 +302,7 @@ As capturas a seguir mostram o **WinCore Manager 1.0.0** (e a captura atualizada
 - **Recuperação de dados em primeiro lugar:** Alterações no sistema exigem confirmação. Arquivos removidos vão para quarentena antes da exclusão definitiva, backups do Registro são validados antes da remoção e a recuperação nunca sobrescreve dados existentes.
 - **Verificação ECDSA P-256 nas atualizações (não é Authenticode):** Os pacotes e manifestos de atualização trazem hashes SHA-256 e assinaturas ECDSA P-256 conferidos pelo atualizador. **A assinatura ECDSA P-256 não é Authenticode** — os executáveis publicados ainda não possuem assinatura Authenticode do Windows.
 - **SensorHost opcional indisponível nesta versão:** A instalação do serviço opcional `SensorHost` exige assinatura Authenticode de produção e permanece bloqueada em builds não assinadas.
-- **Sem telemetria:** A rede é usada apenas para consultar/baixar atualizações, WinGet/Microsoft Store, busca de drivers no Windows Update, ícones de aplicativos, teste de velocidade sob demanda e links abertos pelo usuário.
+- **Sem telemetria:** A rede é usada apenas para consultar/baixar atualizações, WinGet/Microsoft Store, busca de drivers no Windows Update, ícones de aplicativos, ferramentas de Rede e Internet executadas somente quando o usuário as inicia, e links abertos pelo usuário.
 - **Divulgação privada de vulnerabilidades:** Relate falhas de segurança em privado seguindo [SECURITY.md](../SECURITY.md) — nunca abra issues públicas com detalhes de vulnerabilidades.
 
 <details>
@@ -295,7 +319,7 @@ As capturas a seguir mostram o **WinCore Manager 1.0.0** (e a captura atualizada
 #### Limitações conhecidas
 
 - **Sem assinatura Authenticode:** O SmartScreen do Windows pode exibir aviso de editor desconhecido ([SIGNING.md](SIGNING.md)).
-- **Variação por hardware e sistema:** Ajustes, sensores e ações disponíveis dependem da versão/edição do Windows, políticas, hardware e drivers. A compatibilidade mínima com o WinGet (`1.12.470`) foi conferida no código-fonte.
+- **Variação por hardware e sistema:** Ajustes, sensores e ações disponíveis dependem da versão/edição do Windows, políticas, hardware e drivers. O WinGet `1.12.470` é a versão mínima para as instalações supervisionadas da Central de Apps e para as operações supervisionadas de Atualizações.
 - **Limites de elevação:** Restaurar a janela entre níveis de integridade diferentes é limitado pelas regras do Windows.
 - **Monitoramento e benchmarks:** Não há rede por processo; GPU por processo depende dos contadores do Windows; temperatura de CPU Intel exige administrador + PawnIO 2.2+; temperaturas da placa-mãe não são exibidas; não há teste de estresse de RAM ou disco.
 - **Lixeira em pasta protegida:** Pastas de resíduos vão para a Lixeira a partir da pasta de staging, portanto o **Restaurar** do Explorador as devolve para lá, não para a origem.
@@ -307,9 +331,9 @@ As capturas a seguir mostram o **WinCore Manager 1.0.0** (e a captura atualizada
 
 - **Sistema operacional:** Windows 10 ou Windows 11, 64 bits (`x64`).
 - **Runtime:** Incluso (aplicativo autocontido em .NET 10 para desktop Windows).
-- **Gerenciador de pacotes:** [WinGet](https://learn.microsoft.com/windows/package-manager/winget/) (Instalador de Aplicativo) `1.12.470` ou posterior para Atualizações e Central de Apps.
+- **Gerenciador de pacotes:** [WinGet](https://learn.microsoft.com/windows/package-manager/winget/) (Instalador de Aplicativo) `1.12.470` ou posterior para as operações supervisionadas de Atualizações e para a Central de Apps.
 - **Benchmark gráfico:** Microsoft Edge WebView2 Runtime.
-- **Permissões:** Usuário padrão para consultas e alterações por usuário; Administrador (UAC) para reparos de manutenção, políticas, serviços, backup/instalação de drivers e ajustes globais.
+- **Permissões:** Usuário padrão para consultas e alterações por usuário; Administrador (UAC) para reparos de manutenção, políticas, serviços e ajustes globais.
 
 ## Documentação e compilação a partir do código-fonte
 

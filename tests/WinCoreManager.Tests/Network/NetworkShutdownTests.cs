@@ -1,3 +1,4 @@
+using System.IO;
 using System.Windows;
 using System.Windows.Threading;
 using WinCoreManager.Localization;
@@ -66,6 +67,37 @@ public sealed partial class StartupPresentationTests
             if (scan is not null) await scan;
             if (window.IsVisible) window.Close();
         }
+    });
+
+    [Fact]
+    public Task Network_sidebar_item_sits_directly_above_app_center_and_preserves_other_order() => WpfTestThread.Run(async () =>
+    {
+        var providers = new FakeAdapterProvider { Items = [NetworkTestData.Adapter()] };
+        var neighbors = new FakeNeighborProvider();
+        var ping = new FakePingProbe();
+        var scanner = new NetworkScannerViewModel(new NetworkAdapterCatalogService(providers),
+            NetworkTestData.Discovery(neighbors, ping), neighbors, new NetworkOperationGate(), NetworkTestData.Store());
+        var network = new NetworkViewModel(scanner);
+        var settings = new TestSettings();
+        var benchmark = new BenchmarkViewModel(new Services.Benchmark.BenchmarkHistory(
+            Path.Combine(settings.DataDirectory, "benchmarks.json")));
+        var main = new ScreenFixture().CreateMain(benchmark: benchmark, network: network);
+        var expected = new ViewModelBase[]
+        {
+            main.Dashboard, main.Updates, main.Maintenance, main.Uninstallers, main.Startup, main.Cleanup,
+            main.Tweaks, main.Hardware, main.Sensors, main.ProcessMonitor, benchmark, network,
+            main.Essentials, main.History, main.Settings,
+        };
+        Assert.Equal(expected, main.NavItems.Select(item => item.ViewModel));
+        Assert.Equal(expected.Length, main.NavItems.Count);
+        Assert.Equal(LocalizationService.Current["Navigation.NetworkInternet"],
+            main.NavItems[Array.IndexOf(expected, network)].Title);
+
+        main.NavItems[Array.IndexOf(expected, network)].IsSelected = true;
+        Assert.Same(network, main.CurrentViewModel);
+        main.NavItems[Array.IndexOf(expected, main.Essentials)].IsSelected = true;
+        Assert.Same(main.Essentials, main.CurrentViewModel);
+        await Task.CompletedTask;
     });
 
     private static IEnumerable<NetworkPage> FindNetworkPages(DependencyObject root)

@@ -12,11 +12,28 @@ namespace WinCoreManager.Services.Network.Scanner;
 /// </summary>
 internal sealed class OuiVendorDatabase
 {
-    private readonly Dictionary<ulong, string> _maS = new(); // 36 bits
-    private readonly Dictionary<ulong, string> _maM = new(); // 28 bits
-    private readonly Dictionary<ulong, string> _maL = new(); // 24 bits
+    private readonly Lazy<OuiVendorDatabase>? _lazy;
+    private readonly Dictionary<ulong, string> _maS; // 36 bits
+    private readonly Dictionary<ulong, string> _maM; // 28 bits
+    private readonly Dictionary<ulong, string> _maL; // 24 bits
 
-    public int Count => _maL.Count + _maM.Count + _maS.Count;
+    private OuiVendorDatabase()
+    {
+        _maS = new();
+        _maM = new();
+        _maL = new();
+    }
+
+    private OuiVendorDatabase(Lazy<OuiVendorDatabase> lazy)
+    {
+        _lazy = lazy;
+        _maS = [];
+        _maM = [];
+        _maL = [];
+    }
+
+    internal bool IsLoaded => _lazy is null || _lazy.IsValueCreated;
+    public int Count => _lazy is not null ? _lazy.Value.Count : _maL.Count + _maM.Count + _maS.Count;
 
     public static OuiVendorDatabase CreateEmpty() => new();
 
@@ -29,13 +46,16 @@ internal sealed class OuiVendorDatabase
         return Parse(compressed);
     });
 
-    public static OuiVendorDatabase CreateDefault() => Embedded.Value;
+    // Defer decompressing and indexing the 52k-entry IEEE OUI registry until the first actual lookup.
+    public static OuiVendorDatabase CreateDefault() => new(Embedded);
 
     public static OuiVendorDatabase Parse(TextReader reader)
     {
         var database = new OuiVendorDatabase();
+        var pool = new Dictionary<string, string>(StringComparer.Ordinal);
         string? line;
-        while ((line = reader.ReadLine()) is not null) database.AddLine(line);
+        while ((line = reader.ReadLine()) is not null) database.AddLine(line, pool);
+        database.Trim();
         return database;
     }
 
@@ -48,11 +68,20 @@ internal sealed class OuiVendorDatabase
     public static OuiVendorDatabase Parse(IEnumerable<string> lines)
     {
         var database = new OuiVendorDatabase();
-        foreach (var line in lines) database.AddLine(line);
+        var pool = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var line in lines) database.AddLine(line, pool);
+        database.Trim();
         return database;
     }
 
-    private void AddLine(string line)
+    private void Trim()
+    {
+        _maL.TrimExcess();
+        _maM.TrimExcess();
+        _maS.TrimExcess();
+    }
+
+    private void AddLine(string line, Dictionary<string, string> pool)
     {
         if (string.IsNullOrWhiteSpace(line)) return;
         var trimmed = line.Trim();
@@ -64,6 +93,8 @@ internal sealed class OuiVendorDatabase
         var vendor = columns.Length >= 3 && !string.IsNullOrWhiteSpace(columns[2]) ? columns[2].Trim() : columns[1].Trim();
         vendor = Sanitize(vendor);
         if (vendor.Length == 0) return;
+        if (pool.TryGetValue(vendor, out var existing)) vendor = existing;
+        else pool.Add(vendor, vendor);
 
         switch (parsed.Bits)
         {
@@ -100,6 +131,7 @@ internal sealed class OuiVendorDatabase
 
     public string? Lookup(ReadOnlySpan<byte> mac)
     {
+        if (_lazy is not null) return _lazy.Value.Lookup(mac);
         if (mac.Length != 6 || (mac[0] & 3) != 0) return null;
 
         ulong value = 0;

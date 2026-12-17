@@ -354,6 +354,13 @@ public partial class UpdatesViewModel : ViewModelBase
                     Phase: operation.Output.Phase)
                 {
                     IsFailure = outcome.status == UpdateRowStatus.Failed,
+                    DiagnosticKind = outcome.status switch
+                    {
+                        UpdateRowStatus.Failed => UpdateDiagnosticKind.ConfirmedFailure,
+                        UpdateRowStatus.Interrupted => UpdateDiagnosticClassifier.ClassifyInterrupted(decision, result, IsCancelRequested),
+                        _ => null,
+                    },
+                    CancellationRequested = IsCancelRequested,
                     InstallerCode = WinGetFailureDiagnostics.InstallerCode(result),
                     StartErrorCode = result.StartFailed ? result.StartErrorCode : null,
                 };

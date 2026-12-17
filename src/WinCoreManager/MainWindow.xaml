@@ -21,6 +21,7 @@
     <Window.Resources>
         <BooleanToVisibilityConverter x:Key="BannerVisibility" />
         <h:ResourceKeyConverter x:Key="IconByKey" />
+        <BitmapImage x:Key="SidebarLogoImage" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/logo.png" />
         <DataTemplate DataType="{x:Type vm:DashboardViewModel}">
             <views:DashboardPage />
         </DataTemplate>
@@ -122,7 +123,7 @@
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
                     <Image x:Name="SidebarLogo" Width="46" Height="46" VerticalAlignment="Center"
-                           Source="pack://application:,,,/WinCoreManager;component/Assets/logo.png"
+                           Source="{StaticResource SidebarLogoImage}"
                            RenderOptions.BitmapScalingMode="HighQuality" AutomationProperties.Name="WinCore Manager" />
                     <StackPanel x:Name="BrandText" Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center">
                         <StackPanel.Style>

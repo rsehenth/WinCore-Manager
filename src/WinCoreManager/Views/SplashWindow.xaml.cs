@@ -34,6 +34,12 @@ public partial class SplashWindow : Window
         });
         InitializeComponent();
         Loader.Style = TransferProgress.Style = (Style)Resources["MarqueeProgressBar"];
+        // Só este botão enxerga Controls.xaml: na janela, os estilos implícitos mudariam os botões secundários.
+        AcceptUpdate.Resources.MergedDictionaries.Add(new ResourceDictionary
+        {
+            Source = new Uri("pack://application:,,,/WinCoreManager;component/Themes/Controls.xaml"),
+        });
+        AcceptUpdate.Style = (Style)AcceptUpdate.FindResource("PrimaryButton");
 
         Tagline.Text = tagline;
         _installed = version;

@@ -59,6 +59,12 @@ public partial class WindowsAppsView : UserControl
         model.PropertyChanged -= OnModelChanged;
         model.RefreshCommand.PropertyChanged -= OnModelChanged;
         PropertyChangedEventManager.RemoveHandler(LocalizationService.Current, OnLanguageChanged, nameof(LocalizationService.Culture));
+        foreach (var row in _rows) row.PropertyChanged -= OnSelectionChanged;
+        _rows = [];
+        _inventory = null;
+        _view = null;
+        AppList.ItemsSource = null;
+        Results.ItemsSource = null;
         _model = null;
     }
 
