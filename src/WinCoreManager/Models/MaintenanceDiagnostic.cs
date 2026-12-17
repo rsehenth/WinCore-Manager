@@ -9,6 +9,7 @@ public enum MaintenanceFinding
     DiskClean, DiskRepaired, DiskProblems, DiskOfflineRepair,
     DnsFlushed, DnsFailed,
     FullCompleted, FullPartial, FullFailed,
+    WmiRepositoryConsistent, WmiRepositoryInconsistent, WmiCheckFailed,
 }
 
 public sealed record MaintenanceDiagnostic(

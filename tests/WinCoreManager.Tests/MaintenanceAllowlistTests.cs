@@ -9,7 +9,7 @@ namespace WinCoreManager.Tests;
 public class MaintenanceAllowlistTests
 {
     [Fact]
-    public void Catálogo_contém_as_sete_ferramentas_do_MVP()
+    public void Catálogo_contém_as_oito_ferramentas_do_MVP()
     {
         var keys = MaintenanceService.Tools.Select(t => t.Key).ToHashSet();
 
@@ -23,6 +23,7 @@ public class MaintenanceAllowlistTests
                 "dism_restorehealth",
                 "chkdsk_scan",
                 "flushdns",
+                "wmi_verifyrepository",
             },
             keys);
     }
@@ -39,6 +40,7 @@ public class MaintenanceAllowlistTests
             ["dism_restorehealth"] = "/Online /Cleanup-Image /RestoreHealth",
             ["chkdsk_scan"] = "/scan",
             ["flushdns"] = "/flushdns",
+            ["wmi_verifyrepository"] = "/verifyrepository",
         };
 
         foreach (var tool in MaintenanceService.Tools)
@@ -60,7 +62,8 @@ public class MaintenanceAllowlistTests
     [Fact]
     public void Nenhum_argumento_destrutivo_está_na_allowlist()
     {
-        var forbidden = new[] { "/f", "/r", "/x", "/resetbase", "/reboot", "--silent", "--disable-interactivity" };
+        var forbidden = new[] { "/f", "/r", "/x", "/resetbase", "/reboot", "--silent", "--disable-interactivity",
+            "/salvagerepository", "/resetrepository" };
 
         foreach (var tool in MaintenanceService.Tools)
         {
@@ -80,6 +83,7 @@ public class MaintenanceAllowlistTests
         Assert.True(MaintenanceService.Tools.First(t => t.Key == "dism_restorehealth").RequiresElevation);
         Assert.True(MaintenanceService.Tools.First(t => t.Key == "chkdsk_scan").RequiresElevation);
         Assert.True(MaintenanceService.Tools.First(t => t.Key == "flushdns").RequiresElevation);
+        Assert.True(MaintenanceService.Tools.First(t => t.Key == "wmi_verifyrepository").RequiresElevation);
     }
 
     [Fact]

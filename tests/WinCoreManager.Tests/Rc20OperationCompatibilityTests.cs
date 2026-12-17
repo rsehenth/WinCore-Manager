@@ -32,9 +32,10 @@ public sealed partial class StartupPresentationTests
     [InlineData("dism_restorehealth", true, true)]
     [InlineData("chkdsk_scan", false, false)]
     [InlineData("flushdns", false, false)]
+    [InlineData("wmi_verifyrepository", false, false)]
     public void Rc20_each_maintenance_tool_declares_the_resources_it_really_uses(string key, bool servicing, bool packages)
     {
-        Assert.Equal(7, MaintenanceService.Tools.Count);
+        Assert.Equal(8, MaintenanceService.Tools.Count);
         var tool = MaintenanceService.Tools.Single(item => item.Key == key);
         Assert.Equal(servicing, tool.UsesServicingStack);
         Assert.Equal(packages, tool.SharesPackageChangeResources);

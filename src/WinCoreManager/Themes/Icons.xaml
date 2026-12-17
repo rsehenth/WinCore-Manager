@@ -34,6 +34,7 @@
     <Geometry x:Key="Icon.Chart">M5 21 V13 M12 21 V3 M19 21 V9</Geometry>
     <Geometry x:Key="Icon.Menu">M4 6 H20 M4 12 H20 M4 18 H20</Geometry>
     <Geometry x:Key="Icon.Warning">M12 3 L22 21 H2 Z M12 9 V15 M12 18 V18.2</Geometry>
+    <Geometry x:Key="Icon.Website">M21 12 A9 9 0 1 1 3 12 A9 9 0 1 1 21 12 M3 12 H21 M12 3 C8.5 6.8 8.5 17.2 12 21 M12 3 C15.5 6.8 15.5 17.2 12 21</Geometry>
 
     <!-- Ícones ilustrados oficiais (PNG transparente, Assets/Icons). -->
     <BitmapImage x:Key="Art.about" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/about.png" />

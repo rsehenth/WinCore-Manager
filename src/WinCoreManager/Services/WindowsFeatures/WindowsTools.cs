@@ -94,15 +94,21 @@ internal sealed class WindowsTools(bool? elevated = null, Func<ProcessStartInfo,
     }
 
     /// <summary>Start information for an absolute System32 image or console, without associations when elevated.</summary>
-    internal static ProcessStartInfo NativeStart(string path, bool elevated)
+    internal static ProcessStartInfo NativeStart(string path, bool elevated, string? arguments = null)
     {
-        if (!elevated) return new(path) { UseShellExecute = true, WorkingDirectory = Path.GetDirectoryName(path)! };
+        if (!elevated)
+        {
+            var standard = new ProcessStartInfo(path) { UseShellExecute = true, WorkingDirectory = Path.GetDirectoryName(path)! };
+            if (!string.IsNullOrEmpty(arguments)) standard.Arguments = arguments;
+            return standard;
+        }
         var console = path.EndsWith(".msc", StringComparison.OrdinalIgnoreCase);
         var info = new ProcessStartInfo(console ? Path.Combine(Environment.SystemDirectory, "mmc.exe") : path)
         {
             UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(path)!,
         };
         if (console) info.ArgumentList.Add(path);
+        else if (!string.IsNullOrEmpty(arguments)) info.Arguments = arguments;
         return info;
     }
 

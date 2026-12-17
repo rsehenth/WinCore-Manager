@@ -9,6 +9,7 @@ namespace WinCoreManager.Services;
 internal static partial class MaintenanceInterpreter
 {
     private const int RebootRequired = 3010;
+    private const int WmiRepositoryInconsistentCode = 1358;
     private const uint AccessDeniedHResult = 0x80070005;
     private const uint SourceMissingHResult = 0x800F081F;
     private const uint SourceDownloadHResult = 0x800F0906;
@@ -42,6 +43,7 @@ internal static partial class MaintenanceInterpreter
             "dism_restorehealth" => Dism(evidence, code, repair: true),
             "chkdsk_scan" when OnlineScanArguments().IsMatch(outcome.Arguments ?? "") => Disk(evidence, code),
             "flushdns" => Dns(evidence, code),
+            "wmi_verifyrepository" => Wmi(evidence, code),
             _ => new(Inconclusive),
         };
     }
@@ -222,6 +224,48 @@ internal static partial class MaintenanceInterpreter
             "nao foi possivel liberar o cache do resolvedor dns", "nao foi possivel limpar o cache de resolucao dns",
             "no se pudo vaciar la cache del resolver dns", "no se pudo vaciar la cache de resolucion de dns");
         return new(Resolve((flushed, code == 0 ? DnsFlushed : Inconclusive), (failed, DnsFailed)));
+    }
+
+    private static MaintenanceDiagnostic Wmi(Evidence evidence, int code)
+    {
+        var consistent = evidence.Has(
+            "wmi repository is consistent", "repository is consistent",
+            "repositorio wmi e consistente", "repositorio wmi esta consistente",
+            "repositorio wmi consistente", "repositorio do wmi e consistente",
+            "repositorio do wmi esta consistente", "repositorio do wmi consistente",
+            "repositorio wmi es coherente", "repositorio de wmi es coherente",
+            "repositorio wmi esta coherente", "repositorio de wmi esta coherente",
+            "repositorio wmi es consistente", "repositorio de wmi es consistente",
+            "repositorio wmi esta consistente", "repositorio de wmi esta consistente");
+        var inconsistent = evidence.Has(
+            "wmi repository is inconsistent", "wmi repository is not consistent",
+            "repository is inconsistent", "repository is not consistent",
+            "error_internal_db_corruption", "internal db corruption",
+            "repositorio wmi e inconsistente", "repositorio wmi esta inconsistente",
+            "repositorio wmi inconsistente", "repositorio wmi nao e consistente",
+            "repositorio wmi nao esta consistente", "repositorio wmi nao consistente",
+            "repositorio do wmi e inconsistente", "repositorio do wmi esta inconsistente",
+            "repositorio do wmi nao e consistente", "repositorio do wmi nao esta consistente",
+            "repositorio wmi es incoherente", "repositorio de wmi es incoherente",
+            "repositorio wmi esta incoherente", "repositorio de wmi esta incoherente",
+            "repositorio wmi no es coherente", "repositorio de wmi no es coherente",
+            "repositorio wmi no esta coherente", "repositorio de wmi no esta coherente",
+            "repositorio wmi es inconsistente", "repositorio de wmi es inconsistente",
+            "repositorio wmi no es consistente", "repositorio de wmi no es consistente",
+            "repositorio wmi no esta consistente", "repositorio de wmi no esta consistente");
+        var access = code is 5 or 740 || evidence.HasError(code, AccessDeniedHResult) ||
+            evidence.Has("access denied", "acesso negado", "acceso denegado",
+                "permission denied", "permissao negada", "permiso denegado",
+                "insufficient privileges", "privilegios insuficientes");
+        if (consistent && inconsistent) return new(Inconclusive);
+        if (access && (consistent || inconsistent)) return new(Inconclusive);
+        if (inconsistent) return new(WmiRepositoryInconsistent);
+        if (access) return new(AccessDenied);
+        if (consistent && code != 0) return new(Inconclusive);
+        if (consistent) return new(WmiRepositoryConsistent);
+        if (code == WmiRepositoryInconsistentCode) return new(WmiRepositoryInconsistent);
+        if (code == 0) return new(Inconclusive);
+        return new(WmiCheckFailed);
     }
 
     private static MaintenanceFinding Resolve(params (bool Matches, MaintenanceFinding Finding)[] candidates)

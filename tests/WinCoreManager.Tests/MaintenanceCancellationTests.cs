@@ -14,7 +14,7 @@ public class MaintenanceCancellationTests
 {
     [Fact]
     public void Somente_verificacoes_somente_leitura_podem_ser_encerradas() =>
-        Assert.Equal(["dism_checkhealth", "dism_scanhealth", "sfc_verifyonly"],
+        Assert.Equal(["dism_checkhealth", "dism_scanhealth", "sfc_verifyonly", "wmi_verifyrepository"],
             MaintenanceService.Tools.Where(tool => tool.SafeToTerminate).Select(tool => tool.Key).Order(StringComparer.Ordinal));
 
     [Fact]
@@ -25,6 +25,8 @@ public class MaintenanceCancellationTests
         Assert.True(MaintenanceService.Tools.First(t => t.Key == "sfc_verifyonly").UserCancellable);
         Assert.False(MaintenanceService.Tools.First(t => t.Key == "chkdsk_scan").UserCancellable);
         Assert.False(MaintenanceService.Tools.First(t => t.Key == "flushdns").UserCancellable);
+        Assert.True(MaintenanceService.Tools.First(t => t.Key == "wmi_verifyrepository").UserCancellable);
+        Assert.False(MaintenanceService.Tools.First(t => t.Key == "wmi_verifyrepository").ConfirmTermination);
 
         // A confirmação com aviso existe somente para reparos que alteram o Windows.
         Assert.True(MaintenanceService.Tools.First(t => t.Key == "sfc_scannow").ConfirmTermination);

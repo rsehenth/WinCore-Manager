@@ -16316,4 +16316,55 @@ Reduce el tiempo de espera de los submenús compatibles. No aumenta el rendimien
   <data name="Message.FullWhite" xml:space="preserve">
     <value>Full White</value>
   </data>
+  <data name="About.OfficialSite" xml:space="preserve">
+    <value>Sitio oficial</value>
+  </data>
+  <data name="Maintenance.Native.Reliability.Title" xml:space="preserve">
+    <value>Monitor de confiabilidad</value>
+  </data>
+  <data name="Maintenance.Native.Reliability.Description" xml:space="preserve">
+    <value>Consulte el historial de errores, bloqueos y estabilidad de Windows para identificar posibles problemas.</value>
+  </data>
+  <data name="Maintenance.Native.Reliability.Action" xml:space="preserve">
+    <value>Ver estabilidad</value>
+  </data>
+  <data name="Maintenance.Summary.Analysis.perfmon" xml:space="preserve">
+    <value>Apertura del Monitor de confiabilidad de Windows.</value>
+  </data>
+  <data name="Maintenance.WmiReport.Title" xml:space="preserve">
+    <value>Comprobación de integridad de WMI</value>
+  </data>
+  <data name="Maintenance.WmiReport.Description" xml:space="preserve">
+    <value>Comprueba la consistencia del repositorio que proporciona información sobre hardware, servicios y sistema de Windows sin realizar reparaciones.</value>
+  </data>
+  <data name="Maintenance.WmiReport.Effects" xml:space="preserve">
+    <value>La comprobación es de solo lectura y no repara, reconstruye ni restablece el repositorio WMI.</value>
+  </data>
+  <data name="Maintenance.WmiReport.Duration" xml:space="preserve">
+    <value>Segundos a pocos minutos</value>
+  </data>
+  <data name="Maintenance.Phase.WmiVerify" xml:space="preserve">
+    <value>Comprobando la consistencia del repositorio WMI…</value>
+  </data>
+  <data name="Maintenance.Summary.Analysis.wmi_verifyrepository" xml:space="preserve">
+    <value>Se pidió a winmgmt que solo verificara la consistencia del repositorio WMI sin realizar reparaciones.</value>
+  </data>
+  <data name="Maintenance.Summary.Result.WmiRepositoryConsistent" xml:space="preserve">
+    <value>Windows informó que el repositorio WMI es consistente. No se detectó ninguna inconsistencia en esta comprobación.</value>
+  </data>
+  <data name="Maintenance.Summary.Result.WmiRepositoryInconsistent" xml:space="preserve">
+    <value>Windows informó que el repositorio WMI es inconsistente. La comprobación es solo diagnóstica y no modificó el repositorio.</value>
+  </data>
+  <data name="Maintenance.Summary.Result.WmiCheckFailed" xml:space="preserve">
+    <value>Windows no completó la comprobación del repositorio WMI. Un fallo de ejecución por sí solo no confirma una inconsistencia del repositorio.</value>
+  </data>
+  <data name="Maintenance.Summary.Next.WmiInconsistent" xml:space="preserve">
+    <value>Revise el registro y busque orientación de soporte antes de reparar o reconstruir el repositorio WMI. Esta etapa no modifica el repositorio.</value>
+  </data>
+  <data name="Maintenance.Summary.Next.WmiFailed" xml:space="preserve">
+    <value>Revise el registro para comprobar el mensaje y el código devueltos. Un fallo de ejecución no confirma una inconsistencia del repositorio.</value>
+  </data>
+  <data name="Maintenance.Summary.Next.WmiAccess" xml:space="preserve">
+    <value>Ejecute la comprobación en una sesión con privilegios de administrador y confirme la elevación solicitada por Windows.</value>
+  </data>
 </root>

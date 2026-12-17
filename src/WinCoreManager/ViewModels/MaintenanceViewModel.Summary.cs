@@ -39,7 +39,7 @@ public sealed record MaintenanceSummaryDisplay(string? Title, LocalizedMessages 
     internal static MaintenanceSummaryDisplay Create(MaintenanceSummary summary)
     {
         var finding = summary.Diagnostic.Finding;
-        if (summary.ToolKey is "mrt" or "memory" && finding is not (Empty or Running))
+        if (summary.ToolKey is "mrt" or "memory" or "perfmon" && finding is not (Empty or Running))
             return new(summary.Title, Text("Native.Status." + finding), Text($"Analysis.{summary.ToolKey}"),
                 Text("Native.Result." + finding), null, []);
         var isFullRepair = summary.ToolKey == MaintenanceSummary.FullRepairKey;
@@ -73,6 +73,8 @@ public sealed record MaintenanceSummaryDisplay(string? Title, LocalizedMessages 
             SfcPartial or DismPartial or FullPartial => "Partial",
             SfcUnrepaired or DismRepairPending or DismNotRepairable => "Unresolved",
             DnsFlushed or FullCompleted => "Completed",
+            WmiRepositoryConsistent => "Clean",
+            WmiRepositoryInconsistent => "Problems",
             _ => "Failed",
         }));
 
@@ -83,7 +85,9 @@ public sealed record MaintenanceSummaryDisplay(string? Title, LocalizedMessages 
     {
         var key = diagnostic.Finding switch
         {
-            SfcClean or DismClean or DiskClean => "None",
+            SfcClean or DismClean or DiskClean or WmiRepositoryConsistent => "None",
+            WmiRepositoryInconsistent => "WmiInconsistent",
+            WmiCheckFailed => "WmiFailed",
             SfcViolations or DismRestored => "RunSfc",
             SfcRepaired or DiskRepaired or FullCompleted => "CheckSymptoms",
             SfcPartial or SfcUnrepaired => "SfcUnrepaired",
@@ -95,6 +99,7 @@ public sealed record MaintenanceSummaryDisplay(string? Title, LocalizedMessages 
             DismPartial or DismRepairFailed => "DismLog",
             DiskProblems or DiskOfflineRepair => "DiskAdditional",
             DnsFlushed or DnsFailed => "DnsTest",
+            AccessDenied when toolKey == Services.MaintenanceService.WmiVerifyRepositoryKey => "WmiAccess",
             AccessDenied => "CheckAccess",
             Cancelled => "RepeatWhenReady",
             Interrupted => "CheckProcess",

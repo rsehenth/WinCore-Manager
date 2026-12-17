@@ -60,7 +60,7 @@ internal static partial class Program
         if (Args.ContainsKey("appcenter-2") || Args.ContainsKey("rc20-applogos") || Args.ContainsKey("rc22-updates-progress") ||
             Args.ContainsKey("stable-1.0.1") || Args.ContainsKey("stable-etapa05") || Args.ContainsKey("etapa04-dns") ||
             Args.ContainsKey("etapa05e-diagnostics") || Args.ContainsKey("etapa06e-design") || Args.ContainsKey("etapa07a") ||
-            Args.ContainsKey("etapa07b") || Args.ContainsKey("v111"))
+            Args.ContainsKey("etapa07b") || Args.ContainsKey("v111") || Args.ContainsKey("etapa04b"))
             Args["out"] = Path.GetFullPath(Args["out"]);
         if (Args.ContainsKey("rc22-etapa16b-capture") || Args.ContainsKey("rc22-etapa16b-profile"))
         {
@@ -135,6 +135,7 @@ internal static partial class Program
             if (Args.ContainsKey("etapa06e-design") || Args.ContainsKey("etapa07a")) ConfigureEtapa06EDesign(services);
             if (Args.ContainsKey("etapa07b")) ConfigureEtapa07B(services);
             if (Args.ContainsKey("v111")) ConfigureV111(services);
+            if (Args.ContainsKey("etapa04b")) ConfigureEtapa04B(services);
         });
         app.InitializeComponent();
         app.Startup += (_, _) => app.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(async () =>
@@ -191,6 +192,12 @@ internal static partial class Program
         if (Args.ContainsKey("expanded-chart-check"))
         {
             await CaptureExpandedChartsAsync(window, vm, outDir, scale);
+            return;
+        }
+
+        if (Args.ContainsKey("etapa04b"))
+        {
+            await CaptureEtapa04BAsync(window, vm, outDir, scale);
             return;
         }
 

@@ -45,7 +45,15 @@ public partial class MaintenanceViewModel : ViewModelBase
         }
 
         _selectedDrive = FixedDrives.Contains("C") ? "C" : FixedDrives.FirstOrDefault();
+        WmiCheckTool = MaintenanceService.Tools.Single(tool => tool.Key == MaintenanceService.WmiVerifyRepositoryKey);
+        ToolCards = MaintenanceService.Tools
+            .Where(tool => tool.Key != MaintenanceService.WmiVerifyRepositoryKey)
+            .Cast<object>()
+            .Append(ReliabilityCardMarker)
+            .ToArray();
     }
+
+    private static readonly object ReliabilityCardMarker = new();
 
     public Func<MaintenanceConfirmationRequest, Task<bool>>? ConfirmHandler { get; set; }
 
@@ -56,6 +64,10 @@ public partial class MaintenanceViewModel : ViewModelBase
     public Func<string, string, Task<bool>>? CancelConfirmHandler { get; set; }
 
     public IReadOnlyList<MaintenanceToolDef> Tools => MaintenanceService.Tools;
+
+    public MaintenanceToolDef WmiCheckTool { get; }
+
+    public IReadOnlyList<object> ToolCards { get; }
 
     public ObservableCollection<string> FixedDrives { get; } = new();
 
@@ -920,6 +932,7 @@ public partial class MaintenanceViewModel : ViewModelBase
         "dism_restorehealth" => "Maintenance.Phase.DismRestore",
         "chkdsk_scan" => "Maintenance.Phase.Chkdsk",
         "flushdns" => "Maintenance.Phase.FlushDns",
+        MaintenanceService.WmiVerifyRepositoryKey => "Maintenance.Phase.WmiVerify",
         _ => "Maintenance.Phase.Preparing",
     });
 

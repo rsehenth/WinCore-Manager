@@ -38,6 +38,8 @@ public sealed class MaintenanceOutcome
 /// </summary>
 public sealed class MaintenanceService
 {
+    public const string WmiVerifyRepositoryKey = "wmi_verifyrepository";
+
     private readonly SemaphoreSlim _gate = new(1, 1);
     private readonly IHistoryService _history;
 
@@ -438,6 +440,7 @@ public sealed class MaintenanceService
     {
         var systemDirectory = Environment.SystemDirectory;
         string Exe(string name) => Path.Combine(systemDirectory, name);
+        string Wbem(string name) => Path.Combine(systemDirectory, "wbem", name);
 
         return new List<MaintenanceToolDef>
         {
@@ -504,6 +507,15 @@ public sealed class MaintenanceService
                 LocalizationService.Source("Message.ClearsTheWindowsDNSResolverCache"),
                 LocalizationService.Source("Message.ClearsTheLocalDNSCacheWithoutRemovingUser"),
                 LocalizationService.Source("Message.Seconds")),
+            new(
+                WmiVerifyRepositoryKey,
+                LocalizationService.Source("Maintenance.WmiReport.Title"),
+                Wbem("winmgmt.exe"),
+                "/verifyrepository",
+                true,
+                LocalizationService.Source("Maintenance.WmiReport.Description"),
+                LocalizationService.Source("Maintenance.WmiReport.Effects"),
+                LocalizationService.Source("Maintenance.WmiReport.Duration")),
         }.AsReadOnly();
     }
 }

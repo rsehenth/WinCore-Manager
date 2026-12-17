@@ -38,15 +38,20 @@ public partial class MaintenanceViewModel
     internal void StopNativeObservation() => _nativeObservation?.Cancel();
     internal bool ObservingNativeTool => OpenNativeToolCommand.IsRunning;
 
-    private bool CanOpenNativeTool(string? tool) => !IsRunning && tool is "mrt" or "memory";
+    private bool CanOpenNativeTool(string? tool) => !IsRunning && tool is "mrt" or "memory" or "perfmon";
 
     [RelayCommand(CanExecute = nameof(CanOpenNativeTool))]
     private async Task OpenNativeToolAsync(string? tool)
     {
         if (!CanOpenNativeTool(tool)) return;
         var memory = tool == "memory";
-        var name = LocalizationService.Source(memory ? "Maintenance.Native.Memory.Title" : "Maintenance.Native.Mrt.Title");
-        var executable = memory ? "mdsched.exe" : "mrt.exe";
+        var (titleKey, executable) = tool switch
+        {
+            "memory" => ("Maintenance.Native.Memory.Title", "mdsched.exe"),
+            "perfmon" => ("Maintenance.Native.Reliability.Title", "perfmon.exe"),
+            _ => ("Maintenance.Native.Mrt.Title", "mrt.exe"),
+        };
+        var name = LocalizationService.Source(titleKey);
         if (PackageOperationDisabledReason is not null || SelfUpdateBusy?.Invoke() == true ||
             memory && NativeCriticalBusy?.Invoke() == true || TryReserveNativeWindow is null)
         {

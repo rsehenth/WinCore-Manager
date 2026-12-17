@@ -23,6 +23,9 @@ internal sealed partial class WindowsExternalNavigation : IExternalNavigation
     /// <summary>Documentação oficial da metodologia do Benchmark.</summary>
     public static Uri BenchmarkGuide { get; } = new("https://github.com/rsehenth/WinCore-Manager/blob/main/docs/BENCHMARK.md");
 
+    /// <summary>Site oficial do WinCore Manager, exibido na página Sobre.</summary>
+    public static Uri OfficialSite { get; } = new("https://wincoremanager.pages.dev/");
+
     /// <summary>Perfil do autor (créditos do Sobre). Como as outras URLs fixas, é aceita fora do padrão dono/repositório.</summary>
     public static Uri AuthorProfile { get; } = new("https://github.com/rsehenth");
 
@@ -34,9 +37,12 @@ internal sealed partial class WindowsExternalNavigation : IExternalNavigation
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex GitHubRepository();
 
+    internal static bool IsAllowedWeb(Uri uri) =>
+        uri == AuthorProfile || uri == PawnIoSite || uri == BenchmarkGuide || uri == OfficialSite ||
+        RepositoryUri(uri.OriginalString) is not null;
+
     public bool OpenWeb(Uri uri) =>
-        (uri == AuthorProfile || uri == PawnIoSite || uri == BenchmarkGuide || RepositoryUri(uri.OriginalString) is not null)
-        && Start(new ProcessStartInfo(uri.AbsoluteUri) { UseShellExecute = true });
+        IsAllowedWeb(uri) && Start(new ProcessStartInfo(uri.AbsoluteUri) { UseShellExecute = true });
 
     public bool OpenFileLocation(string path)
     {
