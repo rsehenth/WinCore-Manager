@@ -445,6 +445,10 @@ public sealed partial class ProcessMonitorViewModel : ViewModelBase
             _hasFrame = false;
             if (_initialInventoryComplete) Status = L("PreviousInventory");
             _highlights.Clear();
+            _seen.Clear();
+            _pidIndex.Clear();
+            _seen.TrimExcess(256);
+            _pidIndex.TrimExcess(256);
             PersistentCpuNote = HungNote = ProcessGpuNote = null;
         }
         UpdateSession();

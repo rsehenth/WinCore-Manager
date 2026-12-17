@@ -1,3 +1,4 @@
+using System.Buffers;
 using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
@@ -273,9 +274,13 @@ internal sealed class ProcessMetadata
 
     private static bool SamePath(SafeFileHandle file, string path)
     {
-        var output = new char[32768];
-        var length = GetFinalPathNameByHandle(file, output, (uint)output.Length, 0);
-        return length is > 4 and < 32768 && new string(output, 0, (int)length).Equals(@"\\?\" + path, StringComparison.OrdinalIgnoreCase);
+        var output = ArrayPool<char>.Shared.Rent(32768);
+        try
+        {
+            var length = GetFinalPathNameByHandle(file, output, (uint)output.Length, 0);
+            return length is > 4 and < 32768 && new string(output, 0, (int)length).Equals(@"\\?\" + path, StringComparison.OrdinalIgnoreCase);
+        }
+        finally { ArrayPool<char>.Shared.Return(output); }
     }
 
     private static ImageSource? ReadIcon(string path)

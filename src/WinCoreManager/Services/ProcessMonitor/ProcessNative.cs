@@ -1,3 +1,4 @@
+using System.Buffers;
 using System.Runtime.InteropServices;
 using System.Security.Principal;
 using System.Text;
@@ -178,13 +179,22 @@ internal static class ProcessNative
 
     internal static string? ImagePath(SafeProcessHandle handle)
     {
-        var buffer = new char[512];
-        var size = (uint)buffer.Length;
-        if (QueryFullProcessImageName(handle, 0, buffer, ref size)) return new string(buffer, 0, (int)size);
-        if (Marshal.GetLastWin32Error() != 122) return null;
-        buffer = new char[32768];
-        size = (uint)buffer.Length;
-        return QueryFullProcessImageName(handle, 0, buffer, ref size) ? new string(buffer, 0, (int)size) : null;
+        var buffer = ArrayPool<char>.Shared.Rent(512);
+        try
+        {
+            var size = (uint)buffer.Length;
+            if (QueryFullProcessImageName(handle, 0, buffer, ref size)) return new string(buffer, 0, (int)size);
+            if (Marshal.GetLastWin32Error() != 122) return null;
+        }
+        finally { ArrayPool<char>.Shared.Return(buffer); }
+
+        var large = ArrayPool<char>.Shared.Rent(32768);
+        try
+        {
+            var size = (uint)large.Length;
+            return QueryFullProcessImageName(handle, 0, large, ref size) ? new string(large, 0, (int)size) : null;
+        }
+        finally { ArrayPool<char>.Shared.Return(large); }
     }
 
     internal static (string? Owner, int? Session, bool? Elevated) Identity(SafeProcessHandle handle)
@@ -233,14 +243,24 @@ internal static class ProcessNative
     internal static string? PackageDirectory(SafeProcessHandle handle)
     {
         // Read registration for the package identity attached to this exact process object.
-        var name = new char[128];
-        var size = (uint)name.Length;
-        if (GetPackageFullName(handle, ref size, name) != 0 || size is < 2 or > 128) return null;
-        var package = new string(name, 0, (int)size - 1);
-        var path = new char[32768];
-        size = (uint)path.Length;
-        return GetPackagePathByFullName(package, ref size, path) == 0 && size is > 1 and <= 32768
-            ? new string(path, 0, (int)size - 1) : null;
+        var name = ArrayPool<char>.Shared.Rent(128);
+        string package;
+        try
+        {
+            var size = (uint)name.Length;
+            if (GetPackageFullName(handle, ref size, name) != 0 || size is < 2 or > 128) return null;
+            package = new string(name, 0, (int)size - 1);
+        }
+        finally { ArrayPool<char>.Shared.Return(name); }
+
+        var path = ArrayPool<char>.Shared.Rent(32768);
+        try
+        {
+            var size = (uint)path.Length;
+            return GetPackagePathByFullName(package, ref size, path) == 0 && size is > 1 and <= 32768
+                ? new string(path, 0, (int)size - 1) : null;
+        }
+        finally { ArrayPool<char>.Shared.Return(path); }
     }
 
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]

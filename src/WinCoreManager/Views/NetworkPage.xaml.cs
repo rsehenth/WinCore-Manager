@@ -14,21 +14,33 @@ public partial class NetworkPage : UserControl
 {
     public NetworkPage() => InitializeComponent();
 
-    private NetworkViewModel? Network => DataContext as NetworkViewModel;
-    private NetworkScannerViewModel? Scanner => Network?.Scanner;
-    private DnsBenchmarkViewModel? Dns => Network?.DnsBenchmark;
-    private NetworkDiagnosticViewModel? Diagnostics => Network?.Diagnostics;
+    private NetworkViewModel? _network;
+    private NetworkScannerViewModel? _scanner;
+    private DnsBenchmarkViewModel? _dns;
+    private NetworkDiagnosticViewModel? _diagnostics;
+
+    private NetworkViewModel? Network => _network ?? DataContext as NetworkViewModel;
+    private NetworkScannerViewModel? Scanner => _scanner ?? Network?.Scanner;
+    private DnsBenchmarkViewModel? Dns => _dns ?? Network?.DnsBenchmark;
+    private NetworkDiagnosticViewModel? Diagnostics => _diagnostics ?? Network?.Diagnostics;
 
     private void OnPageLoaded(object sender, RoutedEventArgs e)
     {
-        if (Scanner is { } scanner)
+        if (DataContext is not NetworkViewModel network) return;
+        if (_network is not null && !ReferenceEquals(_network, network)) Detach();
+        _network = network;
+        _scanner = network.Scanner;
+        _dns = network.DnsBenchmark;
+        _diagnostics = network.Diagnostics;
+
+        if (_scanner is { } scanner)
         {
             scanner.PickSavePath = PickSavePath;
             scanner.CopyText = CopyText;
             scanner.Confirm = ConfirmAction;
             scanner.LaunchUri = LaunchUri;
         }
-        if (Dns is { } dns)
+        if (_dns is { } dns)
         {
             dns.PickSavePath = PickSavePath;
             dns.CopyText = CopyText;
@@ -39,7 +51,7 @@ public partial class NetworkPage : UserControl
             PropertyChangedEventManager.AddHandler(dns, OnDnsPropertyChanged, nameof(DnsBenchmarkViewModel.ShowAdvancedColumns));
             UpdateDnsAdvancedColumns(dns.ShowAdvancedColumns);
         }
-        if (Diagnostics is { } diagnostics)
+        if (_diagnostics is { } diagnostics)
         {
             diagnostics.PickSavePath = PickSavePath;
             diagnostics.CopyText = CopyText;
@@ -48,20 +60,22 @@ public partial class NetworkPage : UserControl
             diagnostics.OpenHistory = OpenDiagnosticHistory;
             diagnostics.RefreshInternetTestHistory();
         }
-        if (Network is { } network)
-            PropertyChangedEventManager.AddHandler(network, OnNetworkPropertyChanged, nameof(NetworkViewModel.SelectedTab));
+        PropertyChangedEventManager.AddHandler(network, OnNetworkPropertyChanged, nameof(NetworkViewModel.SelectedTab));
     }
 
-    private void OnPageUnloaded(object sender, RoutedEventArgs e)
+    private void OnPageUnloaded(object sender, RoutedEventArgs e) => Detach();
+
+    private void Detach()
     {
-        if (Scanner is { } scanner)
+        // Use the references captured on load: WPF replaces DataContext before Unloaded fires.
+        if (_scanner is { } scanner)
         {
             if (scanner.PickSavePath == PickSavePath) scanner.PickSavePath = null;
             if (scanner.CopyText == CopyText) scanner.CopyText = null;
             if (scanner.Confirm == ConfirmAction) scanner.Confirm = null;
             if (scanner.LaunchUri == LaunchUri) scanner.LaunchUri = null;
         }
-        if (Dns is { } dns)
+        if (_dns is { } dns)
         {
             if (dns.PickSavePath == PickSavePath) dns.PickSavePath = null;
             if (dns.CopyText == CopyText) dns.CopyText = null;
@@ -71,7 +85,7 @@ public partial class NetworkPage : UserControl
             if (dns.ShowAllProviders == OpenDnsAllProviders) dns.ShowAllProviders = null;
             PropertyChangedEventManager.RemoveHandler(dns, OnDnsPropertyChanged, nameof(DnsBenchmarkViewModel.ShowAdvancedColumns));
         }
-        if (Diagnostics is { } diagnostics)
+        if (_diagnostics is { } diagnostics)
         {
             if (diagnostics.PickSavePath == PickSavePath) diagnostics.PickSavePath = null;
             if (diagnostics.CopyText == CopyText) diagnostics.CopyText = null;
@@ -79,8 +93,12 @@ public partial class NetworkPage : UserControl
             if (diagnostics.LaunchUri == LaunchUri) diagnostics.LaunchUri = null;
             if (diagnostics.OpenHistory == OpenDiagnosticHistory) diagnostics.OpenHistory = null;
         }
-        if (Network is { } network)
+        if (_network is { } network)
             PropertyChangedEventManager.RemoveHandler(network, OnNetworkPropertyChanged, nameof(NetworkViewModel.SelectedTab));
+        _network = null;
+        _scanner = null;
+        _dns = null;
+        _diagnostics = null;
     }
 
     private void OnNetworkPropertyChanged(object? sender, PropertyChangedEventArgs e)
