@@ -646,6 +646,7 @@ public sealed partial class BenchmarkViewModel : ViewModelBase
             : composed is not null ? L("Benchmark.Overview.ComposedTitle")
             : estimate?.Score is not null ? L("Benchmark.Overview.EstimatedTitle")
             : L("Benchmark.Overview.UnavailableTitle");
+        ScoreIsEstimated = estimate?.Score is not null;
         ScoreMethod = estimate?.Score is not null ? L("Benchmark.Overview.EstimatedMethod")
             : HasScore ? L("Benchmark.Methodology") : "";
         ScoreCaption = full is not null ? L("Benchmark.Overview.MeasuredOn", SelectedDrive?.Letter)
@@ -719,7 +720,8 @@ public sealed partial class BenchmarkViewModel : ViewModelBase
         EstimateSummary = new(estimated, N(estimate.Score), Fill(estimate.Score),
             L(estimated ? "Benchmark.Overview.EstimatedTitle" : "Benchmark.Overview.UnavailableTitle"),
             L("Benchmark.Overview.EstimatedMethod"), Rating(estimate.Tier), Confidence(estimate),
-            L(!IsLoaded ? "Dashboard.Carousel.Loading" : estimated ? "Dashboard.Carousel.EstimateNote" : "Benchmark.Overview.EstimatedRequired"));
+            L(!IsLoaded ? "Dashboard.Carousel.Loading" : estimated ? "Dashboard.Carousel.EstimateNote" : "Benchmark.Overview.EstimatedRequired"))
+            { Estimated = true };
 
         var score = full?.Score ?? composed?.Score;
         var measured = score is > 0;

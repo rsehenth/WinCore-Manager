@@ -312,16 +312,22 @@
                         <Border Style="{StaticResource Panel}" Padding="22,20">
                             <DockPanel>
                                 <StackPanel DockPanel.Dock="Left" Width="190" Margin="0,0,24,0" VerticalAlignment="Top">
-                                <Grid Height="190">
-                                    <c:ScoreRing Fraction="{Binding ScoreFraction}" Reference="{Binding ReferenceMark, Mode=OneWay}" Thickness="12"
-                                                 Track="{DynamicResource ProgressTrackBrush}" Fill="{DynamicResource AccentBrush}"
-                                                 Mark="{DynamicResource TextPrimaryBrush}" />
-                                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
-                                        <TextBlock Text="{Binding ScoreText}" Style="{StaticResource Metric}" FontSize="44" HorizontalAlignment="Center"
-                                                   AutomationProperties.Name="{Binding ScoreText}" />
-                                        <TextBlock Text="{Binding ScoreMethod}" Style="{StaticResource CaptionText}" HorizontalAlignment="Center" />
-                                    </StackPanel>
-                                </Grid>
+                                <c:TechGauge Width="190" Height="190" Maximum="1" Value="{Binding ScoreFraction, Mode=OneWay}" HasReading="{Binding HasScore, Mode=OneWay}"
+                                             Reference="{Binding ReferenceMark, Mode=OneWay}" Hollow="{Binding ScoreIsEstimated, Mode=OneWay}"
+                                             Stroke="{DynamicResource ScoreGaugeBrush}" Text="{Binding ScoreText}" Label="{loc:Loc Benchmark.Gauge.Points}">
+                                    <c:TechGauge.Style>
+                                        <Style TargetType="c:TechGauge">
+                                            <Setter Property="CapsuleText" Value="{loc:Loc Benchmark.Gauge.Measured}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding ScoreIsEstimated}" Value="True">
+                                                    <Setter Property="CapsuleText" Value="{loc:Loc Benchmark.Gauge.Estimated}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </c:TechGauge.Style>
+                                </c:TechGauge>
+                                <TextBlock Text="{Binding ScoreMethod}" Style="{StaticResource CaptionText}" HorizontalAlignment="Center"
+                                           TextAlignment="Center" TextWrapping="Wrap" Margin="0,4,0,0" />
                                 <Button x:Name="UnderstandScoreButton" Style="{StaticResource GhostButton}" Content="{loc:Loc Benchmark.Guide.Open}"
                                         Margin="0,8,0,0" FontSize="13" Foreground="{DynamicResource AccentTextBrush}" Click="OpenGuide" />
                                 </StackPanel>

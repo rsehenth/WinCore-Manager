@@ -61,6 +61,13 @@
     <SolidColorBrush x:Key="DangerSubtleBrush" Color="{DynamicResource {x:Static SystemColors.WindowColorKey}}" />
     <SolidColorBrush x:Key="DangerHoverBrush" Color="{DynamicResource {x:Static SystemColors.HighlightColorKey}}" />
     <SolidColorBrush x:Key="InfoSubtleBrush" Color="{DynamicResource {x:Static SystemColors.WindowColorKey}}" />
+
+    <!-- medidores: a temperatura colore só o texto da cápsula; o WinCore Score não usa cor térmica -->
+    <SolidColorBrush x:Key="ThermalColdTextBrush" Color="{DynamicResource {x:Static SystemColors.WindowTextColorKey}}" />
+    <SolidColorBrush x:Key="ThermalNormalTextBrush" Color="{DynamicResource {x:Static SystemColors.WindowTextColorKey}}" />
+    <SolidColorBrush x:Key="ThermalWarmTextBrush" Color="{DynamicResource {x:Static SystemColors.WindowTextColorKey}}" />
+    <SolidColorBrush x:Key="ThermalHotTextBrush" Color="{DynamicResource {x:Static SystemColors.WindowTextColorKey}}" />
+    <SolidColorBrush x:Key="ScoreGaugeBrush" Color="{DynamicResource {x:Static SystemColors.WindowTextColorKey}}" />
     <SolidColorBrush x:Key="PurpleBrush" Color="{DynamicResource {x:Static SystemColors.WindowTextColorKey}}" />
     <SolidColorBrush x:Key="CyanBrush" Color="{DynamicResource {x:Static SystemColors.WindowTextColorKey}}" />
     <SolidColorBrush x:Key="WidgetCpuBrush" Color="{DynamicResource {x:Static SystemColors.WindowTextColorKey}}" />
@@ -108,8 +115,14 @@
     <Color x:Key="ProgressGlowColor">#FFFFFFFF</Color>
     <sys:Double x:Key="SidebarArtOpacity">0</sys:Double>
     <sys:Double x:Key="BannerOpacity">0</sys:Double>
+    <sys:Boolean x:Key="RichVisuals">False</sys:Boolean>
 
     <!-- arte do cartão da Limpeza -->
     <ImageBrush x:Key="CleanupArtBrush" />
     <ImageBrush x:Key="CleanupWavesBrush" />
+
+    <!-- medidor 3D -->
+    <DrawingImage x:Key="TechGaugeBezelImage" />
+    <DrawingImage x:Key="TechGaugeNeedleImage" />
+    <SolidColorBrush x:Key="TechGaugeFaceBrush" Color="{DynamicResource {x:Static SystemColors.WindowColorKey}}" />
 </ResourceDictionary>

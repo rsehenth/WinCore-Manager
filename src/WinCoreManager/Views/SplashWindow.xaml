@@ -43,13 +43,7 @@
             </Ellipse>
 
             <StackPanel VerticalAlignment="Top" Margin="0,24,0,0">
-                <Image Width="108" Height="108" RenderOptions.BitmapScalingMode="HighQuality"
-                       AutomationProperties.Name="WinCore Manager">
-                    <Image.Source>
-                        <BitmapImage UriSource="pack://application:,,,/WinCoreManager;component/Assets/logo.png"
-                                     DecodePixelWidth="256" />
-                    </Image.Source>
-                </Image>
+                <c:AnimatedLogo Width="108" Height="108" HorizontalAlignment="Center" />
                 <TextBlock Text="WinCore Manager" Margin="0,12,0,0" HorizontalAlignment="Center"
                            FontFamily="Segoe UI Variable Display, Segoe UI" FontSize="27" FontWeight="Bold"
                            Foreground="{DynamicResource TextPrimaryBrush}" />

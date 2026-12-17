@@ -9351,4 +9351,28 @@ Reduz o tempo de espera dos submenus compatíveis. Não aumenta o desempenho do 
   <data name="DriverInfo.Filter.AllHint" xml:space="preserve"><value>Mostrar todos os dispositivos e limpar pesquisa, categoria e estado.</value></data>
   <data name="DriverInfo.Filter.ProblemsHint" xml:space="preserve"><value>Mostrar somente dispositivos presentes com problema diferente de desativado.</value></data>
   <data name="DriverInfo.Filter.MissingHint" xml:space="preserve"><value>Mostrar somente dispositivos presentes com falta de driver (código 28).</value></data>
+  <data name="Dashboard.Thermal.Cold" xml:space="preserve">
+    <value>Temperatura baixa</value>
+  </data>
+  <data name="Dashboard.Thermal.Normal" xml:space="preserve">
+    <value>Temperatura normal</value>
+  </data>
+  <data name="Dashboard.Thermal.Warm" xml:space="preserve">
+    <value>Temperatura elevada</value>
+  </data>
+  <data name="Dashboard.Thermal.Hot" xml:space="preserve">
+    <value>Temperatura alta</value>
+  </data>
+  <data name="Dashboard.Thermal.Unavailable" xml:space="preserve">
+    <value>Temperatura indisponível</value>
+  </data>
+  <data name="Benchmark.Gauge.Estimated" xml:space="preserve">
+    <value>Estimada</value>
+  </data>
+  <data name="Benchmark.Gauge.Measured" xml:space="preserve">
+    <value>Medida</value>
+  </data>
+  <data name="Benchmark.Gauge.Points" xml:space="preserve">
+    <value>pontos</value>
+  </data>
 </root>

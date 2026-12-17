@@ -15,6 +15,7 @@ public sealed record BenchmarkGaugeSummary(bool HasScore, string Score, double F
     string Rating, string Detail, string Note, string Hint = "")
 {
     public double Reference => 1000 / BenchmarkViewModel.Scale;
+    public bool Estimated { get; init; }
 }
 
 // Somente apresentação: nada aqui mede, pontua ou decide quando um teste pode rodar.
@@ -22,6 +23,7 @@ public sealed partial class BenchmarkViewModel
 {
     /// <summary>Posição da referência (1000 pontos) no anel e nas barras de pontuação.</summary>
     public double ReferenceMark => 1000 / Scale;
+    [ObservableProperty] private bool _scoreIsEstimated;
 
     [ObservableProperty, NotifyPropertyChangedFor(nameof(CanStartMeasurement))] private bool _isLoading;
 

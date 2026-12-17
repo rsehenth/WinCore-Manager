@@ -79,15 +79,21 @@
         <DataTemplate x:Key="ScoreGauge">
             <!-- Reserva o espaço do anel e das linhas do resumo antes de carregar os dados. -->
             <StackPanel HorizontalAlignment="Center" MaxWidth="440" MinHeight="240">
-                <Grid Width="140" Height="140">
-                    <c:ScoreRing Fraction="{Binding Fraction}" Reference="{Binding Reference, Mode=OneWay}" Thickness="10"
-                                 Track="{DynamicResource ProgressTrackBrush}" Fill="{DynamicResource AccentBrush}"
-                                 Mark="{DynamicResource TextPrimaryBrush}" />
-                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="104">
-                        <TextBlock Text="{Binding Score}" Style="{StaticResource ValueText}" FontSize="30" HorizontalAlignment="Center" />
-                        <TextBlock Text="{Binding Method}" Style="{StaticResource CaptionText}" TextAlignment="Center" TextWrapping="Wrap" />
-                    </StackPanel>
-                </Grid>
+                <c:TechGauge Width="132" Height="132" Maximum="1" Value="{Binding Fraction, Mode=OneWay}" HasReading="{Binding HasScore, Mode=OneWay}"
+                             Reference="{Binding Reference, Mode=OneWay}" Hollow="{Binding Estimated, Mode=OneWay}"
+                             Stroke="{DynamicResource ScoreGaugeBrush}" Text="{Binding Score}" Label="{loc:Loc Benchmark.Gauge.Points}">
+                    <c:TechGauge.Style>
+                        <Style TargetType="c:TechGauge">
+                            <Setter Property="CapsuleText" Value="{loc:Loc Benchmark.Gauge.Measured}" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Estimated}" Value="True">
+                                    <Setter Property="CapsuleText" Value="{loc:Loc Benchmark.Gauge.Estimated}" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </c:TechGauge.Style>
+                </c:TechGauge>
+                <TextBlock Text="{Binding Method}" Style="{StaticResource CaptionText}" TextAlignment="Center" TextWrapping="Wrap" />
                 <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextAlignment="Center" TextWrapping="Wrap" />
                 <TextBlock Text="{Binding Rating}" TextAlignment="Center" TextWrapping="Wrap" />
                 <TextBlock Text="{Binding Detail}" Style="{StaticResource CaptionText}" TextAlignment="Center" TextWrapping="Wrap" />
@@ -114,6 +120,8 @@
                 <Image x:Name="HeaderBanner" Source="pack://application:,,,/WinCoreManager;component/Assets/Nebula/banner.png"
                        HorizontalAlignment="Right" VerticalAlignment="Center" Height="104" Stretch="Uniform" Margin="0,-14,0,-12"
                        RenderOptions.BitmapScalingMode="HighQuality" Opacity="{DynamicResource BannerOpacity}" IsHitTestVisible="False" />
+                <c:BannerFx HorizontalAlignment="Right" VerticalAlignment="Center" Height="104" Margin="0,-14,0,-12"
+                            Opacity="{DynamicResource BannerOpacity}" Visibility="{Binding Visibility, ElementName=HeaderBanner}" />
                 <StackPanel VerticalAlignment="Center" HorizontalAlignment="Left" MaxWidth="520">
                     <TextBlock Text="{loc:Localized Title}" Style="{StaticResource PageTitleText}" />
                     <TextBlock Text="{loc:Loc UI.SystemAndWinGetStatusAtAGlance}" Style="{StaticResource PageSubtitleText}" Margin="0,2,0,0" />
@@ -304,41 +312,46 @@
                                 <ItemsControl ItemsSource="{Binding Gauges}" Focusable="False" VerticalAlignment="Center">
                                     <ItemsControl.ItemsPanel>
                                         <ItemsPanelTemplate>
-                                            <h:TileGrid MinItemWidth="132" />
+                                            <h:TileGrid MinItemWidth="140" />
                                         </ItemsPanelTemplate>
                                     </ItemsControl.ItemsPanel>
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
                                             <StackPanel Margin="2,0,2,6">
-                                                <Grid Width="130" Height="130">
-                                                    <h:ArcGauge x:Name="Arc" Value="{Binding Percent}" Track="{DynamicResource ProgressTrackBrush}">
-                                                        <h:ArcGauge.Style>
-                                                            <Style TargetType="h:ArcGauge">
-                                                                <Setter Property="Stroke" Value="{DynamicResource CyanBrush}" />
-                                                                <Style.Triggers>
-                                                                    <DataTrigger Binding="{Binding IconKey}" Value="Icon.Ram">
-                                                                        <Setter Property="Stroke" Value="{DynamicResource PurpleBrush}" />
-                                                                    </DataTrigger>
-                                                                    <DataTrigger Binding="{Binding IconKey}" Value="Icon.Gpu">
-                                                                        <Setter Property="Stroke" Value="{DynamicResource SuccessBrush}" />
-                                                                    </DataTrigger>
-                                                                    <DataTrigger Binding="{Binding IconKey}" Value="Icon.Disk">
-                                                                        <Setter Property="Stroke" Value="{DynamicResource AccentBrush}" />
-                                                                    </DataTrigger>
-                                                                </Style.Triggers>
-                                                            </Style>
-                                                        </h:ArcGauge.Style>
-                                                    </h:ArcGauge>
-                                                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
-                                                        <Path Data="{Binding IconKey, Converter={StaticResource IconByKey}}" Style="{StaticResource LineIcon}" Width="15" Height="15"
-                                                              HorizontalAlignment="Center" TextElement.Foreground="{Binding Stroke, ElementName=Arc}" />
-                                                        <TextBlock Text="{Binding Value}" Style="{StaticResource ValueText}" FontSize="26" HorizontalAlignment="Center"
-                                                                   Margin="0,2,0,0" />
-                                                        <TextBlock Text="{loc:Localized Label}" Style="{StaticResource CaptionText}" HorizontalAlignment="Center"
-                                                                   MaxWidth="96" TextTrimming="CharacterEllipsis" ToolTip="{loc:Localized Label}" />
-                                                    </StackPanel>
-                                                </Grid>
-                                                <TextBlock Text="{loc:Localized Detail}" Style="{StaticResource CaptionText}" TextAlignment="Center" TextWrapping="Wrap" Margin="0,-4,0,0" />
+                                                <c:TechGauge Width="136" Height="136" HorizontalAlignment="Center" Value="{Binding Percent}"
+                                                             Text="{Binding Value}" Label="{loc:Localized Label}" ToolTip="{loc:Localized Label}"
+                                                             CapsuleText="{Binding Temperature}">
+                                                    <!-- A cor do medidor é fixa por componente; a temperatura muda só a cor do texto da cápsula. -->
+                                                    <c:TechGauge.Style>
+                                                        <Style TargetType="c:TechGauge">
+                                                            <Setter Property="Stroke" Value="{DynamicResource CyanBrush}" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IconKey}" Value="Icon.Ram">
+                                                                    <Setter Property="Stroke" Value="{DynamicResource PurpleBrush}" />
+                                                                </DataTrigger>
+                                                                <DataTrigger Binding="{Binding IconKey}" Value="Icon.Gpu">
+                                                                    <Setter Property="Stroke" Value="{DynamicResource SuccessBrush}" />
+                                                                </DataTrigger>
+                                                                <DataTrigger Binding="{Binding IconKey}" Value="Icon.Disk">
+                                                                    <Setter Property="Stroke" Value="{DynamicResource AccentBrush}" />
+                                                                </DataTrigger>
+                                                                <DataTrigger Binding="{Binding Band}" Value="Cold">
+                                                                    <Setter Property="CapsuleForeground" Value="{DynamicResource ThermalColdTextBrush}" />
+                                                                </DataTrigger>
+                                                                <DataTrigger Binding="{Binding Band}" Value="Normal">
+                                                                    <Setter Property="CapsuleForeground" Value="{DynamicResource ThermalNormalTextBrush}" />
+                                                                </DataTrigger>
+                                                                <DataTrigger Binding="{Binding Band}" Value="Warm">
+                                                                    <Setter Property="CapsuleForeground" Value="{DynamicResource ThermalWarmTextBrush}" />
+                                                                </DataTrigger>
+                                                                <DataTrigger Binding="{Binding Band}" Value="Hot">
+                                                                    <Setter Property="CapsuleForeground" Value="{DynamicResource ThermalHotTextBrush}" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </c:TechGauge.Style>
+                                                </c:TechGauge>
+                                                <TextBlock Text="{loc:Localized Detail}" Style="{StaticResource CaptionText}" TextAlignment="Center" TextWrapping="Wrap" Margin="0,3,0,0" />
                                             </StackPanel>
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>

@@ -52,12 +52,25 @@ SOLID = [
     ("SuccessSubtleBrush", "#0B352C", "#E2F4E9", "Window"),
     ("WarningBrush", "#FFC46A", "#8A5200", "WindowText"),
     ("WarningSubtleBrush", "#3B2C19", "#FCF0DC", "Window"),
+    ("DiskUsedValueBrush", "#FF9B55", "#A34108", "WindowText"),
+    ("DiskMapDarkOrangeBrush", "#703219", "#EAA172", "Window"),
+    ("DiskMapOrangeBrush", "#8D401B", "#FFC586", "Window"),
+    ("DiskMapAmberBrush", "#684C0F", "#FFE19A", "Window"),
+    ("DiskMapGreenBrush", "#315221", "#CBE7A7", "Window"),
+    ("DiskMapTealBrush", "#145651", "#AEE6DB", "Window"),
+    ("DiskMapBlueBrush", "#234B78", "#B3D1FA", "Window"),
     ("DangerBrush", "#C63D4F", "#C0392B", "Highlight"),
     ("DangerTextBrush", "#FF8998", "#B3261E", "WindowText"),
     ("DangerBorderBrush", "#8C3F52", "#E5AAA6", "WindowText"),
     ("DangerSubtleBrush", "#3E2534", "#FBE9EC", "Window"),
     ("DangerHoverBrush", "#A93243", "#A22F23", "Highlight"),
     ("InfoSubtleBrush", "#10294A", "#E3EFFD", "Window"),
+    "medidores: a temperatura colore só o texto da cápsula; o WinCore Score não usa cor térmica",
+    ("ThermalColdTextBrush", "#4AA3FF", "#0A5CB8", "WindowText"),
+    ("ThermalNormalTextBrush", "#3ED598", "#0F6B34", "WindowText"),
+    ("ThermalWarmTextBrush", "#F2C14E", "#7A5200", "WindowText"),
+    ("ThermalHotTextBrush", "#FF6B6B", "#A8231C", "WindowText"),
+    ("ScoreGaugeBrush", "#28B9FF", "#0A66CC", "WindowText"),
     ("PurpleBrush", "#B79CFF", "#5B3FC4", "WindowText"),
     ("CyanBrush", "#28B9FF", "#0A66CC", "WindowText"),
     ("WidgetCpuBrush", "#5CB2FF", "#1456B8", "WindowText"),
@@ -106,7 +119,15 @@ RAW = [
     ("Color", "ProgressGlowColor", "#8BE4FF", "#00A6E0", "#FFFFFFFF"),
     ("sys:Double", "SidebarArtOpacity", "1", "0", "0"),
     ("sys:Double", "BannerOpacity", "0.85", "0.95", "0"),
+    ("sys:Boolean", "RichVisuals", "True", "True", "False"),
 ]
+
+# Medidor 3D por skin: (arte pré-renderizada, paradas do mostrador); no alto contraste o medidor é plano.
+VISUAL = "pack://application:,,,/WinCoreManager;component/Assets/Visual/"
+GAUGE = {
+    "Dark": ("dark", ["#132A4B 0", "#0B1A31 0.78", "#06101F 1"]),
+    "Light": ("light", ["#FFFFFF 0", "#F1F6FD 0.78", "#DCE6F4 1"]),
+}
 
 # Arte do cartão da Limpeza por skin: (chave, dark, light); no alto contraste não há arte.
 NEBULA = "pack://application:,,,/WinCoreManager;component/Assets/Nebula/"
@@ -155,6 +176,19 @@ for index, theme in enumerate(["Dark", "Light", "HighContrast"]):
             out.append(f'    <ImageBrush x:Key="{key}" />')
         else:
             out.append(f'    <ImageBrush x:Key="{key}" ImageSource="{NEBULA}{art[0]}.png" Viewbox="{art[1]}" Stretch="UniformToFill" />')
+    out += ["", "    <!-- medidor 3D -->"]
+    if contrast:
+        out += ['    <DrawingImage x:Key="TechGaugeBezelImage" />', '    <DrawingImage x:Key="TechGaugeNeedleImage" />',
+                f'    <SolidColorBrush x:Key="TechGaugeFaceBrush" Color="{sys_color("Window")}" />']
+    else:
+        skin, stops = GAUGE[theme]
+        out += [f'    <BitmapImage x:Key="TechGaugeBezelImage" UriSource="{VISUAL}bezel-{skin}.png" />',
+                f'    <BitmapImage x:Key="TechGaugeNeedleImage" UriSource="{VISUAL}needle-{skin}.png" />',
+                '    <RadialGradientBrush x:Key="TechGaugeFaceBrush" GradientOrigin="0.38,0.3">']
+        for stop in stops:
+            color, offset = stop.split()
+            out.append(f'        <GradientStop Color="{color}" Offset="{offset}" />')
+        out.append("    </RadialGradientBrush>")
     if not contrast:
         out.append('    <SolidColorBrush x:Key="{x:Static SystemColors.ControlBrushKey}" Color="Transparent" />')
     out.append("</ResourceDictionary>")

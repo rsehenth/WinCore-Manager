@@ -9351,4 +9351,28 @@ Reduces the wait time for compatible submenus. It does not increase processor or
   <data name="DriverInfo.Filter.AllHint" xml:space="preserve"><value>Show all devices and clear search, category, and state.</value></data>
   <data name="DriverInfo.Filter.ProblemsHint" xml:space="preserve"><value>Show only present devices with a problem other than disabled.</value></data>
   <data name="DriverInfo.Filter.MissingHint" xml:space="preserve"><value>Show only present devices missing a driver (code 28).</value></data>
+  <data name="Dashboard.Thermal.Cold" xml:space="preserve">
+    <value>Low temperature</value>
+  </data>
+  <data name="Dashboard.Thermal.Normal" xml:space="preserve">
+    <value>Normal temperature</value>
+  </data>
+  <data name="Dashboard.Thermal.Warm" xml:space="preserve">
+    <value>Elevated temperature</value>
+  </data>
+  <data name="Dashboard.Thermal.Hot" xml:space="preserve">
+    <value>High temperature</value>
+  </data>
+  <data name="Dashboard.Thermal.Unavailable" xml:space="preserve">
+    <value>Temperature unavailable</value>
+  </data>
+  <data name="Benchmark.Gauge.Estimated" xml:space="preserve">
+    <value>Estimated</value>
+  </data>
+  <data name="Benchmark.Gauge.Measured" xml:space="preserve">
+    <value>Measured</value>
+  </data>
+  <data name="Benchmark.Gauge.Points" xml:space="preserve">
+    <value>points</value>
+  </data>
 </root>
