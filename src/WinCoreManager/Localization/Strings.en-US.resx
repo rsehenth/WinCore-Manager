@@ -9374,6 +9374,54 @@ Reduces the wait time for compatible submenus. It does not increase processor or
   <data name="Benchmark.Gauge.Points" xml:space="preserve">
     <value>points</value>
   </data>
+  <data name="UpdatesDiagnostics.InterruptionHelp" xml:space="preserve">
+    <value>Open interruption details</value>
+  </data>
+  <data name="UpdatesDiagnostics.Result.CancelledOrInterrupted" xml:space="preserve">
+    <value>Cancellation or interruption</value>
+  </data>
+  <data name="UpdatesDiagnostics.Result.CompletedUnconfirmed" xml:space="preserve">
+    <value>Installation finished without version confirmation</value>
+  </data>
+  <data name="UpdatesDiagnostics.Result.Undetermined" xml:space="preserve">
+    <value>Result could not be determined</value>
+  </data>
+  <data name="UpdatesDiagnostics.Reason.CancellationRequested" xml:space="preserve">
+    <value>The update was cancelled or interrupted before completion could be confirmed.</value>
+  </data>
+  <data name="UpdatesDiagnostics.Advice.CancellationRequested" xml:space="preserve">
+    <value>Check whether an operation is still running and refresh the list to verify the installed version. Try again only after confirming the app is not being updated.</value>
+  </data>
+  <data name="UpdatesDiagnostics.Reason.Interrupted" xml:space="preserve">
+    <value>WinGet stopped before reporting that the update finished.</value>
+  </data>
+  <data name="UpdatesDiagnostics.Advice.Interrupted" xml:space="preserve">
+    <value>Check whether an operation is still running and refresh the list to verify the installed version. If the app is still outdated, try again.</value>
+  </data>
+  <data name="UpdatesDiagnostics.Reason.CompletedUnconfirmed" xml:space="preserve">
+    <value>The installer finished without errors, but WinGet did not confirm the installed version after further checks.</value>
+  </data>
+  <data name="UpdatesDiagnostics.Advice.CompletedUnconfirmed" xml:space="preserve">
+    <value>Refresh the list to verify the installed version. Try again only if the installed version is still outdated.</value>
+  </data>
+  <data name="UpdatesDiagnostics.Reason.OperationActive" xml:space="preserve">
+    <value>There is evidence that the update may still be running.</value>
+  </data>
+  <data name="UpdatesDiagnostics.Advice.OperationActive" xml:space="preserve">
+    <value>Check whether an operation is still running and wait before trying again. Refresh the list to verify the installed version.</value>
+  </data>
+  <data name="UpdatesDiagnostics.Reason.RestartPending" xml:space="preserve">
+    <value>The installer requested a Windows restart and completion has not been confirmed yet.</value>
+  </data>
+  <data name="UpdatesDiagnostics.Advice.RestartPending" xml:space="preserve">
+    <value>Restart Windows, then refresh the list to verify the installed version.</value>
+  </data>
+  <data name="UpdatesDiagnostics.Reason.Undetermined" xml:space="preserve">
+    <value>WinGet did not report a conclusive result for the operation.</value>
+  </data>
+  <data name="UpdatesDiagnostics.Advice.Undetermined" xml:space="preserve">
+    <value>Review the available error message, check whether an operation is still running, and refresh the list to verify the installed version. Try again only when the app's state is clear.</value>
+  </data>
   <data name="Message.FullBlack" xml:space="preserve">
     <value>Full Black</value>
   </data>

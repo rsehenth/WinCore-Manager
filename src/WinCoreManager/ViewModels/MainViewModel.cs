@@ -119,7 +119,8 @@ public partial class MainViewModel : ObservableObject
             navigation.Insert(navigation.FindIndex(item => item.ViewModel == Tweaks) + 1,
                 new(LocalizationService.Source("Functional.Privacy"), "Art.privacy_security", privacy, false, OnNavSelected));
         if (network is not null)
-            navigation.Add(new(LocalizationService.Source("Navigation.NetworkInternet"), "Art.network", network, false, OnNavSelected));
+            navigation.Insert(navigation.FindIndex(item => item.ViewModel == Essentials),
+                new(LocalizationService.Source("Navigation.NetworkInternet"), "Art.network", network, false, OnNavSelected));
         NavItems = navigation;
         AboutNavItem = new(LocalizationService.Source("Message.About"), "Art.about", About, false, OnNavSelected);
 

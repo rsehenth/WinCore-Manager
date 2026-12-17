@@ -10,7 +10,7 @@
         <DataTemplate x:Key="UpdateAttemptActions">
             <WrapPanel Margin="0,4,0,5">
                 <Button Content="{loc:Loc UpdatesDiagnostics.FailureTitle}" Click="ShowFailure"
-                        Visibility="{Binding IsFailure, Converter={StaticResource BoolToVis}}" Margin="0,0,6,4" />
+                        Visibility="{Binding HasDiagnosticDetails, Converter={StaticResource BoolToVis}}" Margin="0,0,6,4" />
                 <Button Content="{loc:Loc UpdatesDiagnostics.CopyDiagnosis}"
                         Command="{Binding DataContext.CopyDiagnosisCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                         CommandParameter="{Binding}" Margin="0,0,6,4" />
@@ -474,6 +474,16 @@
                                         <Button x:Name="failureButton" Content="{loc:Localized StatusText}" Click="ShowFailure"
                                                 Visibility="Collapsed" HorizontalAlignment="Left" Style="{StaticResource DangerOutlineButton}"
                                                 AutomationProperties.HelpText="{loc:Loc UpdatesDiagnostics.FailureHelp}" />
+                                        <Button x:Name="interruptionButton" Content="{loc:Localized StatusText}" Click="ShowFailure"
+                                                Visibility="Collapsed" HorizontalAlignment="Left" Style="{StaticResource WarningOutlineButton}"
+                                                ToolTip="{loc:Localized StatusText}" AutomationProperties.Name="{loc:Localized StatusText}"
+                                                AutomationProperties.HelpText="{loc:Loc UpdatesDiagnostics.InterruptionHelp}">
+                                            <Button.ContentTemplate>
+                                                <DataTemplate>
+                                                    <TextBlock Text="{Binding}" TextTrimming="CharacterEllipsis" />
+                                                </DataTemplate>
+                                            </Button.ContentTemplate>
+                                        </Button>
                                         </Grid>
                                         <DataTemplate.Triggers>
                                             <DataTrigger Binding="{loc:Localized Status}" Value="Queued">
@@ -502,6 +512,10 @@
                                                 <Setter TargetName="statusPill" Property="Visibility" Value="Collapsed" />
                                                 <Setter TargetName="failureButton" Property="Visibility" Value="Visible" />
                                             </MultiDataTrigger>
+                                            <DataTrigger Binding="{Binding ShowInterruptedDetails}" Value="True">
+                                                <Setter TargetName="statusPill" Property="Visibility" Value="Collapsed" />
+                                                <Setter TargetName="interruptionButton" Property="Visibility" Value="Visible" />
+                                            </DataTrigger>
                                             <DataTrigger Binding="{loc:Localized Status}" Value="Cancelled">
                                                 <Setter TargetName="statusIcon" Property="Text" Value="&#xE71A;" />
                                             </DataTrigger>

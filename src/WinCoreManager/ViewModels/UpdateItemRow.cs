@@ -32,7 +32,10 @@ public partial class UpdateItemRow : ObservableObject
     public WinGetPackage Package { get; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowInterruptedDetails))]
     private UpdatePackageResult? _lastAttempt;
+
+    public bool ShowInterruptedDetails => Status == UpdateRowStatus.Interrupted && LastAttempt is { HasDiagnosticDetails: true };
 
     public string Name => Package.Name;
 
@@ -71,6 +74,7 @@ public partial class UpdateItemRow : ObservableObject
     [NotifyPropertyChangedFor(nameof(StatusText))]
     [NotifyPropertyChangedFor(nameof(StatusBrush))]
     [NotifyPropertyChangedFor(nameof(CanSelect))]
+    [NotifyPropertyChangedFor(nameof(ShowInterruptedDetails))]
     private UpdateRowStatus _status = UpdateRowStatus.Idle;
 
     public string StatusText => Status switch

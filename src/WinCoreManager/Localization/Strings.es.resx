@@ -16250,6 +16250,54 @@ Reduce el tiempo de espera de los submenús compatibles. No aumenta el rendimien
   <data name="Benchmark.Gauge.Points" xml:space="preserve">
     <value>puntos</value>
   </data>
+  <data name="UpdatesDiagnostics.InterruptionHelp" xml:space="preserve">
+    <value>Abrir detalles de la interrupción</value>
+  </data>
+  <data name="UpdatesDiagnostics.Result.CancelledOrInterrupted" xml:space="preserve">
+    <value>Cancelación o interrupción</value>
+  </data>
+  <data name="UpdatesDiagnostics.Result.CompletedUnconfirmed" xml:space="preserve">
+    <value>Instalación finalizada sin confirmación de la versión</value>
+  </data>
+  <data name="UpdatesDiagnostics.Result.Undetermined" xml:space="preserve">
+    <value>No se pudo determinar el resultado</value>
+  </data>
+  <data name="UpdatesDiagnostics.Reason.CancellationRequested" xml:space="preserve">
+    <value>La actualización se canceló o se interrumpió antes de poder confirmar su finalización.</value>
+  </data>
+  <data name="UpdatesDiagnostics.Advice.CancellationRequested" xml:space="preserve">
+    <value>Compruebe si hay una operación en curso y actualice la lista para confirmar la versión instalada. Vuelva a intentarlo solo después de confirmar que la aplicación no se está actualizando.</value>
+  </data>
+  <data name="UpdatesDiagnostics.Reason.Interrupted" xml:space="preserve">
+    <value>La ejecución de WinGet se interrumpió antes de informar que la actualización finalizó.</value>
+  </data>
+  <data name="UpdatesDiagnostics.Advice.Interrupted" xml:space="preserve">
+    <value>Compruebe si hay una operación en curso y actualice la lista para confirmar la versión instalada. Si la aplicación sigue desactualizada, vuelva a intentarlo.</value>
+  </data>
+  <data name="UpdatesDiagnostics.Reason.CompletedUnconfirmed" xml:space="preserve">
+    <value>El instalador finalizó sin errores, pero WinGet no confirmó la versión instalada tras nuevas consultas.</value>
+  </data>
+  <data name="UpdatesDiagnostics.Advice.CompletedUnconfirmed" xml:space="preserve">
+    <value>Actualice la lista para confirmar la versión instalada. Vuelva a intentarlo solo si la versión instalada sigue desactualizada.</value>
+  </data>
+  <data name="UpdatesDiagnostics.Reason.OperationActive" xml:space="preserve">
+    <value>Hay indicios de que la actualización aún puede estar en curso.</value>
+  </data>
+  <data name="UpdatesDiagnostics.Advice.OperationActive" xml:space="preserve">
+    <value>Compruebe si hay una operación en curso y espere antes de volver a intentarlo. Actualice la lista para confirmar la versión instalada.</value>
+  </data>
+  <data name="UpdatesDiagnostics.Reason.RestartPending" xml:space="preserve">
+    <value>El instalador solicitó reiniciar Windows y la finalización aún no se confirmó.</value>
+  </data>
+  <data name="UpdatesDiagnostics.Advice.RestartPending" xml:space="preserve">
+    <value>Reinicie Windows y después actualice la lista para confirmar la versión instalada.</value>
+  </data>
+  <data name="UpdatesDiagnostics.Reason.Undetermined" xml:space="preserve">
+    <value>WinGet no informó un resultado concluyente para la operación.</value>
+  </data>
+  <data name="UpdatesDiagnostics.Advice.Undetermined" xml:space="preserve">
+    <value>Revise el mensaje de error disponible, compruebe si hay una operación en curso y actualice la lista para confirmar la versión instalada. Vuelva a intentarlo solo cuando el estado de la aplicación sea claro.</value>
+  </data>
   <data name="Message.FullBlack" xml:space="preserve">
     <value>Full Black</value>
   </data>

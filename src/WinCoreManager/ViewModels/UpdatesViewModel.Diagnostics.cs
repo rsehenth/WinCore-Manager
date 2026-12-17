@@ -55,6 +55,7 @@ public partial class UpdatesViewModel
             record.VersionFrom, version, record.ExitCode, record.Timestamp, HistoryExcerpt: true)
         {
             IsFailure = record.Status == HistoryStatus.Failure,
+            DiagnosticKind = record.Status == HistoryStatus.Interrupted ? UpdateDiagnosticKind.ResultUndetermined : null,
             InstallerCode = ReadCode("InstallerCode: "),
             StartErrorCode = ReadCode("Win32StartError: "),
         };

@@ -248,6 +248,12 @@
         <Setter Property="Foreground" Value="{DynamicResource DangerTextBrush}" />
     </Style>
 
+    <Style x:Key="WarningOutlineButton" TargetType="Button" BasedOn="{StaticResource AppButton}">
+        <Setter Property="Background" Value="{DynamicResource WarningSubtleBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource WarningBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
+    </Style>
+
     <!-- ============ 12. TEXTBOX ============ -->
     <Style TargetType="TextBox">
         <Setter Property="Background" Value="{DynamicResource InsetBgBrush}" />
