@@ -44,6 +44,20 @@ public sealed class ExpandedProcessChartTests
     }
 
     [Fact]
+    public void Metric_shows_utc_sensor_times_as_local_wall_clock()
+    {
+        // GPU engine counters stamp readings with DateTimeOffset.UtcNow; the window formats the value with {0:G}.
+        var metric = new ProcessMetric("Gpu", "WidgetGpuBrush", "");
+        var utc = new DateTimeOffset(2026, 12, 17, 19, 7, 5, TimeSpan.Zero);
+        metric.Apply(40, utc);
+        metric.Apply(60, utc.AddSeconds(2));
+        Assert.Equal(utc, metric.FirstSampleAt);
+        Assert.Equal(TimeZoneInfo.Local.GetUtcOffset(utc), metric.FirstSampleAt!.Value.Offset);
+        Assert.Equal(TimeZoneInfo.Local.GetUtcOffset(utc), metric.LastSampleAt!.Value.Offset);
+        Assert.Equal(utc.ToLocalTime().DateTime, metric.LastSampleAt.Value.AddSeconds(-2).DateTime);
+    }
+
+    [Fact]
     public Task Most_active_disk_history_follows_its_device() => WpfTestThread.Run(async () =>
     {
         var monitor = new ProcessMonitorViewModel(new SensorPanelViewModel(new NullSensors()), new FakeHistoryService());

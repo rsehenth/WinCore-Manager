@@ -198,8 +198,9 @@ public sealed partial class ProcessMetric(string label, string accent = "AccentB
                 }
             }
             Samples = samples;
-            FirstSampleAt = firstSample;
-            LastSampleAt = History.LastSampleAt;
+            // Some sensors stamp in UTC (GPU engine counters); the expanded chart shows wall-clock time.
+            FirstSampleAt = firstSample?.ToLocalTime();
+            LastSampleAt = History.LastSampleAt?.ToLocalTime();
             OnPropertyChanged(nameof(FirstSampleAt));
             OnPropertyChanged(nameof(LastSampleAt));
             Summary = known == 0 ? null : LocalizationService.Current.Format("ProcessMonitor.SampleSummary",
