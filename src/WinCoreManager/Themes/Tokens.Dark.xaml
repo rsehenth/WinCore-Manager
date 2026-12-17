@@ -164,6 +164,7 @@
     <sys:Double x:Key="SidebarArtOpacity">1</sys:Double>
     <sys:Double x:Key="BannerOpacity">0.85</sys:Double>
     <sys:Boolean x:Key="RichVisuals">True</sys:Boolean>
+    <Visibility x:Key="DecorativeArtVisibility">Visible</Visibility>
 
     <!-- arte do cartão da Limpeza -->
     <ImageBrush x:Key="CleanupArtBrush" ImageSource="pack://application:,,,/WinCoreManager;component/Assets/Nebula/reciclagem-3d.png" Viewbox="0,0,1,1" Stretch="UniformToFill" />

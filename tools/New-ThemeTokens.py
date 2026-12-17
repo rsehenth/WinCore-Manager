@@ -124,6 +124,7 @@ RAW = [
     ("sys:Double", "SidebarArtOpacity", "1", "0", "0"),
     ("sys:Double", "BannerOpacity", "0.85", "0.95", "0"),
     ("sys:Boolean", "RichVisuals", "True", "True", "False"),
+    ("Visibility", "DecorativeArtVisibility", "Visible", "Visible", "Collapsed"),
 ]
 
 # Medidor 3D por skin: (arte pré-renderizada, paradas do mostrador); no alto contraste o medidor é plano.

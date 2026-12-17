@@ -163,6 +163,7 @@
     <sys:Double x:Key="SidebarArtOpacity">0</sys:Double>
     <sys:Double x:Key="BannerOpacity">0.95</sys:Double>
     <sys:Boolean x:Key="RichVisuals">True</sys:Boolean>
+    <Visibility x:Key="DecorativeArtVisibility">Visible</Visibility>
 
     <!-- arte do cartão da Limpeza -->
     <ImageBrush x:Key="CleanupArtBrush" ImageSource="pack://application:,,,/WinCoreManager;component/Assets/Nebula/limpeza-light.png" Viewbox="0.392,0.115,0.588,0.378" Stretch="UniformToFill" />

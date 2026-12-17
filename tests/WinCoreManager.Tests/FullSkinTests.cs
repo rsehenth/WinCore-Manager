@@ -34,6 +34,7 @@ public sealed class FullSkinTests
         foreach (var key in new[] { "WindowBgBrush", "SidebarBgBrush", "CardBgBrush", "PageGradientBrush", "SidebarGradientBrush", "CardGradientBrush", "HeroBrush" })
             Assert.Equal(expected, Of(tokens, key).ToString());
         Assert.False((bool)tokens["RichVisuals"]);
+        Assert.Equal(Visibility.Collapsed, tokens["DecorativeArtVisibility"]);
         return Task.CompletedTask;
     });
 

@@ -55,13 +55,14 @@ public sealed class WinCoreMarquee : Border
 
     private void OnSystemParameterChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(SystemParameters.ClientAreaAnimation))
+        if (e.PropertyName is nameof(SystemParameters.ClientAreaAnimation) or nameof(SystemParameters.HighContrast))
             Dispatcher.BeginInvoke(Update);
     }
 
     private void Update()
     {
-        var animate = IsLoaded && IsVisible && (bool)GetValue(RichProperty) && SystemParameters.ClientAreaAnimation;
+        var animate = IsLoaded && IsVisible && (bool)GetValue(RichProperty) &&
+            SystemParameters.ClientAreaAnimation && !SystemParameters.HighContrast;
         if (animate == IsAnimating) return;
         if (animate)
         {

@@ -588,9 +588,11 @@ public sealed partial class StartupPresentationTests
             for (var i = 0; i < 8; i++)
             {
                 FrameworkElement[] batch = [Gauge(), new BannerFx { Height = 104 }, new AnimatedLogo { Width = 108, Height = 108 },
-                    new UpdatesSpinner { Width = 48, Height = 48, Activity = UpdatesIconActivity.Working }];
+                    new UpdatesSpinner { Width = 48, Height = 48, Activity = UpdatesIconActivity.Working },
+                    new UpdateStatusGlyph { IsRunning = true }];
                 foreach (var element in batch) { host.Children.Add(element); references.Add(new WeakReference(element)); }
                 await scope.SettleAsync();
+                ((TechGauge)batch[0]).Value = 80;
                 host.Children.Clear();
                 await scope.SettleAsync();
             }
