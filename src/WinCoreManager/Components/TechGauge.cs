@@ -39,7 +39,7 @@ public sealed class TechGauge : Grid
     private readonly TextBlock _label = new() { HorizontalAlignment = HorizontalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
     private readonly StackPanel _center = new() { VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center };
     private readonly TextBlock _capsuleText = new() { FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center };
-    private bool _animating;
+    private AnimationClock? _clock;
 
     public TechGauge()
     {
@@ -90,7 +90,7 @@ public sealed class TechGauge : Grid
     public Brush? CapsuleForeground { get => (Brush?)GetValue(CapsuleForegroundProperty); set => SetValue(CapsuleForegroundProperty, value); }
 
     internal Border CapsuleElement { get; }
-    internal bool IsAnimating => _animating;
+    internal bool IsAnimating => _clock is not null;
     internal double ShownFraction => (double)GetValue(ShownProperty);
 
     private bool Reading => HasReading && double.IsFinite(Value);
@@ -115,8 +115,7 @@ public sealed class TechGauge : Grid
         var from = ShownFraction;
         var target = Target;
         // O valor-base é sempre o real; a animação só o alcança e solta o relógio ao terminar (FillBehavior.Stop).
-        BeginAnimation(ShownProperty, null);
-        _animating = false;
+        Snap();
         SetValue(ShownProperty, target);
         if (animate && _gate.Allowed && Reading && Math.Abs(from - target) > .0005)
         {
@@ -126,20 +125,23 @@ public sealed class TechGauge : Grid
                 FillBehavior = FillBehavior.Stop,
             };
             Timeline.SetDesiredFrameRate(move, 30);
-            var clock = move.CreateClock();
-            clock.Completed += (_, _) => _animating = false;
-            _animating = true;
-            ApplyAnimationClock(ShownProperty, clock);
+            _clock = move.CreateClock();
+            _clock.Completed += OnMotionCompleted;
+            ApplyAnimationClock(ShownProperty, _clock);
         }
         _needle.Visibility = Reading && (bool)GetValue(RichProperty) ? Visibility.Visible : Visibility.Hidden;
         _dial.InvalidateVisual();
     }
 
+    private void OnMotionCompleted(object? sender, EventArgs e) => Snap();
+
     private void Snap()
     {
-        if (!_animating) return;
-        _animating = false;
-        BeginAnimation(ShownProperty, null);
+        if (_clock is not { } clock) return;
+        _clock = null;
+        clock.Completed -= OnMotionCompleted;
+        ApplyAnimationClock(ShownProperty, null);
+        clock.Controller!.Remove();
     }
 
     private void OnShownChanged()
@@ -183,8 +185,9 @@ public sealed class TechGauge : Grid
     private sealed class Dial(TechGauge owner) : FrameworkElement
     {
         private const int Count = 30;
-        private Geometry[] _segments = [];
-        private double _radius;
+        private readonly Geometry[] _segments = new Geometry[Count];
+        private readonly Geometry?[] _fills = new Geometry[Count + 1];
+        private Size _size;
         private Pen? _outline, _hollow, _mark, _pointer, _rim;
 
         public void Invalidate()
@@ -198,11 +201,11 @@ public sealed class TechGauge : Grid
             var r = Math.Min(ActualWidth, ActualHeight) / 2;
             if (r <= 0) return;
             var c = new Point(ActualWidth / 2, ActualHeight / 2);
-            if (_segments.Length == 0 || _radius != r)
+            if (_size != RenderSize)
             {
-                _radius = r;
+                _size = RenderSize;
+                Array.Clear(_fills);
                 const double step = 270.0 / Count, gap = 2.6;
-                _segments = new Geometry[Count];
                 for (var i = 0; i < Count; i++)
                     _segments[i] = Segment(c, r * .705, r * .835, 135 + i * step + gap / 2, 135 + (i + 1) * step - gap / 2);
             }
@@ -219,24 +222,20 @@ public sealed class TechGauge : Grid
             var outline = rich ? null : _outline ??= new Pen(ink, .75);
             var reading = owner.Reading;
             var shown = owner.ShownFraction;
-            for (var i = 0; i < Count; i++)
+            dc.DrawGeometry(track, outline, FullSegments(Count));
+            if (reading && stroke is not null)
             {
-                dc.DrawGeometry(track, outline, _segments[i]);
-                var amount = reading ? Math.Clamp(shown * Count - i, 0, 1) : 0;
-                if (amount <= .01 || stroke is null) continue;
-                dc.PushOpacity(amount);
-                if (owner.Hollow)
+                var filled = shown * Count;
+                var complete = (int)filled;
+                if (complete > 0) DrawFill(dc, FullSegments(complete), stroke, rich);
+
+                var partial = filled - complete;
+                if (complete < Count && partial > .01)
                 {
-                    if (rich)
-                    {
-                        dc.PushOpacity(.28);
-                        dc.DrawGeometry(stroke, null, _segments[i]);
-                        dc.Pop();
-                    }
-                    dc.DrawGeometry(null, _hollow ??= new Pen(stroke, 1.2), _segments[i]);
+                    dc.PushOpacity(partial);
+                    DrawFill(dc, _segments[complete], stroke, rich);
+                    dc.Pop();
                 }
-                else dc.DrawGeometry(stroke, null, _segments[i]);
-                dc.Pop();
             }
 
             if (owner.Reference is > 0 and < 1)
@@ -250,6 +249,32 @@ public sealed class TechGauge : Grid
                 var angle = 135 + 270 * shown;
                 dc.DrawLine(_pointer ??= new Pen(ink, 2.5) { EndLineCap = PenLineCap.Triangle }, At(c, r * .59, angle), At(c, r * .96, angle));
             }
+        }
+
+        private Geometry FullSegments(int count)
+        {
+            if (_fills[count] is { } cached) return cached;
+
+            var group = new GeometryGroup();
+            for (var i = 0; i < count; i++) group.Children.Add(_segments[i]);
+            group.Freeze();
+            return _fills[count] = group;
+        }
+
+        private void DrawFill(DrawingContext dc, Geometry geometry, Brush stroke, bool rich)
+        {
+            if (!owner.Hollow)
+            {
+                dc.DrawGeometry(stroke, null, geometry);
+                return;
+            }
+            if (rich)
+            {
+                dc.PushOpacity(.28);
+                dc.DrawGeometry(stroke, null, geometry);
+                dc.Pop();
+            }
+            dc.DrawGeometry(null, _hollow ??= new Pen(stroke, 1.2), geometry);
         }
 
         private static Point At(Point c, double r, double degrees) =>

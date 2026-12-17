@@ -25,6 +25,7 @@ namespace VisualHarness;
 //
 // VisualHarness --update-lab --installer <setup.exe> --out <evidence folder>
 //     [--uac dry-run|real] [--confirm-disposable-machine <COMPUTERNAME>] [--lang pt-BR|en-US|es-ES]
+//     [--theme Light|Dark|FullBlack|FullWhite]
 //     [--decision-timeout <seconds>] [--simulate-logon] [--auto-answer accept|decline (dry-run only)] [--tamper]
 //
 // dry-run (default) records the elevation request and answers it as a refused UAC; nothing is executed.
@@ -41,6 +42,14 @@ internal static partial class Program
             !Args.TryGetValue("out", out var outDir) || string.IsNullOrWhiteSpace(outDir))
         {
             Console.Error.WriteLine("Usage: VisualHarness --update-lab --installer <setup.exe> --out <folder> [--uac dry-run|real]");
+            return 2;
+        }
+
+        var theme = AppTheme.Light;
+        if (Args.TryGetValue("theme", out var themeName) &&
+            (!Enum.TryParse(themeName, ignoreCase: true, out theme) || !Enum.IsDefined(theme)))
+        {
+            Console.Error.WriteLine("--theme must be Light, Dark, FullBlack or FullWhite.");
             return 2;
         }
 
@@ -75,7 +84,7 @@ internal static partial class Program
             var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
             app.Startup += async (_, _) =>
             {
-                try { exit = await RunUpdateLabAsync(installerPath, real, log); }
+                try { exit = await RunUpdateLabAsync(installerPath, real, theme, log); }
                 catch (Exception error)
                 {
                     log.Write("ERROR " + error);
@@ -98,7 +107,7 @@ internal static partial class Program
         Args.TryGetValue("confirm-disposable-machine", out var machine) &&
         string.Equals(machine, Environment.MachineName, StringComparison.OrdinalIgnoreCase);
 
-    private static async Task<int> RunUpdateLabAsync(string installerPath, bool real, UpdateLabLog log)
+    private static async Task<int> RunUpdateLabAsync(string installerPath, bool real, AppTheme theme, UpdateLabLog log)
     {
         if (Args.TryGetValue("lang", out var language)) LocalizationService.Current.Apply(language);
         var installed = GitHubReleases.InstalledVersion;
@@ -118,7 +127,7 @@ internal static partial class Program
         if (Args.ContainsKey("tamper")) log.Write("TAMPER the served installer differs by one byte from the signed one");
         log.Write("MODE " + (real ? "real UAC" : "dry-run (simulated UAC refusal, nothing executed)"));
         log.Write($"MACHINE {Environment.MachineName} user={Environment.UserName} elevated={Environment.IsPrivilegedProcess}");
-        log.Write($"INSTALLED {installed} OFFERED {offered} language={LocalizationService.Current.CultureName}");
+        log.Write($"INSTALLED {installed} OFFERED {offered} language={LocalizationService.Current.CultureName} theme={theme}");
         log.Write($"INSTALLER {Path.GetFullPath(installerPath)} sha256={Convert.ToHexStringLower(SHA256.HashData(installer))}");
         log.Write($"LAB-KEY spki-sha256={Convert.ToHexStringLower(SHA256.HashData(signer.ExportSubjectPublicKeyInfo()))} (generated for this run, never saved)");
         log.Write($"LAB-PROFILE {root}");
@@ -150,7 +159,7 @@ internal static partial class Program
         using var cancel = new CancellationTokenSource();
         var timeout = Args.TryGetValue("decision-timeout", out var seconds) ? TimeSpan.FromSeconds(double.Parse(seconds,
             System.Globalization.CultureInfo.InvariantCulture)) : TimeSpan.FromSeconds(60);
-        var host = SplashHost.Start(() => new SplashWindow(AppTheme.Light, LocalizationService.Current["Shell.Tagline"],
+        var host = SplashHost.Start(() => new SplashWindow(theme, LocalizationService.Current["Shell.Tagline"],
             installed.ToString(), LocalizationService.Current["Splash.Services"])
         {
             CancelStartupUpdate = () => cancel.Cancel(),

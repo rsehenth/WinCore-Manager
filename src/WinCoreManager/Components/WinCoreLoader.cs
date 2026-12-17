@@ -32,6 +32,10 @@ public sealed class WinCoreLoader : StackPanel
     public static LoaderVariant GetVariant(DependencyObject target) => (LoaderVariant)target.GetValue(VariantProperty);
     public static void SetVariant(DependencyObject target, LoaderVariant value) => target.SetValue(VariantProperty, value);
 
+    private static readonly DependencyProperty RichProperty = DependencyProperty.Register(
+        "Rich", typeof(bool), typeof(WinCoreLoader), new PropertyMetadata(true,
+            static (target, _) => ((WinCoreLoader)target).Update()));
+
     public WinCoreLoader()
     {
         Orientation = Orientation.Horizontal;
@@ -52,6 +56,7 @@ public sealed class WinCoreLoader : StackPanel
         }
 
         Resize();
+        SetResourceReference(RichProperty, "RichVisuals");
         IsVisibleChanged += (_, _) => Update();
         Loaded += (_, _) =>
         {
@@ -93,7 +98,7 @@ public sealed class WinCoreLoader : StackPanel
 
     private void Update()
     {
-        var animate = IsLoaded && IsVisible && SystemParameters.ClientAreaAnimation;
+        var animate = IsLoaded && IsVisible && (bool)GetValue(RichProperty) && SystemParameters.ClientAreaAnimation;
         if (animate == IsAnimating) return;
         if (animate)
             PulseClock = (ClockGroup)Pulses.CreateClock();

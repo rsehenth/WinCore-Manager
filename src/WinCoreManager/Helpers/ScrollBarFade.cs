@@ -22,9 +22,17 @@ internal static class ScrollBarFade
     public static bool GetEnabled(DependencyObject target) => (bool)target.GetValue(EnabledProperty);
     public static void SetEnabled(DependencyObject target, bool value) => target.SetValue(EnabledProperty, value);
 
+    private static readonly DependencyProperty RichProperty = DependencyProperty.RegisterAttached(
+        "Rich", typeof(bool), typeof(ScrollBarFade), new PropertyMetadata(true,
+            static (target, _) =>
+            {
+                if (target is ScrollBar { IsLoaded: true } bar) Settle(bar, bar.IsMouseOver);
+            }));
+
     private static void Attach(DependencyObject target, DependencyPropertyChangedEventArgs args)
     {
         if (target is not ScrollBar bar || args.NewValue is not true) return;
+        bar.SetResourceReference(RichProperty, "RichVisuals");
         FrameworkElement? owner = null;
         void Enter(object sender, MouseEventArgs e) => Settle(bar, true);
         void Leave(object sender, MouseEventArgs e) => Settle(bar, bar.IsMouseCaptureWithin);
@@ -35,7 +43,7 @@ internal static class ScrollBarFade
             owner.MouseEnter += Enter;
             owner.MouseLeave += Leave;
             // A página nova já mostra a barra parada; sem o fade de 1,1 s em cada ScrollBar carregada.
-            if (owner.IsMouseOver || !Animates) Settle(bar, owner.IsMouseOver);
+            if (owner.IsMouseOver || !Animates(bar)) Settle(bar, owner.IsMouseOver);
             else bar.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(IdleOpacity, TimeSpan.Zero));
         };
         bar.Unloaded += (_, _) =>
@@ -44,21 +52,24 @@ internal static class ScrollBarFade
             owner.MouseEnter -= Enter;
             owner.MouseLeave -= Leave;
             owner = null;
+            bar.BeginAnimation(UIElement.OpacityProperty, null);
         };
         bar.IsMouseCaptureWithinChanged += (_, _) => Settle(bar, bar.IsMouseCaptureWithin || owner?.IsMouseOver == true);
         bar.ValueChanged += (_, _) =>
         {
-            if (owner is null || owner.IsMouseOver || bar.IsMouseCaptureWithin || !Animates) return;
+            if (owner is null || owner.IsMouseOver || bar.IsMouseCaptureWithin || !Animates(bar)) return;
             Fade(bar, from: 1, hold: 900, to: IdleOpacity, duration: 500);
         };
     }
 
     /// <summary>Sem animações no Windows ou no alto contraste a barra fica sempre cheia.</summary>
-    private static bool Animates => SystemParameters.ClientAreaAnimation && !SystemParameters.HighContrast;
+    private static bool Animates(ScrollBar bar) =>
+        (bool)bar.GetValue(RichProperty) && !Motion.GetSuspended(bar) &&
+        SystemParameters.ClientAreaAnimation && !SystemParameters.HighContrast;
 
     private static void Settle(ScrollBar bar, bool active)
     {
-        if (!Animates)
+        if (!Animates(bar))
         {
             bar.BeginAnimation(UIElement.OpacityProperty, null);
             bar.Opacity = 1;

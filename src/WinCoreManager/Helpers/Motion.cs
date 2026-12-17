@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Windows;
+using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 
@@ -17,7 +18,8 @@ public static class Motion
     public static void SetSuspended(DependencyObject target, bool value) => target.SetValue(SuspendedProperty, value);
 
     internal static Func<bool> SystemAllows = static () =>
-        SystemParameters.ClientAreaAnimation && !SystemParameters.HighContrast && RenderCapability.Tier >> 16 >= 2;
+        SystemParameters.ClientAreaAnimation && !SystemParameters.HighContrast &&
+        RenderOptions.ProcessRenderMode != RenderMode.SoftwareOnly && RenderCapability.Tier >> 16 >= 2;
     internal static Func<Window, bool> IsWindowActive = static window => window.IsActive;
 }
 

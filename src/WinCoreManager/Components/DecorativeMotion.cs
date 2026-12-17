@@ -12,17 +12,28 @@ namespace WinCoreManager.Components;
 
 internal static class VisualArt
 {
-    public static Image Load(string path, int decodeWidth = 0)
+    public static readonly Lazy<BitmapSource> Logo = new(() => Load("logo.png", 256));
+    public static readonly Lazy<BitmapSource> LogoPlate = new(() => Load("Visual/logo-plate.png", 256));
+    public static readonly Lazy<BitmapSource> LogoCore = new(() => Load("Visual/logo-core.png", 256));
+    public static readonly Lazy<BitmapSource> Gear = new(() => Load("Visual/gear.png"));
+    public static readonly Lazy<BitmapSource> UpdatesArrows = new(() => Load("Visual/updates-arrows.png"));
+
+    public static Image Create(BitmapSource source)
+    {
+        var image = new Image { Source = source, IsHitTestVisible = false };
+        RenderOptions.SetBitmapScalingMode(image, BitmapScalingMode.HighQuality);
+        return image;
+    }
+
+    private static BitmapSource Load(string path, int decodeWidth = 0)
     {
         var bitmap = new BitmapImage();
         bitmap.BeginInit();
         bitmap.UriSource = new Uri($"pack://application:,,,/WinCoreManager;component/Assets/{path}");
         bitmap.DecodePixelWidth = decodeWidth;
         bitmap.EndInit();
-        if (bitmap.CanFreeze) bitmap.Freeze();
-        var image = new Image { Source = bitmap, IsHitTestVisible = false };
-        RenderOptions.SetBitmapScalingMode(image, BitmapScalingMode.HighQuality);
-        return image;
+        bitmap.Freeze(); // Recurso local imutável, compartilhado inclusive com o dispatcher da Splash.
+        return bitmap;
     }
 }
 
@@ -57,11 +68,11 @@ public sealed class AnimatedLogo : Grid
         _spin = _maskSpin = null;
         if (!rich)
         {
-            Children.Add(VisualArt.Load("logo.png", 256));
+            Children.Add(VisualArt.Create(VisualArt.Logo.Value));
             return;
         }
-        Children.Add(VisualArt.Load("Visual/logo-plate.png", 256));
-        var gear = VisualArt.Load("Visual/gear.png");
+        Children.Add(VisualArt.Create(VisualArt.LogoPlate.Value));
+        var gear = VisualArt.Create(VisualArt.Gear.Value);
         _spin = new RotateTransform();
         _maskSpin = new RotateTransform { CenterX = .5, CenterY = .5 };
         gear.RenderTransformOrigin = new Point(.5, .5);
@@ -81,7 +92,7 @@ public sealed class AnimatedLogo : Grid
             canvas.Children.Add(element);
         }
         Children.Add(canvas);
-        Children.Add(VisualArt.Load("Visual/logo-core.png", 256));
+        Children.Add(VisualArt.Create(VisualArt.LogoCore.Value));
         Sync();
     }
 
@@ -248,7 +259,7 @@ public sealed class UpdatesSpinner : Grid
         if (_rich != _gate.Rich)
         {
             _rich = _gate.Rich;
-            if (_gate.Rich) _image.Source = VisualArt.Load("Visual/updates-arrows.png").Source;
+            if (_gate.Rich) _image.Source = VisualArt.UpdatesArrows.Value;
             else _image.SetResourceReference(Image.SourceProperty, "Art.updates");
         }
         if (!_gate.Eligible)
@@ -311,5 +322,36 @@ public sealed class UpdatesSpinner : Grid
         var from = _spin.Angle;
         var seconds = Activity == UpdatesIconActivity.Checking ? 2.6 : 1.7;
         return [(_spin, RotateTransform.AngleProperty, new DoubleAnimation(from, from + 360, TimeSpan.FromSeconds(seconds)) { RepeatBehavior = RepeatBehavior.Forever })];
+    }
+}
+
+/// <summary>Glifo vinculável de uma linha em execução na tabela de Atualizações.</summary>
+public sealed class UpdateStatusGlyph : TextBlock
+{
+    public static readonly DependencyProperty IsRunningProperty = DependencyProperty.Register(
+        nameof(IsRunning), typeof(bool), typeof(UpdateStatusGlyph), new PropertyMetadata(false,
+            static (target, _) => ((UpdateStatusGlyph)target).Sync()));
+
+    private readonly MotionGate _gate;
+    private readonly MotionLoop _loop = new();
+    private readonly RotateTransform _spin = new();
+
+    public UpdateStatusGlyph()
+    {
+        RenderTransformOrigin = new Point(.5, .5);
+        RenderTransform = _spin;
+        _gate = new MotionGate(this, Sync);
+    }
+
+    public bool IsRunning { get => (bool)GetValue(IsRunningProperty); set => SetValue(IsRunningProperty, value); }
+
+    internal MotionLoopState LoopState => _loop.State;
+
+    private void Sync()
+    {
+        if (!IsRunning || !_gate.Eligible) _loop.Stop();
+        else if (!_gate.Allowed) _loop.Pause();
+        else _loop.Run(() => [(_spin, RotateTransform.AngleProperty,
+            new DoubleAnimation(0, 360, TimeSpan.FromSeconds(1.2)) { RepeatBehavior = RepeatBehavior.Forever })]);
     }
 }

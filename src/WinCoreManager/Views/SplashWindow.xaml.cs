@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media.Animation;
 using System.Windows.Threading;
+using WinCoreManager.Helpers;
 using WinCoreManager.Localization;
 using WinCoreManager.Models;
 using WinCoreManager.Services;
@@ -38,7 +39,8 @@ public partial class SplashWindow : Window
         _installed = version;
         Version.Text = "v" + version;
         Status.Text = status;
-        if (contrast || theme is AppTheme.FullBlack or AppTheme.FullWhite)
+        var flat = contrast || theme is AppTheme.FullBlack or AppTheme.FullWhite;
+        if (flat)
         {
             Mountains.Visibility = Halo.Visibility = Visibility.Collapsed;
         }
@@ -56,9 +58,10 @@ public partial class SplashWindow : Window
         }
 
         // Aparição suave; o carregador cuida da própria animação. Sem animações no Windows, aparece na hora.
-        if (SystemParameters.ClientAreaAnimation)
+        if (!flat && Motion.SystemAllows())
         {
-            BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(220)));
+            BeginAnimation(OpacityProperty,
+                new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(220)) { FillBehavior = FillBehavior.Stop });
         }
     }
 

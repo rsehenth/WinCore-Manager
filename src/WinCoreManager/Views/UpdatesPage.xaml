@@ -458,18 +458,13 @@
                                         <Border x:Name="statusPill" CornerRadius="6" BorderThickness="1" BorderBrush="Transparent"
                                                 Padding="6,3" HorizontalAlignment="Left">
                                         <DockPanel ToolTip="{loc:Localized StatusText}">
-                                            <TextBlock x:Name="statusIcon"
+                                            <c:UpdateStatusGlyph x:Name="statusIcon"
                                                        DockPanel.Dock="Left"
                                                        Style="{StaticResource IconText}"
                                                        FontSize="12"
                                                        Width="14"
                                                        Margin="0,0,8,0"
-                                                       RenderTransformOrigin="0.5,0.5"
-                                                       Foreground="{Binding StatusBrush}">
-                                                <TextBlock.RenderTransform>
-                                                    <RotateTransform x:Name="spin" />
-                                                </TextBlock.RenderTransform>
-                                            </TextBlock>
+                                                       Foreground="{Binding StatusBrush}" />
                                             <TextBlock Text="{loc:Localized StatusText}"
                                                        VerticalAlignment="Center"
                                                        TextTrimming="CharacterEllipsis"
@@ -486,25 +481,8 @@
                                             </DataTrigger>
                                             <DataTrigger Binding="{loc:Localized Status}" Value="Running">
                                                 <Setter TargetName="statusIcon" Property="Text" Value="&#xE895;" />
+                                                <Setter TargetName="statusIcon" Property="IsRunning" Value="True" />
                                             </DataTrigger>
-                                            <MultiDataTrigger>
-                                                <MultiDataTrigger.Conditions>
-                                                    <Condition Binding="{Binding Status}" Value="Running" />
-                                                    <Condition Binding="{Binding Path=(SystemParameters.ClientAreaAnimation)}" Value="True" />
-                                                </MultiDataTrigger.Conditions>
-                                                <MultiDataTrigger.EnterActions>
-                                                    <BeginStoryboard x:Name="spinStory">
-                                                        <Storyboard RepeatBehavior="Forever">
-                                                            <DoubleAnimation Storyboard.TargetName="spin"
-                                                                             Storyboard.TargetProperty="Angle"
-                                                                             From="0" To="360" Duration="0:0:1.2" />
-                                                        </Storyboard>
-                                                    </BeginStoryboard>
-                                                </MultiDataTrigger.EnterActions>
-                                                <MultiDataTrigger.ExitActions>
-                                                    <StopStoryboard BeginStoryboardName="spinStory" />
-                                                </MultiDataTrigger.ExitActions>
-                                            </MultiDataTrigger>
                                             <DataTrigger Binding="{loc:Localized Status}" Value="Success">
                                                 <Setter TargetName="statusPill" Property="Background" Value="{DynamicResource SuccessSubtleBrush}" />
                                                 <Setter TargetName="statusIcon" Property="Text" Value="&#xE73E;" />

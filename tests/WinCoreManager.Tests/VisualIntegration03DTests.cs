@@ -1,3 +1,4 @@
+using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -8,6 +9,7 @@ using WinCoreManager.Localization;
 using WinCoreManager.Models;
 using WinCoreManager.Services;
 using WinCoreManager.Services.Hardware;
+using WinCoreManager.Services.Benchmark;
 using WinCoreManager.ViewModels;
 using WinCoreManager.Views;
 
@@ -64,19 +66,44 @@ public sealed partial class StartupPresentationTests
     [InlineData(-5, ThermalBand.Cold)]
     [InlineData(39, ThermalBand.Cold)]
     [InlineData(39.4, ThermalBand.Cold)]
-    [InlineData(39.5, ThermalBand.Normal)]
+    [InlineData(39.5, ThermalBand.Cold)]
+    [InlineData(39.99, ThermalBand.Cold)]
     [InlineData(40, ThermalBand.Normal)]
     [InlineData(70, ThermalBand.Normal)]
-    [InlineData(70.4, ThermalBand.Normal)]
+    [InlineData(70.01, ThermalBand.Warm)]
+    [InlineData(70.4, ThermalBand.Warm)]
     [InlineData(70.5, ThermalBand.Warm)]
     [InlineData(71, ThermalBand.Warm)]
     [InlineData(84, ThermalBand.Warm)]
-    [InlineData(84.4, ThermalBand.Warm)]
+    [InlineData(84.01, ThermalBand.Hot)]
+    [InlineData(84.4, ThermalBand.Hot)]
     [InlineData(84.5, ThermalBand.Hot)]
     [InlineData(85, ThermalBand.Hot)]
     [InlineData(110, ThermalBand.Hot)]
-    public void Visual03D_thermal_band_follows_the_displayed_integer(double celsius, ThermalBand expected) =>
+    public void Visual03D_thermal_band_uses_the_unrounded_reading(double celsius, ThermalBand expected) =>
         Assert.Equal(expected, ThermalDisplay.From(Temp(celsius)).Band);
+
+    [Theory]
+    [InlineData(double.NaN)]
+    [InlineData(double.PositiveInfinity)]
+    [InlineData(double.NegativeInfinity)]
+    public void Visual03D_nonfinite_temperature_has_no_band_even_if_marked_available(double celsius)
+    {
+        var invalid = Temp(40) with { Value = celsius };
+        var display = ThermalDisplay.From(invalid);
+        Assert.Equal("— °C", display.Text);
+        Assert.Null(display.Band);
+    }
+
+    [Theory]
+    [InlineData(39.9)]
+    [InlineData(70.1)]
+    [InlineData(84.1)]
+    public void Visual03D_displays_the_fraction_if_rounding_would_change_its_band(double celsius)
+    {
+        var display = ThermalDisplay.From(Temp(celsius));
+        Assert.Equal(string.Create(LocalizationService.Current.Culture, $"{celsius} °C"), display.Text);
+    }
 
     private static HardwareReading Temp(double? celsius, ReadingState absent = ReadingState.NoReading) =>
         HardwareReading.Create("cpu/temperature/test", "CPU", celsius, "test", DateTimeOffset.Now, "°C", absent);
@@ -256,6 +283,22 @@ public sealed partial class StartupPresentationTests
     });
 
     [Fact]
+    public Task Visual03D_retargeted_gauge_releases_its_clock_at_the_end() => WpfTestThread.Run(async () =>
+    {
+        var gauge = Gauge();
+        using var scope = new MotionScope(gauge);
+        await scope.SettleAsync();
+        gauge.Value = 80;
+        await Task.Delay(180);
+        gauge.Value = 55;
+        Assert.True(gauge.IsAnimating);
+        await Task.Delay(950);
+        Assert.False(gauge.IsAnimating);
+        Assert.False(gauge.HasAnimatedProperties);
+        Assert.Equal(.55, gauge.ShownFraction, 3);
+    });
+
+    [Fact]
     public Task Visual03D_gauge_snaps_while_a_benchmark_runs() => WpfTestThread.Run(async () =>
     {
         var gauge = Gauge();
@@ -268,6 +311,52 @@ public sealed partial class StartupPresentationTests
         Motion.SetSuspended(scope.Window, false);
         gauge.Value = 20;
         Assert.True(gauge.IsAnimating);
+    });
+
+    [Fact]
+    public Task Visual03D_main_window_suspends_decorations_for_the_entire_gpu_measurement() => WpfTestThread.Run(async () =>
+    {
+        var system = Motion.SystemAllows;
+        var active = Motion.IsWindowActive;
+        var screens = new ScreenFixture();
+        var gpu = new BenchmarkPresentationTests.ControlledGpu();
+        var benchmark = new BenchmarkViewModel(new BenchmarkHistory(Path.Combine(screens.Settings.DataDirectory, "benchmarks.json")),
+            adapters: () => []) { GpuHost = gpu };
+        var viewModel = screens.CreateMain(benchmark: benchmark);
+        ThemeResources.Install(Application.Current.Resources, AppTheme.Dark);
+        Motion.SystemAllows = () => true;
+        Motion.IsWindowActive = _ => true;
+        var window = SidebarWindow(viewModel);
+        try
+        {
+            viewModel.NavItems.Single(item => ReferenceEquals(item.ViewModel, viewModel.Dashboard)).IsSelected = true;
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            var banner = Assert.Single(Descendants<BannerFx>(window));
+            Assert.Equal(MotionLoopState.Running, banner.LoopState);
+
+            var run = benchmark.Run(BenchmarkKind.Gpu);
+            try
+            {
+                await gpu.Entered.Task.WaitAsync(TimeSpan.FromSeconds(5));
+                Assert.True(benchmark.GpuStageVisible);
+                Assert.True(Motion.GetSuspended(banner));
+                Assert.Equal(MotionLoopState.Paused, banner.LoopState);
+            }
+            finally
+            {
+                gpu.Result.TrySetResult(new GpuMeasurement(143, 383, "Fixture GPU", 1));
+                await run.WaitAsync(TimeSpan.FromSeconds(5));
+            }
+            Assert.False(benchmark.GpuStageVisible);
+            Assert.False(Motion.GetSuspended(banner));
+            Assert.Equal(MotionLoopState.Running, banner.LoopState);
+        }
+        finally
+        {
+            window.Close();
+            Motion.SystemAllows = system;
+            Motion.IsWindowActive = active;
+        }
     });
 
     [Fact]
@@ -313,7 +402,7 @@ public sealed partial class StartupPresentationTests
 
     // ---- efeitos em loop ----
 
-    public static TheoryData<string> LoopingEffects => new() { "banner", "logo", "spinner" };
+    public static TheoryData<string> LoopingEffects => new() { "banner", "logo", "spinner", "status-glyph" };
 
     private static (FrameworkElement Element, Func<MotionLoopState> State) Effect(string kind)
     {
@@ -321,6 +410,7 @@ public sealed partial class StartupPresentationTests
         {
             case "banner": { var e = new BannerFx { Height = 104 }; return (e, () => e.LoopState); }
             case "logo": { var e = new AnimatedLogo { Width = 108, Height = 108 }; return (e, () => e.LoopState); }
+            case "status-glyph": { var e = new UpdateStatusGlyph { IsRunning = true }; return (e, () => e.LoopState); }
             default: { var e = new UpdatesSpinner { Width = 48, Height = 48, Activity = UpdatesIconActivity.Working }; return (e, () => e.LoopState); }
         }
     }
@@ -344,6 +434,13 @@ public sealed partial class StartupPresentationTests
         Motion.SetSuspended(scope.Window, true);
         Assert.Equal(MotionLoopState.Paused, state());
         Motion.SetSuspended(scope.Window, false);
+        Assert.Equal(MotionLoopState.Running, state());
+
+        scope.Window.WindowState = WindowState.Minimized;
+        await scope.SettleAsync();
+        Assert.Equal(MotionLoopState.Paused, state());
+        scope.Window.WindowState = WindowState.Normal;
+        await scope.SettleAsync();
         Assert.Equal(MotionLoopState.Running, state());
 
         element.Visibility = Visibility.Hidden;
@@ -370,6 +467,36 @@ public sealed partial class StartupPresentationTests
             Assert.DoesNotContain(null, Descendants<DependencyObject>(scope.Window).ToArray());
         }
     });
+
+    [Theory]
+    [InlineData(AppTheme.FullBlack)]
+    [InlineData(AppTheme.FullWhite)]
+    public Task Visual03D_switching_to_a_flat_skin_stops_running_effects_and_progress_animation(AppTheme theme) =>
+        WpfTestThread.Run(async () =>
+        {
+            var loader = new WinCoreLoader();
+            var marquee = new WinCoreMarquee();
+            var host = new StackPanel { Children = { loader, marquee } };
+            var gauge = Gauge();
+            host.Children.Add(gauge);
+            var effects = new[] { "banner", "logo", "spinner", "status-glyph" }.Select(Effect).ToArray();
+            foreach (var (element, _) in effects) host.Children.Add(element);
+            using var scope = new MotionScope(host);
+            await scope.SettleAsync();
+            Assert.All(effects, effect => Assert.Equal(MotionLoopState.Running, effect.State()));
+
+            ThemeResources.Install(Application.Current.Resources, theme);
+            await scope.SettleAsync();
+            Assert.All(effects, effect => Assert.Equal(MotionLoopState.Stopped, effect.State()));
+            Assert.False(loader.IsAnimating);
+            Assert.False(marquee.IsAnimating);
+            gauge.Value = 80;
+            Assert.False(gauge.IsAnimating);
+
+            ThemeResources.Install(Application.Current.Resources, AppTheme.Light);
+            await scope.SettleAsync();
+            Assert.All(effects, effect => Assert.Equal(MotionLoopState.Running, effect.State()));
+        });
 
     [Fact]
     public Task Visual03D_switching_to_high_contrast_stops_a_running_loop() => WpfTestThread.Run(async () =>

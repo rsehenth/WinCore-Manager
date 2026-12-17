@@ -21,6 +21,10 @@ public sealed class WinCoreMarquee : Border
 
     private readonly TranslateTransform _shift = new();
 
+    private static readonly DependencyProperty RichProperty = DependencyProperty.Register(
+        "Rich", typeof(bool), typeof(WinCoreMarquee), new PropertyMetadata(true,
+            static (target, _) => ((WinCoreMarquee)target).Update()));
+
     public WinCoreMarquee()
     {
         CornerRadius = new CornerRadius(4);
@@ -29,6 +33,7 @@ public sealed class WinCoreMarquee : Border
         SetResourceReference(BackgroundProperty, "ProgressFillBrush");
         OpacityMask = CreateMask(_shift);
 
+        SetResourceReference(RichProperty, "RichVisuals");
         IsVisibleChanged += (_, _) => Update();
         Loaded += (_, _) =>
         {
@@ -56,7 +61,7 @@ public sealed class WinCoreMarquee : Border
 
     private void Update()
     {
-        var animate = IsLoaded && IsVisible && SystemParameters.ClientAreaAnimation;
+        var animate = IsLoaded && IsVisible && (bool)GetValue(RichProperty) && SystemParameters.ClientAreaAnimation;
         if (animate == IsAnimating) return;
         if (animate)
         {
