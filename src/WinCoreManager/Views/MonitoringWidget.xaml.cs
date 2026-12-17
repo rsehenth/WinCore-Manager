@@ -121,7 +121,7 @@ internal partial class MonitoringWidget : Window
     /// <summary>The glyph and the name describe the action: a sun offers the light skin, a moon the dark one.</summary>
     private void UpdateThemeButton()
     {
-        var dark = _settings.SelectedThemeOption.Theme == AppTheme.Dark;
+        var dark = _settings.SelectedThemeOption.Theme.IsDark();
         ThemeButton.Tag = TryFindResource(dark ? "Icon.Sun" : "Icon.Moon");
         var text = LocalizationService.Current[dark ? "Widget.ThemeToLight" : "Widget.ThemeToDark"];
         ThemeButton.ToolTip = text;

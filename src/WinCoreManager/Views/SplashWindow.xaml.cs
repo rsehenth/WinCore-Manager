@@ -38,7 +38,7 @@ public partial class SplashWindow : Window
         _installed = version;
         Version.Text = "v" + version;
         Status.Text = status;
-        if (contrast)
+        if (contrast || theme is AppTheme.FullBlack or AppTheme.FullWhite)
         {
             Mountains.Visibility = Halo.Visibility = Visibility.Collapsed;
         }

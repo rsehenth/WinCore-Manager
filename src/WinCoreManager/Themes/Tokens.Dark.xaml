@@ -68,6 +68,10 @@
     <SolidColorBrush x:Key="ThermalWarmTextBrush" Color="#F2C14E" />
     <SolidColorBrush x:Key="ThermalHotTextBrush" Color="#FF6B6B" />
     <SolidColorBrush x:Key="ScoreGaugeBrush" Color="#28B9FF" />
+    <SolidColorBrush x:Key="GaugeCpuBrush" Color="#28B9FF" />
+    <SolidColorBrush x:Key="GaugeRamBrush" Color="#B79CFF" />
+    <SolidColorBrush x:Key="GaugeGpuBrush" Color="#54E78F" />
+    <SolidColorBrush x:Key="GaugeDiskBrush" Color="#0A72E0" />
     <SolidColorBrush x:Key="PurpleBrush" Color="#B79CFF" />
     <SolidColorBrush x:Key="CyanBrush" Color="#28B9FF" />
     <SolidColorBrush x:Key="WidgetCpuBrush" Color="#5CB2FF" />

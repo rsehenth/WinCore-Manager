@@ -71,6 +71,10 @@ SOLID = [
     ("ThermalWarmTextBrush", "#F2C14E", "#7A5200", "WindowText"),
     ("ThermalHotTextBrush", "#FF6B6B", "#A8231C", "WindowText"),
     ("ScoreGaugeBrush", "#28B9FF", "#0A66CC", "WindowText"),
+    ("GaugeCpuBrush", "#28B9FF", "#0A66CC", "WindowText"),
+    ("GaugeRamBrush", "#B79CFF", "#6D4FD0", "WindowText"),
+    ("GaugeGpuBrush", "#54E78F", "#14703A", "WindowText"),
+    ("GaugeDiskBrush", "#0A72E0", "#0A66CC", "Highlight"),
     ("PurpleBrush", "#B79CFF", "#5B3FC4", "WindowText"),
     ("CyanBrush", "#28B9FF", "#0A66CC", "WindowText"),
     ("WidgetCpuBrush", "#5CB2FF", "#1456B8", "WindowText"),
@@ -136,14 +140,46 @@ ART = [
     ("CleanupWavesBrush", None, ("limpeza-light", "0,0.72,1,0.28")),
 ]
 
+# Skins chapadas: o mesmo mapa de papéis do Alto Contraste, com cores fixas no lugar das cores do sistema.
+# (skin base, cor por papel, ajustes por chave). Estados e temperaturas vêm da skin base, para não perder o significado.
+KEEP = ["SuccessBrush", "WarningBrush", "DangerBrush", "DangerTextBrush", "DangerHoverBrush", "DiskUsedValueBrush",
+        "ThermalColdTextBrush", "ThermalNormalTextBrush", "ThermalWarmTextBrush", "ThermalHotTextBrush"]
+FLAT = {
+    "FullBlack": (0, {"Window": "#000000", "WindowText": "#FFFFFF", "Control": "#161616", "ControlText": "#FFFFFF",
+                      "Highlight": "#1AEBFF", "HighlightText": "#000000", "GrayText": "#8A8A8A", "HotTrack": "#1AEBFF"}, {
+        "TextSecondaryBrush": "#D0D0D0", "TextMutedBrush": "#B0B0B0", "ProgressTrackBrush": "#2B2B2B", "ToggleOffBrush": "#3A3A3A",
+        "GridLineBrush": "#3A3A3A", "GaugeDiskBrush": "#1AEBFF",
+    }),
+    "FullWhite": (1, {"Window": "#FFFFFF", "WindowText": "#111111", "Control": "#F3F3F3", "ControlText": "#111111",
+                      "Highlight": "#0A66CC", "HighlightText": "#FFFFFF", "GrayText": "#8A8A8A", "HotTrack": "#0A66CC"}, {
+        "TextSecondaryBrush": "#444444", "TextMutedBrush": "#5C5C5C", "ProgressTrackBrush": "#EAEAEA", "ToggleOffBrush": "#D6D6D6",
+        "BorderBrush": "#E3E3E3", "BorderStrongBrush": "#C4C4C4", "BorderControlBrush": "#767676", "GridLineBrush": "#EDEDED",
+        "ScrollThumbBrush": "#8A8A8A", "ScrollThumbHoverBrush": "#6E6E6E", "ScrollThumbDragBrush": "#555555",
+        "AccentSubtleBrush": "#EEF5FD", "AccentSubtleHoverBrush": "#E0EDFB", "RowSelectedBrush": "#EAF2FC",
+        "GaugeDiskBrush": "#0A66CC",
+    }),
+}
+RAW_FLAT = {
+    "FullBlack": {"AccentColor": "#1AEBFF", "AccentColorClear": "#001AEBFF", "ProgressGlowColor": "#1AEBFF"},
+    "FullWhite": {"AccentColor": "#0A66CC", "AccentColorClear": "#000A66CC", "ProgressGlowColor": "#0A66CC"},
+}
+
 NOTES = {
     "Dark": "WinCore Manager — skin Nebula Dark. Gerado por tools/New-ThemeTokens.py; edite a tabela, não este arquivo.",
     "Light": "WinCore Manager — skin Nebula Light. Gerado por tools/New-ThemeTokens.py; edite a tabela, não este arquivo.",
     "HighContrast": "Cores do esquema de contraste do Windows. Gerado por tools/New-ThemeTokens.py; edite a tabela, não este arquivo.",
+    "FullBlack": "WinCore Manager — skin Full Black. Gerado por tools/New-ThemeTokens.py; edite a tabela, não este arquivo.",
+    "FullWhite": "WinCore Manager — skin Full White. Gerado por tools/New-ThemeTokens.py; edite a tabela, não este arquivo.",
 }
 
-for index, theme in enumerate(["Dark", "Light", "HighContrast"]):
-    contrast = theme == "HighContrast"
+for theme in ["Dark", "Light", "HighContrast", "FullBlack", "FullWhite"]:
+    system_colors = theme == "HighContrast"
+    contrast = system_colors or theme in FLAT  # sem gradientes, sem arte, medidor plano
+    base, roles, fixed = FLAT.get(theme, (None, None, {}))
+    index = {"Dark": 0, "Light": 1}.get(theme, 2)
+
+    def role_color(name):
+        return sys_color(name) if system_colors else roles[name]
     out = ['<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"',
            '                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"',
            '                    xmlns:sys="clr-namespace:System;assembly=System.Runtime">',
@@ -153,12 +189,17 @@ for index, theme in enumerate(["Dark", "Light", "HighContrast"]):
             out += ["", f"    <!-- {entry} -->"]
             continue
         key, dark, light, system = entry
-        value = (dark, light, sys_color(system))[index]
+        if index < 2:
+            value = (dark, light)[index]
+        elif base is not None and key in KEEP:
+            value = (dark, light)[base]
+        else:
+            value = fixed.get(key) or role_color(system)
         out.append(f'    <SolidColorBrush x:Key="{key}" Color="{value}" />')
     out += ["", "    <!-- gradientes prontos: Controls.xaml e as páginas não declaram cor -->"]
     for key, dark, light, system, points in GRADIENTS:
         if contrast:
-            out.append(f'    <SolidColorBrush x:Key="{key}" Color="{sys_color(system)}" />')
+            out.append(f'    <SolidColorBrush x:Key="{key}" Color="{role_color(system)}" />')
             continue
         start, end = points.split("|")
         out.append(f'    <LinearGradientBrush x:Key="{key}" StartPoint="{start}" EndPoint="{end}">')
@@ -168,7 +209,7 @@ for index, theme in enumerate(["Dark", "Light", "HighContrast"]):
         out.append("    </LinearGradientBrush>")
     out += ["", "    <!-- cores brutas, sombra de popup e opacidade da arte decorativa -->"]
     for kind, key, dark, light, high in RAW:
-        out.append(f'    <{kind} x:Key="{key}">{(dark, light, high)[index]}</{kind}>')
+        out.append(f'    <{kind} x:Key="{key}">{RAW_FLAT.get(theme, {}).get(key) or (dark, light, high)[index]}</{kind}>')
     out += ["", "    <!-- arte do cartão da Limpeza -->"]
     for key, *skins in ART:
         art = None if contrast else skins[index]
@@ -179,7 +220,7 @@ for index, theme in enumerate(["Dark", "Light", "HighContrast"]):
     out += ["", "    <!-- medidor 3D -->"]
     if contrast:
         out += ['    <DrawingImage x:Key="TechGaugeBezelImage" />', '    <DrawingImage x:Key="TechGaugeNeedleImage" />',
-                f'    <SolidColorBrush x:Key="TechGaugeFaceBrush" Color="{sys_color("Window")}" />']
+                f'    <SolidColorBrush x:Key="TechGaugeFaceBrush" Color="{role_color("Window")}" />']
     else:
         skin, stops = GAUGE[theme]
         out += [f'    <BitmapImage x:Key="TechGaugeBezelImage" UriSource="{VISUAL}bezel-{skin}.png" />',
@@ -189,7 +230,7 @@ for index, theme in enumerate(["Dark", "Light", "HighContrast"]):
             color, offset = stop.split()
             out.append(f'        <GradientStop Color="{color}" Offset="{offset}" />')
         out.append("    </RadialGradientBrush>")
-    if not contrast:
+    if not system_colors:
         out.append('    <SolidColorBrush x:Key="{x:Static SystemColors.ControlBrushKey}" Color="Transparent" />')
     out.append("</ResourceDictionary>")
     (THEMES / f"Tokens.{theme}.xaml").write_text("\n".join(out) + "\n", encoding="utf-8")

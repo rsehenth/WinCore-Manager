@@ -71,7 +71,7 @@ public partial class SettingsViewModel
     internal Action? RequestOpenSettings { get; set; }
 
     /// <summary>Header button of the Widget: flips the application skin exactly as the Settings selector does (applied and saved).</summary>
-    internal void ToggleTheme() => SelectedThemeOption = ThemeOptions.First(option => option.Theme != SelectedThemeOption.Theme);
+    internal void ToggleTheme() => SelectedThemeOption = ThemeOptions.First(option => option.Theme == SelectedThemeOption.Theme.Counterpart());
 
     internal void OpenApplicationSettings() => RequestOpenSettings?.Invoke();
 

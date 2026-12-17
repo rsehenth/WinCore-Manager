@@ -196,7 +196,7 @@ public sealed partial class StartupPresentationTests
         var gauges = Descendants<TechGauge>(page).Where(g => g.DataContext is DashboardGauge).ToArray();
         Assert.Equal(4, gauges.Length);
         Color Of(string key) => ((SolidColorBrush)page.FindResource(key)).Color;
-        string[] fixedKeys = ["CyanBrush", "PurpleBrush", "SuccessBrush", "AccentBrush"];
+        string[] fixedKeys = ["GaugeCpuBrush", "GaugeRamBrush", "GaugeGpuBrush", "GaugeDiskBrush"];
         for (var i = 0; i < 4; i++) Assert.Equal(Of(fixedKeys[i]), ((SolidColorBrush)gauges[i].Stroke!).Color);
         Assert.Equal(Visibility.Collapsed, gauges[1].CapsuleElement.Visibility);
         Assert.Equal(Visibility.Collapsed, gauges[3].CapsuleElement.Visibility);
@@ -208,7 +208,7 @@ public sealed partial class StartupPresentationTests
             var cpu = Descendants<TechGauge>(page).First(g => g.DataContext is DashboardGauge { Label: "CPU" });
             Assert.Equal($"{celsius} °C", cpu.CapsuleText);
             Assert.Equal(Of($"Thermal{band}TextBrush"), ((SolidColorBrush)cpu.CapsuleForeground!).Color);
-            Assert.Equal(Of("CyanBrush"), ((SolidColorBrush)cpu.Stroke!).Color);
+            Assert.Equal(Of("GaugeCpuBrush"), ((SolidColorBrush)cpu.Stroke!).Color);
         }
     });
 

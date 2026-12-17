@@ -59,7 +59,7 @@ public static class WindowEffects
                 TrySetAttribute(hwnd, DWMWA_TEXT_COLOR, -1);
                 return;
             }
-            var dark = ThemeResources.Current == AppTheme.Dark ? 1 : 0;
+            var dark = ThemeResources.Current.IsDark() ? 1 : 0;
 
             if (!TrySetAttribute(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE, dark))
             {

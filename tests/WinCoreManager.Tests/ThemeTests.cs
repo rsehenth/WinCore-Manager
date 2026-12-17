@@ -518,7 +518,7 @@ public class ThemeTests
         window.Show();
         try
         {
-            Assert.Equal(["Dark — Escuro", "Light — Claro"], viewModel.ThemeOptions.Select(o => o.Label));
+            Assert.Equal(["Dark — Escuro", "Light — Claro", "Full Black", "Full White"], viewModel.ThemeOptions.Select(o => o.Label));
             Assert.Equal(AppTheme.Light, viewModel.SelectedThemeOption.Theme);
             window.UpdateLayout();
 

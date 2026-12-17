@@ -19,10 +19,10 @@ namespace WinCoreManager.Services.Uninstaller;
 internal static partial class PackagedProgramIcon
 {
     internal static Task<BitmapSource?> ReadAsync(string location, CancellationToken token) =>
-        ReadAsync(location, applicationId: null, packageFamilyName: null, darkTheme: ThemeResources.Current == AppTheme.Dark, token);
+        ReadAsync(location, applicationId: null, packageFamilyName: null, darkTheme: ThemeResources.Current.IsDark(), token);
 
     internal static Task<BitmapSource?> ReadAsync(string location, string? applicationId, CancellationToken token) =>
-        ReadAsync(location, applicationId, packageFamilyName: null, darkTheme: ThemeResources.Current == AppTheme.Dark, token);
+        ReadAsync(location, applicationId, packageFamilyName: null, darkTheme: ThemeResources.Current.IsDark(), token);
 
     internal static Task<BitmapSource?> ReadAsync(string location, string? applicationId, string? packageFamilyName,
         bool darkTheme, CancellationToken token) =>

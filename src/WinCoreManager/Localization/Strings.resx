@@ -9375,4 +9375,10 @@ Reduz o tempo de espera dos submenus compatíveis. Não aumenta o desempenho do 
   <data name="Benchmark.Gauge.Points" xml:space="preserve">
     <value>pontos</value>
   </data>
+  <data name="Message.FullBlack" xml:space="preserve">
+    <value>Full Black</value>
+  </data>
+  <data name="Message.FullWhite" xml:space="preserve">
+    <value>Full White</value>
+  </data>
 </root>

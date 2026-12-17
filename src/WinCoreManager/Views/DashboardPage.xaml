@@ -324,16 +324,16 @@
                                                     <!-- A cor do medidor é fixa por componente; a temperatura muda só a cor do texto da cápsula. -->
                                                     <c:TechGauge.Style>
                                                         <Style TargetType="c:TechGauge">
-                                                            <Setter Property="Stroke" Value="{DynamicResource CyanBrush}" />
+                                                            <Setter Property="Stroke" Value="{DynamicResource GaugeCpuBrush}" />
                                                             <Style.Triggers>
                                                                 <DataTrigger Binding="{Binding IconKey}" Value="Icon.Ram">
-                                                                    <Setter Property="Stroke" Value="{DynamicResource PurpleBrush}" />
+                                                                    <Setter Property="Stroke" Value="{DynamicResource GaugeRamBrush}" />
                                                                 </DataTrigger>
                                                                 <DataTrigger Binding="{Binding IconKey}" Value="Icon.Gpu">
-                                                                    <Setter Property="Stroke" Value="{DynamicResource SuccessBrush}" />
+                                                                    <Setter Property="Stroke" Value="{DynamicResource GaugeGpuBrush}" />
                                                                 </DataTrigger>
                                                                 <DataTrigger Binding="{Binding IconKey}" Value="Icon.Disk">
-                                                                    <Setter Property="Stroke" Value="{DynamicResource AccentBrush}" />
+                                                                    <Setter Property="Stroke" Value="{DynamicResource GaugeDiskBrush}" />
                                                                 </DataTrigger>
                                                                 <DataTrigger Binding="{Binding Band}" Value="Cold">
                                                                     <Setter Property="CapsuleForeground" Value="{DynamicResource ThermalColdTextBrush}" />
