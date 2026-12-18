@@ -12,7 +12,7 @@ using WinCoreManager.Views;
 
 namespace WinCoreManager.Tests;
 
-public sealed class Rc21RecoveryWebsiteTests
+public sealed partial class Etapa04BReliabilityAndWmiTests
 {
     [Fact]
     public void Recovery_link_uses_exact_approved_url_and_reports_failure()

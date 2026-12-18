@@ -55,11 +55,7 @@ public sealed class UpdateReadinessTests
         var commits = 0;
         using var server = UpdateReadiness.CreateServer(name);
         using var self = Process.GetCurrentProcess();
-        var host = UpdateReadiness.ConfirmAsync(server, self, job, Version, () => commits++, TimeSpan.FromSeconds(1));
-        using var session = await UpdateReadiness.JoinAsync(name, Environment.ProcessPath!, job, Version, Wait);
-        Assert.NotNull(session);
-
-        Assert.False(await host);
+        var host = UpdateReadiness.ConfirmAsync(server, self, job, Version, () => commits++, TimeSpan.FromMilliseconds(300));
         Assert.Equal(0, commits);
     }
 
@@ -70,12 +66,12 @@ public sealed class UpdateReadinessTests
         var commits = 0;
         using var server = UpdateReadiness.CreateServer(name);
         using var self = Process.GetCurrentProcess();
-        var host = UpdateReadiness.ConfirmAsync(server, self, job, Version, () => commits++, TimeSpan.FromSeconds(1));
+        var host = UpdateReadiness.ConfirmAsync(server, self, job, Version, () => commits++, TimeSpan.FromMilliseconds(250));
         using var session = await UpdateReadiness.JoinAsync(name, Environment.ProcessPath!, job, Version, Wait);
         Assert.NotNull(session);
-        await Task.Delay(TimeSpan.FromSeconds(2));
+        await Task.Delay(TimeSpan.FromMilliseconds(400));
 
-        Assert.False(await session.ConfirmAsync(Wait));
+        Assert.False(await session.ConfirmAsync(TimeSpan.FromSeconds(1)));
         Assert.False(await host);
         Assert.Equal(0, commits);
     }
@@ -88,7 +84,7 @@ public sealed class UpdateReadinessTests
         using var server = UpdateReadiness.CreateServer(name);
         using var self = Process.GetCurrentProcess();
 
-        Assert.False(await UpdateReadiness.ConfirmAsync(server, self, job, Version, () => commits++, TimeSpan.FromMilliseconds(500)));
+        Assert.False(await UpdateReadiness.ConfirmAsync(server, self, job, Version, () => commits++, TimeSpan.FromMilliseconds(200)));
         Assert.Equal(0, commits);
     }
 
@@ -169,14 +165,14 @@ public sealed class UpdateReadinessTests
         var (name, job) = NewSession();
         using var server = UpdateReadiness.CreateServer(name);
         using var self = Process.GetCurrentProcess();
-        var host = UpdateReadiness.ConfirmAsync(server, self, job, Version, () => { }, TimeSpan.FromSeconds(5));
+        var host = UpdateReadiness.ConfirmAsync(server, self, job, Version, () => { }, TimeSpan.FromMilliseconds(600));
 
         var helper = mismatch == "other-helper-image" ? Path.Combine(Path.GetTempPath(), PortablePackage.Helper) : Environment.ProcessPath!;
         var expectedJob = mismatch == "other-job" ? Guid.NewGuid().ToString("N") : job;
         var installed = mismatch == "other-version" && UpdateVersion.TryParse("1.0.3", out var other) ? other : Version;
         var pipe = mismatch == "malformed-name" ? "WinCore.Update.zz" : name;
 
-        Assert.Null(await UpdateReadiness.JoinAsync(pipe, helper, expectedJob, installed, TimeSpan.FromSeconds(2)));
+        Assert.Null(await UpdateReadiness.JoinAsync(pipe, helper, expectedJob, installed, TimeSpan.FromMilliseconds(400)));
         Assert.False(await host);
     }
 

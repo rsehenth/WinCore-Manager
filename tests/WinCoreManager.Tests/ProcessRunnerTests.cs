@@ -14,7 +14,7 @@ public partial class ProcessRunnerTests
         var ready = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
         using var token = new CancellationTokenSource();
         var start = WinGetCancellationTests.Fixture("never");
-        var policy = new ProcessObservationPolicy(TimeSpan.FromSeconds(2), TimeSpan.FromMilliseconds(200));
+        var policy = new ProcessObservationPolicy(TimeSpan.FromMilliseconds(500), TimeSpan.FromMilliseconds(200));
         var running = ProcessRunner.RunAsync(start, line =>
         {
             if (line.StartsWith("ready ", StringComparison.Ordinal) && int.TryParse(line.AsSpan(6), out var pid))

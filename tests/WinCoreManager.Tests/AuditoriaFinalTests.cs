@@ -7,7 +7,7 @@ using Xunit;
 namespace WinCoreManager.Tests;
 
 // Final integration audit: queue checkpoint between attempts and recovery inventory that cannot correlate.
-public class AuditoriaFinalTests
+public partial class WinGetOperationTests
 {
     private static ProcessRunResult Finished(WinGetProcessControl control, int exitCode = 0)
     {

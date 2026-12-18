@@ -134,6 +134,52 @@ public sealed class SelfUpdateTests
         }
     });
 
+    [Fact]
+    public Task Updated_banner_exposes_stable_automation_id_and_semantic_status_in_every_language() =>
+        WpfTestThread.Run(async () =>
+        {
+            var previousLanguage = LocalizationService.Current.CultureName;
+            var settings = new TestSettings();
+            var updater = new SelfUpdateViewModel(settings, StartupPresentationTests.NoReleaseChecks,
+                ParseVersion("1.1.3"), settings.DataDirectory);
+            updater.NotifyUpdatedFrom(ParseVersion("1.1.2"));
+            var main = StartupPresentationTests.CreateFixtureMain(new SettingsViewModel(
+                settings, new FakeHistoryService(), new StartupPresentationTests.OfflineWinGet(), null, null, updater));
+            var window = new MainWindow(main) { ShowActivated = false, ShowInTaskbar = false, Opacity = 0 };
+            try
+            {
+                window.Show();
+                foreach (var language in new[] { "pt-BR", "en-US", "es-ES" })
+                {
+                    LocalizationService.Current.Apply(language);
+                    await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                    window.UpdateLayout();
+
+                    var banner = Assert.IsType<Border>(window.FindName("SelfUpdateBanner"));
+                    Assert.True(banner.IsVisible);
+                    Assert.Equal("SelfUpdateBanner", System.Windows.Automation.AutomationProperties.GetAutomationId(banner));
+                    Assert.Equal(nameof(UpdateState.Updated), System.Windows.Automation.AutomationProperties.GetItemStatus(banner));
+
+                    var status = Assert.Single(StartupPresentationTests.Descendants<TextBlock>(banner),
+                        block => System.Windows.Automation.AutomationProperties.GetAutomationId(block) == "SelfUpdateBannerStatus");
+                    Assert.True(status.IsVisible);
+                    Assert.Equal(nameof(UpdateState.Updated), System.Windows.Automation.AutomationProperties.GetItemStatus(status));
+                    Assert.False(string.IsNullOrWhiteSpace(status.Text));
+
+                    var dismiss = Assert.Single(StartupPresentationTests.Descendants<Button>(banner),
+                        button => System.Windows.Automation.AutomationProperties.GetAutomationId(button) == "SelfUpdateBannerDismiss");
+                    Assert.True(dismiss.IsVisible && dismiss.IsEnabled);
+                    Assert.Equal(UpdateState.Updated, updater.State);
+                    Assert.Equal("Updated", updater.AutomationState);
+                }
+            }
+            finally
+            {
+                window.Close();
+                LocalizationService.Current.Apply(previousLanguage);
+            }
+        });
+
     [Theory]
     [InlineData("v0.10.0", "0.9.0", 1)]
     [InlineData("0.10.0+build.2", "0.10.0+build.1", 0)]

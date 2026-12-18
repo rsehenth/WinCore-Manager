@@ -15,7 +15,7 @@ using WinCoreManager.Views;
 
 namespace WinCoreManager.Tests;
 
-public sealed class Etapa04BReliabilityAndWmiTests
+public sealed partial class Etapa04BReliabilityAndWmiTests
 {
     private static readonly (string Name, AppTheme Theme, bool HighContrast)[] FiveThemes =
     [

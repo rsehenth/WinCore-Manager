@@ -135,6 +135,7 @@ public class WinGetRecovery12M2Tests
             var steps = new List<string>();
             var vm = new UpdatesViewModel(source.Service, new RecoveryHistory(), settings, store)
             {
+                ConfirmationDelays = [TimeSpan.FromMilliseconds(10), TimeSpan.FromMilliseconds(10)],
                 ConfirmUnknownBattleNetUpdate = (title, message) =>
                 {
                     Assert.False(store.HasReceipt);
