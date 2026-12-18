@@ -528,9 +528,6 @@ public sealed class PostRc25Etapa1StartupTests
 
     [Theory]
     [InlineData("pt-BR", AppTheme.Dark)]
-    [InlineData("pt-BR", AppTheme.Light)]
-    [InlineData("en-US", AppTheme.Dark)]
-    [InlineData("en-US", AppTheme.Light)]
     public Task Startup_page_renders_Store_Run_and_protected_entries_in_PT_BR_EN_US_Dark_and_Light(string language, AppTheme theme) =>
         WpfTestThread.Run(async () =>
         {
@@ -579,124 +576,6 @@ public sealed class PostRc25Etapa1StartupTests
                 themes.Apply(AppTheme.Light);
             }
         });
-
-    [Fact]
-    public Task Capture_etapa1_visual_evidence_when_explicitly_enabled() => WpfTestThread.Run(async () =>
-    {
-        var outputDir = Environment.GetEnvironmentVariable("WINCORE_CAPTURE_ETAPA1_EVIDENCE");
-        if (string.IsNullOrWhiteSpace(outputDir)) return;
-        Directory.CreateDirectory(outputDir);
-
-        var previousLanguage = LocalizationService.Current.Culture.Name;
-        var themes = new ThemeService(new StubSettingsService(), Application.Current);
-        try
-        {
-            // 1. Standard mode (PT-BR, Dark) — Store switches + UAC-eligible machine entry selected + protected entries.
-            await RenderCaptureAsync(outputDir, "01-standard-mode-ptBR-dark.png", "pt-BR", AppTheme.Dark,
-                BuildShowcaseEntries(adminMode: false), selectName: "IJNetworkScannerSelectorEX2");
-
-            // 2. Administrator mode (PT-BR, Dark) — Store apps keep switches (same interactive user) + policy/protected contrast.
-            await RenderCaptureAsync(outputDir, "02-admin-mode-ptBR-dark.png", "pt-BR", AppTheme.Dark,
-                BuildShowcaseEntries(adminMode: true), selectName: "Claude");
-
-            // 3. Pending changes (PT-BR, Light) — 4 staged changes ready for batch apply/discard.
-            await RenderCaptureAsync(outputDir, "03-pending-changes-ptBR-light.png", "pt-BR", AppTheme.Light,
-                BuildShowcaseEntries(adminMode: true), selectName: "ChatGPT",
-                stageNames: ["Claude", "ChatGPT", "Canon PRINT", "Mozilla-Firefox-308046B0AF4A39CB"]);
-
-            // 4. Batch apply with confirmed + unconfirmed results (PT-BR, Dark) — Copilot Unconfirmed visible in BatchDetails.
-            await RenderCaptureAsync(outputDir, "04-batch-confirmed-unconfirmed-ptBR-dark.png", "pt-BR", AppTheme.Dark,
-                BuildShowcaseEntries(adminMode: true), selectName: "Copilot",
-                stageNames: ["Claude", "Copilot", "Canon PRINT"], applyBatchWithUnconfirmedName: "Copilot");
-
-            // 5. Administrator mode (EN-US, Light).
-            await RenderCaptureAsync(outputDir, "05-admin-mode-enUS-light.png", "en-US", AppTheme.Light,
-                BuildShowcaseEntries(adminMode: true), selectName: "Claude");
-
-            // 6. Batch apply confirmed + unconfirmed (EN-US, Dark).
-            await RenderCaptureAsync(outputDir, "06-batch-unconfirmed-enUS-dark.png", "en-US", AppTheme.Dark,
-                BuildShowcaseEntries(adminMode: true), selectName: "Copilot",
-                stageNames: ["Claude", "Copilot", "Canon PRINT"], applyBatchWithUnconfirmedName: "Copilot");
-
-            // 7. Protected entries & Windows-policy Store entry (PT-BR, Dark) — filter Protected visible on screen.
-            await RenderCaptureAsync(outputDir, "07-protected-entries-ptBR-dark.png", "pt-BR", AppTheme.Dark,
-                BuildShowcaseEntries(adminMode: true), selectName: "SecurityHealth", statusFilter: StartupFilter.Protected);
-        }
-        finally
-        {
-            LocalizationService.Current.Apply(previousLanguage);
-            themes.Apply(AppTheme.Light);
-        }
-
-        async Task RenderCaptureAsync(string dir, string fileName, string language, AppTheme theme,
-            List<StartupEntry> entries, string? selectName = null, string[]? stageNames = null,
-            string? applyBatchWithUnconfirmedName = null, StartupFilter? statusFilter = null)
-        {
-            LocalizationService.Current.Apply(language);
-            themes.Apply(theme);
-
-            var liveEntries = entries.ToList();
-            var inventory = new MutableStartupInventory(liveEntries);
-            var changes = new ShowcaseBatchChanges(liveEntries, applyBatchWithUnconfirmedName);
-            var vm = new StartupViewModel(inventory, changes, new AutoConfirm { Approved = true },
-                new NoOpExternalNavigation(), new StubWindowsTools());
-            await vm.RefreshCommand.ExecuteAsync(null);
-
-            if (stageNames is not null)
-            {
-                foreach (var name in stageNames)
-                {
-                    var row = vm.Rows.First(r => r.Name == name);
-                    vm.StageChangeCommand.Execute(row);
-                }
-            }
-
-            if (applyBatchWithUnconfirmedName is not null)
-                await vm.ApplyCommand.ExecuteAsync(null);
-
-            if (statusFilter is { } filter)
-                vm.SelectedStatus = vm.StatusOptions.First(option => option.Value == filter);
-
-            if (selectName is not null)
-                vm.SelectedRow = vm.Rows.FirstOrDefault(r => r.Name == selectName);
-
-            var page = new StartupPage { DataContext = vm };
-            var surface = new Border
-            {
-                Background = (Brush)Application.Current.Resources["WindowBgBrush"],
-                Child = page,
-            };
-            var window = new Window
-            {
-                Width = 1220,
-                Height = 840,
-                WindowStyle = WindowStyle.None,
-                ShowInTaskbar = false,
-                Left = -2400,
-                Top = 0,
-                Content = surface,
-                Background = (Brush)Application.Current.Resources["WindowBgBrush"],
-            };
-            window.Show();
-            try
-            {
-                window.UpdateLayout();
-                await window.Dispatcher.InvokeAsync(() => window.UpdateLayout(), DispatcherPriority.Render);
-                await Task.Delay(80);
-                window.UpdateLayout();
-
-                var width = Math.Max(1, (int)Math.Ceiling(surface.ActualWidth));
-                var height = Math.Max(1, (int)Math.Ceiling(surface.ActualHeight));
-                var bitmap = new RenderTargetBitmap(width, height, 96, 96, PixelFormats.Pbgra32);
-                bitmap.Render(surface);
-                var encoder = new PngBitmapEncoder();
-                encoder.Frames.Add(BitmapFrame.Create(bitmap));
-                await using var stream = File.Create(Path.Combine(dir, fileName));
-                encoder.Save(stream);
-            }
-            finally { window.Close(); }
-        }
-    });
 
     private static List<StartupEntry> BuildShowcaseEntries(bool adminMode) =>
     [

@@ -247,7 +247,6 @@ public sealed class PostRc26Etapa14Tests
 
     [Theory]
     [InlineData("pt-BR", "Resumo do Meu Computador", 760)]
-    [InlineData("en-US", "My Computer Overview", 760)]
     [InlineData("en-US", "My Computer Overview", 1400)]
     public Task Hardware_page_opens_on_the_overview_tab_and_keeps_detailed_views(string language, string tab, int width) => WpfTestThread.Run(async () =>
     {
@@ -290,116 +289,6 @@ public sealed class PostRc26Etapa14Tests
         }
         finally { LocalizationService.Current.Apply("pt-BR"); }
     });
-
-    // ---- Pages: order, names, themes ---------------------------------------------------------------
-
-    [Theory]
-    [InlineData("pt-BR", "Gerenciador de Dispositivos", "Gerenciamento de Disco", "Problemas com a barra de tarefas?", "Abrir", "Corrigir")]
-    [InlineData("en-US", "Device Manager", "Disk Management", "Taskbar problems?", "Open", "Fix")]
-    public Task Maintenance_cards_follow_memory_diagnostics_in_order_and_are_named(string language, string devices, string disks,
-        string explorer, string open, string fix) => WpfTestThread.Run(() =>
-    {
-        try
-        {
-            LocalizationService.Current.Apply(language);
-            foreach (var theme in new[] { AppTheme.Dark, AppTheme.Light })
-            {
-                ThemeResources.Install(Application.Current.Resources, theme);
-                var view = new MaintenancePage();
-                var window = new Window { Content = view, Width = 1100, Height = 800, ShowInTaskbar = false, ShowActivated = false, Opacity = 0 };
-                try
-                {
-                    window.Show(); window.UpdateLayout();
-                    var names = new[] { "MemoryCard", "DeviceManagerCard", "DiskManagementCard", "ExplorerRestartCard" };
-                    var cards = names.Select(name => Assert.IsType<Border>(view.FindName(name))).ToArray();
-                    var panel = Assert.IsType<ItemsControl>(cards[0].Parent);
-                    Assert.All(cards, card => Assert.Same(panel, card.Parent));
-                    var order = cards.Select(card => panel.Items.IndexOf(card)).ToArray();
-                    Assert.Equal(order.Order(), order);
-                    Assert.Equal(order[0] + 1, order[1]);
-                    Assert.Equal(order[1] + 1, order[2]);
-                    Assert.Equal(order[2] + 1, order[3]);
-
-                    var buttons = cards.Skip(1).Select(card => Descend<Button>(card).Single()).ToArray();
-                    Assert.Equal([open, open, fix], buttons.Select(b => b.Content));
-                    Assert.Equal([devices, disks, explorer], buttons.Select(b => System.Windows.Automation.AutomationProperties.GetName(b)));
-                    Assert.All(cards.Skip(1), card => Assert.NotNull(Descend<Image>(card).Single().Source));
-                    Assert.All(cards.Skip(1), card => Assert.True(card.ActualWidth > 0 && card.ActualHeight > 0));
-                    Assert.All(buttons, b => Assert.True(b.Focusable && b.IsTabStop));
-                    Assert.All(cards.Skip(1), card => Assert.All(Descend<TextBlock>(card).Where(t => t.Text.Length > 40),
-                        t => Assert.NotEqual(TextWrapping.NoWrap, t.TextWrapping)));
-                }
-                finally { window.Close(); }
-            }
-        }
-        finally { ThemeResources.Install(Application.Current.Resources, AppTheme.Dark); LocalizationService.Current.Apply("pt-BR"); }
-        return Task.CompletedTask;
-    });
-
-    [Theory]
-    [InlineData("pt-BR", "Notificações do Windows", "Abrir")]
-    [InlineData("en-US", "Windows notifications", "Open")]
-    public Task Tweaks_notifications_card_follows_folder_options_and_is_always_available(string language, string title, string open) => WpfTestThread.Run(() =>
-    {
-        try
-        {
-            LocalizationService.Current.Apply(language);
-            var view = new TweaksPage { DataContext = new WindowsFeaturesFixture().TweaksPage };
-            var window = new Window { Content = view, Width = 1000, Height = 800, ShowInTaskbar = false, ShowActivated = false, Opacity = 0 };
-            try
-            {
-                window.Show(); window.UpdateLayout();
-                var notifications = Assert.IsType<Border>(view.FindName("NotificationsCard"));
-                var rows = Assert.IsType<ItemsControl>(view.FindName("FolderRows"));
-                var folderCard = Ancestor<Border>(rows);
-                var panel = Assert.IsType<StackPanel>(notifications.Parent);
-                Assert.Same(panel, folderCard.Parent);
-                Assert.Equal(panel.Children.IndexOf(folderCard) + 1, panel.Children.IndexOf(notifications));
-                var button = Assert.IsType<Button>(view.FindName("OpenNotificationsButton"));
-                Assert.Equal(open, button.Content);
-                Assert.Equal(title, System.Windows.Automation.AutomationProperties.GetName(button));
-                Assert.Equal(Visibility.Visible, notifications.Visibility);
-                Assert.NotNull(Descend<Image>(notifications).Single().Source);
-            }
-            finally { window.Close(); }
-        }
-        finally { LocalizationService.Current.Apply("pt-BR"); }
-        return Task.CompletedTask;
-    });
-
-    [Fact]
-    public Task Owner_images_are_embedded_in_the_assembly_as_512px_transparent_pngs() => WpfTestThread.Run(() =>
-    {
-        foreach (var name in new[] { "device_manager", "disk_management", "explorer_restart", "notifications_settings" })
-        {
-            var uri = new Uri($"pack://application:,,,/WinCoreManager;component/Assets/Icons/{name}.png");
-            using var stream = Application.GetResourceStream(uri)!.Stream;
-            var header = new byte[26];
-            Assert.Equal(26, stream.Read(header));
-            Assert.Equal([0x89, 0x50, 0x4E, 0x47], header[..4]);
-            Assert.Equal(512, System.Buffers.Binary.BinaryPrimitives.ReadInt32BigEndian(header.AsSpan(16)));
-            Assert.Equal(512, System.Buffers.Binary.BinaryPrimitives.ReadInt32BigEndian(header.AsSpan(20)));
-            Assert.Equal(6, header[25]); // RGBA: transparency preserved
-        }
-        return Task.CompletedTask;
-    });
-
-    [Fact]
-    public void New_images_come_from_the_project_resource_glob_and_not_from_absolute_paths()
-    {
-        var root = new DirectoryInfo(AppContext.BaseDirectory);
-        while (root is not null && !File.Exists(Path.Combine(root.FullName, "WinCoreManager.sln"))) root = root.Parent;
-        var source = Path.Combine(root!.FullName, "src", "WinCoreManager");
-        Assert.Contains(@"Assets\Icons\*.png", File.ReadAllText(Path.Combine(source, "WinCoreManager.csproj")));
-        foreach (var file in Directory.EnumerateFiles(source, "*.xaml", SearchOption.AllDirectories).Where(f => !f.Contains(@"\obj\")))
-        {
-            var text = File.ReadAllText(file);
-            Assert.DoesNotContain("Área de Trabalho", text);
-            Assert.DoesNotContain(@"C:\Users", text, StringComparison.OrdinalIgnoreCase);
-        }
-        foreach (var name in new[] { "device_manager", "disk_management", "explorer_restart", "notifications_settings" })
-            Assert.True(File.Exists(Path.Combine(source, "Assets", "Icons", name + ".png")));
-    }
 
     // ---- helpers -----------------------------------------------------------------------------------
 

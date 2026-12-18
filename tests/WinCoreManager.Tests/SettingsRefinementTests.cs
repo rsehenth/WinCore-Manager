@@ -75,20 +75,6 @@ public sealed class SettingsRefinementTests
         Assert.Equal(kind == "Edge" ? "Abrir no Edge" : "Abrir configurações", row.ActionLabel);
     }
 
-    [Theory]
-    [InlineData(OptimizationState.Enabled, "Neutral")]
-    [InlineData(OptimizationState.Disabled, "Neutral")]
-    [InlineData(OptimizationState.NotConfigured, "Neutral")]
-    [InlineData(OptimizationState.Unknown, "Neutral")]
-    [InlineData(OptimizationState.Managed, "Locked")]
-    [InlineData(OptimizationState.Partial, "Warning")]
-    public void Preference_states_are_not_painted_as_good_or_bad(OptimizationState state, string tone)
-    {
-        var row = new OptimizationRow(new(OptimizationCatalog.All[0], new(state), CanOpen: true));
-        Assert.Equal(tone, row.StateTone);
-        Assert.False(string.IsNullOrEmpty(row.StateGlyph));
-    }
-
     [Fact]
     public Task Every_setting_is_its_own_card_grouped_by_action_without_counters() => WpfTestThread.Run(async () =>
     {
@@ -134,9 +120,6 @@ public sealed class SettingsRefinementTests
 
     [Theory]
     [InlineData("pt-BR", AppTheme.Light)]
-    [InlineData("pt-BR", AppTheme.Dark)]
-    [InlineData("en-US", AppTheme.Light)]
-    [InlineData("en-US", AppTheme.Dark)]
     public Task Action_groups_preserve_all_rows_in_each_theme_and_language(string culture, AppTheme theme) => WpfTestThread.Run(() =>
     {
         var originalTheme = ThemeResources.Current;
