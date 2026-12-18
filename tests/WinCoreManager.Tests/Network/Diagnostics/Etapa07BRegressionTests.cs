@@ -191,23 +191,18 @@ public sealed class Etapa07BRegressionTests
     }
 
     [Fact]
-    public async Task Legacy_network_records_above_the_byte_cap_are_not_the_shared_last_measurement()
+    public async Task Legacy_network_records_from_the_retired_speed_test_stay_readable_listed_and_exportable()
     {
         var legacy = new BenchmarkRun
         {
             Id = "legacy", At = DateTimeOffset.Now, Kind = BenchmarkKind.Network, Outcome = BenchmarkOutcome.Completed,
             Network = new NetworkResult("speed.cloudflare.com", null, 11, 1, 100, 100, 214_000_000, 214_000_000, 20),
         };
-        var compatible = new BenchmarkRun
+        var second = new BenchmarkRun
         {
             Id = "current", At = DateTimeOffset.Now, Kind = BenchmarkKind.Network, Outcome = BenchmarkOutcome.Completed,
-            Network = new NetworkResult("speed.cloudflare.com", null, 11, 1, 100, 100,
-                InternetTestResults.DefaultCapBytes, InternetTestResults.DefaultCapBytes, 20),
+            Network = new NetworkResult("speed.cloudflare.com", null, 11, 1, 100, 100, 200_000_000, 200_000_000, 20),
         };
-        Assert.False(InternetTestResults.IsCompatibleNetworkRun(legacy));
-        Assert.True(InternetTestResults.IsCompatibleNetworkRun(compatible));
-        Assert.Equal("current", InternetTestResults.LatestCompatible([legacy, compatible])?.Id);
-        Assert.Equal(400_000_000, InternetTestResults.TotalDefaultCapBytes);
 
         // Records from the retired built-in speed test stay readable, listed and exportable.
         var dir = Directory.CreateTempSubdirectory("wincore-legacy-network-");
@@ -215,7 +210,7 @@ public sealed class Etapa07BRegressionTests
         {
             var history = new BenchmarkHistory(Path.Combine(dir.FullName, "benchmarks.json"));
             history.Save(legacy);
-            history.Save(compatible);
+            history.Save(second);
             var vm = new BenchmarkViewModel(history);
             await vm.LoadCommand.ExecuteAsync(null);
             Assert.Equal(2, vm.HistoryRows.Count(row => row.Kind == BenchmarkViewModel.KindName(BenchmarkKind.Network)));

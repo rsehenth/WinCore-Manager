@@ -263,7 +263,7 @@ public sealed partial class HardwareSensorTests : IDisposable
             Assert.Equal(first, sensors.NeedsOnboarding);
             if (first) await sensors.ChangeAsync(AdvancedAction.RestoreLimited);
             else await sensors.CheckAsync();
-            var advanced = new AdvancedSensorsViewModel(sensors, new NoNavigation());
+            var advanced = new AdvancedSensorsViewModel(sensors);
             var defaultChannel = GitHubReleases.DefaultChannel(GitHubReleases.InstalledVersion);
             var savedChannel = defaultChannel == UpdateChannel.Stable ? UpdateChannel.Prerelease : UpdateChannel.Stable;
             var update = new SelfUpdateViewModel(settings, StartupPresentationTests.NoReleaseChecks,
@@ -311,50 +311,11 @@ public sealed partial class HardwareSensorTests : IDisposable
     });
 
     [Fact]
-    public Task Advanced_toggle_turns_the_feature_on_and_off_and_snaps_back_when_cancelled() => WpfTestThread.Run(async () =>
-    {
-        var sensors = Open();
-        var viewModel = new AdvancedSensorsViewModel(sensors, new NoNavigation());
-        var window = new Window { Width = 700, Height = 600, ShowInTaskbar = false, Left = -4000 };
-        window.Show();
-        try
-        {
-            Assert.False(viewModel.PrefersAdvanced);
-
-            async Task Click(bool confirm)
-            {
-                _ = Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, () =>
-                {
-                    var dialog = Application.Current.Windows.OfType<LocalizedDialog>().Single();
-                    if (confirm) dialog.AcceptButton.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
-                    else dialog.Close();
-                });
-                await viewModel.ToggleCommand.ExecuteAsync(null);
-                await Dispatcher.CurrentDispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
-            }
-
-            await Click(confirm: false);
-            Assert.False(viewModel.PrefersAdvanced);
-            Assert.True(sensors.NeedsOnboarding);
-
-            await Click(confirm: true);
-            Assert.True(viewModel.PrefersAdvanced);
-            Assert.Equal(AdvancedChoice.Advanced, sensors.Preference.Choice);
-
-            await Click(confirm: true);
-            Assert.False(viewModel.PrefersAdvanced);
-            Assert.Equal(AdvancedChoice.Limited, Open().Preference.Choice);
-        }
-        finally { window.Close(); }
-    });
-
-    [Fact]
     public Task Unsigned_candidate_onboarding_only_offers_limited_mode() => WpfTestThread.Run(async () =>
     {
         var sensors = Open(new CandidateAdvancedSetupProvider());
-        var viewModel = new AdvancedSensorsViewModel(sensors, new NoNavigation());
+        var viewModel = new AdvancedSensorsViewModel(sensors);
         Assert.False(viewModel.CanConfigure);
-        Assert.False(viewModel.CanChangeMode);
         var owner = new Window { Width = 300, Height = 200, ShowInTaskbar = false, Left = -4000 };
         owner.Show();
         try
@@ -466,7 +427,7 @@ public sealed partial class HardwareSensorTests : IDisposable
     {
         var answer = new TaskCompletionSource<AdvancedSetupResult>();
         var sensors = Open(new GatedProvider(answer.Task));
-        var viewModel = new AdvancedSensorsViewModel(sensors, new NoNavigation());
+        var viewModel = new AdvancedSensorsViewModel(sensors);
         var owner = new Window { Width = 300, Height = 200, ShowInTaskbar = false, Left = -4000 };
         owner.Show();
         try
@@ -495,12 +456,6 @@ public sealed partial class HardwareSensorTests : IDisposable
     private sealed class GatedProvider(Task<AdvancedSetupResult> answer) : IAdvancedSetupProvider
     {
         public Task<AdvancedSetupResult> ApplyAsync(AdvancedAction action, CancellationToken token) => answer;
-    }
-
-    private sealed class NoNavigation : IExternalNavigation
-    {
-        public bool OpenWeb(Uri uri) => false;
-        public bool OpenFileLocation(string path) => false;
     }
 
     [Fact]

@@ -61,7 +61,7 @@ public sealed partial class HardwareSensorTests
             var placeholder = new TestSettings();
             var settings = new SettingsViewModel(placeholder, new FakeHistoryService(),
                 new StartupPresentationTests.OfflineWinGet(), theme: null,
-                advanced: new AdvancedSensorsViewModel(advanced, new SensorNoNavigation()),
+                advanced: new AdvancedSensorsViewModel(advanced),
                 selfUpdate: new SelfUpdateViewModel(placeholder, StartupPresentationTests.NoReleaseChecks,
                     GitHubReleases.InstalledVersion, placeholder.DataDirectory));
             var main = StartupPresentationTests.CreateFixtureMain(settings);
@@ -141,12 +141,6 @@ public sealed partial class HardwareSensorTests
             catch (IOException) { }
             catch (UnauthorizedAccessException) { }
         }
-    }
-
-    private sealed class SensorNoNavigation : IExternalNavigation
-    {
-        public bool OpenWeb(Uri uri) => false;
-        public bool OpenFileLocation(string path) => false;
     }
 
     private sealed class SensorOfflineEndpoint : IAdvancedSensorEndpoint

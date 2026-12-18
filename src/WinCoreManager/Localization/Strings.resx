@@ -5412,13 +5412,9 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="Advanced.Plan" xml:space="preserve"><value>Será configurado o serviço SensorHost sob demanda, protegido em Arquivos de Programas. Ele lê temperaturas de CPU e placa-mãe para esta conta. O Windows pedirá consentimento pelo Controle de Conta de Usuário. Requisitos instalados manualmente pelos sites oficiais: .NET 10 Runtime x64 e PawnIO.</value></data>
   <data name="Advanced.RuntimeMissing" xml:space="preserve"><value>Instale o runtime .NET 10.0.16 x64 ou um patch mais recente da linha .NET 10.0 pelo site oficial da Microsoft (dotnet.microsoft.com). Depois, use Reparar configuração.</value></data>
   <data name="Advanced.LimitedDetails" xml:space="preserve"><value>Em modo limitado, algumas temperaturas e operações administrativas podem ficar indisponíveis. Você pode alterar sua escolha em Configurações.</value></data>
-  <data name="Advanced.DisableDetails" xml:space="preserve"><value>Esta conta passará ao modo limitado. O Windows pedirá consentimento para parar e remover o SensorHost. O PawnIO é compartilhado e permanece instalado.</value></data>
   <data name="Advanced.Title" xml:space="preserve"><value>Recursos avançados</value></data>
   <data name="Advanced.Activate" xml:space="preserve"><value>Ativar recursos avançados</value></data>
   <data name="Advanced.ContinueLimited" xml:space="preserve"><value>Continuar com limitações</value></data>
-  <data name="Advanced.Repair" xml:space="preserve"><value>Reparar configuração</value></data>
-  <data name="Advanced.Disable" xml:space="preserve"><value>Desativar e remover SensorHost</value></data>
-  <data name="Advanced.RestoreLimited" xml:space="preserve"><value>Restaurar modo limitado</value></data>
   <data name="Advanced.Checking" xml:space="preserve"><value>Verificando…</value></data>
   <data name="Advanced.NotConfigured" xml:space="preserve"><value>Aguardando configuração</value></data>
   <data name="Advanced.Limited" xml:space="preserve"><value>Modo limitado</value></data>
@@ -5442,7 +5438,6 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="Advanced.PawnReady" xml:space="preserve"><value>PawnIO acessível pelo SensorHost</value></data>
   <data name="Advanced.PawnRestricted" xml:space="preserve"><value>Acesso ao PawnIO negado</value></data>
   <data name="Advanced.PawnUnavailable" xml:space="preserve"><value>Dispositivo PawnIO indisponível</value></data>
-  <data name="Advanced.PawnLinkFailed" xml:space="preserve"><value>Não foi possível abrir o site oficial do PawnIO.</value></data>
   <data name="Advanced.PreferenceReadFailed" xml:space="preserve"><value>Não foi possível ler a preferência do seu perfil.</value></data>
   <data name="Advanced.PreferenceSaveFailed" xml:space="preserve"><value>Não foi possível salvar a preferência do seu perfil.</value></data>
   <data name="Advanced.UacCancelled" xml:space="preserve"><value>Autorização de administrador cancelada. A configuração continua pendente.</value></data>
@@ -5459,13 +5454,11 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="Advanced.TechnicalBoard" xml:space="preserve"><value>Canais técnicos · mapeamento não verificado</value></data>
   <data name="Advanced.TechnicalWarning" xml:space="preserve"><value>Nomes fornecidos pelo hardware. Canais genéricos podem estar desconectados ou apresentar valores incorretos.</value></data>
   <data name="Advanced.HostStopped" xml:space="preserve"><value>SensorHost verificado, fora de execução</value></data>
-  <data name="Advanced.DisableCandidate" xml:space="preserve"><value>Esta conta passará ao modo limitado. A remoção administrativa do SensorHost está bloqueada neste candidato.</value></data>
   <data name="Advanced.NoSensorReadings" xml:space="preserve"><value>O SensorHost respondeu, mas ainda não forneceu uma leitura válida.</value></data>
   <data name="Advanced.Incompatible" xml:space="preserve"><value>Componente incompatível</value></data>
   <data name="Advanced.PlanCandidate" xml:space="preserve"><value>Será preparada a configuração do SensorHost, serviço sob demanda para temperaturas de CPU e placa-mãe. A instalação pelo Controle de Conta de Usuário está bloqueada neste candidato. O PawnIO é instalado manualmente pelo site oficial.</value></data>
   <data name="Advanced.Activating" xml:space="preserve"><value>Ativação em andamento</value></data>
   <data name="Advanced.ActivatingDetails" xml:space="preserve"><value>Ativação em andamento. Você pode fechar esta janela: a verificação continua em segundo plano, tem tempo limite e o resultado aparece em Configurações › Recursos avançados.</value></data>
-  <data name="Advanced.DisableLimitedOnly" xml:space="preserve"><value>Desativar SensorHost (remoção bloqueada)</value></data>
   <data name="AppHub.Recommended" xml:space="preserve"><value>Recomendados</value></data>
   <data name="AppHub.SearchHeading" xml:space="preserve"><value>Resultados da busca</value></data>
   <data name="AppHub.SearchSelected" xml:space="preserve"><value>Aplicativos selecionados</value></data>

@@ -450,8 +450,7 @@ public partial class App : Application
         services.AddSingleton<IAdvancedSetupProvider, CandidateAdvancedSetupProvider>();
         services.AddSingleton(sp => new AdvancedSensors(new FunctionalStateStore(FunctionalDirectory("AdvancedSensors")),
             sp.GetRequiredService<IAdvancedSensorEndpoint>(), sp.GetRequiredService<IAdvancedSetupProvider>()));
-        services.AddSingleton(sp => new AdvancedSensorsViewModel(sp.GetRequiredService<AdvancedSensors>(),
-            sp.GetRequiredService<IExternalNavigation>()));
+        services.AddSingleton(sp => new AdvancedSensorsViewModel(sp.GetRequiredService<AdvancedSensors>()));
         services.AddSingleton<ISensorProviderFactory, WindowsSensorFactory>();
         services.AddSingleton<ISensorScheduler>(sp =>
         {

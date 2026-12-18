@@ -5412,13 +5412,9 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Advanced.Plan" xml:space="preserve"><value>WinCore will configure SensorHost as an on-demand service protected in Program Files. It reads CPU and motherboard temperatures for this account. Windows will ask for consent through User Account Control. Prerequisites installed manually from their official sites: .NET 10 Runtime x64 and PawnIO.</value></data>
   <data name="Advanced.RuntimeMissing" xml:space="preserve"><value>Install the .NET 10.0.16 x64 runtime or a later .NET 10.0 patch from Microsoft (dotnet.microsoft.com), then use Repair setup.</value></data>
   <data name="Advanced.LimitedDetails" xml:space="preserve"><value>In limited mode, some temperatures and administrative operations may be unavailable. You can change your choice in Settings.</value></data>
-  <data name="Advanced.DisableDetails" xml:space="preserve"><value>This account will switch to limited mode. Windows will ask for consent to stop and remove SensorHost. PawnIO is shared and stays installed.</value></data>
   <data name="Advanced.Title" xml:space="preserve"><value>Advanced features</value></data>
   <data name="Advanced.Activate" xml:space="preserve"><value>Enable advanced features</value></data>
   <data name="Advanced.ContinueLimited" xml:space="preserve"><value>Continue with limitations</value></data>
-  <data name="Advanced.Repair" xml:space="preserve"><value>Repair setup</value></data>
-  <data name="Advanced.Disable" xml:space="preserve"><value>Disable and remove SensorHost</value></data>
-  <data name="Advanced.RestoreLimited" xml:space="preserve"><value>Restore limited mode</value></data>
   <data name="Advanced.Checking" xml:space="preserve"><value>Checking…</value></data>
   <data name="Advanced.NotConfigured" xml:space="preserve"><value>Awaiting setup</value></data>
   <data name="Advanced.Limited" xml:space="preserve"><value>Limited mode</value></data>
@@ -5442,7 +5438,6 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Advanced.PawnReady" xml:space="preserve"><value>PawnIO accessible to SensorHost</value></data>
   <data name="Advanced.PawnRestricted" xml:space="preserve"><value>PawnIO access denied</value></data>
   <data name="Advanced.PawnUnavailable" xml:space="preserve"><value>PawnIO device unavailable</value></data>
-  <data name="Advanced.PawnLinkFailed" xml:space="preserve"><value>Could not open the official PawnIO website.</value></data>
   <data name="Advanced.PreferenceReadFailed" xml:space="preserve"><value>Could not read your profile preference.</value></data>
   <data name="Advanced.PreferenceSaveFailed" xml:space="preserve"><value>Could not save your profile preference.</value></data>
   <data name="Advanced.UacCancelled" xml:space="preserve"><value>Administrator approval was canceled. Setup is still pending.</value></data>
@@ -5459,13 +5454,11 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Advanced.TechnicalBoard" xml:space="preserve"><value>Technical channels · mapping unverified</value></data>
   <data name="Advanced.TechnicalWarning" xml:space="preserve"><value>Labels are supplied by the hardware. Generic channels may be disconnected or report inaccurate values.</value></data>
   <data name="Advanced.HostStopped" xml:space="preserve"><value>SensorHost verified, currently stopped</value></data>
-  <data name="Advanced.DisableCandidate" xml:space="preserve"><value>This account will switch to limited mode. Administrative removal of SensorHost is blocked in this candidate.</value></data>
   <data name="Advanced.NoSensorReadings" xml:space="preserve"><value>SensorHost responded but has yet to supply a valid reading.</value></data>
   <data name="Advanced.Incompatible" xml:space="preserve"><value>Incompatible component</value></data>
   <data name="Advanced.PlanCandidate" xml:space="preserve"><value>WinCore will prepare SensorHost, an on-demand service for CPU and motherboard temperatures. Installation through User Account Control is blocked in this candidate. PawnIO is installed manually from its official site.</value></data>
   <data name="Advanced.Activating" xml:space="preserve"><value>Activation in progress</value></data>
   <data name="Advanced.ActivatingDetails" xml:space="preserve"><value>Activation in progress. You can close this window: the check keeps running in the background, has a time limit, and the result appears in Settings › Advanced features.</value></data>
-  <data name="Advanced.DisableLimitedOnly" xml:space="preserve"><value>Disable SensorHost (removal blocked)</value></data>
   <data name="AppHub.Recommended" xml:space="preserve"><value>Recommended</value></data>
   <data name="AppHub.SearchHeading" xml:space="preserve"><value>Search results</value></data>
   <data name="AppHub.SearchSelected" xml:space="preserve"><value>Selected apps</value></data>

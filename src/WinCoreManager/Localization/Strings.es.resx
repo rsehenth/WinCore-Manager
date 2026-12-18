@@ -7426,9 +7426,6 @@ Carpeta sugerida
   <data name="Advanced.LimitedDetails" xml:space="preserve">
     <value>En modo limitado, algunas temperaturas y operaciones administrativas pueden no estar disponibles. Puede cambiar su elección en Configuración.</value>
   </data>
-  <data name="Advanced.DisableDetails" xml:space="preserve">
-    <value>Esta cuenta cambiará al modo limitado. Windows solicitará consentimiento para detener y quitar SensorHost. PawnIO es compartido y permanece instalado.</value>
-  </data>
   <data name="Advanced.Title" xml:space="preserve">
     <value>Características avanzadas</value>
   </data>
@@ -7437,15 +7434,6 @@ Carpeta sugerida
   </data>
   <data name="Advanced.ContinueLimited" xml:space="preserve">
     <value>Continuar con limitaciones</value>
-  </data>
-  <data name="Advanced.Repair" xml:space="preserve">
-    <value>Reparar configuración</value>
-  </data>
-  <data name="Advanced.Disable" xml:space="preserve">
-    <value>Desactivar y quitar SensorHost</value>
-  </data>
-  <data name="Advanced.RestoreLimited" xml:space="preserve">
-    <value>Restaurar el modo limitado</value>
   </data>
   <data name="Advanced.Checking" xml:space="preserve">
     <value>Comprobando…</value>
@@ -7516,9 +7504,6 @@ Carpeta sugerida
   <data name="Advanced.PawnUnavailable" xml:space="preserve">
     <value>Dispositivo PawnIO no disponible</value>
   </data>
-  <data name="Advanced.PawnLinkFailed" xml:space="preserve">
-    <value>No se pudo abrir el sitio web oficial de PawnIO.</value>
-  </data>
   <data name="Advanced.PreferenceReadFailed" xml:space="preserve">
     <value>No se pudo leer la preferencia de su perfil.</value>
   </data>
@@ -7567,9 +7552,6 @@ Carpeta sugerida
   <data name="Advanced.HostStopped" xml:space="preserve">
     <value>SensorHost verificado, actualmente detenido</value>
   </data>
-  <data name="Advanced.DisableCandidate" xml:space="preserve">
-    <value>Esta cuenta cambiará al modo limitado. La eliminación administrativa de SensorHost está bloqueada en este candidato.</value>
-  </data>
   <data name="Advanced.NoSensorReadings" xml:space="preserve">
     <value>SensorHost respondió, pero aún no ha proporcionado una lectura válida.</value>
   </data>
@@ -7584,9 +7566,6 @@ Carpeta sugerida
   </data>
   <data name="Advanced.ActivatingDetails" xml:space="preserve">
     <value>Activación en curso. Puede cerrar esta ventana: la comprobación sigue ejecutándose en segundo plano, tiene un límite de tiempo y el resultado aparece en Configuración › Características avanzadas.</value>
-  </data>
-  <data name="Advanced.DisableLimitedOnly" xml:space="preserve">
-    <value>Desactivar SensorHost (eliminación bloqueada)</value>
   </data>
   <data name="AppHub.Recommended" xml:space="preserve">
     <value>Recomendado</value>

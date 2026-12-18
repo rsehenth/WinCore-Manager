@@ -1,9 +1,7 @@
 using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using WinCore.SensorClient;
 using WinCoreManager.Localization;
-using WinCoreManager.Services;
 using WinCoreManager.Services.Hardware;
 using WinCoreManager.Views;
 
@@ -19,12 +17,11 @@ public sealed record SensorPollOption(int Milliseconds)
 public sealed partial class AdvancedSensorsViewModel : ObservableObject
 {
     private readonly AdvancedSensors _advanced;
-    private readonly IExternalNavigation _navigation;
     private bool _syncInterval;
 
-    internal AdvancedSensorsViewModel(AdvancedSensors advanced, IExternalNavigation navigation)
+    internal AdvancedSensorsViewModel(AdvancedSensors advanced)
     {
-        (_advanced, _navigation) = (advanced, navigation);
+        _advanced = advanced;
         int[] intervals = [1000, 1500, 1750, 2000, 3000, 5000, advanced.Preference.PollInterval];
         IntervalOptions = intervals.Distinct().Order().Select(ms => new SensorPollOption(ms)).ToArray();
         Update();
@@ -39,21 +36,10 @@ public sealed partial class AdvancedSensorsViewModel : ObservableObject
     internal bool NeedsOnboarding => _advanced.NeedsOnboarding;
 
     [ObservableProperty, NotifyPropertyChangedFor(nameof(CanInteract))] private bool _isBusy;
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(CanChangeMode))] private bool _prefersAdvanced;
-    [ObservableProperty] private bool _canRepair;
-    [ObservableProperty] private bool _needsPawnHelp;
-    [ObservableProperty] private bool _canDisable;
+    [ObservableProperty] private bool _prefersAdvanced;
     public bool CanConfigure => _advanced.CanConfigure;
-    public bool ShowSetupGuide => NeedsOnboarding && CanConfigure;
-    public bool CannotConfigure => !CanConfigure;
-    public bool CanChangeMode => CanConfigure || PrefersAdvanced;
     public string SetupPlanKey => CanConfigure ? "Advanced.Plan" : "Advanced.SignatureRequired";
-    private static string RemovalPlanKey => CandidateAdvancedSetupProvider.AdministrativeInstallationEnabled
-        ? "Advanced.DisableDetails" : "Advanced.DisableCandidate";
     public bool CanInteract => !IsBusy;
-    // With the administrative gate closed, this action only switches to limited mode; the label must not promise removal.
-    public LocalizedMessages DisableLabel { get; } = new(CandidateAdvancedSetupProvider.AdministrativeInstallationEnabled
-        ? "Advanced.Disable" : "Advanced.DisableLimitedOnly");
 
     [ObservableProperty] private LocalizedMessages _setup = new();
     [ObservableProperty] private LocalizedMessages _host = new();
@@ -108,59 +94,7 @@ public sealed partial class AdvancedSensorsViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private Task OpenSetupGuideAsync() => ShowSetupGuide && Application.Current?.MainWindow is { } owner
-        ? RunFirstUseAsync(owner) : Task.CompletedTask;
-
-    [RelayCommand]
     private Task CheckAsync() => RunAsync(null);
-
-    [RelayCommand]
-    private async Task ToggleAsync()
-    {
-        if (!CanChangeMode) return;
-        try
-        {
-            await (PrefersAdvanced
-                ? ConfirmAndRunAsync(AdvancedAction.RestoreLimited, "Advanced.RestoreLimited", "Advanced.LimitedDetails")
-                : ConfirmAndRunAsync(AdvancedAction.Prepare, "Advanced.Activate", SetupPlanKey));
-        }
-        // The click already flipped the switch; re-reading the stored choice snaps it back after a cancel or a failed save.
-        finally { OnPropertyChanged(nameof(PrefersAdvanced)); }
-    }
-
-    [RelayCommand]
-    private Task RepairAsync() => CanRepair
-        ? ConfirmAndRunAsync(AdvancedAction.Repair, "Advanced.Repair", SetupPlanKey) : Task.CompletedTask;
-
-    [RelayCommand]
-    private Task DisableAsync() => ConfirmAndRunAsync(AdvancedAction.Disable, "Advanced.Disable", RemovalPlanKey);
-
-    [RelayCommand]
-    private void OpenPawnIo()
-    {
-        if (!_navigation.OpenWeb(WindowsExternalNavigation.PawnIoSite))
-            LastError = new("Advanced.PawnLinkFailed");
-    }
-
-    private async Task ConfirmAndRunAsync(AdvancedAction action, string label, string detail)
-    {
-        if (IsBusy) return;
-        if (action is AdvancedAction.Prepare or AdvancedAction.Repair && !_advanced.Current.RuntimeAvailable)
-        {
-            await RunAsync(null);
-            if (!_advanced.Current.RuntimeAvailable)
-            {
-                LocalizedDialog.Inform(Application.Current?.MainWindow, LocalizationService.Current[label],
-                    LocalizationService.Current["Advanced.RuntimeMissing"]);
-                return;
-            }
-        }
-        if (!LocalizedDialog.Confirm(Application.Current?.MainWindow,
-            LocalizationService.Current[label], LocalizationService.Current[detail], label))
-            return;
-
-        await RunAsync(action);
-    }
 
     private async Task RunAsync(AdvancedAction? action)
     {
@@ -184,7 +118,6 @@ public sealed partial class AdvancedSensorsViewModel : ObservableObject
     private void Update()
     {
         var status = _advanced.Current;
-        OnPropertyChanged(nameof(ShowSetupGuide));
         Setup = new(SetupKey(status.Setup));
         Host = new(HostTemperatures.StatusKey(status.Host));
         PawnIo = new(status.PawnIo switch
@@ -202,11 +135,6 @@ public sealed partial class AdvancedSensorsViewModel : ObservableObject
         Available = new(status.Setup == AdvancedSetupState.Ready ? "Advanced.AvailableReady" : "Advanced.AvailableLimited");
         LastError = new(status.ErrorKey ?? "Advanced.NoError");
         PrefersAdvanced = _advanced.Preference.Choice == AdvancedChoice.Advanced;
-        CanRepair = CanConfigure && PrefersAdvanced && status.Setup != AdvancedSetupState.Ready &&
-            (status.Setup != AdvancedSetupState.Pending || status.ErrorKey != "Advanced.PawnMissing");
-        CanDisable = PrefersAdvanced || _advanced.Preference.RemovalPending || _advanced.Preference.InstalledFor is not null ||
-            status.Host is SensorConnection.Stopped or SensorConnection.Incompatible;
-        NeedsPawnHelp = status.PawnIo is PawnIoAvailability.Missing or PawnIoAvailability.Incompatible;
         SyncInterval();
     }
 
