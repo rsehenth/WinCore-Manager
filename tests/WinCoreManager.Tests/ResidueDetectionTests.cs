@@ -252,7 +252,7 @@ public sealed class ResidueTestEnvironment : IDisposable
     }
 }
 
-public class ResidueDetectionTests : IDisposable
+public partial class ResidueDetectionTests : IDisposable
 {
     private readonly ResidueTestEnvironment _env = new();
     private readonly FakeResidueRegistryReader _registry = new();

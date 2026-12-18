@@ -35,9 +35,6 @@ public partial class AboutViewModel : ViewModelBase
     }
 
     [RelayCommand]
-    private void OpenFixMyPc() => Open(WindowsExternalNavigation.FixMyPc);
-
-    [RelayCommand]
     private void OpenOfficialSite() => Open(WindowsExternalNavigation.OfficialSite);
 
     [RelayCommand]

@@ -5,7 +5,7 @@ using WinCoreManager.Services.Functional;
 
 namespace WinCoreManager.Tests;
 
-public sealed class StandardWinGetWorkerTests
+public sealed partial class WinGetComponentMaintenanceTests
 {
     [Fact]
     public async Task Registered_App_Installer_version_can_be_read_when_explicitly_enabled()

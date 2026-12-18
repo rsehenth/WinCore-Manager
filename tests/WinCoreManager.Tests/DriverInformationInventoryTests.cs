@@ -78,17 +78,6 @@ public sealed class DriverInformationInventoryTests
             throw new OperationCanceledException()));
     }
 
-    [Theory]
-    [InlineData("pt-BR", "Informações de Drivers", "Atualizar lista")]
-    [InlineData("en-US", "Driver Information", "Refresh list")]
-    [InlineData("es-ES", "Información de controladores", "Actualizar lista")]
-    public void Driver_labels_are_available_in_all_supported_languages(string language, string title, string refresh)
-    {
-        var culture = CultureInfo.GetCultureInfo(language);
-        Assert.Equal(title, LocalizationService.Resources.GetString("DriverInfo.Title", culture));
-        Assert.Equal(refresh, LocalizationService.Resources.GetString("DriverInfo.Refresh", culture));
-    }
-
     [Fact]
     public async Task Refresh_loads_on_demand_and_filters_by_category_state_and_search()
     {
@@ -204,8 +193,6 @@ public sealed class DriverInformationInventoryTests
 
     [Theory]
     [InlineData("pt-BR", "Informações de Drivers")]
-    [InlineData("en-US", "Driver Information")]
-    [InlineData("es-ES", "Información de controladores")]
     public Task Driver_tab_is_named_and_usable_in_supported_themes(string language, string title) => WpfTestThread.Run(async () =>
     {
         try

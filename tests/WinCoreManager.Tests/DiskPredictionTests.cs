@@ -1,11 +1,11 @@
-﻿using System.Buffers.Binary;
+using System.Buffers.Binary;
 using WinCoreManager.Localization;
 using WinCoreManager.Services.Hardware;
 using WinCoreManager.ViewModels;
 
 namespace WinCoreManager.Tests;
 
-public sealed class DiskPredictionTests
+public sealed partial class TelemetryRc4Tests
 {
     [Theory]
     [InlineData(0, 516, 0u, "NoFailure")]

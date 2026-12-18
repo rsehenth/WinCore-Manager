@@ -11,7 +11,7 @@ using WinCoreManager.ViewModels;
 
 namespace WinCoreManager.Tests;
 
-public sealed class StartupEtapa5Tests
+public sealed partial class PostRc25Etapa1StartupTests
 {
     [Fact]
     public async Task Ollama_atalho_pessoal_desativado_no_Windows_ativa_e_restaura_bytes_exatos_via_StartupApproved()
@@ -621,8 +621,4 @@ public sealed class StartupEtapa5Tests
             return Task.FromResult(new StartupChangeResult(StartupChangeStatus.Applied, "ok"));
         }
     }
-
-    [DllImport("advapi32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
-    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-    private static extern int RegLoadAppKeyW(string file, out SafeRegistryHandle result, uint samDesired, uint options, uint reserved);
 }

@@ -3,7 +3,7 @@ using WinCoreManager.ViewModels;
 
 namespace WinCoreManager.Tests;
 
-public sealed class UpdatesDiagnosticsTests
+public sealed partial class UpdateFailureModalTests
 {
     [Fact]
     public void SessionDiagnosticIncludesVersionsAndCodeAndOmitsRawUrlAndPath()

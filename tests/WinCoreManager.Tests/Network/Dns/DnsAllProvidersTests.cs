@@ -20,7 +20,7 @@ using Xunit;
 
 namespace WinCoreManager.Tests.Network.Dns;
 
-public sealed class DnsAllProvidersTests
+public sealed partial class DnsAllProvidersTests
 {
     private static DnsCandidate Candidate(string name, string? provider, string address,
         DnsFiltering filtering = DnsFiltering.Unfiltered, DnsProtocol protocol = DnsProtocol.Udp,
@@ -354,7 +354,7 @@ public sealed class DnsAllProvidersTests
     {
         var loc = LocalizationService.Current;
         var previous = loc.CultureName;
-        using var fixture = new WinCoreManager.Tests.DnsPresentationTests.WpfDnsFixture();
+        using var fixture = new WpfDnsFixture();
         var (cfPreferred, cfAlternate) = CloudflareIpv4();
         var (q9Preferred, q9Alternate) = Quad9Ipv4();
         var doh = Candidate("Cloudflare 1.1.1.1", "Cloudflare", "104.16.249.249", protocol: DnsProtocol.Doh,

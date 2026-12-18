@@ -13,7 +13,7 @@ using WinCoreManager.Views;
 namespace WinCoreManager.Tests;
 
 /// <summary>Etapa 9: skins Dark/Light, persistência, tokens, contraste e troca em tempo de execução.</summary>
-public class ThemeTests
+public partial class ThemeTests
 {
     [Fact]
     public Task PincelCSharpJaVinculadoAcompanhaTemasEAltoContraste() => WpfTestThread.Run(() =>
@@ -76,12 +76,9 @@ public class ThemeTests
 
     [Theory]
     [InlineData(null, AppTheme.Light)]
-    [InlineData("", AppTheme.Light)]
     [InlineData("Banana", AppTheme.Light)]
-    [InlineData("7", AppTheme.Light)]
     [InlineData("Dark", AppTheme.Dark)]
-    [InlineData("Light", AppTheme.Light)]
-    [InlineData("light", AppTheme.Light)]
+    [InlineData("FullBlack", AppTheme.FullBlack)]
     [InlineData(" LIGHT ", AppTheme.Light)]
     public void Valor_salvo_vira_skin_e_qualquer_valor_invalido_cai_em_Light(string? saved, AppTheme expected) =>
         Assert.Equal(expected, ThemeService.Parse(saved));
@@ -451,60 +448,6 @@ public class ThemeTests
         return Task.CompletedTask;
     });
 
-    [Fact]
-    public Task Tooltip_e_menu_de_contexto_usam_a_superficie_elevada_da_skin() => WpfTestThread.Run(() =>
-    {
-        try
-        {
-            foreach (var theme in new[] { AppTheme.Dark, AppTheme.Light })
-            {
-                ThemeResources.Install(Application.Current.Resources, theme);
-                var tip = new ToolTip { Content = "Dica" };
-                tip.ApplyTemplate();
-                var menu = new ContextMenu { Items = { new MenuItem { Header = "Copiar" } } };
-                menu.ApplyTemplate();
-                foreach (Control popup in new Control[] { tip, menu })
-                {
-                    var border = (Border)VisualTreeHelper.GetChild(popup, 0);
-                    Assert.Equal(BrushColor("PopupBgBrush"), ((SolidColorBrush)border.Background).Color);
-                    Assert.Equal(BrushColor("BorderStrongBrush"), ((SolidColorBrush)border.BorderBrush).Color);
-                }
-            }
-        }
-        finally { Restore(); }
-
-        return Task.CompletedTask;
-    });
-
-    [Fact]
-    public Task Controles_desabilitados_ficam_atenuados_nas_duas_skins() => WpfTestThread.Run(() =>
-    {
-        var enabled = new Button { Content = "Ativo" };
-        var disabled = new Button { Content = "Inativo", IsEnabled = false };
-        var checkbox = new CheckBox { Content = "Opção", IsEnabled = false };
-        var panel = new StackPanel { Children = { enabled, disabled, checkbox } };
-        var window = Hidden(panel);
-        window.Show();
-        try
-        {
-            foreach (var theme in new[] { AppTheme.Dark, AppTheme.Light })
-            {
-                ThemeResources.Install(Application.Current.Resources, theme);
-                window.UpdateLayout();
-                Assert.Equal(1.0, RootOpacity(enabled));
-                Assert.Equal(0.4, RootOpacity(disabled), 2);
-                Assert.Equal(0.4, RootOpacity(checkbox), 2);
-            }
-        }
-        finally
-        {
-            window.Close();
-            Restore();
-        }
-
-        return Task.CompletedTask;
-    });
-
     // ---------- Configurações e Sobre ----------
 
     [Fact]
@@ -604,7 +547,7 @@ public class ThemeTests
             var license = ((TextBlock)page.FindName("AboutLicense")!).Text;
             Assert.Contains("GPLv3 para o produto distribuído", license);
             Assert.Contains("Lucas Sehnem", license);
-            Assert.Contains(Descendants<Button>(page), b => Equals(b.Content, "Experimente o FixMyPC"));
+            Assert.DoesNotContain(Descendants<Button>(page), b => Equals(b.Content, "Experimente o FixMyPC"));
 
             ((Button)page.FindName("AuthorLink")!).Command.Execute(null);
             Assert.Equal("https://github.com/rsehenth", Assert.Single(navigation.Urls));

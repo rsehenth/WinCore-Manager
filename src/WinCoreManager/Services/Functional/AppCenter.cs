@@ -87,6 +87,11 @@ internal static class AppCenterCatalog
         ["arroxy"] = "AntonioOrionus.Arroxy",
         ["misterdownload"] = "AhmedNefzaoui.MisterDownloadManager",
         ["stirling"] = CuratedAppInstallation.StirlingId,
+        ["youtube-dl"] = "youtube-dl.youtube-dl",
+        ["kodi"] = "XBMCFoundation.Kodi",
+        ["libreoffice"] = "TheDocumentFoundation.LibreOffice",
+        ["cpuz"] = "CPUID.CPU-Z",
+        ["appflowy"] = "AppFlowy.AppFlowy",
     };
 
     private const string LegacyVcId = "Microsoft.VCRedist.2015+.x64";

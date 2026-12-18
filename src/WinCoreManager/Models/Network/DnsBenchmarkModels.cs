@@ -1,5 +1,5 @@
 // Result and progress model concepts adapted from DNS Hop v2.4.10 (center2055 and contributors).
-// GPL-3.0. See distribution/Licencas/NOTICE-DNSHop.md.
+// GPL-3.0. See distribution/licenses/NOTICE-DNSHop.md.
 using System.Net.Sockets;
 
 namespace WinCoreManager.Models.Network;

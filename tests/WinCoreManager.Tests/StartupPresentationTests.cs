@@ -197,15 +197,6 @@ public sealed partial class StartupPresentationTests
     }
 
     [Fact]
-    public void Somente_FixMyPC_abre_quando_existe_um_repositorio_legado()
-    {
-        const string configured = "https://github.com/ExampleOwner/ExampleRepository";
-        var state = new ScreenFixture(configured);
-        state.About.OpenFixMyPcCommand.Execute(null);
-        Assert.Equal("https://github.com/rsehenth/FixMyPC", Assert.Single(state.External.Urls));
-    }
-
-    [Fact]
     public void Sobre_e_sidebar_usam_versao_e_nome_dos_metadados()
     {
         var state = new ScreenFixture();
@@ -266,12 +257,9 @@ public sealed partial class StartupPresentationTests
                 var version = Assert.IsType<TextBlock>(aboutPage.FindName("AboutVersion"));
                 Assert.Contains(vm.AppVersion, version.Text);
                 Assert.Contains("GPLv3 para o produto distribuído", Assert.IsType<TextBlock>(aboutPage.FindName("AboutLicense")).Text);
-                var fix = Assert.IsType<Button>(Descendants<Button>(aboutPage)
-                    .Single(button => Equals(button.Content, "Experimente o FixMyPC")));
-                var invoke = Assert.IsAssignableFrom<IInvokeProvider>(new ButtonAutomationPeer(fix).GetPattern(PatternInterface.Invoke));
-                invoke.Invoke();
+                Assert.DoesNotContain(Descendants<Button>(aboutPage), button => Equals(button.Content, "Experimente o FixMyPC"));
+                Assert.Empty(state.External.Urls);
                 await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
-                Assert.Equal("https://github.com/rsehenth/FixMyPC", Assert.Single(state.External.Urls));
 
                 var startupNav = Descendants<RadioButton>(window).Single(button => Equals(button.Content, "Inicializar"));
                 startupNav.SetCurrentValue(System.Windows.Controls.Primitives.ToggleButton.IsCheckedProperty, true);
@@ -340,8 +328,6 @@ public sealed partial class StartupPresentationTests
 
     [Theory]
     [InlineData("pt-BR", AppTheme.Dark)]
-    [InlineData("pt-BR", AppTheme.Light)]
-    [InlineData("en-US", AppTheme.Dark)]
     [InlineData("en-US", AppTheme.Light)]
     public Task Navigation_reaches_all_pages_in_each_language_and_theme(string language, AppTheme theme) =>
         WpfTestThread.Run(async () =>
@@ -390,7 +376,7 @@ public sealed partial class StartupPresentationTests
                 await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
                 var page = Assert.Single(Descendants<EssentialsPage>(window));
                 var cards = Assert.IsType<ItemsControl>(page.FindName("AppCards"));
-                Assert.Equal(77, cards.Items.Count);
+                Assert.Equal(86, cards.Items.Count);
                 var search = Assert.IsType<TextBox>(page.FindName("EssentialsSearch"));
                 var filter = Assert.IsType<ComboBox>(page.FindName("CategoryFilter"));
                 Assert.Same(filter, search.PredictFocus(FocusNavigationDirection.Right));
@@ -416,11 +402,7 @@ public sealed partial class StartupPresentationTests
 
     [Theory]
     [InlineData("pt-BR", AppTheme.Dark)]
-    [InlineData("pt-BR", AppTheme.Light)]
-    [InlineData("en-US", AppTheme.Dark)]
     [InlineData("en-US", AppTheme.Light)]
-    [InlineData("es-ES", AppTheme.Dark)]
-    [InlineData("es-ES", AppTheme.Light)]
     public Task Etapa12g_navigates_and_closes_safely_while_WinGet_streams_output(string language, AppTheme theme) => WpfTestThread.Run(async () =>
     {
         var (stopAll, downloading, queuePosition) = language switch

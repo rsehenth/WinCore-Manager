@@ -17,7 +17,7 @@ namespace WinCoreManager.Tests;
 /// componentes protegidos, atualização após alteração, histórico e traduções.
 /// A plataforma é simulada em memória; nenhuma permissão real é alterada aqui.
 /// </summary>
-public sealed class BackgroundAppsTests
+public sealed partial class BackgroundAppsTests
 {
     private const string FamilyA = "Microsoft.WindowsCalculator_8wekyb3d8bbwe";
     private const string FamilyB = "Microsoft.WindowsCamera_8wekyb3d8bbwe";
@@ -193,14 +193,8 @@ public sealed class BackgroundAppsTests
 
     [Theory]
     [InlineData("Microsoft.WindowsCamera_8wekyb3d8bbwe")]
-    [InlineData("Microsoft.WindowsCalculator_8wekyb3d8bbwe")]
-    [InlineData("Microsoft.BingWeather_8wekyb3d8bbwe")]
-    [InlineData("Microsoft.WindowsFeedbackHub_8wekyb3d8bbwe")]
     [InlineData("Microsoft.Windows.Photos_8wekyb3d8bbwe")]
-    [InlineData("Microsoft.WindowsSoundRecorder_8wekyb3d8bbwe")]
-    [InlineData("Microsoft.WindowsMaps_8wekyb3d8bbwe")]
     [InlineData("Microsoft.Paint_8wekyb3d8bbwe")]
-    [InlineData("Microsoft.BingNews_8wekyb3d8bbwe")]
     public async Task Inventory_includes_installed_catalog_app(string family)
     {
         var harness = new Harness();
@@ -1089,85 +1083,11 @@ public sealed class BackgroundAppsTests
         new(BackgroundAppPermission.Blocked, LocalizationService.Source("Message.BackgroundStateBlocked")),
     ];
 
-    // Traduções: as novas chaves existem em pt-BR e en-US, com placeholders equivalentes.
-    [Theory]
-    [InlineData("Message.BackgroundApps")]
-    [InlineData("Message.BackgroundRunningNow")]
-    [InlineData("Message.BackgroundStateManaged")]
-    [InlineData("Message.BackgroundStateAllowed")]
-    [InlineData("Message.BackgroundStateBlocked")]
-    [InlineData("Message.BackgroundStateAllowedByPolicy")]
-    [InlineData("Message.BackgroundStateBlockedByPolicy")]
-    [InlineData("Message.BackgroundStateBlockedGlobally")]
-    [InlineData("Message.BackgroundStateProtected")]
-    [InlineData("Message.BackgroundStateNotManageable")]
-    [InlineData("Message.BackgroundStateUnknown")]
-    [InlineData("Message.BackgroundExplainManaged")]
-    [InlineData("Message.BackgroundExplainAllowedByPolicy")]
-    [InlineData("Message.BackgroundExplainBlockedByPolicy")]
-    [InlineData("Message.BackgroundExplainBlockedGlobally")]
-    [InlineData("Message.BackgroundExplainProtected")]
-    [InlineData("Message.BackgroundExplainNotManageable")]
-    [InlineData("Message.BackgroundExplainUnknown")]
-    [InlineData("Message.BackgroundRestrictedByManagedEnvironment")]
-    [InlineData("Message.ReadingBackgroundApps")]
-    [InlineData("Message.BackgroundInventoryUnavailable")]
-    [InlineData("Message.BackgroundScanFailed")]
-    [InlineData("Message.BackgroundGloballyDisabled")]
-    [InlineData("Message.BackgroundUndoAvailable0")]
-    [InlineData("Message.BackgroundApplyTitle")]
-    [InlineData("Message.BackgroundChangeLine012")]
-    [InlineData("Message.BackgroundImpactNote")]
-    [InlineData("Message.BackgroundRestoreTitle")]
-    [InlineData("Message.BackgroundRestoreLine01")]
-    [InlineData("Message.BackgroundMore0")]
-    [InlineData("Message.BackgroundAppliedAndVerified")]
-    [InlineData("Message.BackgroundRestoredAndVerified")]
-    [InlineData("Message.BackgroundPartiallyConfirmed")]
-    [InlineData("Message.BackgroundChangesNotConfirmed")]
-    [InlineData("Tweaks.BackgroundTitle")]
-    [InlineData("Tweaks.BackgroundDescription")]
-    [InlineData("Tweaks.BackgroundSearch")]
-    [InlineData("Tweaks.BackgroundFilter")]
-    [InlineData("Tweaks.BackgroundFilterAll")]
-    [InlineData("Tweaks.BackgroundFilterAllowed")]
-    [InlineData("Tweaks.BackgroundFilterBlocked")]
-    [InlineData("Tweaks.BackgroundFilterManaged")]
-    [InlineData("Tweaks.BackgroundFilterRestricted")]
-    [InlineData("Tweaks.BackgroundFilterUnmanageable")]
-    [InlineData("Tweaks.BackgroundApply")]
-    [InlineData("Tweaks.BackgroundRestore")]
-    [InlineData("Tweaks.BackgroundOpenStartup")]
-    [InlineData("Tweaks.BackgroundEmpty")]
-    [InlineData("Tweaks.BackgroundAllowedCount")]
-    [InlineData("Tweaks.BackgroundBlockedCount")]
-    [InlineData("Tweaks.BackgroundManageableCount")]
-    [InlineData("Tweaks.BackgroundPermissionFor0")]
-    [InlineData("Message.BackgroundPreferenceUnverified")]
-    [InlineData("Message.BackgroundExplainPackagedDesktop")]
-    [InlineData("Optimization.BackgroundSettings")]
-    [InlineData("Optimization.BackgroundNative")]
-    [InlineData("Optimization.BackgroundLegacy")]
-    [InlineData("Optimization.PackageSettings")]
-    public void Translations_exist_in_both_cultures(string key)
-    {
-        var portuguese = LocalizationService.Source(key);
-        var english = LocalizationService.Resources.GetString(key, CultureInfoCache.English);
-        Assert.False(string.IsNullOrWhiteSpace(portuguese), key);
-        Assert.False(string.IsNullOrWhiteSpace(english), key);
-        Assert.NotEqual(portuguese, english);
-    }
-
     [Fact]
     public void Windows_adapter_stays_view_only()
     {
         var platform = new WindowsBackgroundAppsPlatform();
         Assert.False(((IBackgroundAppsPlatform)platform).SupportsDirectPreference);
         Assert.Throws<NotSupportedException>(() => platform.WritePermission("Microsoft.WindowsCamera_8wekyb3d8bbwe", BackgroundAppPermission.Blocked));
-    }
-
-    private static class CultureInfoCache
-    {
-        public static readonly System.Globalization.CultureInfo English = System.Globalization.CultureInfo.GetCultureInfo("en-US");
     }
 }

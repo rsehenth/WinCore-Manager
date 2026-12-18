@@ -68,12 +68,13 @@
     <EmbeddedResource Include="Assets\Sounds\success.mp3" LogicalName="WinCoreManager.Sounds.success.mp3" />
     <EmbeddedResource Include="Assets\Benchmark\blender-4.5.0-windows.tsv" LogicalName="WinCoreManager.Benchmark.blender-4.5.0-windows.tsv" />
     <None Update="ThirdParty\YamlDotNet.LICENSE.txt" TargetPath="Licencas\YamlDotNet.LICENSE.txt" CopyToPublishDirectory="PreserveNewest" />
-    <!-- Licenças no pacote publicado. Na raiz o verificador de pacote só aceita os arquivos do BCUninstaller; o restante vai em Licencas\. -->
+    <!-- Keep the published Licencas\ directory and the two BCUninstaller files at the application root. -->
     <None Include="..\..\LICENSE" TargetPath="Licencas\WinCoreManager-LICENSE.txt" CopyToPublishDirectory="PreserveNewest" />
     <None Include="..\..\docs\LICENSING.md" TargetPath="Licencas\LICENSING.md" CopyToPublishDirectory="PreserveNewest" />
     <None Include="..\..\THIRD-PARTY-NOTICES.md" TargetPath="Licencas\THIRD-PARTY-NOTICES.md" CopyToPublishDirectory="PreserveNewest" />
-    <None Include="..\..\distribution\Licencas\*" Exclude="..\..\distribution\Licencas\LICENSE-BCUninstaller.txt;..\..\distribution\Licencas\NOTICE-BCUninstaller.md" TargetPath="Licencas\%(Filename)%(Extension)" CopyToPublishDirectory="PreserveNewest" />
-    <None Include="..\..\distribution\Licencas\LICENSE-BCUninstaller.txt;..\..\distribution\Licencas\NOTICE-BCUninstaller.md" TargetPath="%(Filename)%(Extension)" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="..\..\distribution\licenses\THIRD-PARTY-SUMMARY.md" TargetPath="Licencas\AVISOS.md" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="..\..\distribution\licenses\*" Exclude="..\..\distribution\licenses\LICENSE-BCUninstaller.txt;..\..\distribution\licenses\NOTICE-BCUninstaller.md;..\..\distribution\licenses\THIRD-PARTY-SUMMARY.md" TargetPath="Licencas\%(Filename)%(Extension)" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="..\..\distribution\licenses\LICENSE-BCUninstaller.txt;..\..\distribution\licenses\NOTICE-BCUninstaller.md" TargetPath="%(Filename)%(Extension)" CopyToPublishDirectory="PreserveNewest" />
     <InternalsVisibleTo Include="WinCoreManager.Tests" />
     <InternalsVisibleTo Include="WinGetFixture" />
     <InternalsVisibleTo Include="VisualHarness" />

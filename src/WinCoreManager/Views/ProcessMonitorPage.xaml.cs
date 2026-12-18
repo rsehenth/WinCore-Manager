@@ -191,10 +191,22 @@ public partial class ProcessMonitorPage : UserControl
 
     private void LanguageChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
-        if (_model is null || e.PropertyName != nameof(LocalizationService.Culture)) return;
+        if (e.PropertyName != nameof(LocalizationService.Culture)) return;
+        if (!Dispatcher.CheckAccess())
+        {
+            Dispatcher.BeginInvoke(new Action(RefreshLanguage));
+            return;
+        }
+
+        RefreshLanguage();
+    }
+
+    private void RefreshLanguage()
+    {
+        if (_model is not { } model) return;
         Filters.Items.Refresh();
         Layouts.Items.Refresh();
-        _model.RefreshLanguage();
+        model.RefreshLanguage();
         ArrangeHeader(remeasure: true);
     }
 

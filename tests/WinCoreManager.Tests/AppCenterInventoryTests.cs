@@ -4,7 +4,7 @@ using WinCoreManager.Services.Functional;
 
 namespace WinCoreManager.Tests;
 
-public sealed class AppCenterInventoryTests
+public sealed partial class AppCenterInventoryTests
 {
     private static readonly WinGetPackage Chrome = AppCenterCatalog.PackageFor("chrome")!;
     private static readonly WinGetPackage Firefox = AppCenterCatalog.PackageFor("firefox")!;

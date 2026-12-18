@@ -5,7 +5,7 @@ using WinCoreManager.ViewModels;
 
 namespace WinCoreManager.Tests;
 
-public class WinGetOperationTests
+public partial class WinGetOperationTests
 {
     internal static string BootBefore => DateTime.UnixEpoch.AddDays(1).Ticks.ToString();
     internal static string BootAfter => DateTime.UnixEpoch.AddDays(3).Ticks.ToString();
@@ -31,7 +31,10 @@ public class WinGetOperationTests
             Run = (_, _, _) => Task.FromResult(new ProcessRunResult { ExitCode = exitCode }),
         };
         var history = new FakeHistoryService();
-        var vm = new UpdatesViewModel(service, history, settings, store);
+        var vm = new UpdatesViewModel(service, history, settings, store)
+        {
+            ConfirmationDelays = [TimeSpan.FromMilliseconds(10), TimeSpan.FromMilliseconds(10)],
+        };
         await vm.RefreshCommand.ExecuteAsync(null);
         vm.AllSelected = true;
         await vm.UpdateSelectedCommand.ExecuteAsync(null);
@@ -54,7 +57,10 @@ public class WinGetOperationTests
             receipt.RememberRoot(new WinGetProcessIdentity(int.MaxValue, 1));
         boot = BootAfter;
         var service = new WinGetOperationFixture(2) { Version = _ => null };
-        var vm = new UpdatesViewModel(service, new FakeHistoryService(), settings, store);
+        var vm = new UpdatesViewModel(service, new FakeHistoryService(), settings, store)
+        {
+            ConfirmationDelays = [TimeSpan.FromMilliseconds(10), TimeSpan.FromMilliseconds(10)],
+        };
         await vm.RecheckInterruptionAsync();
         Assert.Equal(1, service.InventoryReads);
         Assert.True(store.HasReceipt && vm.BlocksPackageChanges);
@@ -70,7 +76,10 @@ public class WinGetOperationTests
             receipt.RememberRoot(new(int.MaxValue, 1));
         var service = new WinGetOperationFixture(1) { Version = _ => "1.0" };
         var history = new FakeHistoryService();
-        var vm = new UpdatesViewModel(service, history, settings, store);
+        var vm = new UpdatesViewModel(service, history, settings, store)
+        {
+            ConfirmationDelays = [TimeSpan.FromMilliseconds(10), TimeSpan.FromMilliseconds(10)],
+        };
 
         await vm.RecheckInterruptionAsync("1.0");
         // The recorded root is verifiably gone in this boot, so the review is offered without a restart,
@@ -135,7 +144,10 @@ public class WinGetOperationTests
                 Task.FromResult(new ProcessRunResult { ExitCode = 9 }),
         };
         var history = new FakeHistoryService();
-        var vm = new UpdatesViewModel(service, history, settings, store);
+        var vm = new UpdatesViewModel(service, history, settings, store)
+        {
+            ConfirmationDelays = [TimeSpan.FromMilliseconds(10), TimeSpan.FromMilliseconds(10)],
+        };
         await vm.RefreshCommand.ExecuteAsync(null);
         vm.AllSelected = true;
         await vm.UpdateSelectedCommand.ExecuteAsync(null);
@@ -163,7 +175,10 @@ public class WinGetOperationTests
             return new ProcessRunResult();
         };
 
-        var vm = new UpdatesViewModel(service, new FakeHistoryService(), settings, store);
+        var vm = new UpdatesViewModel(service, new FakeHistoryService(), settings, store)
+        {
+            ConfirmationDelays = [TimeSpan.FromMilliseconds(10), TimeSpan.FromMilliseconds(10)],
+        };
         var contender = new UpdatesViewModel(service, new FakeHistoryService(), settings, store);
         await vm.RefreshCommand.ExecuteAsync(null);
         await contender.RefreshCommand.ExecuteAsync(null);
@@ -211,7 +226,10 @@ public class WinGetOperationTests
         var boot = BootBefore;
         var store = ReviewStore(settings, () => boot);
         var service = new WinGetOperationFixture(1);
-        var vm = new UpdatesViewModel(service, new FakeHistoryService(), settings, store);
+        var vm = new UpdatesViewModel(service, new FakeHistoryService(), settings, store)
+        {
+            ConfirmationDelays = [TimeSpan.FromMilliseconds(10), TimeSpan.FromMilliseconds(10)],
+        };
         Assert.True(vm.TryReservePackageChange(out var reservation));
         using (var lease = Assert.IsType<PackageChangeReservation>(reservation))
         {
@@ -303,7 +321,10 @@ public class WinGetOperationTests
             control.RootIdentity = new(int.MaxValue, 1);
             return Task.FromResult(new ProcessRunResult());
         };
-        var vm = new UpdatesViewModel(service, history, settings, store);
+        var vm = new UpdatesViewModel(service, history, settings, store)
+        {
+            ConfirmationDelays = [TimeSpan.FromMilliseconds(10), TimeSpan.FromMilliseconds(10)],
+        };
         await vm.RefreshCommand.ExecuteAsync(null);
         vm.AllSelected = true;
         await vm.UpdateSelectedCommand.ExecuteAsync(null);

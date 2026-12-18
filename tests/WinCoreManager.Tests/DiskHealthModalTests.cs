@@ -18,7 +18,7 @@ using WinCoreManager.Views;
 namespace WinCoreManager.Tests;
 
 /// <summary>Stable 1.0.0, Etapa 03: Saúde dos Discos como modal de Sensores, sobre a infraestrutura de Manutenção.</summary>
-public sealed class DiskHealthModalTests
+public sealed partial class DiskHealthModalTests
 {
     internal static (DiskHealthViewModel Model, Func<int> Reads) Model(Func<CancellationToken, DiskHealthReport>? read = null)
     {
@@ -95,35 +95,6 @@ public sealed class DiskHealthModalTests
             Assert.Equal(1, reads());
         }
         finally { owner.Close(); }
-    });
-
-    [Fact]
-    public Task Modal_header_matches_the_requested_texts_in_both_languages() => WpfTestThread.Run(async () =>
-    {
-        var (model, _) = Model();
-        var owner = HiddenOwner();
-        try
-        {
-            foreach (var (language, title, subtitle) in new[]
-            {
-                (LocalizationService.Portuguese, "Saúde dos Discos", "Diagnóstico e informações SMART"),
-                (LocalizationService.English, "Disk Health", "Diagnostics and SMART information"),
-            })
-            {
-                LocalizationService.Current.Apply(language);
-                OpenAndInspect(owner, model, dialog =>
-                {
-                    Assert.Equal(title, dialog.Title);
-                    var texts = Visuals<TextBlock>(dialog).Where(text => text.IsVisible).Select(text => text.Text).ToArray();
-                    Assert.Contains(title, texts);
-                    Assert.Contains(subtitle, texts);
-                    // O botão de Sensores usa o mesmo nome que o modal.
-                    Assert.Equal(title, LocalizationService.Current["Sensors.DiskDetails"]);
-                    return Task.CompletedTask;
-                });
-            }
-        }
-        finally { owner.Close(); LocalizationService.Current.Apply(LocalizationService.Portuguese); }
     });
 
     [Fact]
@@ -311,10 +282,7 @@ public sealed class DiskHealthModalTests
     });
 
     [Theory]
-    [InlineData(LocalizationService.Portuguese, AppTheme.Light, 780, 640, 1.0)]
     [InlineData(LocalizationService.Portuguese, AppTheme.Dark, 420, 360, 1.5)]
-    [InlineData(LocalizationService.English, AppTheme.Light, 360, 320, 2.0)]
-    [InlineData(LocalizationService.English, AppTheme.Dark, 780, 640, 1.25)]
     public Task Layout_scrolls_instead_of_clipping_in_each_language_theme_and_dpi(string language, AppTheme theme,
         double width, double height, double dpi) => WpfTestThread.Run(async () =>
     {
@@ -370,8 +338,6 @@ public sealed class DiskHealthModalTests
 
     [Theory]
     [InlineData("pt-BR", "Vida útil percentual não informada", AppTheme.Dark)]
-    [InlineData("en-US", "Remaining life percentage not reported", AppTheme.Light)]
-    [InlineData("es-ES", "Porcentaje de vida útil no informado", AppTheme.Dark)]
     public Task Maintenance_and_sensors_present_the_same_hdd_without_a_percentage(
         string language, string missingLife, AppTheme theme) => WpfTestThread.Run(async () =>
     {

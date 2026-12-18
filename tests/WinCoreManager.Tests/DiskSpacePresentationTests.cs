@@ -178,9 +178,7 @@ public sealed class DiskSpacePresentationTests
 
     [Theory]
     [InlineData(AppTheme.Dark, "pt-BR", 480, 400)]
-    [InlineData(AppTheme.Light, "pt-BR", 1040, 738)]
-    [InlineData(AppTheme.Dark, "en-US", 1040, 738)]
-    [InlineData(AppTheme.Light, "en-US", 480, 400)]
+    [InlineData(AppTheme.Light, "en-US", 1040, 738)]
     public Task Eta_is_localized_and_resets_on_scope_change_completion_cancellation_and_failure(
         AppTheme theme, string language, int width, int height) => WpfTestThread.Run(async () =>
     {

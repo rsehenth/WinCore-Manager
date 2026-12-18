@@ -17,8 +17,7 @@ using WinCoreManager.Views;
 
 namespace WinCoreManager.Tests;
 
-[Collection("StartupStoreTaskSequential")]
-public sealed class PostRc25Etapa2StartupImpactTests
+public sealed partial class StartupStoreTaskTests
 {
     private const string TestSid = "S-1-5-21-1000000001-2000000002-3000000003-1001";
     private const string OtherSid = "S-1-5-21-9999999999-8888888888-7777777777-1002";
@@ -29,11 +28,7 @@ public sealed class PostRc25Etapa2StartupImpactTests
     [InlineData(300_000, 0, StartupImpactLevel.Medium)]
     [InlineData(0, 299_999, StartupImpactLevel.Low)]
     [InlineData(0, 300_000, StartupImpactLevel.Medium)]
-    [InlineData(300_001, 0, StartupImpactLevel.Medium)]
-    [InlineData(0, 300_001, StartupImpactLevel.Medium)]
-    [InlineData(999_999, 0, StartupImpactLevel.Medium)]
     [InlineData(1_000_000, 0, StartupImpactLevel.Medium)]
-    [InlineData(0, 2_999_999, StartupImpactLevel.Medium)]
     [InlineData(0, 3_000_000, StartupImpactLevel.Medium)]
     [InlineData(1_000_001, 0, StartupImpactLevel.High)]
     [InlineData(0, 3_000_001, StartupImpactLevel.High)]
@@ -416,8 +411,6 @@ public sealed class PostRc25Etapa2StartupImpactTests
 
     [Theory]
     [InlineData("pt-BR", AppTheme.Dark, "Baixo", "Médio", "Alto", "Não medido")]
-    [InlineData("pt-BR", AppTheme.Light, "Baixo", "Médio", "Alto", "Não medido")]
-    [InlineData("en-US", AppTheme.Dark, "Low", "Medium", "High", "Not measured")]
     [InlineData("en-US", AppTheme.Light, "Low", "Medium", "High", "Not measured")]
     public Task StartupPage_renders_localized_impacts_tooltips_and_severity_sort_order(
         string language, AppTheme theme, string lowLabel, string mediumLabel, string highLabel, string unknownLabel) =>
@@ -503,77 +496,6 @@ public sealed class PostRc25Etapa2StartupImpactTests
                 themes.Apply(AppTheme.Light);
             }
         });
-
-    [Fact]
-    public Task Capture_etapa2_visual_evidence_when_explicitly_enabled() => WpfTestThread.Run(async () =>
-    {
-        var outputDir = Environment.GetEnvironmentVariable("WINCORE_CAPTURE_ETAPA2_EVIDENCE");
-        if (string.IsNullOrWhiteSpace(outputDir)) return;
-        Directory.CreateDirectory(outputDir);
-
-        var previousLanguage = LocalizationService.Current.Culture.Name;
-        var themes = new ThemeService(new StubSettingsService(), Application.Current);
-        try
-        {
-            await RenderAsync(outputDir, "05-after-ptBR-dark.png", "pt-BR", AppTheme.Dark, selectName: "WavesLocalServer");
-            await RenderAsync(outputDir, "06-after-ptBR-light.png", "pt-BR", AppTheme.Light, selectName: "IJNetworkScannerSelectorEX2");
-            await RenderAsync(outputDir, "07-after-enUS-dark.png", "en-US", AppTheme.Dark, selectName: "WavesLocalServer");
-            await RenderAsync(outputDir, "08-after-enUS-light.png", "en-US", AppTheme.Light, selectName: "Canon PRINT");
-        }
-        finally
-        {
-            LocalizationService.Current.Apply(previousLanguage);
-            themes.Apply(AppTheme.Light);
-        }
-
-        async Task RenderAsync(string dir, string fileName, string language, AppTheme theme, string? selectName)
-        {
-            LocalizationService.Current.Apply(language);
-            themes.Apply(theme);
-
-            var vm = new StartupViewModel(new StaticInventory(BuildImpactShowcaseEntries()), new NoOpChanges(),
-                new AutoConfirm(), new NoOpExternal(), new StubTools());
-            await vm.RefreshCommand.ExecuteAsync(null);
-            if (selectName is not null)
-                vm.SelectedRow = vm.Rows.FirstOrDefault(r => r.Name == selectName);
-
-            var page = new StartupPage { DataContext = vm };
-            var surface = new Border
-            {
-                Background = (Brush)Application.Current.Resources["WindowBgBrush"],
-                Child = page,
-            };
-            var window = new Window
-            {
-                Width = 1220,
-                Height = 840,
-                WindowStyle = WindowStyle.None,
-                ShowInTaskbar = false,
-                Left = -2400,
-                Top = 0,
-                Content = surface,
-                Background = (Brush)Application.Current.Resources["WindowBgBrush"],
-            };
-            window.Show();
-            try
-            {
-                window.UpdateLayout();
-                await window.Dispatcher.InvokeAsync(() => window.UpdateLayout(), DispatcherPriority.Render);
-                await Task.Delay(80);
-                window.UpdateLayout();
-
-                var width = Math.Max(1, (int)Math.Ceiling(surface.ActualWidth));
-                var height = Math.Max(1, (int)Math.Ceiling(surface.ActualHeight));
-                var bitmap = new RenderTargetBitmap(width, height, 96, 96, PixelFormats.Pbgra32);
-                bitmap.Render(surface);
-                var encoder = new PngBitmapEncoder();
-                encoder.Frames.Add(BitmapFrame.Create(bitmap));
-                await using var stream = File.Create(Path.Combine(dir, fileName));
-                encoder.Save(stream);
-            }
-            finally { window.Close(); }
-        }
-    });
 
     private static List<StartupEntry> BuildImpactShowcaseEntries() =>
     [

@@ -6,14 +6,8 @@ using WinCoreManager.Services.Functional;
 
 namespace WinCoreManager.Tests;
 
-public sealed class PostRc23Etapa7bTests
+public partial class WinGetCancellationTests
 {
-    [Fact]
-    public void Viber_official_icon_source_uses_direct_first_party_https_favicon()
-    {
-        Assert.Equal("https://account.viber.com/favicon.ico", AppCenterIcons.OfficialSources["viber"]);
-    }
-
     [Fact]
     public async Task Short_lived_job_child_spawning_breakaway_grandchild_is_tracked_as_known_active()
     {

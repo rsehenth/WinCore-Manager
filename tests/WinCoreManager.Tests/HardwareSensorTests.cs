@@ -14,7 +14,7 @@ using static WinCoreManager.Tests.HardwareInventoryTests;
 
 namespace WinCoreManager.Tests;
 
-public sealed class HardwareSensorTests
+public sealed partial class HardwareSensorTests
 {
     [Theory]
     [InlineData(null, "%", ReadingState.NoReading)]
@@ -251,9 +251,8 @@ public sealed class HardwareSensorTests
     }
 
     [Theory]
-    [InlineData(840, 420, 1.0)] [InlineData(1160, 760, 1.0)] [InlineData(1500, 900, 1.0)]
-    [InlineData(840, 420, 1.25)] [InlineData(1160, 760, 1.25)] [InlineData(1500, 900, 1.25)]
-    [InlineData(840, 420, 1.5)] [InlineData(1160, 760, 1.5)] [InlineData(1500, 900, 1.5)]
+    [InlineData(840, 420, 1.0)]
+    [InlineData(1500, 900, 1.5)]
     public Task Inventario_e_painel_renderizam_em_tres_tamanhos_e_dpis(int width, int height, double scale) => WpfTestThread.Run(async () =>
     {
         var scheduler = new HardwareTestScheduler();

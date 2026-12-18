@@ -9,7 +9,7 @@ internal sealed record BenchmarkEstimate(int? Score, BenchmarkTier? Tier, IReadO
     internal bool FullCoverage => Available.Count == 4;
 }
 
-/// <summary>Índice de hardware v1. Referências e limites em docs/BENCHMARK-ESTIMATIVA.md.</summary>
+/// <summary>Índice de hardware v1. Referências e limites em docs/BENCHMARK-ESTIMATION.md.</summary>
 internal static partial class BenchmarkEstimator
 {
     private const double CpuReference = 149.03; // Ryzen 5 5600

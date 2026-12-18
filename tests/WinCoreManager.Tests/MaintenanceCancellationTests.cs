@@ -10,8 +10,17 @@ using Xunit;
 
 namespace WinCoreManager.Tests;
 
-public class MaintenanceCancellationTests
+public class MaintenanceCancellationTests : IDisposable
 {
+    private readonly List<string> _tempDirs = [];
+
+    public void Dispose()
+    {
+        foreach (var dir in _tempDirs)
+        {
+            if (Directory.Exists(dir)) Directory.Delete(dir, recursive: true);
+        }
+    }
     [Fact]
     public void Somente_verificacoes_somente_leitura_podem_ser_encerradas() =>
         Assert.Equal(["dism_checkhealth", "dism_scanhealth", "sfc_verifyonly", "wmi_verifyrepository"],
@@ -210,10 +219,11 @@ public class MaintenanceCancellationTests
         Assert.True(store.HasReceipt);
     });
 
-    private static string NewDirectory()
+    private string NewDirectory()
     {
         var root = Path.Combine(Path.GetTempPath(), $"wincore-maint-{Guid.NewGuid():N}");
         Directory.CreateDirectory(root);
+        _tempDirs.Add(root);
         return root;
     }
 }

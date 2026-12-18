@@ -15,7 +15,7 @@ using Xunit;
 
 namespace WinCoreManager.Tests;
 
-public sealed class AppCenter2WorkflowTests : IDisposable
+public sealed partial class AppCenter2WorkflowTests : IDisposable
 {
     private const string FixtureId = "Fixture.Alpha";
     private static readonly string[] Selected = ["winget:Fixture.Alpha", "msstore:Fixture.Alpha"];
@@ -466,7 +466,19 @@ public sealed class AppCenter2WorkflowTests : IDisposable
 
     public void Dispose()
     {
-        if (Directory.Exists(_root)) Directory.Delete(_root, recursive: true);
+        // Another process can briefly hold a sidecar the store never creates (WINGET-UPDATE.JSON.tmp) after a MoveFileEx replace.
+        // Only that sharing violation is retried; a handle the test leaks still fails the test and keeps the evidence.
+        for (var attempt = 0; Directory.Exists(_root); attempt++)
+        {
+            try
+            {
+                Directory.Delete(_root, recursive: true);
+            }
+            catch (IOException error) when (attempt < 3 && (error.HResult & 0xFFFF) is 32 or 33)
+            {
+                Thread.Sleep(50);
+            }
+        }
     }
 
     private sealed class InstallerSim

@@ -13,7 +13,7 @@ using WinCoreManager.Views;
 
 namespace WinCoreManager.Tests;
 
-public sealed class Rc22CleanupAnalysisTests
+public sealed partial class CleanupTests
 {
     private sealed class ManualClock : TimeProvider
     {

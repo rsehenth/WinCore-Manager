@@ -3,7 +3,7 @@ using WinCoreManager.Services.Functional;
 
 namespace WinCoreManager.Tests;
 
-public sealed class WinGetComponentMaintenanceTests(Xunit.Abstractions.ITestOutputHelper output) : IDisposable
+public sealed partial class WinGetComponentMaintenanceTests(Xunit.Abstractions.ITestOutputHelper output) : IDisposable
 {
     private readonly string _root = Path.Combine(Path.GetTempPath(), "wincore-winget-components-" + Guid.NewGuid().ToString("N"));
     private readonly ManualClock _clock = new();

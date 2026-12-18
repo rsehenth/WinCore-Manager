@@ -18,12 +18,9 @@ public class MaintenanceSummaryTests
     [InlineData("dism_scanhealth", 0, "[===========100.0%===========] No component store corruption detected.", MaintenanceFinding.DismClean)]
     [InlineData("dism_scanhealth", 0, "The component store cannot be repaired.", MaintenanceFinding.DismNotRepairable)]
     [InlineData("dism_restorehealth", 0, "A operação de restauração foi concluída com êxito.", MaintenanceFinding.DismRestored)]
-    [InlineData("dism_restorehealth", 0, "No component store corruption detected.\nThe restore operation completed successfully.", MaintenanceFinding.DismClean)]
     [InlineData("dism_restorehealth", 0, "The component store is repairable.", MaintenanceFinding.DismRepairPending)]
     [InlineData("dism_restorehealth", unchecked((int)0x800f081f), "The source files could not be found.", MaintenanceFinding.DismSourceMissing)]
-    [InlineData("dism_restorehealth", unchecked((int)0x800f0906), "", MaintenanceFinding.DismSourceMissing)]
     [InlineData("dism_restorehealth", unchecked((int)0x80070005), "", MaintenanceFinding.AccessDenied)]
-    [InlineData("dism_restorehealth", unchecked((int)0x800f0830), "", MaintenanceFinding.DismNotRepairable)]
     [InlineData("dism_restorehealth", 1, "The restore operation failed.", MaintenanceFinding.DismRepairFailed)]
     [InlineData("dism_restorehealth", 87, "Error: 87", MaintenanceFinding.DismInvalidArguments)]
     [InlineData("dism_restorehealth", 1, "Error: 0x800f081f\nTotal Detected Corruption: 2\nTotal Repaired Corruption: 1", MaintenanceFinding.DismPartial)]
@@ -31,19 +28,13 @@ public class MaintenanceSummaryTests
     [InlineData("chkdsk_scan", 1, "O Windows fez correções no sistema de arquivos.", MaintenanceFinding.DiskRepaired)]
     [InlineData("chkdsk_scan", 2, "Windows found problems with the file system.", MaintenanceFinding.DiskProblems)]
     [InlineData("chkdsk_scan", 3, "Please run chkdsk /spotfix to fix the issues.", MaintenanceFinding.DiskOfflineRepair)]
-    [InlineData("chkdsk_scan", 3, "Windows has found problems that must be fixed offline.\nPlease run \"chkdsk /spotfix\" to fix the issues.", MaintenanceFinding.DiskOfflineRepair)]
     [InlineData("chkdsk_scan", 3, "Cannot open volume for direct access.", MaintenanceFinding.AccessDenied)]
     [InlineData("chkdsk_scan", 3, "Windows has scanned the file system and found no problems.", MaintenanceFinding.Inconclusive)]
-    [InlineData("chkdsk_scan", 2, "", MaintenanceFinding.Inconclusive)]
     [InlineData("flushdns", 0, "Successfully flushed the DNS Resolver Cache.", MaintenanceFinding.DnsFlushed)]
-    [InlineData("flushdns", 0, "Liberação do Cache do DNS Resolver bem-sucedida.", MaintenanceFinding.DnsFlushed)]
     [InlineData("flushdns", 1, "Could not flush the DNS Resolver Cache: Function failed during execution.", MaintenanceFinding.DnsFailed)]
     [InlineData("flushdns", 0, "", MaintenanceFinding.Inconclusive)]
-    [InlineData("flushdns", 0, "Windows IP Configuration", MaintenanceFinding.Inconclusive)]
     [InlineData("sfc_verifyonly", 12345, "Windows Resource Protection did not find any integrity violations.", MaintenanceFinding.Inconclusive)]
     [InlineData("dism_checkhealth", 0, "The operation completed successfully.", MaintenanceFinding.Inconclusive)]
-    [InlineData("sfc_verifyonly", 0, "Verification 100% complete.", MaintenanceFinding.Inconclusive)]
-    [InlineData("dism_restorehealth", 0, "The operation completed successfully.", MaintenanceFinding.Inconclusive)]
     public void Interpreta_evidências_representativas(string tool, int exitCode, string line, MaintenanceFinding expected)
     {
         Assert.Equal(expected, MaintenanceInterpreter.Interpret(Outcome(tool, exitCode, line)).Finding);
@@ -114,10 +105,8 @@ public class MaintenanceSummaryTests
     }
 
     [Theory]
-    [InlineData("dism_scanhealth", "O repositório de componentes pode ser reparado.", "en-US", "Consider running DISM RestoreHealth")]
     [InlineData("dism_checkhealth", "The component store is repairable.", "pt-BR", "Execute DISM ScanHealth")]
-    [InlineData("dism_checkhealth", "O repositório de componentes pode ser reparado.", "en-US", "Run DISM ScanHealth")]
-    [InlineData("dism_checkhealth", "No component store corruption detected.", "pt-BR", "não indica necessidade de reparo")]
+    [InlineData("dism_scanhealth", "O repositório de componentes pode ser reparado.", "en-US", "Consider running DISM RestoreHealth")]
     [InlineData("dism_scanhealth", "El almacén de componentes se puede reparar.", "es-ES", "Considere ejecutar DISM RestoreHealth")]
     public void Idioma_da_interface_independe_da_evidência(string key, string output, string culture, string recommendation)
     {

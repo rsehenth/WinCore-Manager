@@ -135,6 +135,7 @@ public class WinGetRecovery12M2Tests
             var steps = new List<string>();
             var vm = new UpdatesViewModel(source.Service, new RecoveryHistory(), settings, store)
             {
+                ConfirmationDelays = [TimeSpan.FromMilliseconds(10), TimeSpan.FromMilliseconds(10)],
                 ConfirmUnknownBattleNetUpdate = (title, message) =>
                 {
                     Assert.False(store.HasReceipt);
@@ -326,6 +327,7 @@ public class WinGetRecovery12M2Tests
             File.WriteAllText(Path.Combine(folder.FullName, "Battle.net Launcher.exe"), "synthetic marker");
             var vm = new UpdatesViewModel(source.Service, new RecoveryHistory(), settings, store)
             {
+                ConfirmationDelays = [TimeSpan.FromMilliseconds(10), TimeSpan.FromMilliseconds(10)],
                 ChooseUpdateLocation = (_, _) => Task.FromResult<string?>(folder.FullName),
             };
             await vm.RefreshCommand.ExecuteAsync(null);

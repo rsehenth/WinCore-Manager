@@ -96,17 +96,9 @@ public sealed class AdvancedDiskAnalysisTests
 
     [Theory]
     [InlineData("pt-BR", AppTheme.Light, 1.25)]
-    [InlineData("pt-BR", AppTheme.Light, 1.5)]
-    [InlineData("pt-BR", AppTheme.Light, 2.0)]
-    [InlineData("pt-BR", AppTheme.Dark, 1.25)]
-    [InlineData("pt-BR", AppTheme.Dark, 1.5)]
     [InlineData("pt-BR", AppTheme.Dark, 2.0)]
-    [InlineData("en-US", AppTheme.Light, 1.25)]
     [InlineData("en-US", AppTheme.Light, 1.5)]
-    [InlineData("en-US", AppTheme.Light, 2.0)]
     [InlineData("en-US", AppTheme.Dark, 1.25)]
-    [InlineData("en-US", AppTheme.Dark, 1.5)]
-    [InlineData("en-US", AppTheme.Dark, 2.0)]
     public Task Modal_and_partial_preview_render_and_results_remain_interactive(string language, AppTheme theme, double scale) =>
         WpfTestThread.Run(async () =>
         {

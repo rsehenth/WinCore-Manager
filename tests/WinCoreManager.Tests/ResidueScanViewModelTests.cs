@@ -114,7 +114,7 @@ public sealed class ImmediateSynchronizationContext : SynchronizationContext
     public override void Send(SendOrPostCallback d, object? state) => d(state);
 }
 
-public class ResidueScanViewModelTests : IDisposable
+public partial class ResidueScanViewModelTests : IDisposable
 {
     private readonly ResidueTestEnvironment _env = new("vm");
     private readonly FakeResidueRegistryReader _reader = new();

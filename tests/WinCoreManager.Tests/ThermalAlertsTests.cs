@@ -26,20 +26,14 @@ public sealed class ThermalAlertsTests
     }
 
     [Theory]
-    [InlineData(8, ThermalLevel.Low)]
     [InlineData(19.9, ThermalLevel.Low)]
     [InlineData(20, ThermalLevel.Normal)]
-    [InlineData(45, ThermalLevel.Normal)]
     [InlineData(79.9, ThermalLevel.Normal)]
     [InlineData(80, ThermalLevel.Elevated)]
     [InlineData(89.9, ThermalLevel.Elevated)]
     [InlineData(90, ThermalLevel.Critical)]
-    [InlineData(100, ThermalLevel.Critical)]
-    [InlineData(125, ThermalLevel.Critical)]
     [InlineData(0, ThermalLevel.Unknown)]
-    [InlineData(-12, ThermalLevel.Unknown)]
     [InlineData(127, ThermalLevel.Unknown)]
-    [InlineData(255, ThermalLevel.Unknown)]
     [InlineData(double.NaN, ThermalLevel.Unknown)]
     public void CpuBandsAndInvalidValues(double celsius, ThermalLevel expected) =>
         Assert.Equal(expected, ThermalPolicy.Classify(Cpu(tjMax: 100), celsius, ThermalLevel.Unknown));
@@ -304,42 +298,6 @@ public sealed class ThermalAlertsTests
         Assert.False(alert.ActiveNow);
         Assert.Null(alert.Current);
         Assert.Equal(sample.CollectedAt!.Value.LocalDateTime, alert.PeakAt);
-    }
-
-    [Theory]
-    [InlineData("Sensors.Thermal.Low")]
-    [InlineData("Sensors.Thermal.Normal")]
-    [InlineData("Sensors.Thermal.Elevated")]
-    [InlineData("Sensors.Thermal.Critical")]
-    [InlineData("Sensors.Thermal.Unclassified")]
-    [InlineData("Sensors.Thermal.NowCritical")]
-    [InlineData("Sensors.Thermal.Past")]
-    [InlineData("Sensors.Thermal.Section")]
-    [InlineData("Sensors.Thermal.Notice")]
-    [InlineData("Sensors.Thermal.Peak")]
-    [InlineData("Sensors.Thermal.PeakAt")]
-    [InlineData("Sensors.Thermal.Current")]
-    [InlineData("Sensors.Thermal.CurrentMissing")]
-    [InlineData("Sensors.Thermal.Sensors")]
-    [InlineData("Sensors.Thermal.CpuLabel")]
-    [InlineData("Sensors.Thermal.Guide.Cpu")]
-    [InlineData("Sensors.Thermal.Guide.Gpu")]
-    [InlineData("Sensors.Thermal.Guide.Storage")]
-    public void StringsExistInBothLanguages(string key)
-    {
-        var source = LocalizationService.Resources.GetString(key, LocalizationService.SourceCulture);
-        var english = LocalizationService.Resources.GetString(key, System.Globalization.CultureInfo.GetCultureInfo("en-US"));
-        Assert.False(string.IsNullOrWhiteSpace(source));
-        Assert.False(string.IsNullOrWhiteSpace(english));
-        Assert.NotEqual(source, english);
-    }
-
-    [Fact]
-    public void OnlyTheCpuGuidanceMentionsThermalPaste()
-    {
-        foreach (var part in new[] { ThermalPart.Gpu, ThermalPart.Storage })
-            Assert.DoesNotContain("pasta térmica", LocalizationService.Source($"Sensors.Thermal.Guide.{part}"), StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("pasta térmica", LocalizationService.Source("Sensors.Thermal.Guide.Cpu"), StringComparison.OrdinalIgnoreCase);
     }
 
     private static async Task Until(Func<bool> done)

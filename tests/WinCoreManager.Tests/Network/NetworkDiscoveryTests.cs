@@ -7,7 +7,7 @@ using WinCoreManager.ViewModels;
 
 namespace WinCoreManager.Tests;
 
-public class NetworkDiscoveryTests
+public partial class NetworkDiscoveryTests
 {
     private static readonly OuiVendorDatabase Oui = OuiVendorDatabase.Parse(
     [

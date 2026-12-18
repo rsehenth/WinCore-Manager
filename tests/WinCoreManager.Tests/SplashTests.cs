@@ -10,7 +10,7 @@ using WinCoreManager.Views;
 
 namespace WinCoreManager.Tests;
 
-public class SplashTests
+public partial class SplashTests
 {
     [Fact]
     public Task Splash_uses_byte_progress_only_for_the_download_and_stops_on_close() => WpfTestThread.Run(() =>
@@ -156,35 +156,6 @@ public class SplashTests
         return Task.CompletedTask;
     });
 
-    [Theory]
-    [InlineData(AppTheme.Light, false)]
-    [InlineData(AppTheme.Dark, false)]
-    [InlineData(AppTheme.FullBlack, false)]
-    [InlineData(AppTheme.FullWhite, false)]
-    [InlineData(AppTheme.Light, true)]
-    public Task Only_the_update_confirmation_uses_the_shared_primary_button(AppTheme theme, bool highContrast) => WpfTestThread.Run(() =>
-    {
-        var host = SplashHost.Start(() => Create(theme, highContrast));
-        var window = host.Window!;
-        try
-        {
-            window.Dispatcher.Invoke(() =>
-            {
-                var accept = window.AcceptUpdate;
-                accept.ApplyTemplate();
-                Assert.Same(accept.FindResource("PrimaryButtonTemplate"), accept.Template);
-                Assert.Same(window.FindResource("PrimaryGradientBrush"), accept.Background);
-                Assert.Same(window.FindResource("OnPrimaryBrush"), accept.Foreground);
-                Assert.Null(window.DeferUpdate.Style);
-                Assert.Null(window.CancelTransfer.Style);
-                Assert.Null(window.TryFindResource("PrimaryButton"));
-            });
-        }
-        finally { host.Close(); }
-        Assert.True(host.WaitForExit(TimeSpan.FromSeconds(5)));
-        return Task.CompletedTask;
-    });
-
     private static SplashWindow Create(AppTheme theme = AppTheme.Dark, bool highContrast = false) =>
         new(theme, "tagline", "1.2.3", "first", highContrast) { ShowActivated = false, Opacity = 0 };
 
@@ -250,35 +221,4 @@ public class SplashTests
         Assert.True(host.WaitForExit(TimeSpan.FromSeconds(5)));
         return Task.CompletedTask;
     });
-
-    [Theory]
-    [InlineData("Splash.Services")]
-    [InlineData("Splash.Interface")]
-    [InlineData("Splash.Dashboard")]
-    [InlineData("Splash.Ready")]
-    [InlineData("Splash.Components.Checking")]
-    [InlineData("Splash.Components.Updating")]
-    [InlineData("Splash.Components.WinGet")]
-    [InlineData("Splash.Update.Speed")]
-    public void SplashMessagesExistInBothLanguages(string key)
-    {
-        var portuguese = LocalizationService.Resources.GetString(key, LocalizationService.SourceCulture);
-        var english = LocalizationService.Resources.GetString(key, System.Globalization.CultureInfo.GetCultureInfo(LocalizationService.English));
-        Assert.False(string.IsNullOrWhiteSpace(portuguese));
-        Assert.False(string.IsNullOrWhiteSpace(english));
-        Assert.NotEqual(portuguese, english);
-    }
-
-    [Theory]
-    [InlineData("Splash.Update.Eta")]
-    [InlineData("Splash.Update.RateMegabytes")]
-    [InlineData("Splash.Update.RateKilobytes")]
-    public void SplashNumberFormatsExistInBothLanguages(string key)
-    {
-        var portuguese = LocalizationService.Resources.GetString(key, LocalizationService.SourceCulture);
-        var english = LocalizationService.Resources.GetString(key, System.Globalization.CultureInfo.GetCultureInfo(LocalizationService.English));
-        Assert.False(string.IsNullOrWhiteSpace(portuguese));
-        Assert.False(string.IsNullOrWhiteSpace(english));
-    }
-
 }

@@ -1,5 +1,5 @@
 // Metadata lookup concept adapted from DNS Hop ResolverMetadataService, v2.4.10.
-// GPL-3.0. See distribution/Licencas/NOTICE-DNSHop.md.
+// GPL-3.0. See distribution/licenses/NOTICE-DNSHop.md.
 using System.IO;
 using System.Text.Json;
 using System.Text.Json.Serialization;

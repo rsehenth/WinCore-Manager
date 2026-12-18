@@ -64,6 +64,7 @@
     <BitmapImage x:Key="Art.privacy_security" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/privacy_security.png" />
     <BitmapImage x:Key="Art.processor" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/processor.png" />
     <BitmapImage x:Key="Art.repair_complete" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/repair_complete.png" />
+    <BitmapImage x:Key="Art.repair" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/repair.png" />
     <BitmapImage x:Key="Art.restore_health" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/restore_health.png" />
     <BitmapImage x:Key="Art.sensor_cpu" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/sensor_cpu.png" />
     <BitmapImage x:Key="Art.sensor_gpu" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/sensor_gpu.png" />
@@ -142,4 +143,13 @@
     <BitmapImage x:Key="Art.app.xna" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/xna.png" />
     <BitmapImage x:Key="Art.app.zen" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/zen.png" />
     <BitmapImage x:Key="Art.app.zoom" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/zoom.png" />
+    <BitmapImage x:Key="Art.app.youtube-dl" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/youtube-dl.png" />
+    <BitmapImage x:Key="Art.app.kodi" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/kodi.png" />
+    <BitmapImage x:Key="Art.app.libreoffice" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/libreoffice.png" />
+    <BitmapImage x:Key="Art.app.mumuplayer" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/mumuplayer.png" />
+    <BitmapImage x:Key="Art.app.cpuz" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/cpuz.png" />
+    <BitmapImage x:Key="Art.app.appflowy" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/appflowy.png" />
+    <BitmapImage x:Key="Art.app.concat" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/concat.png" />
+    <BitmapImage x:Key="Art.app.penpot" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/penpot.png" />
+    <BitmapImage x:Key="Art.app.excalidraw" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/excalidraw.png" />
 </ResourceDictionary>

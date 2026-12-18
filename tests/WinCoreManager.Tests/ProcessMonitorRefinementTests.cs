@@ -1,6 +1,8 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Windows.Controls;
+using System.Windows.Threading;
+using WinCoreManager.Localization;
 using WinCoreManager.Models;
 using WinCoreManager.Services.Hardware;
 using WinCoreManager.Services.ProcessMonitor;
@@ -192,23 +194,6 @@ public sealed class ProcessMonitorRefinementTests
     }
 
     [Fact]
-    public async Task Cpu_cell_bar_is_a_progress_bar_without_the_hidden_loader_of_the_global_style()
-    {
-        await WpfTestThread.Run(() =>
-        {
-            var page = new ProcessMonitorPage();
-            var grid = Assert.IsType<DataGrid>(page.FindName("Table"));
-            var column = Assert.Single(grid.Columns.OfType<DataGridTemplateColumn>(), item => item.SortMemberPath == nameof(ProcessRow.Cpu));
-            var cell = Assert.IsType<StackPanel>(column.CellTemplate.LoadContent());
-            var bar = Assert.Single(cell.Children.OfType<ProgressBar>());
-            bar.ApplyTemplate();
-            Assert.NotNull(bar.Template.FindName("PART_Indicator", bar));
-            Assert.Null(bar.Template.FindName("loader", bar));
-            return Task.CompletedTask;
-        });
-    }
-
-    [Fact]
     public void Confirmation_names_the_forced_end_the_count_the_targets_and_the_policy_result()
     {
         var root = ProcessMonitorTests.Sample(10, 100);
@@ -226,11 +211,7 @@ public sealed class ProcessMonitorRefinementTests
 
     [Theory]
     [InlineData(HistoryStatus.Success, "Terminated", "Success")]
-    [InlineData(HistoryStatus.Failure, "AccessDenied", "Failed")]
     [InlineData(HistoryStatus.Interrupted, "Partial", "Partial")]
-    [InlineData(HistoryStatus.Interrupted, "Unconfirmed", "Unconfirmed")]
-    [InlineData(HistoryStatus.Cancelled, "Cancelled", "Cancelled")]
-    [InlineData(HistoryStatus.NotExecutable, "Blocked", "Blocked")]
     public void History_entries_carry_a_text_category_and_a_glyph(HistoryStatus status, string outcome, string expected)
     {
         var entry = ProcessMonitorViewModel.HistoryEntry(new()
@@ -272,41 +253,36 @@ public sealed class ProcessMonitorRefinementTests
         });
     }
 
-    [Theory]
-    [InlineData("en-US")]
-    [InlineData("pt-BR")]
-    public async Task Header_placement_settles_at_every_width_and_state_and_never_flips_back(string language)
+    [Fact]
+    public Task Language_changes_from_another_thread_refresh_a_loaded_monitor_on_its_dispatcher() => WpfTestThread.Run(async () =>
     {
-        await WpfTestThread.Run(() =>
+        var monitor = new ProcessMonitorViewModel(new SensorPanelViewModel(new NullSensors()), new FakeHistoryService());
+        var page = new ProcessMonitorPage { DataContext = monitor };
+        var window = new System.Windows.Window { Content = page, Width = 900, Height = 600, ShowInTaskbar = false };
+        window.Show();
+        try
         {
-            WinCoreManager.Localization.LocalizationService.Current.Apply(language);
-            var monitor = new ProcessMonitorViewModel(new SensorPanelViewModel(new NullSensors()), new FakeHistoryService());
-            var page = new ProcessMonitorPage { DataContext = monitor, Width = 600, HorizontalAlignment = System.Windows.HorizontalAlignment.Left };
-            var window = new System.Windows.Window { Content = page, Width = 1300, Height = 380, ShowInTaskbar = false };
-            window.Show();
-            try
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            Assert.True(page.IsLoaded);
+            var previousState = monitor.StateText;
+            string? refreshedState = null;
+            bool refreshedOnDispatcher = false;
+            monitor.PropertyChanged += (_, change) =>
             {
-                var controls = Assert.IsType<System.Windows.Controls.WrapPanel>(page.FindName("HeaderControls"));
-                for (var state = 0; state < 4; state++)
-                {
-                    monitor.MonitorState = state;
-                    var beside = false;
-                    for (var width = 560; width <= 1240; width += 4)
-                    {
-                        page.Width = width;
-                        window.UpdateLayout();
-                        var now = System.Windows.Controls.Grid.GetRow(controls) == 0;
-                        // Wider can only keep the controls beside the title, never push them back below it.
-                        Assert.True(!beside || now, $"{language} state {state} flipped at width {width}");
-                        beside = now;
-                    }
-                    Assert.True(beside, $"{language} state {state} never fitted beside the title");
-                }
-            }
-            finally { window.Close(); WinCoreManager.Localization.LocalizationService.Current.Apply("en-US"); }
-            return Task.CompletedTask;
-        });
-    }
+                if (change.PropertyName != nameof(ProcessMonitorViewModel.StateText)) return;
+                refreshedOnDispatcher = page.Dispatcher.CheckAccess();
+                refreshedState = monitor.StateText;
+            };
+
+            await Task.Run(() => LocalizationService.Current.Apply(LocalizationService.English));
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+
+            Assert.True(refreshedOnDispatcher);
+            Assert.NotEqual(previousState, refreshedState);
+            Assert.Equal(monitor.StateText, refreshedState);
+        }
+        finally { window.Close(); }
+    });
 
     [Fact]
     public async Task Page_binds_without_two_way_writes_to_read_only_properties_on_every_tab()

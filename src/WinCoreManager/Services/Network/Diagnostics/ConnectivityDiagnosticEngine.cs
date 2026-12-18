@@ -1,5 +1,5 @@
 // Independent connectivity checks and multiple-evidence classification informed by NETworkManager (GPL-3.0,
-// commit 7ce8a82032ee9106399d9c899d0a8113f9b332f0). See distribution/Licencas/NOTICE-NETworkManager.md.
+// commit 7ce8a82032ee9106399d9c899d0a8113f9b332f0). See distribution/licenses/NOTICE-NETworkManager.md.
 using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;

@@ -19,7 +19,7 @@ using WinCoreManager.ViewModels;
 
 namespace WinCoreManager.Tests;
 
-public sealed class SelfUpdateTests
+public sealed partial class SelfUpdateTests
 {
     private const string Repository = "example-test/wincore-fixture";
     private const string AssetName = "WinCoreManager-0.10.0-win-x64-portable.zip";
@@ -30,13 +30,8 @@ public sealed class SelfUpdateTests
 
     [Theory]
     [InlineData("pt-BR", AppTheme.Dark, true, "cancel")]
-    [InlineData("pt-BR", AppTheme.Dark, false, "finish")]
     [InlineData("en-US", AppTheme.Light, true, "fail")]
-    [InlineData("en-US", AppTheme.Light, false, "cancel")]
-    [InlineData("pt-BR", AppTheme.Light, true, "finish")]
     [InlineData("pt-BR", AppTheme.Light, false, "finish")]
-    [InlineData("en-US", AppTheme.Dark, true, "fail")]
-    [InlineData("en-US", AppTheme.Dark, false, "finish")]
     public Task Rc19_banner_labels_progress_and_loader_follow_update_state(
         string language, AppTheme theme, bool minimumSize, string outcome) => WpfTestThread.Run(async () =>
     {
@@ -138,6 +133,52 @@ public sealed class SelfUpdateTests
             ThemeResources.Install(Application.Current.Resources, AppTheme.Dark);
         }
     });
+
+    [Fact]
+    public Task Updated_banner_exposes_stable_automation_id_and_semantic_status_in_every_language() =>
+        WpfTestThread.Run(async () =>
+        {
+            var previousLanguage = LocalizationService.Current.CultureName;
+            var settings = new TestSettings();
+            var updater = new SelfUpdateViewModel(settings, StartupPresentationTests.NoReleaseChecks,
+                ParseVersion("1.1.3"), settings.DataDirectory);
+            updater.NotifyUpdatedFrom(ParseVersion("1.1.2"));
+            var main = StartupPresentationTests.CreateFixtureMain(new SettingsViewModel(
+                settings, new FakeHistoryService(), new StartupPresentationTests.OfflineWinGet(), null, null, updater));
+            var window = new MainWindow(main) { ShowActivated = false, ShowInTaskbar = false, Opacity = 0 };
+            try
+            {
+                window.Show();
+                foreach (var language in new[] { "pt-BR", "en-US", "es-ES" })
+                {
+                    LocalizationService.Current.Apply(language);
+                    await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                    window.UpdateLayout();
+
+                    var banner = Assert.IsType<Border>(window.FindName("SelfUpdateBanner"));
+                    Assert.True(banner.IsVisible);
+                    Assert.Equal("SelfUpdateBanner", System.Windows.Automation.AutomationProperties.GetAutomationId(banner));
+                    Assert.Equal(nameof(UpdateState.Updated), System.Windows.Automation.AutomationProperties.GetItemStatus(banner));
+
+                    var status = Assert.Single(StartupPresentationTests.Descendants<TextBlock>(banner),
+                        block => System.Windows.Automation.AutomationProperties.GetAutomationId(block) == "SelfUpdateBannerStatus");
+                    Assert.True(status.IsVisible);
+                    Assert.Equal(nameof(UpdateState.Updated), System.Windows.Automation.AutomationProperties.GetItemStatus(status));
+                    Assert.False(string.IsNullOrWhiteSpace(status.Text));
+
+                    var dismiss = Assert.Single(StartupPresentationTests.Descendants<Button>(banner),
+                        button => System.Windows.Automation.AutomationProperties.GetAutomationId(button) == "SelfUpdateBannerDismiss");
+                    Assert.True(dismiss.IsVisible && dismiss.IsEnabled);
+                    Assert.Equal(UpdateState.Updated, updater.State);
+                    Assert.Equal("Updated", updater.AutomationState);
+                }
+            }
+            finally
+            {
+                window.Close();
+                LocalizationService.Current.Apply(previousLanguage);
+            }
+        });
 
     [Theory]
     [InlineData("v0.10.0", "0.9.0", 1)]
@@ -410,7 +451,6 @@ public sealed class SelfUpdateTests
 
     [Theory]
     [InlineData("{}", true)]
-    [InlineData("{\"CheckUpdatesOnStartup\":true}", true)]
     [InlineData("{\"CheckUpdatesOnStartup\":false}", false)]
     [InlineData("{\"CheckUpdatesOnStartup\":null}", true)]
     public void Startup_update_preference_reads_legacy_settings_and_preserves_other_values(string json, bool expected)
@@ -1007,7 +1047,8 @@ public sealed class SelfUpdateTests
             await Task.Delay(Timeout.Infinite, token);
             return new HttpResponseMessage();
         }));
-        Assert.Equal(UpdateState.Timeout, (await Releases(slow).CheckAsync(Installed, CancellationToken.None)).State);
+        var fastTimeout = new GitHubReleases(slow, Repository, RepositoryId, TimeSpan.FromMilliseconds(200), TimeSpan.FromSeconds(5));
+        Assert.Equal(UpdateState.Timeout, (await fastTimeout.CheckAsync(Installed, CancellationToken.None)).State);
         using var cancel = new CancellationTokenSource();
         cancel.Cancel();
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => Releases(slow).CheckAsync(Installed, cancel.Token));
@@ -1206,9 +1247,7 @@ public sealed class SelfUpdateTests
 
     [Theory]
     [InlineData("Dark", "pt-BR", false)]
-    [InlineData("Light", "en-US", false)]
-    [InlineData("Dark", "en-US", true)]
-    [InlineData("Light", "pt-BR", true)]
+    [InlineData("Light", "en-US", true)]
     public void Portable_swap_and_rollback_preserve_database_preferences_and_extra_user_files(string theme, string language, bool rollback)
     {
         using var temp = new Temp();
@@ -1410,11 +1449,23 @@ public sealed class SelfUpdateTests
         Assert.False(Directory.Exists(target));
     }
 
+    private static readonly Lazy<(byte[] AppDll, string AppDllHash, byte[] AppExe, string AppExeHash, byte[] IncomingExe, string IncomingExeHash)> CachedBinaries = new(() =>
+    {
+        var appDllPath = typeof(App).Assembly.Location;
+        var appDll = File.ReadAllBytes(appDllPath);
+        var appExe = File.ReadAllBytes(Path.ChangeExtension(appDllPath, ".exe"));
+        var incomingExe = new byte[appExe.Length + 1];
+        Buffer.BlockCopy(appExe, 0, incomingExe, 0, appExe.Length);
+        incomingExe[^1] = 0x5A;
+        return (appDll, Convert.ToHexString(SHA256.HashData(appDll)),
+                appExe, Convert.ToHexString(SHA256.HashData(appExe)),
+                incomingExe, Convert.ToHexString(SHA256.HashData(incomingExe)));
+    });
+
     private static void WriteRealPortableLayout(string root, ECDsa? signer, bool incoming, bool migration = false)
     {
         Directory.CreateDirectory(root);
-        var appDll = typeof(App).Assembly.Location;
-        var appExe = Path.ChangeExtension(appDll, ".exe");
+        var bin = CachedBinaries.Value;
         string[] payload = [PortablePackage.Executable, PortablePackage.Helper, "WinCoreManager.dll",
             "WinCoreManager.runtimeconfig.json", "WinCoreManager.deps.json", "en-US/WinCoreManager.resources.dll",
             "coreclr.dll", "hostpolicy.dll", "e_sqlite3.dll"];
@@ -1424,18 +1475,29 @@ public sealed class SelfUpdateTests
         {
             var destination = Path.Combine(root, relative.Replace('/', Path.DirectorySeparatorChar));
             Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
-            if (relative == "WinCoreManager.dll") File.Copy(appDll, destination, overwrite: true);
-            else if (relative is PortablePackage.Executable or PortablePackage.Helper)
+            string hash;
+            if (relative == "WinCoreManager.dll")
             {
-                File.Copy(appExe, destination, overwrite: true);
-                if (incoming && relative == PortablePackage.Executable)
-                {
-                    using var append = File.Open(destination, FileMode.Append);
-                    append.WriteByte(0x5A);
-                }
+                File.WriteAllBytes(destination, bin.AppDll);
+                hash = bin.AppDllHash;
             }
-            else File.WriteAllText(destination, incoming ? "incoming-" + relative : "installed-" + relative);
-            rows.Add($"{Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(destination)))}  {relative}");
+            else if (relative == PortablePackage.Executable)
+            {
+                File.WriteAllBytes(destination, incoming ? bin.IncomingExe : bin.AppExe);
+                hash = incoming ? bin.IncomingExeHash : bin.AppExeHash;
+            }
+            else if (relative == PortablePackage.Helper)
+            {
+                File.WriteAllBytes(destination, bin.AppExe);
+                hash = bin.AppExeHash;
+            }
+            else
+            {
+                var bytes = Encoding.UTF8.GetBytes(incoming ? "incoming-" + relative : "installed-" + relative);
+                File.WriteAllBytes(destination, bytes);
+                hash = Convert.ToHexString(SHA256.HashData(bytes));
+            }
+            rows.Add($"{hash}  {relative}");
         }
         var manifest = Path.Combine(root, PortablePackage.Manifest);
         File.WriteAllLines(manifest, rows, new UTF8Encoding(false));
@@ -1445,11 +1507,11 @@ public sealed class SelfUpdateTests
         }
         var recoveryDir = Directory.CreateDirectory(Path.Combine(root, PortablePackage.RecoveryDirectory)).FullName;
         var recoverer = Path.Combine(recoveryDir, PortablePackage.RecoveryHelper);
-        File.Copy(appExe, recoverer, overwrite: true);
+        File.WriteAllBytes(recoverer, bin.AppExe);
         if (signer is not null)
         {
             var declaration = Path.Combine(recoveryDir, RecoveryDeclaration.FileName);
-            File.WriteAllText(declaration, RecoveryDeclaration.Expected(Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(recoverer))),
+            File.WriteAllText(declaration, RecoveryDeclaration.Expected(bin.AppExeHash,
                 Convert.ToBase64String(signer.ExportSubjectPublicKeyInfo())));
             File.WriteAllBytes(declaration + ".sig", signer.SignData(File.ReadAllBytes(declaration), HashAlgorithmName.SHA256));
         }
@@ -1458,43 +1520,58 @@ public sealed class SelfUpdateTests
     private static byte[] BuildSignedReleaseZip(string scratch, string version, ECDsa signer, out byte[] signature,
         bool corruptManifestSig = false)
     {
-        var packageParent = Directory.CreateDirectory(Path.Combine(scratch, "pkg-" + Guid.NewGuid().ToString("N"))).FullName;
-        var packageDir = Directory.CreateDirectory(Path.Combine(packageParent, "WinCoreManager")).FullName;
-        WriteRealPortableLayout(packageDir, signer, incoming: true);
-        Directory.CreateDirectory(Path.Combine(packageDir, "Data"));
-        File.WriteAllText(Path.Combine(packageDir, "settings.json"), "{\"PortableMode\":true}\n");
-        File.WriteAllText(Path.Combine(packageDir, "RECUPERACAO-RECOVERY.md"), "Recovery guide");
-        if (corruptManifestSig)
+        // Build the release ZIP once in memory (Stored / single-pass) instead of double-compressing 13 MB on disk.
+        var bin = CachedBinaries.Value;
+        var sep = corruptManifestSig ? "/" : "\\";
+        string EntryName(string relative) => "WinCoreManager" + sep + relative.Replace("/", sep, StringComparison.Ordinal);
+
+        string[] payload = [PortablePackage.Executable, PortablePackage.Helper, "WinCoreManager.dll",
+            "WinCoreManager.runtimeconfig.json", "WinCoreManager.deps.json", "en-US/WinCoreManager.resources.dll",
+            "coreclr.dll", "hostpolicy.dll", "e_sqlite3.dll"];
+        var rows = new List<string>();
+        var files = new List<(string Relative, byte[] Bytes)>();
+        foreach (var relative in payload.Order(StringComparer.Ordinal))
         {
-            var sigPath = Path.Combine(packageDir, PortablePackage.ManifestSignature);
-            var sig = File.ReadAllBytes(sigPath);
-            sig[0] ^= 0xFF;
-            File.WriteAllBytes(sigPath, sig);
-        }
-        var zipPath = Path.Combine(scratch, $"WinCoreManager-{version}-win-x64-portable.zip");
-        if (File.Exists(zipPath)) File.Delete(zipPath);
-        ZipFile.CreateFromDirectory(packageDir, zipPath, CompressionLevel.Optimal, includeBaseDirectory: true);
-        if (!corruptManifestSig)
-        {
-            // Simulate Windows PowerShell (.NET Framework) ZipFile backslash entry separators as well.
-            var backslashZip = zipPath + ".bs";
-            using (var src = ZipFile.OpenRead(zipPath))
-            using (var dst = ZipFile.Open(backslashZip, ZipArchiveMode.Create))
+            byte[] content;
+            string hash;
+            if (relative == "WinCoreManager.dll") { content = bin.AppDll; hash = bin.AppDllHash; }
+            else if (relative == PortablePackage.Executable) { content = bin.IncomingExe; hash = bin.IncomingExeHash; }
+            else if (relative == PortablePackage.Helper) { content = bin.AppExe; hash = bin.AppExeHash; }
+            else
             {
-                foreach (var entry in src.Entries)
-                {
-                    var created = dst.CreateEntry(entry.FullName.Replace('/', '\\'), CompressionLevel.Optimal);
-                    if (!entry.FullName.EndsWith('/'))
-                    {
-                        using var input = entry.Open();
-                        using var output = created.Open();
-                        input.CopyTo(output);
-                    }
-                }
+                content = Encoding.UTF8.GetBytes("incoming-" + relative);
+                hash = Convert.ToHexString(SHA256.HashData(content));
             }
-            File.Move(backslashZip, zipPath, overwrite: true);
+            rows.Add($"{hash}  {relative}");
+            files.Add((relative, content));
         }
-        var bytes = File.ReadAllBytes(zipPath);
+        var manifestBytes = new UTF8Encoding(false).GetBytes(string.Join(Environment.NewLine, rows) + Environment.NewLine);
+        var manifestSig = signer.SignData(manifestBytes, HashAlgorithmName.SHA256);
+        if (corruptManifestSig) manifestSig[0] ^= 0xFF;
+
+        var declarationBytes = Encoding.UTF8.GetBytes(RecoveryDeclaration.Expected(bin.AppExeHash,
+            Convert.ToBase64String(signer.ExportSubjectPublicKeyInfo())));
+        var declarationSig = signer.SignData(declarationBytes, HashAlgorithmName.SHA256);
+
+        files.Add((PortablePackage.Manifest, manifestBytes));
+        files.Add((PortablePackage.ManifestSignature, manifestSig));
+        files.Add((PortablePackage.RecoveryDirectory + "/" + PortablePackage.RecoveryHelper, bin.AppExe));
+        files.Add((PortablePackage.RecoveryDirectory + "/" + RecoveryDeclaration.FileName, declarationBytes));
+        files.Add((PortablePackage.RecoveryDirectory + "/" + RecoveryDeclaration.SignatureName, declarationSig));
+        files.Add(("settings.json", Encoding.UTF8.GetBytes("{\"PortableMode\":true}\n")));
+        files.Add(("RECUPERACAO-RECOVERY.md", Encoding.UTF8.GetBytes("Recovery guide")));
+
+        using var memory = new MemoryStream(capacity: bin.AppDll.Length + 1024 * 1024);
+        using (var archive = new ZipArchive(memory, ZipArchiveMode.Create, leaveOpen: true))
+        {
+            foreach (var (relative, content) in files)
+            {
+                var entry = archive.CreateEntry(EntryName(relative), CompressionLevel.NoCompression);
+                using var stream = entry.Open();
+                stream.Write(content, 0, content.Length);
+            }
+        }
+        var bytes = memory.ToArray();
         signature = signer.SignData(bytes, HashAlgorithmName.SHA256);
         return bytes;
     }

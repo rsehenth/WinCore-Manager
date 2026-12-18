@@ -7,7 +7,7 @@ using WinCoreManager.Services.WindowsFeatures;
 
 namespace WinCoreManager.Tests;
 
-public sealed class OptimizationTests
+public sealed partial class OptimizationTests
 {
     [Theory]
     [InlineData(19045, true, false, OptimizationState.Unsupported)]
@@ -170,11 +170,11 @@ public sealed class OptimizationTests
     }
 }
 
-public sealed class HibernationTests : IDisposable
+public sealed partial class OptimizationTests : IDisposable
 {
     private readonly string _directory = Path.Combine(Path.GetTempPath(), "WinCoreHibernationFixture", Guid.NewGuid().ToString("N"));
     private readonly FakeHistoryService _history = new();
-    private readonly FixturePlatform _platform = new();
+    private readonly HibernationFixturePlatform _platform = new();
     private HibernationService Service => new(_platform, new FunctionalStateStore(_directory), _history);
 
     [Theory]
@@ -265,7 +265,7 @@ public sealed class HibernationTests : IDisposable
         }
     }
 
-    private sealed class FixturePlatform : IHibernationPlatform
+    private sealed class HibernationFixturePlatform : IHibernationPlatform
     {
         internal HibernationConfiguration Original { get; set; } = new(true, true, 2, true, true, 1, 0, null, null);
         internal HibernationConfiguration Current { get; set; } = new(true, true, 2, true, true, 1, 0, null, null);

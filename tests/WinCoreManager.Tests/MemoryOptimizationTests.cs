@@ -11,7 +11,7 @@ using WinCoreManager.Views;
 
 namespace WinCoreManager.Tests;
 
-public sealed class MemoryOptimizationTests
+public sealed partial class MemoryOptimizationTests
 {
     [Fact]
     public void OuiVendorDatabase_deduplicates_repeated_vendor_names_and_resolves_default_entries()

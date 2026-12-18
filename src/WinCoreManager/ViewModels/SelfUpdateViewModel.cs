@@ -214,6 +214,7 @@ public sealed partial class SelfUpdateViewModel : ObservableObject
         {
             if (SetProperty(ref _state, value))
             {
+                OnPropertyChanged(nameof(AutomationState));
                 OnPropertyChanged(nameof(StatusText));
                 OnPropertyChanged(nameof(SimpleStatusText));
                 OnPropertyChanged(nameof(BannerDismissText));
@@ -222,6 +223,8 @@ public sealed partial class SelfUpdateViewModel : ObservableObject
             }
         }
     }
+
+    public string AutomationState => State.ToString();
 
     public string StatusText => State == UpdateState.Updated && _updatedFrom is not null
         ? LocalizationService.Source("Message.Updater.UpdatedFrom", _updatedFrom, InstalledVersion)

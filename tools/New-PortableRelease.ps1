@@ -251,7 +251,7 @@ function New-CorrespondingSource([string] $Destination) {
         $commitEntry = $sourceArchive.CreateEntry("WinCoreManager-$version-source/SOURCE-COMMIT.txt")
         $writer = [IO.StreamWriter]::new($commitEntry.Open(), $encoding)
         try { $writer.Write($commitLabel + [char]10) } finally { $writer.Dispose() }
-        foreach ($required in @('LICENSE', 'distribution/Licencas/LICENSE-WinCore-Original-MIT.txt', 'distribution/Licencas/NOTICE-StellarHub.md', 'distribution/Licencas/NOTICE-BCUninstaller.md',
+        foreach ($required in @('LICENSE', 'distribution/licenses/LICENSE-WinCore-Original-MIT.txt', 'distribution/licenses/NOTICE-StellarHub.md', 'distribution/licenses/NOTICE-BCUninstaller.md',
             'global.json', 'tools/New-PortableRelease.ps1', 'src/WinCoreManager/WinCoreManager.csproj')) {
             if (!(Test-Path -LiteralPath (Join-Path $repo $required))) { throw "Missing corresponding source: $required" }
         }
@@ -363,7 +363,9 @@ try {
     $null = New-Item -ItemType Directory -Path (Join-Path $portable 'Recovery'), (Join-Path $portable 'Data')
     Copy-Item -LiteralPath $updater -Destination $portable
     Copy-Item -LiteralPath $updater -Destination (Join-Path $portable 'Recovery/WinCoreManager.Recover.exe')
-    Copy-Item -LiteralPath 'tasks/RECUPERACAO-RECOVERY.md', 'docs/MIGRACAO-PORTATIL.md' -Destination $portable
+    Copy-Item -LiteralPath 'tasks/RECUPERACAO-RECOVERY.md' -Destination $portable
+    # Delivered name stays MIGRACAO-PORTATIL.md (compatibility contract); the source is docs/PORTABLE-MIGRATION.md.
+    Copy-Item -LiteralPath 'docs/PORTABLE-MIGRATION.md' -Destination (Join-Path $portable 'MIGRACAO-PORTATIL.md')
     [IO.File]::WriteAllText((Join-Path $portable 'settings.json'), '{"PortableMode":true}' + [char]10, $encoding)
     $declarationFiles = @('Recovery/WinCoreManager.Recover.declaration', 'Recovery/WinCoreManager.Recover.declaration.sig')
     if ($signPortable) {

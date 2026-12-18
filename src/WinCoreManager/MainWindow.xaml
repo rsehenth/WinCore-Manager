@@ -285,6 +285,8 @@
         <Border Grid.Column="1" Background="{DynamicResource PageGradientBrush}">
             <DockPanel>
                 <Border x:Name="SelfUpdateBanner" DockPanel.Dock="Top" Style="{StaticResource InfoBanner}" Margin="24,14,24,0"
+                        AutomationProperties.AutomationId="SelfUpdateBanner"
+                        AutomationProperties.ItemStatus="{Binding Settings.SelfUpdate.AutomationState}"
                         Visibility="{Binding Settings.SelfUpdate.ShowBanner, Converter={StaticResource BannerVisibility}}">
                     <DockPanel>
                         <WrapPanel VerticalAlignment="Center" HorizontalAlignment="Right">
@@ -317,11 +319,13 @@
                                     Margin="0,2,8,2"
                                     Visibility="{Binding Settings.SelfUpdate.IsApplying, Converter={StaticResource BannerVisibility}}" />
                             <Button Content="{loc:Localized Settings.SelfUpdate.BannerDismissText}" Command="{Binding Settings.SelfUpdate.DismissBannerCommand}"
+                                    AutomationProperties.AutomationId="SelfUpdateBannerDismiss"
                                     IsEnabled="{Binding Settings.SelfUpdate.IsIdle}"
                                     Style="{StaticResource GhostButton}" Margin="0,2,0,2" />
                         </WrapPanel>
                         <StackPanel VerticalAlignment="Center">
-                            <TextBlock Text="{loc:Localized Settings.SelfUpdate.BannerTitleText}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                            <TextBlock Text="{loc:Localized Settings.SelfUpdate.BannerTitleText}" FontWeight="SemiBold" TextWrapping="Wrap"
+                                       AutomationProperties.AutomationId="SelfUpdateBannerTitle" />
                             <ContentControl Content="{Binding Settings.SelfUpdate}" ContentTemplate="{StaticResource UpdaterStatusTemplate}"
                                             FontSize="12" IsTabStop="False" Margin="0,2,0,0" />
                             <ProgressBar Value="{Binding Settings.SelfUpdate.Progress, Mode=OneWay}" Maximum="1" Margin="0,6,0,0"

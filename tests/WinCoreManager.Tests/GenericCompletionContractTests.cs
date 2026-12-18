@@ -10,7 +10,7 @@ namespace WinCoreManager.Tests;
 
 // Opus structural review: one completion contract for every installer technology, applied to live
 // runs, uninstallers and same-session recovery alike. Package-specific profiles only add evidence.
-public sealed class GenericCompletionContractTests
+public sealed partial class WinGetCompletion14DTests
 {
     private const ControlledProcessState Exited = ControlledProcessState.Exited;
     private const DelegatedProcessState Possible = DelegatedProcessState.Possible;
@@ -143,12 +143,12 @@ public sealed class GenericCompletionContractTests
         start.ArgumentList.Add(release);
         var control = new WinGetProcessControl();
         var run = ProcessRunner.RunObservedAsync(start, null, null, default, terminateOnCancellation: false,
-            observation: new(TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(1)), control: control);
+            observation: new(TimeSpan.FromSeconds(30), TimeSpan.FromMilliseconds(300)), control: control);
         try
         {
             using (var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(8)))
                 while (!File.Exists(marker) || new FileInfo(marker).Length == 0) await Task.Delay(20, timeout.Token);
-            await Task.Delay(1500);
+            await Task.Delay(350);
             Assert.False(run.IsCompleted);
         }
         finally { File.WriteAllText(release, "release"); }
@@ -176,7 +176,7 @@ public sealed class GenericCompletionContractTests
         {
             using (var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(8)))
                 while (!File.Exists(marker) || new FileInfo(marker).Length == 0) await Task.Delay(20, timeout.Token);
-            await Task.Delay(1500);
+            await Task.Delay(350);
             Assert.False(run.IsCompleted);
         }
         finally { File.WriteAllText(release, "release"); }

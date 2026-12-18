@@ -5,7 +5,7 @@ using Xunit;
 
 namespace WinCoreManager.Tests;
 
-public class PrivacyServiceInventoryTests
+public sealed partial class BackgroundAppsTests
 {
     [Fact]
     public void Production_privacy_platform_only_accepts_the_documented_restriction_transitions()
@@ -34,7 +34,7 @@ public class PrivacyServiceInventoryTests
     [Fact]
     public async Task Inventory_preserves_distinct_running_and_startup_states_and_unavailable_services()
     {
-        var fake = new FakeInventory();
+        var fake = new FakeServiceInventory();
         var rows = await new PrivacyServiceInventory(fake).ReadAsync(CancellationToken.None);
         Assert.Equal(16, rows.Count);
         Assert.Equal(16, fake.Names.Distinct().Count());
@@ -48,7 +48,7 @@ public class PrivacyServiceInventoryTests
     [Fact]
     public async Task Inventory_honors_cancellation_before_accessing_the_provider()
     {
-        var fake = new FakeInventory();
+        var fake = new FakeServiceInventory();
         using var source = new CancellationTokenSource();
         source.Cancel();
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => new PrivacyServiceInventory(fake).ReadAsync(source.Token));
@@ -151,7 +151,7 @@ public class PrivacyServiceInventoryTests
     public void Feedback_preference_only_interprets_documented_combinations(long period, int? count, PrivacyPreference expected)
         => Assert.Equal(expected, WindowsPrivacyPlatform.InterpretFeedbackPreference(period, count));
 
-    private sealed class FakeInventory : IServiceInventoryPlatform
+    private sealed class FakeServiceInventory : IServiceInventoryPlatform
     {
         public List<string> Names { get; } = [];
         public ServiceReading Read(string name)

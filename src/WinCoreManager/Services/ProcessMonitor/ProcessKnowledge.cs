@@ -118,10 +118,18 @@ internal sealed class ProcessMetadata
 {
     private const int Capacity = 96;
     private readonly Dictionary<CacheKey, FileMetadata> _cache = [];
-    private const int IconCapacity = 192;
+    internal const int DefaultIconCapacity = 192;
+    private readonly int _iconCapacity;
+    private readonly Func<string, ImageSource?> _readIcon;
     private readonly Dictionary<ImageKey, LinkedListNode<(ImageKey Key, ImageSource? Icon)>> _icons = [];
     private readonly LinkedList<(ImageKey Key, ImageSource? Icon)> _iconOrder = [];
     private readonly record struct ImageKey(string Path, uint Drive, ulong File, ulong Written, ulong Size);
+
+    internal ProcessMetadata(int iconCapacity = DefaultIconCapacity, Func<string, ImageSource?>? readIcon = null)
+    {
+        _iconCapacity = iconCapacity;
+        _readIcon = readIcon ?? ReadIcon;
+    }
 
     internal ImageSource? ReadProcessIcon(string path, CancellationToken token)
     {
@@ -142,7 +150,7 @@ internal sealed class ProcessMetadata
             }
         }
         token.ThrowIfCancellationRequested();
-        var icon = ReadIcon(path);
+        var icon = _readIcon(path);
         lock (_icons)
         {
             if (_icons.TryGetValue(key, out var existing))
@@ -154,7 +162,7 @@ internal sealed class ProcessMetadata
                 }
                 return existing.Value.Icon;
             }
-            if (_icons.Count >= IconCapacity && _iconOrder.Last is { } oldest)
+            if (_icons.Count >= _iconCapacity && _iconOrder.Last is { } oldest)
             {
                 _iconOrder.RemoveLast();
                 _icons.Remove(oldest.Value.Key);

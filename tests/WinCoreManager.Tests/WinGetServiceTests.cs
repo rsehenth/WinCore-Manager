@@ -3,7 +3,7 @@ using WinCoreManager.Services;
 
 namespace WinCoreManager.Tests;
 
-public class WinGetServiceTests
+public partial class WinGetServiceTests
 {
     private const string OfficialWinget = """
         {"Name":"winget","Arg":"https://cdn.winget.microsoft.com/cache","Type":"Microsoft.PreIndexed.Package","Identifier":"Microsoft.Winget.Source_8wekyb3d8bbwe","Data":"Microsoft.Winget.Source_8wekyb3d8bbwe","TrustLevel":["Trusted","StoreOrigin"]}

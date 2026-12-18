@@ -18,8 +18,6 @@ internal sealed partial class WindowsExternalNavigation : IExternalNavigation
 {
     internal static Uri PawnIoSite { get; } = new("https://pawnio.eu/");
 
-    public static Uri FixMyPc { get; } = new("https://github.com/rsehenth/FixMyPC");
-
     /// <summary>Documentação oficial da metodologia do Benchmark.</summary>
     public static Uri BenchmarkGuide { get; } = new("https://github.com/rsehenth/WinCore-Manager/blob/main/docs/BENCHMARK.md");
 

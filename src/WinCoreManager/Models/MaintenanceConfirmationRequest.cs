@@ -26,6 +26,10 @@ public sealed partial class MaintenanceConfirmationRequest : ObservableObject
 
     public required string TypicalDuration { get; init; }
 
+    public string? WindowTitleKey { get; init; }
+
+    public string? ConfirmLabelKey { get; init; }
+
     public bool RequiresElevation { get; init; }
 
     /// <summary>Quando verdadeiro, o diálogo oferece a lista de unidades fixas (CHKDSK).</summary>

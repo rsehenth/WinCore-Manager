@@ -130,7 +130,7 @@ WinCore Manager starts with standard permissions and requests UAC elevation only
 | **Updates** | Supervised Windows application updates via WinGet with queue review, live download/install progress, failure isolation, interrupted-queue recovery, interrupted-update diagnostics, and update hiding. |
 | **Driver Information** | Read-only inventory of local devices and drivers in My Computer, with filters for devices with problems and missing drivers. |
 | **Network & Internet** | Local network scanner, DNS benchmarks with informational recommendations, and connection diagnostics with stability monitoring and traceroute. |
-| **Maintenance** | Supervised `SFC`, `DISM`, `CHKDSK /scan`, Full Repair (`DISM` + `SFC`), DNS flush, Disk Health (ATA/NVMe condition and SMART attributes), read-only Windows Events viewer, Reliability Monitor access, and WMI Integrity Check (verification without repairs). |
+| **Maintenance** | Supervised `SFC`, `DISM`, `CHKDSK /scan`, Full Repair (`DISM` + `SFC`), DNS flush, Disk Health (ATA/NVMe condition and SMART attributes), read-only Windows Events viewer, Reliability Monitor access, WMI Integrity Check (verification without repairs), and Windows advanced startup. |
 | **Advanced Uninstaller** | Separates main programs from technical components, optionally investigates leftover files and Registry keys with batch review, quarantines files, and creates verifiable Registry backups. |
 | **Startup** | Manages Registry Run keys, Startup folder shortcuts, scheduled tasks, and Store startup tasks with staged apply/discard and local icon resolution. |
 | **Cleanup & Space Analysis** | Category-based temporary/cache cleanup with preview, Recycle Bin handling, and **Advanced Space Analysis** with folder treemap and SHA-256 duplicate confirmation. |
@@ -139,7 +139,7 @@ WinCore Manager starts with standard permissions and requests UAC elevation only
 | **My Computer & Sensors** | Full hardware and OS inventory (TXT export) plus CPU/memory/drive/NVIDIA telemetry (Intel CPU temp requires admin + [PawnIO](https://pawnio.eu/) 2.2+). |
 | **Process Monitor & Widget** | Overview, app-grouped/tree process list, recommendations, verified app close/termination actions, tray mode, single-instance focus, enlargeable real-time charts, and floating **WinCore Monitor** widget. |
 | **Benchmark** | CPU, GPU, memory, and disk benchmarks with score gauges and bars (`WCS-1` score in [docs/BENCHMARK.md](docs/BENCHMARK.md)) plus thermal-protected CPU/GPU stress tests. |
-| **App Center** | 77 curated recommended apps across categories via `winget`, `msstore`, or publisher links, installed-status checks, saved kits, and `.NET Framework 3.5` toggle. |
+| **App Center** | 86 curated recommended apps across categories via `winget`, `msstore`, or publisher links, installed-status checks, saved kits, and `.NET Framework 3.5` toggle. |
 | **Settings & Localization** | Searchable local SQLite operation history, **English (US)**, **Português (Brasil)**, and **Español** UI, Light, Dark, Full Black, and Full White themes, a High Contrast palette that follows the Windows setting, an animated startup screen, and optional sound effects. |
 
 <details>
@@ -357,7 +357,7 @@ dotnet test WinCoreManager.sln -c Release --no-build -- xUnit.ParallelizeTestCol
 | --- | --- |
 | `src/` | WPF desktop application, SensorHost contracts/service, and update/recovery helper |
 | `tests/`, `tools/` | Automated test suites, packaging scripts, release verifiers, and `VisualHarness` |
-| `distribution/Licencas/` | Full third-party license and notice files bundled in distributions |
+| `distribution/licenses/` | Full third-party license and notice files bundled in distributions |
 | `docs/` | Documentation index, Portuguese README, release notes, design specs, and screenshots |
 
 ## Community and support
@@ -374,7 +374,7 @@ Contributions in English or Portuguese are welcome! Please read [CONTRIBUTING.md
 
 ## License
 
-The combined WinCore Manager application is distributed under the [GNU General Public License v3.0](LICENSE). Every release includes the matching source archive alongside the installer and portable ZIP. Third-party components retain their respective licenses and notices in [`distribution/Licencas/`](distribution/Licencas/), [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md), [docs/LICENSING.md](docs/LICENSING.md), and the [original MIT notice](distribution/Licencas/LICENSE-WinCore-Original-MIT.txt).
+The combined WinCore Manager application is distributed under the [GNU General Public License v3.0](LICENSE). Every release includes the matching source archive alongside the installer and portable ZIP. Third-party components retain their respective licenses and notices in [`distribution/licenses/`](distribution/licenses/), [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md), [docs/LICENSING.md](docs/LICENSING.md), and the [original MIT notice](distribution/licenses/LICENSE-WinCore-Original-MIT.txt).
 
 ### Third-party trademarks and software
 

@@ -13,14 +13,8 @@ namespace WinCoreManager.Tests;
 //      the largest one;
 // F4 — jobs abandoned before the pending marker (no backup evidence) must be pruned by a later
 //      prepare, while pending transactions and backup evidence stay untouched.
-public sealed class SelfUpdateGapRegressionTests
+public sealed partial class SelfUpdateTests
 {
-    private const string Repository = "example-test/wincore-fixture";
-    private const long RepositoryId = 123;
-
-    private static UpdateVersion ParseVersion(string version) =>
-        UpdateVersion.TryParse(version, out var parsed) ? parsed : throw new ArgumentException(version);
-
     private static string RcRelease(string tag, bool withSignature, byte[]? signature = null) =>
         System.Text.Json.JsonSerializer.Serialize(new
         {
@@ -280,23 +274,6 @@ public sealed class SelfUpdateGapRegressionTests
     private static long IncomingLargestFile(string staging) =>
         PortablePackage.ReadManifest(staging).Keys
             .Max(name => new FileInfo(PortablePackage.PayloadPath(staging, name)).Length);
-
-    private static void WritePackage(string directory, string value)
-    {
-        Directory.CreateDirectory(directory);
-        var contents = new Dictionary<string, string>
-        {
-            [PortablePackage.Executable] = value + " exe",
-            [PortablePackage.Helper] = value + " helper",
-            [value + "-only.dll"] = value + " runtime",
-        };
-        foreach (var (name, text) in contents)
-        {
-            File.WriteAllText(Path.Combine(directory, name), text);
-        }
-        File.WriteAllLines(Path.Combine(directory, PortablePackage.Manifest), contents.Keys.Select(name =>
-            $"{Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(Path.Combine(directory, name))))}  {name}"));
-    }
 
     private sealed class TestTemp : IDisposable
     {

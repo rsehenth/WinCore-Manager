@@ -19,7 +19,7 @@ using WinCoreManager.Views;
 
 namespace WinCoreManager.Tests;
 
-public sealed class DualDistributionTests
+public sealed partial class DualDistributionTests
 {
     private const string Repository = "example-test/wincore-fixture";
     private const string Tag = "v1.0.0";
@@ -269,7 +269,7 @@ public sealed class DualDistributionTests
         WpfTestThread.Run(async () =>
     {
         // Long enough for the approval click to win, short enough to elapse during the paused download.
-        var deadline = TimeSpan.FromMilliseconds(approve ? 1500 : 400);
+        var deadline = TimeSpan.FromMilliseconds(approve ? 400 : 200);
         using var fixture = new ReleaseFixture { PauseInstaller = approve };
         using var folder = new Scratch();
         using var cancellation = new CancellationTokenSource(TimeSpan.FromSeconds(15));
@@ -308,7 +308,7 @@ public sealed class DualDistributionTests
 
             await splash.Dispatcher.InvokeAsync(() => splash.AcceptUpdate.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)));
             await partialDownload.Task.WaitAsync(cancellation.Token);
-            await Task.Delay(deadline * 3, cancellation.Token);
+            await Task.Delay(deadline * 2, cancellation.Token);
             Assert.False(update.IsCompleted);
             Assert.Equal(UpdateState.Downloading, vm.State);
             await splash.Dispatcher.InvokeAsync(() => splash.CancelTransfer.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)));

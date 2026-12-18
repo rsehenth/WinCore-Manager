@@ -13,7 +13,7 @@ using WinCoreManager.Views;
 
 namespace WinCoreManager.Tests;
 
-public sealed class AdministratorStartupPreferenceTests : IDisposable
+public sealed partial class AdministratorRestartTests : IDisposable
 {
     private static readonly string Account = AdministratorStartupPreference.AccountKey("S-1-5-21-10-20-30-1001");
     private static readonly string Other = AdministratorStartupPreference.AccountKey("S-1-5-21-10-20-30-1002");

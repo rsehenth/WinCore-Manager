@@ -3587,9 +3587,6 @@ Versión instalada: {0}. El paquete y los manifiestos se verificarán con SHA-25
   <data name="UI.MitLicenseAndCopyright" xml:space="preserve">
     <value>GPLv3 para el producto distribuido · © 2026 Lucas Sehnem y colaboradores. Consulte los avisos de terceros incluidos con la aplicación.</value>
   </data>
-  <data name="UI.TryFixMyPC" xml:space="preserve">
-    <value>Probar FixMyPC</value>
-  </data>
   <data name="UI.Tweaks" xml:space="preserve">
     <value>Ajustes</value>
   </data>
@@ -5187,7 +5184,7 @@ Carpeta sugerida
     <value>Resultados por categoría</value>
   </data>
   <data name="About.ThirdPartyNoticesOnGitHub" xml:space="preserve">
-    <value>Los avisos de componentes de terceros y sus licencias se incluyen en el repositorio oficial del proyecto (THIRD-PARTY-NOTICES.md y la carpeta Licencas).</value>
+    <value>Consulte THIRD-PARTY-NOTICES.md y distribution/licenses en el repositorio oficial. Las distribuciones de la aplicación incluyen la carpeta Licencas.</value>
   </data>
   <data name="Cleanup.MitLicense" xml:space="preserve">
     <value>Licencia MIT</value>
@@ -5426,7 +5423,7 @@ Carpeta sugerida
     <value>Muestra un inventario del hardware, el almacenamiento y el sistema operativo.</value>
   </data>
   <data name="About.FeatureBenchmarkDetails" xml:space="preserve">
-    <value>Evalúa la CPU, la GPU, la memoria, las unidades y la red. Incluye WinCore Score, estimaciones de hardware e historial. Las pruebas de esfuerzo supervisadas independientes cubren la CPU, la GPU o ambas.</value>
+    <value>Evalúa la CPU, la GPU, la memoria y las unidades. Incluye WinCore Score, estimaciones de hardware e historial. Las pruebas de esfuerzo supervisadas independientes cubren la CPU, la GPU o ambas.</value>
   </data>
   <data name="About.FeatureHistoryDetails" xml:space="preserve">
     <value>Mantiene un registro local de las operaciones y sus resultados para su revisión.</value>
@@ -16372,4 +16369,29 @@ Reduce el tiempo de espera de los submenús compatibles. No aumenta el rendimien
   <data name="Maintenance.Summary.Next.WmiAccess" xml:space="preserve">
     <value>Ejecute la comprobación en una sesión con privilegios de administrador y confirme la elevación solicitada por Windows.</value>
   </data>
+  <data name="Essentials.Category.Hardware" xml:space="preserve"><value>Hardware y diagnóstico</value></data>
+  <data name="Essentials.App.youtube-dl" xml:space="preserve"><value>Herramienta de línea de comandos para descargar videos y audio de sitios compatibles.</value></data>
+  <data name="Essentials.App.kodi" xml:space="preserve"><value>Centro multimedia para organizar y reproducir películas, series, música y fotos.</value></data>
+  <data name="Essentials.App.libreoffice" xml:space="preserve"><value>Suite de productividad con procesador de textos, hojas de cálculo, presentaciones y dibujos.</value></data>
+  <data name="Essentials.App.mumuplayer" xml:space="preserve"><value>Emulador de Android para jugar aplicaciones y juegos en el equipo.</value></data>
+  <data name="Essentials.App.cpuz" xml:space="preserve"><value>Herramienta de diagnóstico con información del procesador, la placa base, la memoria y la tarjeta gráfica.</value></data>
+  <data name="Essentials.App.appflowy" xml:space="preserve"><value>Espacio de trabajo de productividad de código abierto con notas, tareas, wikis y bases de datos.</value></data>
+  <data name="Essentials.App.concat" xml:space="preserve"><value>Editor de vídeo de código abierto con subtítulos, efectos y exportación en 4K que se ejecuta localmente.</value></data>
+  <data name="Essentials.App.penpot" xml:space="preserve"><value>Alternativa de código abierto a Figma para diseño colaborativo de interfaces y prototipos, que se usa en el navegador.</value></data>
+  <data name="Essentials.App.excalidraw" xml:space="preserve"><value>Pizarra virtual de código abierto para dibujar diagramas, bocetos y diagramas de flujo en el navegador.</value></data>
+  <data name="AppHub.OpenInBrowser" xml:space="preserve"><value>Abrir en el navegador</value></data>
+  <data name="AppHub.MethodBrowser" xml:space="preserve"><value>Aplicación web · se abre en el navegador</value></data>
+  <data name="Maintenance.AdvancedStartup.Title" xml:space="preserve"><value>Inicio avanzado de Windows</value></data>
+  <data name="Maintenance.AdvancedStartup.Description" xml:space="preserve"><value>Reinicie el equipo para acceder a las opciones avanzadas de inicio, recuperación, reparación y Modo seguro.</value></data>
+  <data name="Maintenance.AdvancedStartup.Action" xml:space="preserve"><value>Reiniciar en modo avanzado</value></data>
+  <data name="Maintenance.AdvancedStartup.Warning" xml:space="preserve"><value>Atención: tras la confirmación, el equipo se reiniciará de inmediato. Guarde su trabajo.</value></data>
+  <data name="Maintenance.AdvancedStartup.ConfirmDescription" xml:space="preserve"><value>El equipo se reiniciará en el Entorno de recuperación de Windows. BitLocker podría solicitar la clave de recuperación.</value></data>
+  <data name="Maintenance.AdvancedStartup.ConfirmEffects" xml:space="preserve"><value>Las opciones avanzadas de inicio, recuperación, reparación y Modo seguro estarán disponibles en la pantalla de Windows. WinCore no modifica ninguna configuración del sistema.</value></data>
+  <data name="Maintenance.AdvancedStartup.ConfirmDuration" xml:space="preserve"><value>Inmediatamente después de la confirmación</value></data>
+  <data name="Maintenance.AdvancedStartup.ConfirmAction" xml:space="preserve"><value>Reiniciar ahora</value></data>
+  <data name="Maintenance.AdvancedStartup.Status.Requested" xml:space="preserve"><value>Reinicio solicitado. El equipo se reiniciará en el Entorno de recuperación de Windows.</value></data>
+  <data name="Maintenance.AdvancedStartup.Status.Missing" xml:space="preserve"><value>shutdown.exe no está disponible en el directorio del sistema de Windows.</value></data>
+  <data name="Maintenance.AdvancedStartup.Status.Denied" xml:space="preserve"><value>Permisos insuficientes para reiniciar. Ejecute WinCore Manager como administrador e inténtelo de nuevo.</value></data>
+  <data name="Maintenance.AdvancedStartup.Status.Failed" xml:space="preserve"><value>No se pudo solicitar el reinicio en modo avanzado.</value></data>
+  <data name="Maintenance.AdvancedStartup.Status.Conflict" xml:space="preserve"><value>No se puede reiniciar mientras haya una operación crítica o una recuperación activa o pendiente.</value></data>
 </root>

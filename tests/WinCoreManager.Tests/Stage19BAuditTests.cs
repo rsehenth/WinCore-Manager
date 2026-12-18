@@ -43,51 +43,61 @@ public sealed class Stage19BAuditTests
     {
         var sourceExe = Path.Combine(AppContext.BaseDirectory, "WinCoreManager.exe");
         Assert.True(File.Exists(sourceExe));
+        // Real Shell extraction path verified once against the real executable.
+        var realIcon = new ProcessMetadata().ReadProcessIcon(sourceExe, CancellationToken.None);
+        Assert.NotNull(realIcon);
+        Assert.True(realIcon!.IsFrozen);
+        Assert.Equal(192, ProcessMetadata.DefaultIconCapacity);
+
         var temp = CreateTemp("icons-lru");
         try
         {
-            // Create 200 distinct files (> IconCapacity = 192), each with its own NTFS FileIndex.
-            var files = new string[200];
+            const int capacity = 8;
+            var files = new string[12];
             for (var i = 0; i < files.Length; i++)
             {
-                var target = Path.Combine(temp, $"app_{i:D3}.exe");
-                File.Copy(sourceExe, target);
+                var target = Path.Combine(temp, $"app_{i:D3}.bin");
+                File.WriteAllText(target, $"fixture-{i}");
                 files[i] = target;
             }
 
-            var metadata = new ProcessMetadata();
-            // Fill cache to exact capacity (0..191).
+            static ImageSource FrozenTestIcon()
+            {
+                var bitmap = System.Windows.Media.Imaging.BitmapSource.Create(
+                    1, 1, 96, 96, PixelFormats.Bgra32, null, new byte[] { 0, 0, 0, 255 }, 4);
+                bitmap.Freeze();
+                return bitmap;
+            }
+
+            var metadata = new ProcessMetadata(iconCapacity: capacity, readIcon: _ => FrozenTestIcon());
             var firstIcon = metadata.ReadProcessIcon(files[0], CancellationToken.None);
             Assert.NotNull(firstIcon);
             Assert.True(firstIcon!.IsFrozen);
             var secondIcon = metadata.ReadProcessIcon(files[1], CancellationToken.None);
             Assert.NotNull(secondIcon);
-            for (var i = 2; i < 192; i++)
+            for (var i = 2; i < capacity; i++)
                 Assert.NotNull(metadata.ReadProcessIcon(files[i], CancellationToken.None));
 
             // Promote files[0] as MRU before exceeding capacity.
-            var promoted = metadata.ReadProcessIcon(files[0], CancellationToken.None);
-            Assert.Same(firstIcon, promoted);
-
-            // Insert 8 more distinct executables (192..199): LRU evicts 1..8, NOT 0 and NOT 192..198!
-            var tailIcons = new ImageSource?[8];
-            for (var i = 0; i < 8; i++)
-                tailIcons[i] = metadata.ReadProcessIcon(files[192 + i], CancellationToken.None);
-
-            // files[0] (promoted) and files[192] (recent) must still be exact cached instances!
             Assert.Same(firstIcon, metadata.ReadProcessIcon(files[0], CancellationToken.None));
-            Assert.Same(tailIcons[0], metadata.ReadProcessIcon(files[192], CancellationToken.None));
-            // files[1] was the LRU entry and must have been evicted (re-extracted as a new BitmapSource).
+
+            // Insert 4 more distinct files (8..11): LRU evicts 1..4, NOT 0 and NOT 8..11.
+            var tailIcons = new ImageSource?[4];
+            for (var i = 0; i < 4; i++)
+                tailIcons[i] = metadata.ReadProcessIcon(files[capacity + i], CancellationToken.None);
+
+            Assert.Same(firstIcon, metadata.ReadProcessIcon(files[0], CancellationToken.None));
+            Assert.Same(tailIcons[0], metadata.ReadProcessIcon(files[capacity], CancellationToken.None));
             var reloadedSecond = metadata.ReadProcessIcon(files[1], CancellationToken.None);
             Assert.NotNull(reloadedSecond);
             Assert.NotSame(secondIcon, reloadedSecond);
 
-            // Concurrent hammer across 8 threads with mixed distinct files and invalid paths.
-            Parallel.For(0, 400, new ParallelOptions { MaxDegreeOfParallelism = 8 }, i =>
+            // Concurrent hammer across 8 threads with mixed distinct files and UNC paths.
+            Parallel.For(0, 200, new ParallelOptions { MaxDegreeOfParallelism = 8 }, i =>
             {
-                var path = i % 19 == 0 ? @"\\localhost\C$\Windows\System32\cmd.exe" : files[i % files.Length];
+                var path = i % 13 == 0 ? @"\\localhost\C$\Windows\System32\cmd.exe" : files[i % files.Length];
                 var icon = metadata.ReadProcessIcon(path, CancellationToken.None);
-                if (i % 19 == 0) Assert.Null(icon);
+                if (i % 13 == 0) Assert.Null(icon);
                 else Assert.True(icon is { IsFrozen: true });
             });
         }
@@ -103,7 +113,7 @@ public sealed class Stage19BAuditTests
         var monitor = new ProcessMonitorViewModel(new SensorPanelViewModel(new NullSensors()), new FakeHistoryService());
         try
         {
-            const int distinctCount = 205;
+            const int distinctCount = 24;
             var paths = new string[distinctCount];
             for (var i = 0; i < distinctCount; i++)
             {

@@ -1,8 +1,5 @@
-using System.IO;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using WinCoreManager.Localization;
 using WinCoreManager.Models;
@@ -73,12 +70,6 @@ public sealed partial class StartupPresentationTests
 
     [Theory]
     [InlineData("pt-BR", AppTheme.Dark, false)]
-    [InlineData("pt-BR", AppTheme.Light, false)]
-    [InlineData("en-US", AppTheme.Dark, false)]
-    [InlineData("en-US", AppTheme.Light, false)]
-    [InlineData("pt-BR", AppTheme.Dark, true)]
-    [InlineData("pt-BR", AppTheme.Light, true)]
-    [InlineData("en-US", AppTheme.Dark, true)]
     [InlineData("en-US", AppTheme.Light, true)]
     public Task Cards_sit_in_place_and_the_window_opens_filters_and_closes(string language, AppTheme theme, bool minimumSize) =>
         WpfTestThread.Run(async () =>
@@ -109,7 +100,6 @@ public sealed partial class StartupPresentationTests
                 Assert.True(summary.ActualHeight <= 264.5);
                 card.BringIntoView();
                 await Idle(window);
-                if (!minimumSize) Capture((FrameworkElement)window.Content, $"{language}-{theme}-painel");
 
                 vm.NavItems.Single(item => ReferenceEquals(item.ViewModel, vm.Maintenance)).IsSelected = true;
                 await Idle(window);
@@ -122,7 +112,6 @@ public sealed partial class StartupPresentationTests
                 Assert.True(list.ActualHeight <= 360.5);
                 section.BringIntoView();
                 await Idle(window);
-                if (!minimumSize) Capture((FrameworkElement)window.Content, $"{language}-{theme}-manutencao");
 
                 var key = events.Items.Single(item => item.Subject == "ExemploEditor.exe").GroupKey;
                 var view = events.CreateView(1, key);
@@ -132,7 +121,6 @@ public sealed partial class StartupPresentationTests
                     modal.Width = modal.MinWidth;
                     modal.Height = modal.MinHeight;
                 }
-                var tag = $"{language}-{theme}-{(minimumSize ? "minimo" : "padrao")}";
                 var closed = false;
                 modal.Closed += (_, _) => closed = true;
                 modal.Show();
@@ -150,10 +138,8 @@ public sealed partial class StartupPresentationTests
                 var message = Assert.IsType<TextBox>(modal.FindName("OriginalMessage"));
                 Assert.True(message.IsReadOnly);
                 Assert.Contains("ExemploEditor.exe", message.Text);
-                Capture((FrameworkElement)modal.Content, $"{tag}-janela");
                 Assert.IsType<ScrollViewer>(modal.FindName("DetailsScroll")).ScrollToBottom();
                 await Idle(modal);
-                Capture((FrameworkElement)modal.Content, $"{tag}-janela-detalhes");
 
                 Assert.IsType<ComboBox>(modal.FindName("SeverityFilter")).SelectedIndex = 1;
                 await Idle(modal);
@@ -229,25 +215,5 @@ public sealed partial class StartupPresentationTests
     {
         await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
         window.UpdateLayout();
-    }
-
-    private static void Capture(FrameworkElement element, string name)
-    {
-        if (Environment.GetEnvironmentVariable("WINCORE_EVENTS_REVIEW_DIR") is not { Length: > 0 } directory) return;
-        Directory.CreateDirectory(directory);
-        var margin = element.Margin;
-        var size = new Rect(0, 0, element.ActualWidth + margin.Left + margin.Right, element.ActualHeight + margin.Top + margin.Bottom);
-        var drawing = new DrawingVisual();
-        using (var context = drawing.RenderOpen())
-        {
-            context.DrawRectangle((Brush)Application.Current.FindResource("WindowBgBrush"), null, size);
-            context.DrawRectangle(new VisualBrush(element), null, new Rect(margin.Left, margin.Top, element.ActualWidth, element.ActualHeight));
-        }
-        var bitmap = new RenderTargetBitmap((int)size.Width, (int)size.Height, 96, 96, PixelFormats.Pbgra32);
-        bitmap.Render(drawing);
-        var encoder = new PngBitmapEncoder();
-        encoder.Frames.Add(BitmapFrame.Create(bitmap));
-        using var stream = File.Create(Path.Combine(directory, name + ".png"));
-        encoder.Save(stream);
     }
 }

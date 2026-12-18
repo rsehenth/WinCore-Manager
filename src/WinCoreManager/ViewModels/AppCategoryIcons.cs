@@ -20,7 +20,8 @@ internal static class AppCategoryIcons
         [AppCategory.Productivity] = "M6,3 L15,3 19,7 19,21 6,21 Z M15,3 L15,7 19,7 M9,11 L16,11 M9,15 L16,15 M9,18 L14,18",
         [AppCategory.Security] = "M12,3 L20,6 20,11 C20,16 17,19 12,21 C7,19 4,16 4,11 L4,6 Z M8,12 L11,15 16,9",
         [AppCategory.System] = "M4,5 L20,5 20,17 4,17 Z M8,21 L16,21 M12,17 L12,21 M7,9 L10,9 M7,12 L14,12",
-        [AppCategory.Drivers] = "M8,4 L16,4 16,8 20,8 20,16 16,16 16,20 8,20 8,16 4,16 4,8 8,8 Z M9,9 L15,9 15,15 9,15 Z"
+        [AppCategory.Drivers] = "M8,4 L16,4 16,8 20,8 20,16 16,16 16,20 8,20 8,16 4,16 4,8 8,8 Z M9,9 L15,9 15,15 9,15 Z",
+        [AppCategory.Hardware] = "M9,4 L9,8 M15,4 L15,8 M9,16 L9,20 M15,16 L15,20 M4,9 L8,9 M4,15 L8,15 M16,9 L20,9 M16,15 L20,15 M8,8 L16,8 16,16 8,16 Z M11,11 L13,11 13,13 11,13 Z"
     }.ToDictionary(pair => pair.Key, pair =>
     {
         var geometry = Geometry.Parse(pair.Value);

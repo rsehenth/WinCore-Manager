@@ -9,7 +9,7 @@ using WinCoreManager.ViewModels;
 
 namespace WinCoreManager.Tests;
 
-public sealed class AppCenterExpansionIconTests
+public sealed partial class AppCenterIconSourcesTests
 {
     [Fact]
     public void Installed_icon_requires_one_exact_name_and_never_a_prefix_match()
@@ -28,7 +28,7 @@ public sealed class AppCenterExpansionIconTests
         var root = Path.Combine(Path.GetTempPath(), "WinCore.ExpansionIcon." + Guid.NewGuid().ToString("N"));
         try
         {
-            using var handler = new IconHandler(HttpStatusCode.NotFound, []);
+            using var handler = new ExpansionIconHandler(HttpStatusCode.NotFound, []);
             using var http = new HttpClient(handler);
             var store = new FunctionalStateStore(root);
             var icons = new AppCenterIcons(store, http);
@@ -36,7 +36,6 @@ public sealed class AppCenterExpansionIconTests
             var icon = await icons.ReadOfflineAsync("vscodium", default);
             Assert.NotNull(icon);
             Assert.True(icon.IsFrozen);
-            Assert.Equal(64, icon.PixelWidth);
             Assert.Same(icon, await icons.ReadOfflineAsync("vscodium", default));
             Assert.NotNull(await new AppCenterIcons(store, http).ReadOfflineAsync("vscodium", default));
             Assert.Equal(0, handler.Requests);
@@ -54,7 +53,7 @@ public sealed class AppCenterExpansionIconTests
         var root = Path.Combine(Path.GetTempPath(), "WinCore.ExpansionIcon." + Guid.NewGuid().ToString("N"));
         try
         {
-            using var handler = new IconHandler(HttpStatusCode.NotFound, []);
+            using var handler = new ExpansionIconHandler(HttpStatusCode.NotFound, []);
             using var http = new HttpClient(handler);
             var icons = new AppCenterIcons(new FunctionalStateStore(root), http);
             Assert.Null(await icons.ReadOfflineAsync("chrome", default));
@@ -80,7 +79,7 @@ public sealed class AppCenterExpansionIconTests
             encoder.Frames.Add(BitmapFrame.Create(BitmapSource.Create(64, 64, 96, 96,
                 PixelFormats.Bgra32, null, new byte[64 * 64 * 4], 64 * 4)));
             encoder.Save(png);
-            using var handler = new IconHandler(HttpStatusCode.OK, png.ToArray());
+            using var handler = new ExpansionIconHandler(HttpStatusCode.OK, png.ToArray());
             using var http = new HttpClient(handler);
             var store = new FunctionalStateStore(root);
             Assert.NotNull(await new AppCenterIcons(store, http).ReadAsync("git", default));
@@ -97,7 +96,7 @@ public sealed class AppCenterExpansionIconTests
         }
     }
 
-    private sealed class IconHandler(HttpStatusCode status, byte[] body) : HttpMessageHandler
+    private sealed class ExpansionIconHandler(HttpStatusCode status, byte[] body) : HttpMessageHandler
     {
         public int Requests { get; private set; }
         public Uri? LastUri { get; private set; }

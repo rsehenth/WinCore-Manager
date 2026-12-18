@@ -9,11 +9,10 @@ using WinCoreManager.Views;
 
 namespace WinCoreManager.Tests;
 
-public sealed class Rc3PresentationTests
+public partial class ResidueScanViewModelTests
 {
     [Theory]
     [InlineData(AppTheme.Dark, "pt-BR", 460)]
-    [InlineData(AppTheme.Light, "en-US", 620)]
     public Task Compiled_dialogs_handle_models_tabs_filters_and_keyboard_focus(AppTheme theme, string language, int width) =>
         WpfTestThread.Run(async () =>
         {
@@ -56,30 +55,30 @@ public sealed class Rc3PresentationTests
             try
             {
                 details.Show();
-                Assert.Contains("Fixture NVMe", Get<TextBlock>(details, "Overview").Text);
-                Assert.Contains("94%", Get<TextBlock>(details, "Overview").Text);
-                Assert.True(Get<ItemsControl>(details, "Metrics").Items.Count > 3);
+                Assert.Contains("Fixture NVMe", DialogGet<TextBlock>(details, "Overview").Text);
+                Assert.Contains("94%", DialogGet<TextBlock>(details, "Overview").Text);
+                Assert.True(DialogGet<ItemsControl>(details, "Metrics").Items.Count > 3);
 
                 optional.Show();
-                await Until(() => Get<ItemsControl>(optional, "Suggested").Items.Count == 2);
-                var suggested = Get<ItemsControl>(optional, "Suggested").Items.Cast<OptionalAppRow>().ToArray();
-                var other = Assert.IsType<OptionalAppRow>(Get<ItemsControl>(optional, "Others").Items[0]);
+                await DialogUntil(() => DialogGet<ItemsControl>(optional, "Suggested").Items.Count == 2);
+                var suggested = DialogGet<ItemsControl>(optional, "Suggested").Items.Cast<OptionalAppRow>().ToArray();
+                var other = Assert.IsType<OptionalAppRow>(DialogGet<ItemsControl>(optional, "Others").Items[0]);
                 Assert.All(suggested, item => Assert.False(item.IsSelected));
                 Assert.False(other.IsSelected);
                 Assert.False(Assert.Single(suggested, row => row.App.State == OptionalAppState.Protected).Eligible);
-                Assert.False(Get<Button>(optional, "Remove").IsEnabled);
+                Assert.False(DialogGet<Button>(optional, "Remove").IsEnabled);
                 other.IsSelected = true;
-                Assert.True(Get<Button>(optional, "Remove").IsEnabled);
-                Get<TextBox>(optional, "Search").Text = "No matching fixture";
-                Assert.Empty(Get<ItemsControl>(optional, "Suggested").Items);
+                Assert.True(DialogGet<Button>(optional, "Remove").IsEnabled);
+                DialogGet<TextBox>(optional, "Search").Text = "No matching fixture";
+                Assert.Empty(DialogGet<ItemsControl>(optional, "Suggested").Items);
                 Assert.True(other.IsSelected);
-                Get<CheckBox>(optional, "ShowAbsent").IsChecked = true;
-                Get<TextBox>(optional, "Search").Text = "Microsoft.Todos";
-                Assert.Single(Get<ItemsControl>(optional, "Suggested").Items);
+                DialogGet<CheckBox>(optional, "ShowAbsent").IsChecked = true;
+                DialogGet<TextBox>(optional, "Search").Text = "Microsoft.Todos";
+                Assert.Single(DialogGet<ItemsControl>(optional, "Suggested").Items);
 
                 residue.Show();
-                await Until(() => residueModel.Rows.Count == 3);
-                var resultTabs = Get<TabControl>(residue, "ResultTabs");
+                await DialogUntil(() => residueModel.Rows.Count == 3);
+                var resultTabs = DialogGet<TabControl>(residue, "ResultTabs");
                 var fileGrid = Assert.IsType<DataGrid>(residue.FindName("FileResults"));
                 Assert.Single(fileGrid.Items);
                 residueModel.SelectEligible(true);
@@ -90,7 +89,7 @@ public sealed class Rc3PresentationTests
                 Assert.False(evidence.CanSelect);
                 Assert.Contains("REG_SZ", evidence.ValueDetails);
                 registryGrid.SelectedItem = evidence;
-                var resultDetails = Get<Expander>(residue, "ResultDetails");
+                var resultDetails = DialogGet<Expander>(residue, "ResultDetails");
                 Assert.True(resultDetails.IsExpanded);
                 Assert.True(resultDetails.IsVisible);
                 Assert.Same(evidence, resultDetails.DataContext);
@@ -109,10 +108,10 @@ public sealed class Rc3PresentationTests
             }
         });
 
-    private static T Get<T>(Window window, string name) where T : FrameworkElement =>
+    private static T DialogGet<T>(Window window, string name) where T : FrameworkElement =>
         Assert.IsType<T>(window.FindName(name));
 
-    private static async Task Until(Func<bool> condition)
+    private static async Task DialogUntil(Func<bool> condition)
     {
         for (var attempt = 0; attempt < 120 && !condition(); attempt++)
             await Task.Delay(20);

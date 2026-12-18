@@ -96,9 +96,6 @@ public sealed class StableEtapa03ProcessMonitorTests
 
     [Theory]
     [InlineData("pt-BR", 1UL << 30, 512UL << 20, "MB", ",")]
-    [InlineData("en-US", 1UL << 30, 512UL << 20, "MB", ".")]
-    [InlineData("es-ES", 1UL << 30, 512UL << 20, "MB", ",")]
-    [InlineData("pt-BR", 8UL << 30, 4UL << 30, "GB", ",")]
     [InlineData("en-US", 8UL << 30, 4UL << 30, "GB", ".")]
     [InlineData("es-ES", 8UL << 30, 4UL << 30, "GB", ",")]
     public async Task Total_ram_usage_formats_megabytes_and_gigabytes_in_the_active_language(

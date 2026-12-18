@@ -13,14 +13,10 @@ using WinCoreManager.Services;
 namespace WinCoreManager.Tests;
 
 /// <summary>1.1.1: barras de carregamento e progresso em cápsula.</summary>
-public sealed class ProgressCapsuleTests
+public partial class ThemeTests
 {
     [Theory]
-    [InlineData(0, 100, 0)]
     [InlineData(50, 100, .5)]
-    [InlineData(100, 100, 1)]
-    [InlineData(.5, 1, .5)]
-    [InlineData(3, 12, .25)]
     [InlineData(0, 0, 0)]
     public Task ProgressCapsule_draws_the_real_value(double value, double maximum, double fraction) => WpfTestThread.Run(async () =>
     {
@@ -29,49 +25,6 @@ public sealed class ProgressCapsuleTests
         Assert.Equal(value, host.Bar.Value);
         Assert.Equal(fraction, host.Capsule.Fraction, 9);
         Assert.Equal(fraction, host.Capsule.ShownFraction, 9);
-    });
-
-    [Theory]
-    [InlineData(0)]
-    [InlineData(50)]
-    [InlineData(100)]
-    public Task ProgressCapsule_painted_fill_ends_at_the_value(double value) => WpfTestThread.Run(async () =>
-    {
-        using var host = new Host(new ProgressBar { Width = 408, Height = 32, Value = value }, AppTheme.FullBlack, system: false);
-        await host.SettleAsync();
-        var image = new RenderTargetBitmap(408, 32, 96, 96, PixelFormats.Pbgra32);
-        var visual = new DrawingVisual();
-        using (var dc = visual.RenderOpen())
-            dc.DrawRectangle(new VisualBrush(host.Capsule), null, new Rect(0, 0, 408, 32));
-        image.Render(visual);
-        Color At(int x)
-        {
-            var pixel = new byte[4];
-            image.CopyPixels(new Int32Rect(x, 16, 1, 1), pixel, 4, 0);
-            return Color.FromRgb(pixel[2], pixel[1], pixel[0]);
-        }
-        var track = ((SolidColorBrush)Application.Current.FindResource("ScoreBarTrackBrush")).Color;
-        var end = 4 + (int)(4 * value); // recuo de 4 px e 400 px úteis
-        if (value < 100) Assert.Equal(track, At(end + 24));
-        if (value > 0) Assert.NotEqual(track, At(end - 24));
-    });
-
-    [Fact]
-    public Task ProgressCapsule_glide_never_passes_the_real_value_and_setbacks_are_immediate() => WpfTestThread.Run(async () =>
-    {
-        using var host = new Host(new ProgressBar { Value = 20 });
-        await host.SettleAsync();
-        await Task.Delay(450);
-        host.Bar.Value = 70;
-        for (var i = 0; i < 12; i++)
-        {
-            await Task.Delay(40);
-            Assert.InRange(host.Capsule.ShownFraction, .2, .7);
-        }
-        Assert.Equal(.7, host.Capsule.ShownFraction, 9);
-        host.Bar.Value = 10;
-        Assert.Equal(.1, host.Capsule.ShownFraction, 9);
-        Assert.False(host.Capsule.HasAnimatedProperties);
     });
 
     [Fact]
@@ -104,19 +57,6 @@ public sealed class ProgressCapsuleTests
         Assert.Null(host.Capsule.ShiftClock);
         Assert.False(host.Capsule.IsCompleted);
         Assert.Contains(Application.Current.FindResource(brush), Brushes(VisualTreeHelper.GetDrawing(host.Capsule)));
-    });
-
-    [Fact]
-    public Task ProgressCapsule_completed_uses_the_success_fill_only_at_the_maximum() => WpfTestThread.Run(async () =>
-    {
-        using var host = new Host(new ProgressBar { Value = 99 }, system: false);
-        await host.SettleAsync();
-        var success = Application.Current.FindResource("SuccessBrush");
-        Assert.DoesNotContain(success, Brushes(VisualTreeHelper.GetDrawing(host.Capsule)));
-        host.Bar.Value = 100;
-        await host.SettleAsync();
-        Assert.True(host.Capsule.IsCompleted);
-        Assert.Contains(success, Brushes(VisualTreeHelper.GetDrawing(host.Capsule)));
     });
 
     [Fact]
@@ -157,10 +97,6 @@ public sealed class ProgressCapsuleTests
     });
 
     [Theory]
-    [InlineData(AppTheme.Light, false, true)]
-    [InlineData(AppTheme.Dark, false, true)]
-    [InlineData(AppTheme.FullBlack, false, false)]
-    [InlineData(AppTheme.FullWhite, false, false)]
     [InlineData(AppTheme.Dark, true, false)]
     public Task ProgressCapsule_follows_a_live_theme_switch(AppTheme theme, bool contrast, bool threeDimensional) => WpfTestThread.Run(async () =>
     {

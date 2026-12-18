@@ -13,7 +13,7 @@ internal static class InstallerStateIsolation
     internal static void Apply() => WinGetNative.InstallerMutexName = MutexName;
 }
 
-public sealed class InstallerStateIsolationTests
+public sealed partial class DualDistributionTests
 {
     [Fact]
     public void Suite_reads_a_private_installer_mutex_and_the_app_default_is_unchanged()

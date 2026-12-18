@@ -5,7 +5,7 @@ using WinCoreManager.Services.Uninstaller;
 
 namespace WinCoreManager.Tests;
 
-public sealed class Rc20UninstallConfirmationTests
+public partial class UninstallPlannerTests
 {
     [Fact]
     public void Executable_details_keep_original_arguments_and_known_scope()

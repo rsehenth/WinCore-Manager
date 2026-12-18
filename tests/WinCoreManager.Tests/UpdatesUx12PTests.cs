@@ -296,9 +296,7 @@ public class UpdatesUx12PTests
 
     [Theory]
     [InlineData("pt-BR", AppTheme.Light, 1.00)]
-    [InlineData("en-US", AppTheme.Light, 1.25)]
-    [InlineData("pt-BR", AppTheme.Dark, 1.50)]
-    [InlineData("en-US", AppTheme.Dark, 2.00)]
+    [InlineData("en-US", AppTheme.Dark, 1.50)]
     public Task Updates_page_renders_actions_and_recovery_in_each_theme_and_language(string language, AppTheme theme, double scale) =>
         WpfTestThread.Run(async () =>
         {

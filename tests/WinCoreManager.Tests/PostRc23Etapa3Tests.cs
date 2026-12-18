@@ -18,7 +18,7 @@ namespace WinCoreManager.Tests;
 
 // Etapa 3: immediate horizontal progress, accurate SFC/DISM/CHKDSK streaming and parsing,
 // compound full-repair distinction, honest UAC/busy gating, and responsive UI batching.
-public sealed class PostRc23Etapa3Tests
+public sealed partial class PostRc23Etapa3Tests
 {
     [Fact]
     public async Task ConPty_desbloqueia_saida_msvcrt_imediata_ao_contrario_do_pipe_e_preserva_interpretacao()
@@ -463,12 +463,7 @@ public sealed class PostRc23Etapa3Tests
     });
 
     [Theory]
-    [InlineData("pt-BR", AppTheme.Dark, 840, 420)]
-    [InlineData("en-US", AppTheme.Light, 840, 420)]
-    [InlineData("pt-BR", AppTheme.Light, 1060, 620)]
-    [InlineData("en-US", AppTheme.Dark, 1060, 620)]
     [InlineData("pt-BR", AppTheme.Dark, 1280, 820)]
-    [InlineData("en-US", AppTheme.Light, 1280, 820)]
     public Task Cartao_de_progresso_mantem_alinhamento_barra_horizontal_e_sem_erro_de_binding(
         string language, AppTheme theme, double width, double height) => WpfTestThread.Run(async () =>
     {

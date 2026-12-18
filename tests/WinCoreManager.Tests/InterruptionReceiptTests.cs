@@ -7,8 +7,17 @@ using Xunit;
 
 namespace WinCoreManager.Tests;
 
-public class InterruptionReceiptTests
+public partial class WinGetOperationTests : IDisposable
 {
+    private readonly List<string> _receiptTempDirs = [];
+
+    public void Dispose()
+    {
+        foreach (var dir in _receiptTempDirs)
+        {
+            if (Directory.Exists(dir)) Directory.Delete(dir, recursive: true);
+        }
+    }
     [Fact]
     public Task Recibo_de_manutencao_com_processo_morto_e_liberado_automaticamente() => WpfTestThread.Run(async () =>
     {
@@ -88,10 +97,11 @@ public class InterruptionReceiptTests
         Assert.Empty(history.Records);
     });
 
-    private static string NewDirectory()
+    private string NewDirectory()
     {
         var root = Path.Combine(Path.GetTempPath(), $"wincore-receipt-{Guid.NewGuid():N}");
         Directory.CreateDirectory(root);
+        _receiptTempDirs.Add(root);
         return root;
     }
 }

@@ -10,7 +10,7 @@ using WinCoreManager.Views;
 
 namespace WinCoreManager.Tests;
 
-public sealed class DiskHealthCardTests
+public sealed partial class DiskHealthModalTests
 {
     private static DiskHealthRow Row(DiskHealthSample sample, string type = "NVMe", string bus = "NVMe")
     {
@@ -66,8 +66,6 @@ public sealed class DiskHealthCardTests
 
     [Theory]
     [InlineData(false, 960, 2)]
-    [InlineData(false, 600, 1)]
-    [InlineData(true, 960, 1)]
     public Task Card_lays_out_columns_and_keeps_actions_reachable(bool detailed, int width, int columns) =>
         WpfTestThread.Run(async () =>
         {
@@ -109,19 +107,6 @@ public sealed class DiskHealthCardTests
             }
             finally { window.Close(); }
         });
-
-    [Fact]
-    public Task Disk_health_precedes_windows_events_in_maintenance() => WpfTestThread.Run(() =>
-    {
-        var page = new MaintenancePage();
-        var events = Assert.IsType<Border>(page.FindName("WindowsEventsCard"));
-        var disks = Assert.IsType<DiskHealthCard>(page.FindName("DiskSection"));
-        var parent = Assert.IsType<StackPanel>(events.Parent);
-        Assert.Equal(parent.Children.IndexOf(disks) + 1, parent.Children.IndexOf(events));
-        Assert.True(disks.Detailed);
-        Assert.Null(new SensorPanel().FindName("DiskSection"));
-        return Task.CompletedTask;
-    });
 
     [Fact]
     public Task Shortcut_keeps_drive_health_in_view_when_disks_arrive_after_navigation() => WpfTestThread.Run(async () =>

@@ -1,5 +1,5 @@
 // Traceroute hop decision concepts adapted from NETworkManager (GPL-3.0, commit 7ce8a82032ee9106399d9c899d0a8113f9b332f0).
-// See distribution/Licencas/NOTICE-NETworkManager.md. Original C# implementation without UI, geolocation or reverse lookups.
+// See distribution/licenses/NOTICE-NETworkManager.md. Original C# implementation without UI, geolocation or reverse lookups.
 using System.Diagnostics;
 using System.IO;
 using System.Net;

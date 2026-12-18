@@ -4,19 +4,16 @@ using WinCoreManager.Models;
 using WinCoreManager.Services;
 using WinCoreManager.Services.Uninstaller;
 using WinCoreManager.ViewModels;
-using Xunit.Abstractions;
 
 namespace WinCoreManager.Tests;
 
-public sealed class StableResidueReviewTests(ITestOutputHelper output) : IDisposable
+public partial class ResidueDetectionTests
 {
-    private readonly ResidueTestEnvironment _paths = new("stable-residue-review");
-
     [Fact]
     public Task Exact_app_data_remains_selectable_after_installation_disappears_with_partial_snapshot() =>
         WpfTestThread.Run(async () =>
     {
-        var install = Directory.CreateDirectory(Path.Combine(_paths.Local, "AudioRouterApp")).FullName;
+        var install = Directory.CreateDirectory(Path.Combine(_env.Local, "AudioRouterApp")).FullName;
         var image = Path.Combine(install, "AudioRouter.exe");
         var referenceImage = Environment.GetEnvironmentVariable("WINCORE_STABLE_AUDIOROUTER_IMAGE");
         if (referenceImage is null)
@@ -27,10 +24,9 @@ public sealed class StableResidueReviewTests(ITestOutputHelper output) : IDispos
             Assert.Equal("AudioRouter", metadata.ProductName);
             Assert.Equal("0.0.38", metadata.ProductVersion);
             File.Copy(referenceImage, image);
-            output.WriteLine("Using the AudioRouter 0.0.38 executable extracted from the official MSI.");
         }
 
-        var root = Directory.CreateDirectory(Path.Combine(_paths.Local, "AudioRouter")).FullName;
+        var root = Directory.CreateDirectory(Path.Combine(_env.Local, "AudioRouter")).FullName;
         var logs = Directory.CreateDirectory(Path.Combine(root, "logs")).FullName;
         var backups = Directory.CreateDirectory(Path.Combine(root, "state.backups")).FullName;
         var paths = new[] { root, logs, backups, Path.Combine(logs, "backend.jsonl"),
@@ -49,12 +45,12 @@ public sealed class StableResidueReviewTests(ITestOutputHelper output) : IDispos
         var writer = new FakeResidueRegistryWriter();
         var settings = new TestSettings();
         var history = new HistoryService(settings);
-        var quarantine = new ResidueQuarantineService(Path.Combine(_paths.Root, "Quarantine"),
-            registry, writer, _paths.Rules);
-        var journal = new SelectiveResidueJournal(Path.Combine(_paths.Root, "Selective"), null);
-        var executor = new SelectiveResidueExecution(journal, _paths.Rules,
-            new ResidueRegistryMutation(_paths.Rules), history, (_, _) => true);
-        var scanner = new PostUninstallResidues(_paths.Rules, registry, quarantine, _ => false, shortcutRoots: []);
+        var quarantine = new ResidueQuarantineService(Path.Combine(_env.Root, "Quarantine"),
+            registry, writer, _env.Rules);
+        var journal = new SelectiveResidueJournal(Path.Combine(_env.Root, "Selective"), null);
+        var executor = new SelectiveResidueExecution(journal, _env.Rules,
+            new ResidueRegistryMutation(_env.Rules), history, (_, _) => true);
+        var scanner = new PostUninstallResidues(_env.Rules, registry, quarantine, _ => false, shortcutRoots: []);
         var target = Assert.Single(await scanner.CaptureAsync([program], default));
         var snapshot = Assert.IsType<ResidueIdentitySnapshot>(target.IdentitySnapshot);
         target = target with
@@ -73,9 +69,6 @@ public sealed class StableResidueReviewTests(ITestOutputHelper output) : IDispos
         Assert.Equal(ResidueInvestigationState.Partial, review.Investigation!.State);
         var found = review.Items.Concat(review.NonEligibleItems).Where(item => paths.Contains(item.Location)).ToArray();
         var selectable = found.Count(item => item.IsSelectable);
-        output.WriteLine($"AudioRouter reported layout: found={found.Length}, selectable={selectable}, " +
-            $"inconclusive={found.Count(item => item.Policy?.Classification == ResiduePolicyClass.Inconclusive)}; " +
-            $"coverage={review.Investigation.State}");
         Assert.Equal(12, found.Length);
         Assert.Equal(12, selectable);
         Assert.All(found, item =>
@@ -89,7 +82,7 @@ public sealed class StableResidueReviewTests(ITestOutputHelper output) : IDispos
         var analysis = new FakeResidueAnalysisService();
         var model = new ResidueScanViewModel(program, [], analysis, new(analysis),
             new(quarantine, registry, writer, history), quarantine) { SelectiveExecution = executor };
-        var store = new WinGetInterruptionStore(Path.Combine(_paths.Root, "Reservations"));
+        var store = new WinGetInterruptionStore(Path.Combine(_env.Root, "Reservations"));
         model.InitializePostUninstallReview(review, token => scanner.ScanAsync(target, inventory, token), Reserve);
         bool Reserve(PackageChangeKind kind, string name, out PackageChangeReservation? reservation)
         {
@@ -144,8 +137,6 @@ public sealed class StableResidueReviewTests(ITestOutputHelper output) : IDispos
         Assert.Contains(mixed.NonEligibleItems, item => item.Location == root && item.Policy?.Reason == ResiduePolicyReason.Mixed);
         Assert.Contains(mixed.Items, item => item.Location == paths[3] && item.IsSelectable);
         Assert.Equal("personal recording", File.ReadAllText(personal));
-        output.WriteLine("Bulk selection excluded inconclusive entries; both refusal paths preserved the source. " +
-            "Explicit confirmation quarantined the tree, recorded History and restored all 12 objects.");
     });
 
     [Fact]
@@ -157,13 +148,13 @@ public sealed class StableResidueReviewTests(ITestOutputHelper output) : IDispos
         var snapshot = new ResidueIdentitySnapshot(ResidueIdentitySnapshot.CurrentVersion, Guid.NewGuid(), captured,
             sid, program.Name, program.Publisher, program.DisplayVersion, false, program.MsiProductCode, 0, [], []);
         var target = new PostUninstallTarget(program) { IdentitySnapshot = snapshot };
-        var policy = new ResidueOwnershipPolicy(target, _paths.Rules, new([], [], TimeSpan.Zero), sid,
+        var policy = new ResidueOwnershipPolicy(target, _env.Rules, new([], [], TimeSpan.Zero), sid,
             absenceVerified: true, installedOrOtherVersion: false, now: captured);
         const string path = @"SOFTWARE\Fixture";
         var finding = new RegistryInvestigationFinding(new(false, sid, RegistryInvestigationView.Shared),
             RegistryInvestigationSource.Software, path, $@"\REGISTRY\USER\{sid}\{path}", 1, "InstallPath", "REG_SZ",
             null, [RegistryAssociationBasis.Directory], snapshot.Id, NarrowReference: true,
-            ReferencePath: Path.Combine(_paths.Local, "Fixture"), ContentFingerprint: "recorded-fingerprint");
+            ReferencePath: Path.Combine(_env.Local, "Fixture"), ContentFingerprint: "recorded-fingerprint");
 
         var decision = policy.ClassifyRegistry(finding);
         Assert.True(decision.CanSelect);
@@ -177,6 +168,4 @@ public sealed class StableResidueReviewTests(ITestOutputHelper output) : IDispos
         Assert.Equal(ResiduePolicyClass.Protected,
             policy.ClassifyRegistry(finding with { Reasons = [RegistryAssociationBasis.OtherProduct] }).Classification);
     }
-
-    public void Dispose() => _paths.Dispose();
 }

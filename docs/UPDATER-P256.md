@@ -1,58 +1,98 @@
-# Updater portátil P-256
+# Portable P-256 updater
 
-## Estado em `1.0.0-rc.27` e `1.0.0-rc.26`
+## Status in `1.0.0-rc.27` and `1.0.0-rc.26`
 
-O atualizador autenticado não mudou nesta versão. Permanecem as verificações de assinatura P-256 do pacote e do manifesto, SHA-256, identidade do publicador, canal, proteção contra downgrade, instância única, sessão interativa, recuperação e rollback descritas abaixo. A atualização automática ao iniciar continua controlada por `CheckUpdatesOnStartup`.
+The authenticated updater did not change in this version. The P-256 signature checks of the package and the manifest, SHA-256,
+publisher identity, channel, downgrade protection, single instance, interactive session, recovery and rollback described below
+remain in place. Automatic update at startup is still controlled by `CheckUpdatesOnStartup`.
 
-## Estado em `1.0.0-rc.23`
+## Status in `1.0.0-rc.23`
 
-O atualizador autenticado não mudou nesta versão. Permanecem as verificações de assinatura P-256 do pacote e do manifesto, SHA-256, identidade do publicador, canal, proteção contra downgrade, instância única, sessão interativa, recuperação e rollback descritas abaixo. A atualização automática ao iniciar continua controlada por `CheckUpdatesOnStartup`.
+The authenticated updater did not change in this version. The P-256 signature checks of the package and the manifest, SHA-256,
+publisher identity, channel, downgrade protection, single instance, interactive session, recovery and rollback described below
+remain in place. Automatic update at startup is still controlled by `CheckUpdatesOnStartup`.
 
-## Estado em `1.0.0-rc.22`
+## Status in `1.0.0-rc.22`
 
-Com **Atualizar automaticamente ao iniciar** ativada (padrão, preferência `CheckUpdatesOnStartup`), a abertura verifica, baixa, valida e aplica a atualização elegível **sem confirmação própria**, pelo mesmo coordenador autenticado descrito neste documento. A preferência pode ser desativada nas Configurações. A verificação e a instalação manuais mantêm a confirmação. Em uma cópia nova, a consulta automática só começa depois da confirmação do idioma; a verificação de instância única e de transação interrompida precede essa janela. Fechar a tela de abertura adia a atualização; quando a instalação não pode ocorrer com segurança, a versão instalada abre normalmente. As seções abaixo registram o histórico e continuam valendo para as verificações de pacote, a recuperação e o modelo de privilégios; onde falam em confirmação antes de instalar, referem-se ao fluxo manual. [Notas da RC.22](releases/v1.0.0-rc.22.md)
+With **Update automatically at startup** enabled (default, `CheckUpdatesOnStartup` preference), opening the app checks, downloads,
+validates and applies the eligible update **without its own confirmation**, through the same authenticated coordinator described in
+this document. The preference can be turned off in Settings. Manual checking and installation keep the confirmation. On a new copy,
+the automatic check starts only after the language confirmation; the single-instance check and the check for an interrupted
+transaction come before that window. Closing the startup screen postpones the update; when installation cannot happen safely, the
+installed version opens normally. The sections below record the history and still apply to the package checks, recovery and the
+privilege model; where they mention confirmation before installing, they refer to the manual flow.
+[RC.22 release notes](releases/v1.0.0-rc.22.md)
 
-## Estado em `1.0.0-rc.14`
+## Status in `1.0.0-rc.14`
 
-A rc.14 foi publicada sem chave pública incorporada, sem assinatura de manifesto e sem `.zip.sig`: a instalação automática fica bloqueada e a troca de versão é manual, por ZIP.
+rc.14 was published without an embedded public key, without a manifest signature and without `.zip.sig`: automatic installation is
+blocked, and the version change is manual, by ZIP.
 
-Na rc.14:
+In rc.14:
 
-- O aplicativo detecta versões novas no canal escolhido.
-- **Baixar ZIP**, nas Configurações, salva o pacote na pasta escolhida, com progresso real em bytes e cancelamento. Tamanho e SHA-256 são conferidos com os metadados do GitHub antes de o arquivo aparecer no destino. É uma verificação de integridade. Em uma sessão elevada da mesma conta do desktop, a gravação usa o token padrão dessa conta.
-- A instalação continua manual.
+- The app detects newer versions in the chosen channel.
+- **Download ZIP**, in Settings, saves the package to the chosen folder, with real byte progress and cancellation. Size and SHA-256 are
+  checked against the GitHub metadata before the file appears at the destination. It is an integrity check. In an elevated session of
+  the same desktop account, the write uses that account's default token.
+- Installation remains manual.
 
-Nas versões autenticadas, a chave pública P-256 é incorporada ao aplicativo e os ZIPs e manifestos são assinados. Após uma primeira migração manual, as versões seguintes podem usar a instalação integrada, mediante confirmação.
+In authenticated versions, the P-256 public key is embedded in the app, and the ZIPs and manifests are signed. After a first manual
+migration, later versions can use the built-in installation, subject to confirmation.
 
-As seções de validação local abaixo registram ensaios de laboratório feitos com os pacotes `1.0.0-rc.7` e `1.0.0-rc.8`, que não foram publicados, e com chaves descartáveis.
+The local validation sections below record laboratory tests done with the `1.0.0-rc.7` and `1.0.0-rc.8` packages, which were not
+published, and with disposable keys.
 
-O empacotador gera o ZIP Windows x64 e aceita um assinador externo. Ele incorpora a mesma chave pública no aplicativo e no helper, assina o manifesto antes de compactar e assina o ZIP final. A verificação local pelo executável extraído precisa passar antes de o script entregar os artefatos. A versão do checkout é definida em [Directory.Build.props](../Directory.Build.props). As versões usadas em laboratório não reservam a próxima versão de produção. [Empacotador](../tools/New-PortableRelease.ps1) · [Verificador](../src/WinCoreManager/Services/SelfUpdate/ReleaseTrust.cs)
+The packager builds the Windows x64 ZIP and accepts an external signer. It embeds the same public key in the app and the helper, signs
+the manifest before compressing it, and signs the final ZIP. Local verification with the extracted executable must pass before the script
+delivers the artifacts. The checkout version is defined in [Directory.Build.props](../Directory.Build.props). The versions used in the
+laboratory do not reserve the next production version.
+[Packager](../tools/New-PortableRelease.ps1) · [Verifier](../src/WinCoreManager/Services/SelfUpdate/ReleaseTrust.cs)
 
-| Item | Contrato |
+| Item | Contract |
 | --- | --- |
-| Chave pública | DER X.509 SubjectPublicKeyInfo (SPKI), Base64 padrão em uma linha, sem cabeçalhos PEM. Curva NIST P-256 / secp256r1 / prime256v1, OID `1.2.840.10045.3.1.7`. |
-| Assinatura | ECDSA com SHA-256 sobre os bytes do arquivo. Saída binária IEEE P1363 de 64 bytes, com `r` e `s` de 32 bytes em ordem big-endian. |
-| Manifesto | `WinCoreManager.package.sha256` em UTF-8 sem BOM, linhas `<SHA-256 em hex><dois espaços><caminho relativo>`, caminhos com `/` em ordem ordinal. `WinCoreManager.package.sha256.sig` fica ao lado dele dentro de `WinCoreManager/` no ZIP. |
-| Assets externos | `WinCoreManager-<versão>-win-x64-portable.zip`, o mesmo nome acrescido de `.sig`, o ZIP de código-fonte correspondente e `SHA256SUMS.txt` com os três hashes. |
+| Public key | DER X.509 SubjectPublicKeyInfo (SPKI), standard Base64 on one line, no PEM headers. NIST P-256 / secp256r1 / prime256v1 curve, OID `1.2.840.10045.3.1.7`. |
+| Signature | ECDSA with SHA-256 over the file's bytes. Binary IEEE P1363 output of 64 bytes, with `r` and `s` of 32 bytes each in big-endian order. |
+| Manifest | `WinCoreManager.package.sha256` in UTF-8 without BOM, lines `<SHA-256 in hex><two spaces><relative path>`, paths with `/` in ordinal order. `WinCoreManager.package.sha256.sig` sits next to it inside `WinCoreManager/` in the ZIP. |
+| External assets | `WinCoreManager-<version>-win-x64-portable.zip`, the same name with `.sig` added, the matching source ZIP and `SHA256SUMS.txt` with the three hashes. |
 
-`GitHubReleases` exige o nome esperado, metadados e tamanho válidos e `digest` no formato `sha256:<hex>` para o ZIP. No download, compara o tamanho e o SHA-256 calculado com os metadados. O coordenador valida o manifesto e os hashes da cópia instalada, verifica a assinatura do ZIP antes de extrair, valida os hashes extraídos e autentica o manifesto recebido. O helper repete a verificação para aplicar a atualização. O checksum serve para conferir integridade. O vínculo com a identidade do publicador vem da chave pública incorporada. [GitHubReleases](../src/WinCoreManager/Services/SelfUpdate/GitHubReleases.cs) · [Coordenador](../src/WinCoreManager/Services/SelfUpdate/PortableUpdateCoordinator.cs) · [Manifesto](../src/WinCoreManager/Services/SelfUpdate/PortablePackage.cs) · [Helper](../src/WinCoreManager.Update/Program.cs)
+`GitHubReleases` requires the expected name, valid metadata and size, and a `digest` in the `sha256:<hex>` format for the ZIP. On
+download, it compares the size and the computed SHA-256 with the metadata. The coordinator validates the manifest and the hashes of the
+installed copy, verifies the ZIP's signature before extracting, validates the extracted hashes and authenticates the received manifest.
+The helper repeats the check to apply the update. The checksum is used to verify integrity. The link to the publisher's identity comes
+from the embedded public key.
+[GitHubReleases](../src/WinCoreManager/Services/SelfUpdate/GitHubReleases.cs) · [Coordinator](../src/WinCoreManager/Services/SelfUpdate/PortableUpdateCoordinator.cs) · [Manifest](../src/WinCoreManager/Services/SelfUpdate/PortablePackage.cs) · [Helper](../src/WinCoreManager.Update/Program.cs)
 
-## Provisionamento manual pelo proprietário
+## Manual provisioning by the owner
 
-1. Use uma estação de assinatura confiável e offline, com conta dedicada do proprietário, SDK do .NET conforme `global.json` e insumos de compilação preparados. Crie uma pasta de custódia fora de qualquer clone, pasta sincronizada, saída de build ou pasta de diagnóstico. Restrinja a ACL à conta de custódia e use volume criptografado.
-2. Gere a chave na estação de custódia, após autorização do proprietário. Use PKCS#8 criptografado em repouso e uma frase secreta forte e exclusiva digitada no prompt local. Mantenha o PEM privado, sua frase secreta e os meios de recuperação fora de Git, ZIPs, manifestos, CI, chats e logs. O empacotador recebe o caminho do SPKI público e o do executável. O assinador recebe os caminhos de entrada e saída e localiza a chave pelo caminho ou identificador configurado na estação.
-3. Registre o identificador da chave, o responsável, a data e a impressão digital SHA-256 dos **bytes DER decodificados** do SPKI. Confirme essa impressão por um canal autenticado. Mantenha duas cópias criptografadas do PKCS#8 em mídias offline e locais físicos separados. Guarde os meios de desbloqueio em custódia separada e documente quem pode acessá-los. Antes do primeiro candidato, restaure uma cópia em ambiente controlado, assine um arquivo de prova e confira a assinatura com o SPKI registrado.
-4. Se a cópia principal se perder e não houver indício de exposição, restaure um backup e valide a mesma impressão digital e a prova de assinatura. Se a chave se perder definitivamente ou houver suspeita de exposição, suspenda a publicação por esse canal e comunique pelo canal autenticado. Provisione outro par, incorpore o novo SPKI no app e no helper e faça um novo bootstrap manual. A troca de chave requer migração manual com o contrato atual. Builds antigas continuam confiando na chave que carregam, inclusive após um comunicado de revogação.
+1. Use a trusted, offline signing workstation, with a dedicated owner account, the .NET SDK as specified in `global.json`, and the build
+   inputs prepared. Create a custody folder outside any clone, synchronized folder, build output or diagnostic folder. Restrict the ACL
+   to the custody account and use an encrypted volume.
+2. Generate the key on the custody workstation, after the owner's authorization. Use PKCS#8 encrypted at rest and a strong, unique
+   passphrase typed at the local prompt. Keep the private PEM, its passphrase and the recovery means out of Git, ZIPs, manifests, CI,
+   chats and logs. The packager receives the path of the public SPKI and of the executable. The signer receives the input and output
+   paths and locates the key by the path or identifier configured on the workstation.
+3. Record the key identifier, the person responsible, the date and the SHA-256 fingerprint of the **decoded DER bytes** of the SPKI.
+   Confirm this fingerprint through an authenticated channel. Keep two encrypted copies of the PKCS#8 on offline media in separate
+   physical locations. Keep the unlock means in separate custody and document who can access them. Before the first candidate, restore a
+   copy in a controlled environment, sign a proof file and check the signature against the recorded SPKI.
+4. If the primary copy is lost and there is no sign of exposure, restore a backup and validate the same fingerprint and the proof
+   signature. If the key is permanently lost or there is suspicion of exposure, suspend publication through this channel and communicate
+   through the authenticated channel. Provision another pair, embed the new SPKI in the app and the helper, and perform a new manual
+   bootstrap. Changing the key requires a manual migration under the current contract. Old builds keep trusting the key they carry, even
+   after a revocation notice.
 
-### Assinador externo de referência
+### Reference external signer
 
-O exemplo usa .NET 10 e gera PKCS#8 criptografado com AES-256-CBC e PBKDF2/HMAC-SHA-256 com um milhão de iterações. O prompt usa console interativo. Abra o PowerShell diretamente na estação de custódia e evite sessões com gravação ou redirecionamento de entrada. Use o mesmo executável para conferir assinaturas com a chave pública. [Exportação PKCS#8 no .NET](https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.asymmetricalgorithm.exportencryptedpkcs8privatekeypem?view=net-10.0) · [ECDsa.SignData](https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.ecdsa.signdata?view=net-10.0)
+The example uses .NET 10 and generates a PKCS#8 encrypted with AES-256-CBC and PBKDF2/HMAC-SHA-256 with one million iterations. The prompt
+uses an interactive console. Open PowerShell directly on the custody workstation and avoid sessions with redirected input or output. Use
+the same executable to check signatures against the public key.
+[PKCS#8 export in .NET](https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.asymmetricalgorithm.exportencryptedpkcs8privatekeypem?view=net-10.0) · [ECDsa.SignData](https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.ecdsa.signdata?view=net-10.0)
 
-Crie o projeto de assinatura em diretório separado da custódia e do repositório. Ajuste os caminhos aos volumes aprovados.
+Create the signing project in a directory separate from the custody and the repository. Adjust the paths to the approved volumes.
 
 ```powershell
 $toolRoot = 'E:\WinCoreSigningTools'
-$vault = 'F:\WinCoreSigningVault' # Pasta já provisionada com ACL restrita e criptografia
+$vault = 'F:\WinCoreSigningVault' # Folder already provisioned with restricted ACL and encryption
 $keyFile = Join-Path $vault 'production-2026.p8.pem'
 $public = Join-Path $toolRoot 'production-2026.spki.b64'
 $project = Join-Path $toolRoot 'WinCoreP256Signer'
@@ -60,15 +100,13 @@ dotnet new console --framework net10.0 --output $project --no-restore
 if ($LASTEXITCODE -ne 0) { throw 'Falha ao criar projeto do assinador' }
 ```
 
-Substitua `Program.cs` no projeto externo pelo exemplo.
+Replace `Program.cs` in the external project with the example.
 
 ```csharp
 using System.Security.Cryptography;
 using System.Text;
-
 const DSASignatureFormat Format = DSASignatureFormat.IeeeP1363FixedFieldConcatenation;
 const string CurveOid = "1.2.840.10045.3.1.7";
-
 try
 {
     if (args is ["init", var privatePath, var publicPath])
@@ -77,7 +115,6 @@ try
             string.Equals(Path.GetFullPath(privatePath), Path.GetFullPath(publicPath),
                 StringComparison.OrdinalIgnoreCase))
             return 2;
-
         var password = new char[256];
         var confirmation = new char[256];
         try
@@ -86,7 +123,6 @@ try
             var repeated = ReadPassword("Confirme a frase secreta", confirmation);
             if (!password.AsSpan(0, length).SequenceEqual(confirmation.AsSpan(0, repeated)))
                 return 2;
-
             using var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
             var encryption = new PbeParameters(PbeEncryptionAlgorithm.Aes256Cbc,
                 HashAlgorithmName.SHA256, 1_000_000);
@@ -100,10 +136,8 @@ try
             Array.Clear(password);
             Array.Clear(confirmation);
         }
-
         return 0;
     }
-
     if (args is ["verify", var pinPath, var dataPath, var proofPath])
     {
         using var key = ECDsa.Create();
@@ -117,13 +151,11 @@ try
         return key.VerifyData(input, File.ReadAllBytes(proofPath), HashAlgorithmName.SHA256, Format)
             ? 0 : 2;
     }
-
     if (args is [var inputPath, var outputPath])
     {
         var keyPath = Environment.GetEnvironmentVariable("WINCORE_P256_PRIVATE_KEY_FILE");
         if (keyPath is null || !Path.IsPathFullyQualified(keyPath))
             return 2;
-
         var password = new char[256];
         try
         {
@@ -141,7 +173,6 @@ try
             Array.Clear(password);
         }
     }
-
     return 2;
 }
 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or
@@ -150,7 +181,6 @@ catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or
     Console.Error.WriteLine("Operação P-256 falhou.");
     return 1;
 }
-
 static int ReadPassword(string prompt, Span<char> buffer)
 {
     if (Console.IsInputRedirected)
@@ -172,7 +202,6 @@ static int ReadPassword(string prompt, Span<char> buffer)
         }
     }
 }
-
 static void WriteNew(string path, byte[] bytes)
 {
     using var output = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None);
@@ -180,14 +209,13 @@ static void WriteNew(string path, byte[] bytes)
 }
 ```
 
-Compile o assinador e, com autorização, gere o par uma vez. Use caminhos novos. O comando solicita a frase secreta duas vezes.
+Compile the signer and, with authorization, generate the pair once. Use new paths. The command asks for the passphrase twice.
 
 ```powershell
 $bin = Join-Path $toolRoot 'bin'
 dotnet publish (Join-Path $project 'WinCoreP256Signer.csproj') -c Release -r win-x64 --self-contained false -o $bin
 if ($LASTEXITCODE -ne 0) { throw 'Falha ao compilar o assinador' }
 $signer = Join-Path $bin 'WinCoreP256Signer.exe'
-
 & $signer init $keyFile $public
 if ($LASTEXITCODE -ne 0) { throw 'Falha ao provisionar a chave' }
 $der = [Convert]::FromBase64String((Get-Content -LiteralPath $public -Raw).Trim())
@@ -196,7 +224,9 @@ try { ([BitConverter]::ToString($sha.ComputeHash($der))).Replace('-', '').ToLowe
 finally { $sha.Dispose() }
 ```
 
-Assine um arquivo fictício com a chave principal e repita a prova com uma cópia recuperada de uma mídia offline. Aponte `$restoredKeyFile` para a cópia de trabalho restaurada no volume de custódia. Verifique as duas assinaturas com o mesmo SPKI público. Use uma nova prova a cada execução; se algum arquivo já existir, pare e escolha novos caminhos, sem sobrescrever.
+Sign a dummy file with the primary key and repeat the proof with a copy recovered from offline media. Point `$restoredKeyFile` to the
+restored working copy on the custody volume. Verify both signatures against the same public SPKI. Use a new proof on each run; if any
+file already exists, stop and choose new paths, without overwriting.
 
 ```powershell
 $restoredKeyFile = Join-Path $vault 'production-2026-restored.p8.pem'
@@ -224,29 +254,34 @@ finally {
 }
 ```
 
-Confirme a impressão digital com o registro de custódia e descarte os arquivos temporários de prova e a cópia de trabalho restaurada conforme o procedimento da estação. Antes de autorizar o candidato, encaminhe somente o arquivo público `.spki.b64`, os 64 caracteres hexadecimais do SHA-256 do DER e a confirmação da restauração. A chave privada e a frase secreta ficam sob controle do proprietário, que digita a frase apenas no console da estação.
+Confirm the fingerprint against the custody record and discard the temporary proof files and the restored working copy according to the
+workstation procedure. Before authorizing the candidate, send only the public `.spki.b64` file, the 64 hexadecimal characters of the SHA-256
+of the DER and the confirmation of the restoration. The private key and the passphrase stay under the owner's control, and the owner types
+the passphrase only at the workstation's console.
 
-## Geração e validação do candidato assinado
+## Generating and validating the signed candidate
 
-Execute na raiz da cópia de trabalho aprovada, com o SDK .NET e as ferramentas C++ exigidos pelo empacotador. Defina em `Directory.Build.props` uma versão inédita superior à versão distribuída e use uma pasta de saída nova. Confira a impressão digital do SPKI antes de assinar. A variável abaixo carrega o caminho da chave. Cada chamada do assinador pede a frase secreta no console. `-PublishedBuild` identifica a build como destinada à distribuição oficial.
+Run from the root of the approved working copy, with the .NET SDK and the C++ tools required by the packager. Set in `Directory.Build.props` a
+new version higher than the distributed one, and use a new output folder. Check the SPKI fingerprint before signing. The variable below holds
+the path of the key. Each signer call asks for the passphrase on the console. `-PublishedBuild` marks the build as intended for official
+distribution.
 
-| Entrada | Caminho ou formato esperado |
+| Input | Expected path or format |
 | --- | --- |
-| `-PortablePublicKeyFile` | Caminho do `production-2026.spki.b64`. O SPKI deve ser Base64 padrão em uma linha, sem BOM nem cabeçalho PEM. O verificador deve consumir todo o DER, aceitar somente NIST P-256 e validar as duas provas de custódia. |
-| `-PortableSigner` | Caminho do `WinCoreP256Signer.exe` externo. O empacotador chama `<entrada> <entrada>.sig` para o manifesto e o ZIP. Cada saída é uma assinatura binária P1363 de 64 bytes. |
-| `WINCORE_P256_PRIVATE_KEY_FILE` | Caminho absoluto do PKCS#8 criptografado, configurado apenas na sessão de assinatura e lido pelo executável externo. O empacotador não recebe esse caminho como parâmetro. |
-| `-ReleaseDirectory` | Pasta nova fora da custódia para o ZIP portátil, o ZIP de fontes, o `.zip.sig` e o `SHA256SUMS.txt`. |
+| `-PortablePublicKeyFile` | Path of `production-2026.spki.b64`. The SPKI must be standard Base64 on one line, without BOM or PEM header. The verifier must consume the whole DER, accept only NIST P-256 and validate the two custody proofs. |
+| `-PortableSigner` | Path of the external `WinCoreP256Signer.exe`. The packager calls `<input> <input>.sig` for the manifest and the ZIP. Each output is a 64-byte binary P1363 signature. |
+| `WINCORE_P256_PRIVATE_KEY_FILE` | Absolute path of the encrypted PKCS#8, set only in the signing session and read by the external executable. The packager does not receive this path as a parameter. |
+| `-ReleaseDirectory` | New folder outside the custody for the portable ZIP, the source ZIP, the `.zip.sig` and `SHA256SUMS.txt`. |
 
-Compare a impressão digital em estação confiável com o valor confirmado pelo proprietário.
+Compare the fingerprint on a trusted workstation with the value confirmed by the owner.
 
 ```powershell
-$approvedFingerprint = '<SHA-256 do DER confirmado pelo proprietário>'
+$approvedFingerprint = '<SHA-256 of the DER confirmed by the owner>'
 $der = [Convert]::FromBase64String((Get-Content -LiteralPath $public -Raw).Trim())
 $sha = [Security.Cryptography.SHA256]::Create()
 try { $actualFingerprint = ([BitConverter]::ToString($sha.ComputeHash($der))).Replace('-', '') }
 finally { $sha.Dispose() }
 if ($actualFingerprint -ine $approvedFingerprint) { throw 'SPKI divergente do registro de custódia' }
-
 $staging = 'E:\WinCoreReleaseStaging\p256-candidate'
 $env:WINCORE_P256_PRIVATE_KEY_FILE = $keyFile
 try {
@@ -258,7 +293,8 @@ finally {
 }
 ```
 
-Confira os três hashes em `SHA256SUMS.txt` e use `verify` com o SPKI aprovado para conferir as duas assinaturas. Extraia em uma pasta de inspeção nova.
+Check the three hashes in `SHA256SUMS.txt` and use `verify` with the approved SPKI to check the two signatures. Extract to a new inspection
+folder.
 
 ```powershell
 $zip = (Get-Item -Path (Join-Path $staging 'WinCoreManager-*-win-x64-portable.zip')).FullName
@@ -286,107 +322,182 @@ $process = Start-Process -FilePath $app -WorkingDirectory $unpacked -ArgumentLis
 if ($process.ExitCode -ne 0) { throw 'O aplicativo recusou a release' }
 ```
 
-Confira que o app, o helper, o ZIP portátil e o ZIP de fontes correspondem à mesma SemVer. Confira as versões de produto de `WinCoreManager.dll` e `WinCoreManager.Update.exe` e o hash da cópia de recuperação em relação ao helper. Revise a lista de entradas do ZIP de fontes, incluindo o `Directory.Build.props` e os fontes usados na compilação. Mantenha o SPKI público aprovado como insumo de build e registre a SemVer, o SDK, o canal, os hashes e a revisão do código usada. Guarde os quatro artefatos em staging até a autorização de publicação.
+Confirm that the app, the helper, the portable ZIP and the source ZIP match the same SemVer. Check the product versions of
+`WinCoreManager.dll` and `WinCoreManager.Update.exe`, and the hash of the recovery copy against the helper. Review the list of entries in the
+source ZIP, including `Directory.Build.props` and the sources used in the build. Keep the approved public SPKI as a build input, and record the
+SemVer, the SDK, the channel, the hashes and the code revision used. Keep the four artifacts in staging until publication is authorized.
 
-### Gate de publicação
+### Publication gate
 
-O modo assinado é o padrão do script de publicação. Use o checkout limpo do SHA aprovado e proteja as tags de release de atualização e exclusão no GitHub. O script resolve a tag local, consulta a tag real do GitHub e compara o commit, inclusive para tags anotadas, ao SHA verde no CI e ao ZIP de fontes. A confirmação interativa do proprietário exige a tag e o SHA por extenso. O upload é feito em rascunho e as verificações de CI e da tag são repetidas antes de torná-lo público. Se houver falha nessa etapa, o rascunho deve permanecer privado.
+Signed mode is the default of the publishing script. Use a clean checkout of the approved SHA, and protect the release tags against update and
+deletion on GitHub. The script resolves the local tag, queries the real GitHub tag, and compares the commit — including for annotated tags — with
+the green SHA in CI and with the source ZIP. Owner confirmation in interactive mode requires the tag and the SHA written out in full. The upload is
+made to a draft, and the CI and tag checks are repeated before making it public. If this step fails, the draft must remain private.
 
-Desde a 1.1.1, as notas e o changelog seguem o [padrão bilíngue do menu oficial](RELEASE-MENU.md). No exemplo abaixo, `$version` é a versão aprovada em `Directory.Build.props`.
+Since 1.1.1, the notes and the changelog follow the [official menu's bilingual standard](RELEASE-MENU.md). In the example below, `$version` is the
+version approved in `Directory.Build.props`.
 
     $notes = Join-Path $PWD "docs/releases/v$version.md"
     .\tools\Publish-GitHubRelease.ps1 -ReleaseDirectory $staging -Commit $approvedSha -PortablePublicKeyFile $public -ApprovedSpkiSha256 $approvedFingerprint -NotesFile $notes
 
-O modo -LegacyUnsigned é explícito e restrito às versões legadas até 1.0.0-rc.14. Ele aceita somente o ZIP portátil sem assinatura de manifesto, o ZIP de fontes e SHA256SUMS.txt. Use o procedimento histórico somente para uma publicação legada autorizada. Um candidato, mesmo assinado corretamente, tem canal Candidate e não passa pelo modo de distribuição assinado.
+The `-LegacyUnsigned` mode is explicit and restricted to the legacy versions up to `1.0.0-rc.14`. It accepts only the portable ZIP without manifest
+signature, the source ZIP and `SHA256SUMS.txt`. Use the historical procedure only for an authorized legacy publication. A candidate, even if
+correctly signed, has the Candidate channel and does not go through the signed distribution mode.
 
+## First distribution and subsequent updates
 
-## Primeira distribuição e atualizações seguintes
+1. Publish only after authorization. Distribute the first build with the production SPKI embedded and with the signed manifest. Through an
+   authenticated channel independent of the download, publish the SHA-256 of the ZIP and the fingerprint of the SPKI. The user compares the ZIP's
+   hash **before running any binary**. A checksum downloaded alongside the ZIP, by itself, does not establish this initial trust.
+2. In a copy without an embedded SPKI or without a signed manifest, open **Settings**, find **WinCore Manager updates** and select **Download ZIP**.
+   In the already distributed rc.6, use **Advanced preferences** → **Save portable package** or open the official release. Choose a folder. The app
+   checks the size and the SHA-256 reported by GitHub before saving the ZIP. To establish initial trust, apply the independent check from step 1. Close
+   the previous copy, extract the ZIP to a new folder and copy `Data/` and `settings.json` from a compatible portable installation. Keep the previous
+   backup, and keep the binaries, the `Recovery/` folder and the signed manifest provided by the new ZIP.
+3. In the subsequent releases, use a higher version eligible for the channel and the same production key pair. The official release must include the
+   ZIP, the `.zip.sig`, the matching source ZIP and `SHA256SUMS.txt`. After the authorized publication, check the name, the `uploaded` state, size, URL
+   and `digest` of the ZIP in the GitHub API, and the 64-byte signature asset. For a pre-release candidate, select the pre-release channel in the
+   installed copy. [Release assets API](https://docs.github.com/en/rest/releases/assets)
+4. Select **Download and update**. The app shows the progress in bytes and checks size, SHA-256, signatures, payload hashes and the SemVer version,
+   including the pre-release. When preparation finishes, choose **Install update** to authorize the shutdown and the replacement. The helper waits for
+   the exit, authenticates again, keeps a backup of the binaries, preserves `Data/`, `settings.json` and the profile data, and verifies the new
+   installation before reopening it. A failure in the replacement or the verification triggers recovery.
+   [Interface consent](../src/WinCoreManager/ViewModels/SelfUpdateViewModel.cs) · [Recovery](../tasks/RECUPERACAO-RECOVERY.md)
 
-1. Publique somente após autorização. Distribua a primeira build com o SPKI de produção incorporado e com o manifesto assinado. Em canal autenticado independente do download, divulgue o SHA-256 do ZIP e a impressão digital do SPKI. O usuário compara o hash do ZIP **antes de executar qualquer binário**. Um checksum baixado junto do ZIP, por si só, não estabelece essa confiança inicial.
-2. Em uma cópia sem SPKI incorporado ou sem manifesto assinado, abra **Configurações**, localize **Atualizações do WinCore Manager** e selecione **Baixar ZIP**. Na rc.6 já distribuída, use **Preferências avançadas** → **Salvar pacote portátil** ou abra a release oficial. Escolha uma pasta. O aplicativo confere tamanho e SHA-256 informado pelo GitHub antes de salvar o ZIP. Para estabelecer a confiança inicial, aplique a conferência independente do passo 1. Feche a cópia anterior, extraia o ZIP em uma pasta nova e copie `Data/` e `settings.json` de uma instalação portátil compatível. Mantenha o backup anterior e os binários, a pasta `Recovery/` e o manifesto assinado fornecidos pelo novo ZIP.
-3. Nas releases seguintes, use uma versão superior elegível para o canal e o mesmo par de produção. A release oficial deve trazer o ZIP, o `.zip.sig`, o ZIP de código-fonte correspondente e `SHA256SUMS.txt`. Após a publicação autorizada, confira nome, estado `uploaded`, tamanho, URL e `digest` do ZIP na API do GitHub e o asset de assinatura de 64 bytes. Para candidato de pré-lançamento, selecione o canal de pré-lançamento na cópia instalada. [Assets da API de releases](https://docs.github.com/en/rest/releases/assets)
-4. Selecione **Baixar e atualizar**. O aplicativo mostra o progresso em bytes e confere tamanho, SHA-256, assinaturas, hashes do payload e a versão SemVer, incluindo o pré-lançamento. Quando a preparação termina, escolha **Instalar atualização** para autorizar o fechamento e a troca. O helper aguarda a saída, refaz a autenticação, mantém backup dos binários, preserva `Data/`, `settings.json` e os dados do perfil, e verifica a nova instalação antes de reabri-la. Uma falha na troca ou na verificação aciona a recuperação. [Consentimento na interface](../src/WinCoreManager/ViewModels/SelfUpdateViewModel.cs) · [Recuperação](../tasks/RECUPERACAO-RECOVERY.md)
+The same flow is available when the application was elevated with the desktop account. Preparation uses that session's default token. After the user's
+confirmation, the default helper verifies that it can wait for the elevated process and asks for authorization to continue before shutdown. The helper
+applies the update and reopens WinCore in standard mode. If the accounts differ, if the default token is unavailable, or if the root requires additional
+privileges, the updater reports the reason. The version query and the notes remain available.
+[Privilege model](../src/WinCoreManager/Services/SelfUpdate/PortableUpdateSession.cs)
 
-O mesmo fluxo está disponível quando a aplicação foi elevada com a conta da área de trabalho. A preparação usa o token padrão dessa sessão. Após a confirmação do usuário, o helper padrão verifica que consegue aguardar o processo elevado e solicita autorização para seguir antes do fechamento. O helper aplica e reabre o WinCore em modo padrão. Se as contas forem diferentes, se o token padrão estiver indisponível ou se a raiz exigir privilégios adicionais, o atualizador informa o motivo. A consulta de versão e as notas continuam disponíveis. [Modelo de privilégios](../src/WinCoreManager/Services/SelfUpdate/PortableUpdateSession.cs)
+### Transition rehearsal
 
-### Ensaio da transição
-
-1. Em uma conta padrão no Windows físico, use dois caminhos locais curtos, pastas descartáveis e dados fictícios em `settings.json` e `Data/`. Na cópia sem chave, confira **Baixar ZIP**, o salvamento na pasta escolhida e a ausência da ação de instalação integrada. Confira o hash por uma fonte independente, extraia para a segunda pasta, copie os dados de teste e execute a verificação isolada da nova cópia. Para abrir a interface completa, use um perfil de laboratório que isole também as dependências de `LocalApplicationData`.
-2. Apresente uma oferta simulada de versão superior no mesmo canal, assinada com o mesmo par de teste. Observe progresso, cancele durante o download, ofereça uma assinatura incorreta e recuse a confirmação após uma preparação válida. Em cada caso confira a preservação da versão, preferências e dados. Em seguida confirme, execute a troca de forma supervisionada e confira a versão, a reabertura e os hashes dos arquivos de teste.
-3. O laboratório abaixo usa um helper compilado com uma chave descartável e processos em diretórios temporários. Ele valida espera pelo processo pai, backup, reinício, rollback após falha da verificação e preservação dos dados. Use como entrada uma cópia extraída de um portátil recém-empacotado. Dê preferência a um `TEMP` de caminho curto para acomodar os subdiretórios da transação.
+1. In a standard account on physical Windows, use two short local paths, disposable folders and fictitious data in `settings.json` and `Data/`. On the copy
+   without the key, check **Download ZIP**, the saving to the chosen folder and the absence of the built-in installation action. Check the hash through an
+   independent source, extract to the second folder, copy the test data and run the isolated verification of the new copy. To open the full interface, use a
+   laboratory profile that also isolates the `LocalApplicationData` dependencies.
+2. Present a simulated offer of a higher version on the same channel, signed with the same test pair. Observe progress, cancel during the download, offer an
+   incorrect signature and decline the confirmation after a valid preparation. In each case, check the preservation of the version, preferences and data. Then
+   confirm, run the replacement in a supervised way and check the version, the reopening and the hashes of the test files.
+3. The laboratory below uses a helper compiled with a disposable key and processes in temporary directories. It validates waiting for the parent process, backup,
+   restart, rollback after a verification failure and preservation of the data. Use as input an extracted copy of a freshly packaged portable build. Prefer a
+   short-path `TEMP` to accommodate the transaction subdirectories.
 
 ```powershell
 .\tools\Test-PortableUpdateLaboratory.ps1 -Portable 'C:\Temp\WinCoreFixture\WinCoreManager' -Dotnet "$env:USERPROFILE\.dotnet\dotnet.exe"
 ```
 
-## Validação consolidada local
+## Consolidated local validation
 
-O ensaio de pré-provisionamento usou Windows físico, conta padrão e dois pacotes `Candidate` novos, `1.0.0-rc.7` e `1.0.0-rc.8`, com o mesmo par descartável. Cada pacote teve os três checksums externos, 304 hashes do manifesto e 593 entradas do ZIP de fontes conferidos. O assinador de referência verificou as duas assinaturas P1363 de cada pacote. O aplicativo recusou ZIP e manifesto alterados, com assinatura ausente ou com assinatura incompatível. O material privado do ensaio ficou em memória.
+The pre-provisioning rehearsal used physical Windows, a standard account and two new `Candidate` packages, `1.0.0-rc.7` and `1.0.0-rc.8`, with the same
+disposable pair. For each package, the three external checksums, 304 manifest hashes and 593 entries of the source ZIP were checked. The reference signer
+verified the two P1363 signatures of each package. The app refused modified ZIPs and manifests, with a missing signature or an incompatible signature. The
+private material of the rehearsal stayed in memory.
 
-O build Release terminou com zero erros e avisos. Na cópia isolada, a suíte executada em série registrou 1.458 aprovações, zero falhas e três casos ignorados que exigem outro volume. A seleção `SelfUpdateTests` passou nos 76 casos. Duas verificações adicionais validaram o fluxo com os ZIPs recém-gerados e o ciclo de exportação e restauração de um PKCS#8 criptografado em memória.
+The Release build finished with zero errors and warnings. In the isolated copy, the suite run serially recorded 1,458 passes, zero failures and three skipped cases
+that require another volume. The `SelfUpdateTests` selection passed all 76 cases. Two additional checks validated the flow with the newly generated ZIPs and the
+export and restore cycle of an encrypted PKCS#8 in memory.
 
-Na transição manual em pastas isoladas, a rc.7 passou pela verificação de inicialização com preferências e dados fictícios migrados. Uma oferta simulada da rc.8, usando os arquivos recém-empacotados, passou por progresso, cancelamento, recusa de assinatura, recusa de consentimento e aplicação autorizada com a transação supervisionada. A verificação isolada de inicialização aceitou a rc.8 e os hashes de preferências, dados e perfil conferiram. O teste de processos do helper confirmou reinício e rollback com executáveis fictícios. A reabertura normal do app com dependências reais de perfil e uma atualização via release pública ficam para a homologação autorizada.
+In the manual transition in isolated folders, rc.7 passed the startup verification with migrated preferences and fictitious data. A simulated rc.8 offer, using the
+newly packaged files, went through progress, cancellation, signature refusal, consent refusal and authorized application with the supervised transaction. The isolated
+startup verification accepted rc.8, and the hashes of preferences, data and profile matched. The helper process test confirmed restart and rollback with dummy
+executables. A normal reopening of the app with real profile dependencies and an update via a public release remain for the authorized homologation.
 
-### Ensaio anterior
+### Previous rehearsal
 
-Na cópia temporária do código da rc.7, o empacotador real gerou um ZIP Windows x64 de 81.508.332 bytes, com manifesto de 300 entradas. O assinador descartável manteve as duas chaves P-256 de teste em memória. Um segundo par foi usado só para os casos de chave incorreta. O canal do pacote foi `Candidate`, sem uso de GitHub Releases ou instalação no Windows. O SHA-256 da rc.7 local continuou igual ao checksum existente.
+In the temporary copy of the rc.7 code, the real packager generated a 81,508,332-byte Windows x64 ZIP, with a manifest of 300 entries. The disposable signer kept two
+P-256 test keys in memory. A second pair was used only for the wrong-key cases. The package channel was `Candidate`, without use of GitHub Releases or installation on
+Windows. The SHA-256 of the local rc.7 remained the same as the existing checksum.
 
-| Caso | Resultado |
+| Case | Result |
 | --- | --- |
-| ZIP x64 e manifesto assinados com o mesmo par incorporado | Aceitos pelo verificador de release e pelo verificador local de pacote (código 0). |
-| SHA-256 externo e interno | ZIP e `.zip.sig` conferiram com `SHA256SUMS.txt`. Todos os 300 hashes do manifesto foram recalculados a partir do mesmo ZIP e conferiram. |
-| ZIP adulterado, sem assinatura ou assinado com outra chave P-256 | Três recusas pelo verificador de release (código 2). |
-| Manifesto local adulterado, sem assinatura ou assinado com outra chave P-256 | Três recusas pelo verificador de pacote (código 2). |
-| Arquivo coberto pelo manifesto alterado na extração | `PortablePackage.VerifyFiles`, chamado diretamente, retornou `VerificationFailed`. |
+| x64 ZIP and manifest signed with the same embedded pair | Accepted by the release verifier and the local package verifier (exit code 0). |
+| External and internal SHA-256 | ZIP and `.zip.sig` matched `SHA256SUMS.txt`. All 300 manifest hashes were recomputed from the same ZIP and matched. |
+| ZIP tampered, unsigned or signed with another P-256 key | Three refusals by the release verifier (exit code 2). |
+| Local manifest tampered, unsigned or signed with another P-256 key | Three refusals by the package verifier (exit code 2). |
+| File covered by the manifest altered during extraction | `PortablePackage.VerifyFiles`, called directly, returned `VerificationFailed`. |
 
-O modo isolado `--verify-wincore-package` aceitou a alteração no arquivo de licença. Ele verifica a assinatura do manifesto, layout e verificações específicas de binários. Para verificar todos os hashes do payload do ZIP, use `--verify-wincore-release`, que executa `PortablePackage.Extract` e `VerifyFiles`. A checagem direta de hashes usou o mesmo pacote e não exigiu outro empacotamento. A validação não demonstrou uma atualização pública, consentimento real pela interface ou migração de dados em instalações existentes. [Entrada do aplicativo](../src/WinCoreManager/App.xaml.cs) · [Verificação de arquivos](../src/WinCoreManager/Services/SelfUpdate/PortablePackage.cs)
+The isolated `--verify-wincore-package` mode accepted the alteration to the license file. It verifies the manifest signature, the layout and the binary-specific
+checks. To verify all the payload hashes of the ZIP, use `--verify-wincore-release`, which runs `PortablePackage.Extract` and `VerifyFiles`. The direct hash check
+used the same package and did not require another packaging. The validation did not demonstrate a public update, a real consent through the interface or data
+migration on existing installations.
+[App entry](../src/WinCoreManager/App.xaml.cs) · [File verification](../src/WinCoreManager/Services/SelfUpdate/PortablePackage.cs)
 
-No helper, `--verify-wincore-package` só roda após a autenticação do ZIP e do manifesto e a conferência dos hashes pela transação. A sondagem valida o modo isolado e a versão solicitada. A abertura da interface normal exige a confirmação de prontidão definida para F2. `VerifyLayout` exige a SemVer completa antes da troca, inclusive para dois pré-lançamentos com a mesma versão numérica do assembly. O empacotador assinado usa `--verify-wincore-release`. A extração recusa caminhos e entradas fora do layout esperado. O helper mantém o ZIP verificado aberto sem compartilhamento de escrita durante a extração.
+In the helper, `--verify-wincore-package` only runs after the ZIP and the manifest have been authenticated and the hashes checked by the transaction. The probe
+validates the isolated mode and the requested version. Opening the normal interface requires the readiness confirmation defined for F2. `VerifyLayout` requires the
+full SemVer before the replacement, including for two pre-releases with the same numeric assembly version. The signed packager uses `--verify-wincore-release`.
+Extraction refuses paths and entries outside the expected layout. The helper keeps the verified ZIP open without write sharing during extraction.
 
-## Confirmação da interface (F2)
+## Interface confirmation (F2)
 
-O helper mantém a trava `.wincore-portable.lock` e o marcador `pending` enquanto a nova versão abre. Depois da sondagem isolada, ele cria um pipe nomeado aleatório restrito à conta atual (`FirstPipeInstance`, uma instância) e inicia `WinCoreManager.exe --wincore-update-session <pipe> <job> <versão anterior>`. Os argumentos não carregam segredo.
+The helper holds the `.wincore-portable.lock` lock and the `pending` marker while the new version opens. After the isolated probe, it creates a random named pipe
+restricted to the current account (`FirstPipeInstance`, one instance) and starts `WinCoreManager.exe --wincore-update-session <pipe> <job> <previous version>`. The
+arguments carry no secret.
 
-1. O app aceita a sessão somente se houver um único `pending`, igual ao job informado, e se o processo servidor do pipe (PID obtido pelo kernel) for `<raiz>\.wincore-update\<job>\WinCoreManager.Update.exe`. Sem isso ele encerra em silêncio e o helper faz o rollback.
-2. O helper só conversa com o cliente cujo PID, obtido pelo kernel, é o do filho que ele iniciou e cujo handle mantém aberto. Ele envia `WCU1 <job> <versão> <nonce>` com 32 bytes aleatórios de uso único.
-3. O app responde `READY <job> <pid> <versão> <nonce>` somente depois de revelar a janela principal, com o dispatcher ocioso e a inicialização síncrona concluída. Um erro fatal antes disso descarta a sessão.
-4. Ao receber a prova exata, com o filho vivo, o helper grava `complete` de forma durável e responde `COMMITTED <job> <nonce>`. Só então libera a trava, que o app adota.
-5. Timeout de 2 minutos, mensagem divergente, canal fechado ou saída do filho fazem o helper encerrar a árvore do filho, executar o rollback autenticado e reabrir a versão anterior verificada. Se o rollback falhar, o `pending` permanece e a mensagem indica a recuperação manual.
-6. Queda após `READY` e antes de `complete`: o app não recebe `COMMITTED`, encontra `pending` e encerra; a próxima abertura exige o recuperador. Queda após `complete`: o app lê o marcador final e segue.
+1. The app accepts the session only if there is a single `pending`, equal to the job provided, and if the pipe's server process (PID obtained from the kernel) is
+   `<root>\.wincore-update\<job>\WinCoreManager.Update.exe`. Otherwise it exits silently and the helper performs the rollback.
+2. The helper talks only to the client whose PID, obtained from the kernel, is that of the child it started and whose handle it keeps open. It sends
+   `WCU1 <job> <version> <nonce>` with 32 random bytes for single use.
+3. The app replies `READY <job> <pid> <version> <nonce>` only after revealing the main window, with the dispatcher idle and the synchronous initialization complete. A
+   fatal error before that discards the session.
+4. On receiving the exact proof, with the child alive, the helper durably writes `complete` and replies `COMMITTED <job> <nonce>`. Only then does it release the
+   lock, which the app adopts.
+5. A 2-minute timeout, a mismatched message, a closed channel or the child's exit make the helper terminate the child's tree, perform the authenticated rollback and
+   reopen the previous verified version. If the rollback fails, the `pending` marker remains and the message indicates manual recovery.
+6. A crash after `READY` and before `complete`: the app does not receive `COMMITTED`, finds `pending` and exits; the next opening requires the recoverer. A crash after
+   `complete`: the app reads the final marker and continues.
 
-O helper passa à sondagem o contrato de dados (`PortableUpdateTransaction.DataContract`, que acompanha `HistoryService.SchemaVersion` e o formato de `settings.json`). Um pacote com outro contrato é recusado antes da abertura normal. Uma mudança incompatível de dados exige um procedimento de migração revisado.
+The helper passes to the probe the data contract (`PortableUpdateTransaction.DataContract`, which tracks `HistoryService.SchemaVersion` and the `settings.json` format).
+A package with another contract is refused before the normal opening. An incompatible data change requires a reviewed migration procedure.
 
-## Identidade do recuperador (S4)
+## Recoverer identity (S4)
 
-`Recovery/WinCoreManager.Recover.exe` fica fora do manifesto e é mantido entre atualizações. O empacotador assinado grava `Recovery/WinCoreManager.Recover.declaration`, com finalidade, caminho, SHA-256 do executável, contrato de recuperação e SHA-256 do SPKI, e sua assinatura P-256 de 64 bytes. O verificador reconstrói o único texto aceito a partir do hash real do arquivo, do próprio contrato e do próprio pin e confere a assinatura. O recuperador nunca atesta a si mesmo.
+`Recovery/WinCoreManager.Recover.exe` is outside the manifest and is kept between updates. The signed packager writes
+`Recovery/WinCoreManager.Recover.declaration`, with purpose, path, the SHA-256 of the executable, the recovery contract and the SHA-256 of the SPKI, and its 64-byte
+P-256 signature. The verifier rebuilds the only accepted text from the file's real hash, from the contract itself and from the pin itself, and checks the signature.
+The recoverer never attests to itself.
 
-- O app, antes de preparar a atualização, e o helper, já com a trava, recusam a troca se a declaração faltar, divergir ou tiver outro contrato.
-- A mensagem de atualização interrompida só indica o recuperador local quando a declaração confere. Caso contrário, orienta a cópia nova verificada de [RECUPERACAO-RECOVERY.md](../tasks/RECUPERACAO-RECOVERY.md).
-- `PortableReleaseVerifier` e `--verify-wincore-release` exigem a declaração válida no ZIP.
-- Limite: com o app e o helper também comprometidos na mesma pasta, não há âncora local. A âncora independente é o bootstrap manual: SHA-256 do ZIP e impressão digital do SPKI por canal autenticado, extração em pasta nova e cópia de `Data/` e `settings.json`. Sem Authenticode de produção, o Windows não confere o recuperador antes de executá-lo.
+- The app, before preparing an update, and the helper, already holding the lock, refuse the replacement if the declaration is missing, differs or has another contract.
+- The message for an interrupted update points to the local recoverer only when the declaration matches. Otherwise it directs the user to a new verified copy from
+  [RECUPERACAO-RECOVERY.md](../tasks/RECUPERACAO-RECOVERY.md).
+- `PortableReleaseVerifier` and `--verify-wincore-release` require a valid declaration in the ZIP.
+- Limit: with the app and the helper also compromised in the same folder, there is no local anchor. The independent anchor is the manual bootstrap: SHA-256 of the ZIP and
+  SPKI fingerprint through an authenticated channel, extraction to a new folder and copy of `Data/` and `settings.json`. Without production Authenticode, Windows does not
+  verify the recoverer before running it.
 
-## Laboratório da edição instalada (Splash e UAC real)
+## Installed-edition laboratory (real Splash and UAC)
 
-O modo `--update-lab` do [VisualHarness](../tools/VisualHarness/UpdateLab.cs) executa a Splash e o `SelfUpdateViewModel` reais da edição instalada. A release vem da memória do processo, e o cliente do GitHub não acessa a rede. As assinaturas usam uma chave P-256 gerada a cada execução e descartada no fim, então a chave oficial e o aplicativo distribuído não mudam. O harness fica fora da solução e dos pacotes, e o app publicado não tem parâmetro equivalente.
+The `--update-lab` mode of the [VisualHarness](../tools/VisualHarness/UpdateLab.cs) runs the real Splash and `SelfUpdateViewModel` of the installed edition. The release comes
+from the process memory, and the GitHub client does not access the network. The signatures use a P-256 key generated on each run and discarded at the end, so the official
+key and the distributed app do not change. The harness is outside the solution and the packages, and the published app has no equivalent parameter.
 
-- Por padrão, o modo `--uac dry-run` registra o pedido de elevação, responde como uma recusa do UAC e não executa nada.
-- O modo `--uac real` abre o instalador verificado com `runas`. Ele só funciona no Windows Sandbox ou com `--confirm-disposable-machine <nome do computador>`. O harness recusa a execução a partir de um processo elevado, e no modo real a escolha na Splash é sempre feita por uma pessoa.
-- `--decision-timeout`, `--simulate-logon`, `--tamper` e `--lang` reproduzem o prazo de 60 segundos, a abertura pelo logon do Windows, o instalador adulterado e o idioma.
-- Cada execução grava um log em `--out`, com as fases, o pedido de elevação, o SHA-256 do arquivo em staging e o estado final.
+- By default, the `--uac dry-run` mode logs the elevation request, responds as a UAC refusal and runs nothing.
+- The `--uac real` mode opens the verified installer with `runas`. It only works in Windows Sandbox or with `--confirm-disposable-machine <computer name>`. The harness refuses
+  to run from an elevated process, and in real mode the choice on the Splash is always made by a person.
+- `--decision-timeout`, `--simulate-logon`, `--tamper` and `--lang` reproduce the 60-second deadline, the opening through the Windows logon, the tampered installer and the language.
+- Each run writes a log to `--out`, with the phases, the elevation request, the SHA-256 of the staged file and the final state.
 
-Nunca use o modo real em um computador com uma instalação do WinCore que precise ser mantida. O roteiro de homologação acompanha cada candidata.
+Never use the real mode on a computer with a WinCore installation that must be kept. The homologation script accompanies each candidate.
 
-## Critérios para o primeiro candidato de produção
+## Criteria for the first production candidate
 
-- Provisionamento executado pessoalmente pelo proprietário. O proprietário confirma a impressão digital do SPKI, a prova de restauração e a custódia, e autoriza expressamente a montagem do candidato.
-- Versão inédita superior a `1.0.0-rc.14`, canal aprovado e diretório de saída novo. Preserve os artefatos antes distribuídos e gere os quatro novos arquivos a partir da árvore de fontes aprovada.
-- SPKI de produção incorporado pelo empacotador no app e no helper, assinaturas verificadas com o SPKI aprovado, checksums válidos e verificação de release com código 0.
-- Repetição do bootstrap manual com o artefato de produção e do ensaio de atualização entre cópias elegíveis com dados fictícios. Inclua consentimento, preservação dos dados, reabertura e rollback controlado. A atualização real no computador principal e a publicação exigem autorizações específicas.
+- Provisioning carried out personally by the owner. The owner confirms the SPKI fingerprint, the restoration proof and custody, and expressly authorizes the assembly of
+  the candidate.
+- A new version higher than `1.0.0-rc.14`, an approved channel and a new output directory. Preserve the artifacts distributed before and generate the four new files from the
+  approved source tree.
+- Production SPKI embedded by the packager in the app and the helper, signatures verified with the approved SPKI, valid checksums and release verification with exit code 0.
+- Repetition of the manual bootstrap with the production artifact, and of the update rehearsal between eligible copies with fictitious data. Include consent, data
+  preservation, reopening and controlled rollback. The real update on the main computer and the publication require specific authorizations.
 
-## Riscos remanescentes
+## Remaining risks
 
-- O bootstrap inicial depende da conferência do hash por um canal autenticado independente. O pin atual exige novo bootstrap em caso de rotação. Cópias antigas com um pin continuam confiando nele.
-- P-256 autentica o ZIP e o manifesto do WinCore. O mecanismo Authenticode de confiança do Windows segue independente.
-- Um caminho de manifesto de 264 caracteres no staging do ensaio falhou na abertura pelo Win32. O mesmo laboratório passou com um `TEMP` mais curto. Use uma pasta local de caminho curto para o portátil e para homologação.
-- DFC-01 (estouro de pilha): o mecanismo foi reproduzido e corrigido. Uma falha repetida durante o layout reabria o diálogo global de erro dentro do próprio loop modal, até esgotar a pilha. Agora o diálogo aparece uma vez e o aplicativo fecha se a falha persistir. A exceção que disparou o crash na rc.6 não foi capturada.
-- DFC-02 (diálogo de arquivo ausente): segue sem causa comprovada. O texto corresponde a uma `FileNotFoundException` sem caminho, que o WPF lança quando o DirectWrite não abre um arquivo de fonte e que `Win32Marshal` também gera para operações de handle sem nome. Na homologação, rode a primeira execução com `tools/Start-WinCoreDiagnostics.ps1` para registrar a pilha.
+- The initial bootstrap depends on checking the hash through an independent authenticated channel. The current pin requires a new bootstrap in case of rotation. Old copies
+  with one pin keep trusting it.
+- P-256 authenticates the WinCore ZIP and manifest. Windows' Authenticode trust mechanism remains independent.
+- A 264-character manifest path in the rehearsal staging failed on opening through Win32. The same laboratory passed with a shorter `TEMP`. Use a short-path local folder for
+  the portable build and for homologation.
+- DFC-01 (stack overflow): the mechanism was reproduced and fixed. A repeated failure during layout reopened the global error dialog inside its own modal loop, until the
+  stack was exhausted. Now the dialog appears once and the app closes if the failure persists. The exception that triggered the crash in rc.6 was not captured.
+- DFC-02 (missing-file dialog): still without a proven cause. The text corresponds to a `FileNotFoundException` without a path, which WPF throws when DirectWrite does not open
+  a font file and which `Win32Marshal` also raises for handle operations without a name. In homologation, run the first execution with
+  `tools/Start-WinCoreDiagnostics.ps1` to record the stack.

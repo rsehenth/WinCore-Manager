@@ -5,14 +5,13 @@ using WinCoreManager.Services.Uninstaller;
 namespace WinCoreManager.Tests;
 
 /// <summary>Reprodução dos defeitos da auditoria contra o código anterior às correções.</summary>
-public class ResidueAuditReproTests : IDisposable
+public partial class ResidueDetectionTests
 {
     private const string OwnKey = @"HKEY_CURRENT_USER\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\ExemploApp";
-    private readonly ResidueTestEnvironment _env = new("repro");
-    private readonly FakeResidueRegistryReader _reader = new();
-    private readonly FakeResidueRegistryWriter _writer = new();
+    private readonly FakeResidueRegistryReader _reproReader = new();
+    private readonly FakeResidueRegistryWriter _reproWriter = new();
 
-    private static InstalledProgram Program(string location = "", string uninstall = "") => new()
+    private static InstalledProgram ReproProgram(string location = "", string uninstall = "") => new()
     {
         Name = "Exemplo App",
         RegistryKeyName = "ExemploApp",
@@ -30,9 +29,9 @@ public class ResidueAuditReproTests : IDisposable
         var uninstaller = Path.Combine(directory, "unins000.exe");
         File.WriteAllText(uninstaller, "x");
         var view = new FakeRegistryView(new FakeRegistryKey("ExemploApp", OwnKey, true));
-        var engine = new ResidueDetectionEngine(view, _reader, _env.Rules);
+        var engine = new ResidueDetectionEngine(view, _reproReader, _env.Rules);
 
-        var result = engine.Detect(Program(directory, $"\"{uninstaller}\""), [], CancellationToken.None);
+        var result = engine.Detect(ReproProgram(directory, $"\"{uninstaller}\""), [], CancellationToken.None);
 
         Assert.DoesNotContain(result.Items, i => i.Confidence == ResidueConfidence.High);
     }
@@ -43,7 +42,7 @@ public class ResidueAuditReproTests : IDisposable
         var shared = Path.Combine(_env.Root, "Apps", "Exemplo App");
         var other = Path.Combine(shared, "Outro Produto");
         Directory.CreateDirectory(other);
-        var engine = new ResidueDetectionEngine(new FakeRegistryView(), _reader, _env.Rules);
+        var engine = new ResidueDetectionEngine(new FakeRegistryView(), _reproReader, _env.Rules);
         var otherProgram = new InstalledProgram
         {
             Name = "Outro Produto",
@@ -52,7 +51,7 @@ public class ResidueAuditReproTests : IDisposable
             InstallLocation = other,
         };
 
-        var result = engine.Detect(Program(shared), [otherProgram], CancellationToken.None);
+        var result = engine.Detect(ReproProgram(shared), [otherProgram], CancellationToken.None);
 
         Assert.DoesNotContain(result.Items, i => i.Location == shared && i.Confidence == ResidueConfidence.High);
     }
@@ -66,7 +65,7 @@ public class ResidueAuditReproTests : IDisposable
             values[$"v{i}"] = "x";
         }
 
-        _reader.Add(ResidueRegistryHive.CurrentUser, @"SOFTWARE\Exemplo App", values);
+        _reproReader.Add(ResidueRegistryHive.CurrentUser, @"SOFTWARE\Exemplo App", values);
         var service = CreateQuarantine();
 
         var entry = TryExport(service);
@@ -81,7 +80,7 @@ public class ResidueAuditReproTests : IDisposable
     [Fact]
     public void R04_ExportacaoRegUsaFormatoValido()
     {
-        _reader.Add(ResidueRegistryHive.CurrentUser, @"SOFTWARE\Exemplo App", new Dictionary<string, object>
+        _reproReader.Add(ResidueRegistryHive.CurrentUser, @"SOFTWARE\Exemplo App", new Dictionary<string, object>
         {
             ["Bin"] = new byte[] { 0xDE, 0xAD },
             ["Neg"] = -1,
@@ -141,7 +140,7 @@ public class ResidueAuditReproTests : IDisposable
     }
 
     private ResidueQuarantineService CreateQuarantine() =>
-        new(Path.Combine(_env.Root, "quarantine"), _reader, _writer, _env.Rules);
+        new(Path.Combine(_env.Root, "quarantine"), _reproReader, _reproWriter, _env.Rules);
 
     private static QuarantineEntry? TryExport(ResidueQuarantineService service)
     {
@@ -155,6 +154,4 @@ public class ResidueAuditReproTests : IDisposable
             return null;
         }
     }
-
-    public void Dispose() => _env.Dispose();
 }

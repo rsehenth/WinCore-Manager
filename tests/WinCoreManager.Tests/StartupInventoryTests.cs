@@ -6,7 +6,7 @@ using WinCoreManager.Services.Startup;
 
 namespace WinCoreManager.Tests;
 
-public sealed class StartupInventoryTests
+public sealed partial class StartupInventoryTests
 {
     [Fact]
     public async Task Registro_usa_HKCU_compartilhado_e_ambas_as_visoes_HKLM()
@@ -234,7 +234,7 @@ public sealed class StartupInventoryTests
     }
 }
 
-public sealed class StartupChangesTests
+public sealed partial class StartupInventoryTests
 {
     [Fact]
     public async Task Desativa_e_restaura_com_rename_nativo_e_historico_sem_tocar_no_executavel()

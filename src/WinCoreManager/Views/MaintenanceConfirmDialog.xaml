@@ -28,7 +28,8 @@
                 BorderThickness="0,1,0,0"
                 Padding="28,16">
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                <Button Content="{loc:Loc UI.Cancel}"
+                <Button x:Name="CancelButton"
+                        Content="{loc:Loc UI.Cancel}"
                         IsCancel="True"
                         IsDefault="True"
                         MinWidth="110"

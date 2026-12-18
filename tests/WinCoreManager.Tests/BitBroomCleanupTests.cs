@@ -12,7 +12,7 @@ using WinCoreManager.ViewModels;
 
 namespace WinCoreManager.Tests;
 
-public sealed class BitBroomCleanupTests
+public sealed partial class CleanupTests
 {
     [Theory]
     [InlineData(@"C:\Temp\Child", @"c:\temp\", true)]

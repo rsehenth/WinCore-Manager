@@ -1,0 +1,186 @@
+# Local logos for the App Center
+
+RC.22 added 47 PNG files from `src/WinCoreManager/Assets/AppLogos/` to identify applications in the App Center. Stable cycle
+Step 02 raised the set to 48 files with `marktext.png`. Step 07C of the 1.1.0 cycle added nine files, for a total of 57; in
+Step 08B, eight of them were removed for lack of documented redistribution permission and now use the category's generic icon.
+Step 08A of the 1.1.3 cycle added nine more files supplied by the project owner, bringing the current set to 58 PNG files,
+including `windirstat.png`, kept under CC BY 3.0. The Stirling PDF artwork remains in a separate resource,
+`src/WinCoreManager/Assets/Icons/stirling_pdf.png`.
+
+The table and notes below record Step 8B. The set includes seven IDs beyond the 40 recorded in that step: `framework35`,
+`klite`, `opera-gx`, `rufus`, `soulseek`, `vc-aio` and `ventoy`. The provenance and licensing of the historical images added or
+replaced after Step 8B remain as recorded previously.
+
+WinCore Manager is free software. The App Center uses third-party logos only to visually identify the applications it offers
+through their respective download sources. **Names, trademarks, icons and logos belong to their respective owners.** WinCore
+Manager does not claim ownership of them and does not declare any affiliation, sponsorship or endorsement by the manufacturers.
+The WinCore Manager license grants no rights to these trademarks.
+
+## Known provenance
+
+The 40 images of the historical inventory were provided by the project owner (record of 2026-12-04). The source page of each one
+and a license text were not provided. No license or authorization was verified for them.
+
+## Recorded restrictions, for the owner's decision before publication
+
+The following restrictions were reviewed against publisher sources where available. The historical supplied PNGs still need to be traced to their exact originals.
+
+| ID | Recorded restriction |
+| --- | --- |
+| `signal` | [Signal’s terms](https://signal.org/legal/) require written permission for logo use. The [brand guidelines](https://signal.org/brand/) define specific permitted uses. Permission for the embedded image is undocumented. |
+| `zen` | The [official branding archive](https://github.com/zen-browser/branding-archive) declares CC BY-NC-SA 4.0 for its logos and icons. The supplied image has not been matched to that archive. |
+| `telegram`, `inkscape`, `peazip` | The earlier review recorded restrictions on redistribution. [Telegram’s press page](https://telegram.org/press/) identifies permitted illustrative uses. [Inkscape’s trademark policy](https://inkscape.org/about/trademark-policy/) and [PeaZip’s official themes documentation](https://peazip.github.io/peazip-themes.html) do not independently establish permission for the supplied files as embedded here. |
+| `tor-browser` | The [Tor trademark policy](https://www.torproject.org/about/trademark/) distinguishes references to the product from use of graphic marks. The basis for use of the embedded graphic remains unverified. |
+
+## VSCodium
+
+The embedded VSCodium icon is the unmodified `paulo22s` design by [psergiojr](https://github.com/psergiojr/vscodium-logo-ideas), under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The file is byte-identical to the [upstream ICO](https://github.com/VSCodium/icons/blob/b96d266673cd1d7a09d4ddd869c669fcb7a1e8ba/icons/win32/nobg/blue1/paulo22s.ico) and [VSCodium's Windows icon](https://github.com/VSCodium/vscodium/blob/822731d026fbdad499a488542b56c96c08e9e68d/src/stable/resources/win32/code.ico).
+
+The ICO SHA-256 is `1ef526a458ddf66003b0d53b26660d10b81778cea647200abbcfebab48e86a28`. The [pinned upstream catalog](https://github.com/VSCodium/icons/blob/b96d266673cd1d7a09d4ddd869c669fcb7a1e8ba/README.md) identifies the variant's author and terms. The [software MIT text](../src/WinCoreManager/ThirdParty/VSCodium.LICENSE.txt) is shipped separately at `Licencas/VSCodium.LICENSE.txt`.
+
+## Step 07C (1.1.0) — logos supplied by the owner and the Step 08B decision
+
+On 2026-12-16 the owner supplied nine files from the `logo` folder on the desktop. Each was converted to PNG (or only reduced,
+never enlarged), preserving aspect ratio and transparency. The project does not depend on OneDrive or the original directory.
+In the Step 08B review, the official sources of the rights holders were consulted, and the eight files without a documented
+redistribution basis were removed from `Assets/AppLogos/` and `Themes/Icons.xaml`; those cards now show the category's generic
+icon, and no applications were removed from the catalog. `windirstat` was kept, with CC BY 3.0 attribution. The SHA-256 hashes
+below are of the source files.
+
+| ID | Source file | Status in 1.1.0 | Basis consulted |
+| --- | --- | --- | --- |
+| `desktop8` | `net8.png` | Removed; generic icon | Owner's artwork with no proven source/license; `.NET` is a trademark of the .NET authors and their brand guidelines apply. |
+| `desktop10` | `net10.png` | Removed; generic icon | Same. |
+| `desktop11` | `net11.png` | Removed; generic icon | Same. |
+| `nvidia` | `nvidia.png` | Removed; generic icon | NVIDIA: logo use only in an expressly written authorization; use implies partnership/endorsement. |
+| `python` | `Python.webp` | Removed; generic icon | The PSF allows an unaltered logo for non-commercial use but requires a PSF source and the TM symbol; the file's provenance is not proven. |
+| `qoder` | `qoder.png` | Removed; generic icon | No license or official brand-use guideline found; Alibaba trademark. |
+| `windirstat` | `windirstat.png` | Kept; CC BY 3.0 | The official WinDirStat repository declares the logo and derivatives under CC BY 3.0; attribution recorded in `THIRD-PARTY-NOTICES.md`. |
+| `openbot` | `openbot.webp` | Removed; generic icon | The PolyForm Noncommercial license covers the code; it grants no rights to the trademark or logo. |
+| `docker` | `docker.webp` | Removed; generic icon | Docker requires prior, express authorization for logo use; there is no exception for non-commercial use. |
+
+Official sources consulted: [NVIDIA Logo and Brand Guidelines](https://www.nvidia.com/en-us/about-nvidia/legal-info/logo-brand-usage/),
+[Docker Trademark Guidelines](https://www.docker.com/legal/trademark-guidelines/),
+[PSF Trademark Usage Policy](https://www.python.org/psf/trademarks/),
+[The Python Logo](https://www.python.org/community/logos/),
+[.NET Brand Guidelines](https://github.com/dotnet/brand),
+[WinDirStat](https://github.com/windirstat/windirstat) and the [OpenBot website](https://openbot.run/).
+
+The IDs `desktop8`, `desktop10` and `desktop11` are the existing .NET Desktop runtimes; `aspnet10` keeps its previous artwork.
+With the removal of the eight logos, the corresponding entries have no remote source and use the category's generic fallback.
+
+New applications: `openbot` (WinGet `SynthetifyLabs.OpenBot`, publisher Synthetify Labs, website openbot.run, PolyForm
+Noncommercial 1.0.0 license, Productivity category) and `docker` (WinGet `Docker.DockerDesktop`, publisher Docker Inc., Development
+category, compatibility note). Docker Desktop requires WSL 2 or Hyper-V with virtualization enabled in the BIOS; WinCore does not
+enable these features.
+
+## Step 08A (1.1.3) — logos supplied by the owner
+
+On 2026-12-18 the owner supplied nine files from the `logos` folder on the desktop for the new App Center entries. Each was
+converted to a 256×256 RGBA PNG with no metadata, outer transparency cropped (alpha ≤ 8), proportional fit to 224×224 with
+Lanczos resampling and centering. The opaque `youtubedl.png` background (`#F0F0F0`, solid) was made transparent, following
+the `uv` precedent. No mark was recolored, distorted or redrawn. The project does not depend on OneDrive or the original
+directory.
+
+| ID | Source file | SHA-256 of the original | SHA-256 of the embedded PNG |
+| --- | --- | --- | --- |
+| `youtube-dl` | `youtubedl.png` | `3ad7e6463b99230ba36fbc6c23bd4ce22b47ae6256164c83d380ebbba705827d` | `fbd55cce5d2788ac80c092c6a85fbe5abd478dc18334d631a52e880218ea3d21` |
+| `kodi` | `kodi.png` | `e6aabcd2dfca86c910669bd137a6dcef588e0cf82bba86d88786a5f48b87b59d` | `c7495e008806ce86452d3cd46ef7673dec34a9e65d9f469d0e2574112c8d55c5` |
+| `libreoffice` | `libre.png` | `5a11b01a201e9600deaa2fe903fd8f400d8d9867b4e4af5b40e3312b257feced` | `61c4b1cb827fab0065c98d1981bf60dc1a8dceca7ecae7f99357af8fb6490171` |
+| `mumuplayer` | `mumuplayer.png` | `1ce3145bdf6e7e497310dd391fd20d9b3f66e702bd8e9af81c44c928183e80d7` | `1576f9127fa46dc4afee915deae43df16c077cdb70fd9f9cd4790be0ceea62a9` |
+| `cpuz` | `cpuz.png` | `9ac99de4c1fd39495dd466f921c1f8d4447cca763be9d14c7640034b37853da0` | `398e16e264465318f67ddf8a50ec733d43bb643689a2924b42fb3d3558983854` |
+| `appflowy` | `appflow.webp` | `9db1ba262a386a2c5f5eed27253038dc867c1b6626cbe2e4daefb1caf70329bb` | `70c4cc0a6f53cffe542af23dfbcd3587dd26852401aa9b42ed3a17497f2c474e` |
+| `concat` | `concat.webp` | `f3763c9cac8e9db766794c0fdb2c0b5c4279a179583b88f8545873bf84963ea2` | `9148b27962cf33bfa30e13ef04dd46c29b81640ef48c76d67f93a94d79d464f4` |
+| `penpot` | `penpot.png` | `0735e46aaf4cab3dac287b92af84e607e3fe1428ba10b3383e7200874e4871a1` | `0727a233754b36a76723a42c98a772a16a95a591bf0c90be85374c527da61442` |
+| `excalidraw` | `excalidra.png` | `d5532ac40c372528ffb15343d83e07f7a0b9b78156d6ad203c4f7d605c252c74` | `8c6f79de0772d1017ceebfb657caac40ceea641450907b6e88e6136c3382bb17` |
+
+The new entries are `youtube-dl` (WinGet `youtube-dl.youtube-dl`), `kodi` (WinGet `XBMCFoundation.Kodi`), `libreoffice`
+(WinGet `TheDocumentFoundation.LibreOffice`), `cpuz` (WinGet `CPUID.CPU-Z`, category Hardware and diagnostics), `appflowy`
+(WinGet `AppFlowy.AppFlowy`), and the browser or publisher-page entries `mumuplayer`, `concat`, `penpot` and `excalidraw`.
+No WinGet package is used for `mumuplayer`, `concat`, `penpot` and `excalidraw`; `penpot` and `excalidraw` are presented as
+web apps that open in the browser.
+
+## MarkText — Stable 1.0.0 Step 02
+
+On 2026-12-12 the owner supplied `mark-text.png` (1025×1025, RGBA). The original file was kept outside the repository; the embedded
+resource is a reduction to 256×256 with Lanczos resampling in premultiplied alpha, without metadata, without recoloring,
+distorting or redrawing the mark. The MarkText application is MIT-licensed; the mark belongs to its rights holders, like the others.
+
+| ID | Application | Trademark owner | Original file | SHA-256 of the original | SHA-256 of the embedded PNG |
+| --- | --- | --- | --- | --- | --- |
+| `marktext` | MarkText | MarkText Contributors | `mark-text.png` | `53e9fb3cfe5efb2ca0e77ad7dcbf56835373ae797d36a87479f207ed8a8d90d4` | `cdd29e9d1d700df580abe9032a649139fe638de31c76a1e8e153de39e6a8071b` |
+
+## Images discarded in Step 8B
+
+The visual review of Step 8B discarded the three files received below. The RC.22 inventory contains current resources for `vc-aio`
+and `klite`. The table records the files evaluated in that step.
+
+| ID | File received | What the image shows |
+| --- | --- | --- |
+| `vc-redist` | `vc-redist.png` | Visual Studio Code symbol |
+| `vc-aio` | `vc-aio.png` | Visual Studio symbol |
+| `klite` | `klite.jpg` | Media Player Classic icon, a component of the package |
+
+## Caveats for the owner's visual review
+
+- `7zip` (embedded): the source file has an irregular transparent cut-out within the white of the document. The drawing was not
+  changed; the light plate hides it.
+- `xna` (embedded): wide, thin logotype, hard to read between 26 and 40 px.
+
+## Transformations
+
+All: PNG RGBA 256×256, sRGB, 96 DPI, no metadata, outer transparency cropped (alpha ≤ 8), proportional fit to 224×224 (192×192 on
+a plate) with Lanczos resampling and centering. No mark was recolored, distorted or redrawn.
+
+- **Light neutral plate** (`#F3F7FC`, 224×224, radius 56): `7zip`, `github-cli` and `inkscape`, which lost their outline or
+  disappeared in the Dark theme.
+- **`uv`**: the file received is opaque, with a dark background (`#181825`) and a pink mark, not a white background. The background
+  connected to the four corners was removed (tolerance 12), and the anti-aliased edges became partial transparency in the mark's
+  color. Legible in both themes, without a plate.
+- **Enlargement**: only `virtualbox` (200×171, 1.12×).
+- The 40 files of the historical inventory totaled **1,020,217 bytes**; none exceeds 200 KB.
+
+## Files
+
+| ID | Application | Trademark owner (presumed from the product) | Original file | SHA-256 of the normalized PNG |
+| --- | --- | --- | --- | --- |
+| `7zip` | 7-Zip | Igor Pavlov | `7zip.jpg` | `6567288e8d32607bb5d34d5b5205741bd12846c1abc229d881a68493b27af3e2` |
+| `adwcleaner` | Malwarebytes AdwCleaner | Malwarebytes | `adwcleaner.png` | `06dcfcd76145a903a92ac7b24c2443830b4382b46d83f8d5c98c725ce0725287` |
+| `amd` | AMD drivers | Advanced Micro Devices | `amd.png` | `db0658e1eabd4daf84b577e144c22202703c9ad5af231984a2c7cb5a15eec0de` |
+| `aspnet10` | Microsoft ASP.NET Core Runtime 10 | Microsoft | `aspnet.png` | `f92d5cd1130e31ea4f8caa87792482c3f897e5a56b8563cea2e8e3fb7fee06ad` |
+| `brave` | Brave Browser | Brave Software | `brave.png` | `726196a52347ed4c01040244b4723c5099659f44e9667a632058145506312197` |
+| `directx` | DirectX End-User Runtime Web Installer | Microsoft | `directx.png` | `beb2c8db5f9096b8aec9cc63c5b2e5db2e9c13e4c2765e5754ec2d23d8206a0a` |
+| `ea` | EA app | Electronic Arts | `ea-app.png` | `778f72a89c130328a8a3a6eff9863bb21d2bdaccf4f20dfd5e802b10b58cceb5` |
+| `epic` | Epic Games Launcher | Epic Games | `epic.png` | `4cf1f7e0e2d6e8b5e86ef6857fc9994db02409bf08552ab094df69618a6cc3ef` |
+| `firefox` | Mozilla Firefox | Mozilla | `firefox.png` | `b3f21175e1a0f47da058abecd5e756610f8c88f10aaefea06d2bb4763bd99ff1` |
+| `freebuff` | Freebuff | not identified | `freebuff.png` | `f3001fcabf5d3ed26903e46028b96697d9130567ba60f9e14a446531ede54351` |
+| `github-cli` | GitHub CLI | GitHub | `github-cli.png` | `d9a687451b996c9cde38a8f9f9002ec626a2293f413f401435a620ae0babf777` |
+| `gog` | GOG GALAXY | GOG (CD PROJEKT) | `gog.png` | `ee45111d68f0d475e5efab107375a86d61bede3aa0aac65c8aecb08741d701fa` |
+| `inkscape` | Inkscape | Inkscape Project | `Inkscape.png` | `d24ea6971f17eb01341a1839e1ea8d45171d5edb40d63e9f9627109886dbcfd5` |
+| `java` | Java | Oracle | `java.png` | `44db022a81338462c7019c5c008f9da702445ca9c0b9e040eb24380755213cad` |
+| `librewolf` | LibreWolf | LibreWolf | `librewolf.png` | `955d84c6bf811a96bba426ed3230b3cc5500e5b1521a5f739268c0e32fd04f3a` |
+| `mediahuman` | MediaHuman YouTube to MP3 Converter | MediaHuman | `mediahumanyoutube.png` | `9dee7b2c45480ac8f8d7650d55adb7001907d1927b9b0733dae4d2f13be656a0` |
+| `misterdownload` | Mister Download Manager | Ahmed Nefzaoui | `misterdownloadmanager.png` | `e26f3932aeafbe9c581985f9008a8259fa16518a3ab9534e69fd53954fe10e67` |
+| `notepad-plus-plus` | Notepad++ | Notepad++ | `notepadplus.png` | `8972f6079f168557ff48319e866c9d760f68a1ffde63b41566397ddc22302df4` |
+| `opera` | Opera | Opera | `opera.png` | `00991594527b7517f699d87372a18accdc363fa14dff9671da929ec3b4f4e8f3` |
+| `peazip` | PeaZip | Giorgio Tani | `peazip.png` | `b5d2ee57ec51536596711e285c7022f54d79dea4f6d2a308c2e9f88d8fa4327b` |
+| `postman` | Postman | Postman | `postman.png` | `38e32bece76f4dadb029ccab389df9a3d775c4c76368b1d0c2e5f2fe149c3c3c` |
+| `signal` | Signal | Signal | `signal.png` | `fd67e41d96dfa1d6e4745fb09e4d5972fc0a5c94402136d19147ea2a4fd639d2` |
+| `slack` | Slack | Slack (Salesforce) | `slack.png` | `9a49207da939814e628bc5d6793214a9772febf6b63ce9f9fdca4658ca16ade8` |
+| `teams` | Microsoft Teams | Microsoft | `microsoft-teams.png` | `ce16c61848a602dc8bd59e563d9a8556bf520e042edf966c8c4e1d5c73c1dfe2` |
+| `teamspeak` | TeamSpeak | TeamSpeak Systems | `teamspeak.png` | `e3d0027ea1e2f78fef406906a58cac1cb104c09a841b123d09c68f554bda396c` |
+| `telegram` | Telegram Desktop | Telegram | `telegram.png` | `cb35944184dee2d2b42424e0a3a85b5c9c6bfa4c4a023993c1765c35c1aa9706` |
+| `thunderbird` | Mozilla Thunderbird | Mozilla | `Thunderbird.png` | `4501069a7c1b8630d6d8bbd74d235788dd8a49fb1d874f533dbceff7f1ed37ea` |
+| `tor-browser` | Tor Browser | The Tor Project | `tor-browser.png` | `af151692ed6b3975e8d10e03276787981033df730bf2e667a92c573c06b082c2` |
+| `tracedraw` | TraceDraw | TraceDraw | `tracedraw.png` | `d0bede3c76b17ad39f82427989e6ab1ff981248c891f6db09030f9253c742158` |
+| `ubisoft` | Ubisoft Connect | Ubisoft | `ubisoft.png` | `e2a74ab550b51e2632fdce556696563e5c649cd1e6b7b39480764aad06e128a7` |
+| `uv` | uv | Astral | `uv.png` | `583809c870dfc99546961ff4bb12df53097b35ae4dbf6bb2ce06b2868b8bd3e8` |
+| `viber` | Viber | Rakuten Viber | `viber.png` | `6663940ac063f9cb3cdd056c331ba6326677ac099a08943fcb41287a5cc16c01` |
+| `virtualbox` | Oracle VM VirtualBox | Oracle | `virtualbox.png` | `841969aac16e858432d5bc7fe87f84487c3f86de004c27875d8841e4728984f5` |
+| `vivaldi` | Vivaldi | Vivaldi Technologies | `vivaldi.png` | `0a052a6c145fabf884d05a0ee64eb23984f5bf85d22bf4c56ad221a0790392cf` |
+| `vscode` | Visual Studio Code | Microsoft | `vscode.png` | `faad3cfaee9b62f952386764027429b30a94414d2b64b31c667fc1af4f370f39` |
+| `whatsapp` | WhatsApp | WhatsApp (Meta) | `WhatsApp.png` | `001d39dacc7b38496ac5d25e6994d48d9e1fe573bf7ccd676a4535c3b52e39b2` |
+| `xbox` | Xbox | Microsoft | `xbox.png` | `e8be521e71f7033cac18e5720a0095627d1bff70695ff4bf5ef9e49efe27cf98` |
+| `xna` | Microsoft XNA Framework Redistributable 4.0 Refresh | Microsoft | `xna.png` | `0aca4a5f63b821675b51244ae72a6947ace5636f5108fdc77b7a9401aaa60399` |
+| `zen` | Zen Browser | Zen Browser | `zenbrowser.png` | `ea6765bf7e4fe856fe52806c51858d9767174833fcaf0a3b86d47ace44a27392` |
+| `zoom` | Zoom | Zoom Communications | `zoom.png` | `6e7bcd81875dc630b4667ea563d04ffb16ae9f1e8fec1fcf6c65a0abe48b7edb` |

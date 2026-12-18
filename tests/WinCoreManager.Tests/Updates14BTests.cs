@@ -7,7 +7,6 @@ using System.Windows.Automation.Peers;
 using System.Windows.Automation.Provider;
 using System.Windows.Controls;
 using System.Windows.Media;
-using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using WinCoreManager.Localization;
 using WinCoreManager.Models;
@@ -18,7 +17,7 @@ using Xunit;
 
 namespace WinCoreManager.Tests;
 
-public sealed class Updates14BTests
+public sealed partial class Updates14BTests
 {
     [Theory]
     [InlineData(false)]
@@ -162,7 +161,10 @@ public sealed class Updates14BTests
         }).ToArray();
         var service = new WinGetOperationFixture(0) { Packages = packages, Version = package => package.Id == packages[0].Id ? "1.0" : "2.0" };
         var history = new FakeHistoryService();
-        var vm = new UpdatesViewModel(service, history, settings, store);
+        var vm = new UpdatesViewModel(service, history, settings, store)
+        {
+            ConfirmationDelays = [TimeSpan.FromMilliseconds(10), TimeSpan.FromMilliseconds(10)],
+        };
         service.Run = (package, control, _) =>
         {
             control.RootIdentity = new(int.MaxValue, 1);
@@ -182,13 +184,15 @@ public sealed class Updates14BTests
         await vm.RecheckInterruptionAsync();
         Assert.True(store.HasReceipt);
         Assert.Single(service.Launched);
-        if (scenario == "unchanged") await CaptureRecoveryAsync(vm, "fila-suspensa-Dark-pt-BR");
 
         boot = WinGetOperationTests.BootAfter;
         if (scenario == "damaged-queue")
         {
             File.WriteAllText(Path.Combine(settings.DataDirectory, "winget-update.json.queue"), "{invalid");
-            vm = new UpdatesViewModel(service, history, settings, store);
+            vm = new UpdatesViewModel(service, history, settings, store)
+            {
+                ConfirmationDelays = [TimeSpan.FromMilliseconds(10), TimeSpan.FromMilliseconds(10)],
+            };
             Assert.True(vm.HasInterruptedUpdate);
             Assert.False(vm.HasSuspendedQueue || vm.ShowResumeUpdates);
             await vm.RefreshCommand.ExecuteAsync(null);
@@ -196,7 +200,10 @@ public sealed class Updates14BTests
         }
         if (scenario == "restart")
         {
-            vm = new UpdatesViewModel(service, history, settings, store);
+            vm = new UpdatesViewModel(service, history, settings, store)
+            {
+                ConfirmationDelays = [TimeSpan.FromMilliseconds(10), TimeSpan.FromMilliseconds(10)],
+            };
             Assert.True(vm.HasInterruptedUpdate);
             Assert.Equal(9, vm.SuspendedUpdateCount);
             Assert.False(vm.ShowResumeUpdates);
@@ -216,11 +223,16 @@ public sealed class Updates14BTests
         }
 
         Assert.True(vm.ShowResumeUpdates);
-        if (scenario == "unchanged") await CaptureRecoveryAsync(vm, "retomada-liberada-Dark-pt-BR");
-        var secondInstance = scenario == "claimed" ? new UpdatesViewModel(service, history, settings, store) : null;
+        var secondInstance = scenario == "claimed" ? new UpdatesViewModel(service, history, settings, store)
+        {
+            ConfirmationDelays = [TimeSpan.FromMilliseconds(10), TimeSpan.FromMilliseconds(10)],
+        } : null;
         if (scenario == "restart")
         {
-            vm = new UpdatesViewModel(service, history, settings, store);
+            vm = new UpdatesViewModel(service, history, settings, store)
+            {
+                ConfirmationDelays = [TimeSpan.FromMilliseconds(10), TimeSpan.FromMilliseconds(10)],
+            };
             Assert.Equal(9, vm.SuspendedUpdateCount);
             Assert.True(vm.ShowResumeUpdates);
         }
@@ -258,7 +270,6 @@ public sealed class Updates14BTests
                     Assert.Contains(vm.ResumeDifferences, entry => entry.Contains("Fixture 3"));
                     Assert.Equal(8, vm.SelectedCount);
                     Assert.False(vm.Rows.Single(row => row.Id == packages[0].Id).IsSelected);
-                    await CaptureRecoveryAsync(vm, "inventario-alterado-Dark-pt-BR");
                 }
                 else Assert.Equal(9, vm.SuspendedUpdateCount);
             }
@@ -273,7 +284,10 @@ public sealed class Updates14BTests
         var store = WinGetOperationTests.ReviewStore(settings, () => WinGetOperationTests.BootBefore);
         var service = new WinGetOperationFixture(10) { Version = _ => null };
         var history = new FakeHistoryService();
-        var vm = new UpdatesViewModel(service, history, settings, store);
+        var vm = new UpdatesViewModel(service, history, settings, store)
+        {
+            ConfirmationDelays = [TimeSpan.FromMilliseconds(10), TimeSpan.FromMilliseconds(10)],
+        };
         service.Run = (_, control, _) =>
         {
             control.PersistLaunchIntent!();
@@ -325,10 +339,8 @@ public sealed class Updates14BTests
     }
 
     [Theory]
-    [InlineData("pt-BR", AppTheme.Light)]
-    [InlineData("en-US", AppTheme.Light)]
     [InlineData("pt-BR", AppTheme.Dark)]
-    [InlineData("en-US", AppTheme.Dark)]
+    [InlineData("en-US", AppTheme.Light)]
     public Task Wpf_download_phases_and_stop_are_accessible_in_both_languages_and_themes(string language, AppTheme theme) =>
         WpfTestThread.Run(async () =>
     {
@@ -372,7 +384,6 @@ public sealed class Updates14BTests
             service.Output!("Downloading https://example.invalid/fixture");
             await WaitForStatus("Downloading");
             Assert.True(progress.IsIndeterminate && progress.IsVisible);
-            await CaptureAsync(page, $"indeterminado-{theme}-{language}");
 
             service.Output("██░ 85.4 MB / 203.1 MB");
             await WinGetCancellationTests.WaitUntilAsync(() => !progress.IsIndeterminate);
@@ -387,7 +398,6 @@ public sealed class Updates14BTests
             await Task.Delay(550);
             service.Output("██░ 90.0 MB / 203.1 MB");
             await WinGetCancellationTests.WaitUntilAsync(() => vm.DownloadRate.Contains("/s", StringComparison.Ordinal));
-            await CaptureAsync(page, $"download-{theme}-{language}");
 
             service.Output("Successfully verified installer hash");
             await WaitForStatus("Progress.HashVerified");
@@ -403,14 +413,12 @@ public sealed class Updates14BTests
             await stopRequested.Task.WaitAsync(TimeSpan.FromSeconds(3));
             await WaitForStatus("QueueStopping");
             Assert.False(button.IsEnabled);
-            await CaptureAsync(page, $"solicitando-parada-{theme}-{language}");
             release.TrySetResult();
             await run;
             await WaitForStatus("QueueStopped");
             Assert.Contains(LocalizationService.Current["Message.CanceledByTheUser"],
                 PresentationText.Translate(vm.OperationResult, LocalizationService.Current.Culture));
             Assert.False(button.IsVisible);
-            await CaptureAsync(page, $"fila-interrompida-{theme}-{language}");
 
             async Task WaitForStatus(string key) => await WinGetCancellationTests.WaitUntilAsync(() =>
                 status.Text == LocalizationService.Current["UpdateOperation." + key]);
@@ -433,36 +441,5 @@ public sealed class Updates14BTests
         window.SetResourceReference(Control.BackgroundProperty, "WindowBgBrush");
         window.Show();
         return window;
-    }
-
-    private static async Task CaptureRecoveryAsync(UpdatesViewModel viewModel, string name)
-    {
-        if (Environment.GetEnvironmentVariable("WINCORE_14B_SCREENSHOTS") is not { Length: > 0 }) return;
-        ThemeResources.Install(Application.Current.Resources, AppTheme.Dark);
-        var page = new UpdatesPage { DataContext = viewModel };
-        var window = Open(page);
-        try { await CaptureAsync(page, name); }
-        finally { window.Close(); }
-    }
-
-    private static async Task CaptureAsync(FrameworkElement element, string name)
-    {
-        if (Environment.GetEnvironmentVariable("WINCORE_14B_SCREENSHOTS") is not { Length: > 0 } path) return;
-        await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
-        element.UpdateLayout();
-        var frame = new DrawingVisual();
-        using (var drawing = frame.RenderOpen())
-        {
-            var bounds = new Rect(element.RenderSize);
-            drawing.DrawRectangle((Brush)element.FindResource("WindowBgBrush"), null, bounds);
-            drawing.DrawRectangle(new VisualBrush(element), null, bounds);
-        }
-        var image = new RenderTargetBitmap((int)Math.Ceiling(element.ActualWidth), (int)Math.Ceiling(element.ActualHeight),
-            96, 96, PixelFormats.Pbgra32);
-        image.Render(frame);
-        var encoder = new PngBitmapEncoder();
-        encoder.Frames.Add(BitmapFrame.Create(image));
-        using var file = File.Create(Path.Combine(path, name + ".png"));
-        encoder.Save(file);
     }
 }

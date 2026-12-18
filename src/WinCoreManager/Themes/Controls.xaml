@@ -18,8 +18,12 @@
     <DataTemplate x:Key="UpdaterStatusTemplate">
         <Grid>
             <TextBlock x:Name="Status" Text="{loc:Localized SimpleStatusText}" TextWrapping="Wrap"
+                       AutomationProperties.AutomationId="SelfUpdateBannerStatus"
+                       AutomationProperties.ItemStatus="{Binding AutomationState}"
                        AutomationProperties.LiveSetting="Polite" />
             <TextBlock x:Name="Downloading" Visibility="Collapsed"
+                       AutomationProperties.AutomationId="SelfUpdateBannerDownloading"
+                       AutomationProperties.ItemStatus="{Binding AutomationState}"
                        AutomationProperties.Name="{loc:Localized SimpleStatusText}" AutomationProperties.LiveSetting="Polite">
                 <Run Text="{loc:Loc Updater.Simple.Updating}" /><InlineUIContainer BaselineAlignment="Baseline">
                     <c:WinCoreLoader Variant="Small" Margin="2,0,0,0" />

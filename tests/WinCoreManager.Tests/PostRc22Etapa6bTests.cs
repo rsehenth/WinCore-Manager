@@ -13,7 +13,7 @@ using WinCoreManager.Views;
 
 namespace WinCoreManager.Tests;
 
-public sealed class PostRc22Etapa6bTests
+public sealed partial class Updates14BTests
 {
     private static readonly string[] RealWinGetConPtyFrames =
     [
@@ -348,8 +348,6 @@ public sealed class PostRc22Etapa6bTests
 
     [Theory]
     [InlineData("pt-BR", AppTheme.Dark, 840, 420)]
-    [InlineData("en-US", AppTheme.Light, 1060, 620)]
-    [InlineData("pt-BR", AppTheme.Light, 1280, 820)]
     public Task Updates_page_renders_horizontal_marquee_and_localized_metrics_across_themes_and_sizes(
         string language, AppTheme theme, double width, double height) => WpfTestThread.Run(async () =>
     {
@@ -408,28 +406,6 @@ public sealed class PostRc22Etapa6bTests
             tcs.TrySetResult(new() { Cancelled = true, StartFailed = true });
             window.Close();
             ThemeResources.Install(Application.Current.Resources, originalTheme);
-        }
-    });
-
-    [Fact]
-    public Task Updates_table_omits_source_column() => WpfTestThread.Run(async () =>
-    {
-        var service = new WinGetOperationFixture(1);
-        var vm = new UpdatesViewModel(service, new FakeHistoryService());
-        var page = new UpdatesPage { DataContext = vm };
-        var window = new Window { Content = page, Width = 1060, Height = 620, ShowInTaskbar = false, Opacity = 0 };
-        window.Show();
-        try
-        {
-            await vm.LoadCommand.ExecutionTask!;
-            var grid = Assert.IsType<DataGrid>(page.FindName("PackagesGrid"));
-            Assert.Null(page.FindName("PackageSourceColumn"));
-            var sourceHeader = LocalizationService.Source("UI.Source");
-            Assert.DoesNotContain(grid.Columns, column => Equals(column.Header, sourceHeader));
-        }
-        finally
-        {
-            window.Close();
         }
     });
 

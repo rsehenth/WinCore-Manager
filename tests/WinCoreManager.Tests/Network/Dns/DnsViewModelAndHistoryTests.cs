@@ -13,10 +13,8 @@ using Xunit;
 
 namespace WinCoreManager.Tests.Network.Dns;
 
-public sealed class DnsViewModelAndHistoryTests
+public sealed partial class DnsTransportTests
 {
-    private static readonly TimeSpan Guard = TimeSpan.FromSeconds(10);
-
     private sealed class Fixture : IDisposable
     {
         public DirectoryInfo TempDir { get; } = Directory.CreateTempSubdirectory("wincore-dns-vm-");
@@ -236,7 +234,7 @@ public sealed class DnsViewModelAndHistoryTests
             if (Interlocked.Increment(ref calls) <= 3)
                 return new(new(0, false, null, true, [IPAddress.Parse("192.0.2.1")]), null, true, false, 5.2, null);
             started.TrySetResult();
-            try { await Task.Delay(Timeout.InfiniteTimeSpan, token); }
+            try { await Task.Delay(System.Threading.Timeout.InfiniteTimeSpan, token); }
             catch (OperationCanceledException) { return new(null, null, true, true, 1, null); }
             throw new InvalidOperationException();
         });
@@ -429,7 +427,7 @@ public sealed class DnsViewModelAndHistoryTests
         var vm = fixture.CreateViewModel(async (_, _, token) =>
         {
             dnsStarted.TrySetResult();
-            try { await Task.Delay(Timeout.InfiniteTimeSpan, token); }
+            try { await Task.Delay(System.Threading.Timeout.InfiniteTimeSpan, token); }
             catch (OperationCanceledException) { return new(null, null, true, true, 1, null); }
             throw new InvalidOperationException();
         });
