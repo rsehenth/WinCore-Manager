@@ -440,7 +440,7 @@ public sealed partial class Etapa04BReliabilityAndWmiTests
                 Assert.NotEmpty(Assert.IsType<TextBlock>(page.FindName("AboutLicense")).Text);
                 var features = Assert.IsType<Helpers.TileGrid>(page.FindName("FeatureGrid"));
                 Assert.Equal(19, features.Children.Count);
-                Assert.Contains(Descendants<Button>(page), candidate => Equals(candidate.Content, "Experimente o FixMyPC"));
+                Assert.DoesNotContain(Descendants<Button>(page), candidate => Equals(candidate.Content, "Experimente o FixMyPC"));
 
                 var failing = new RecordingNavigation { Result = false };
                 var failedAbout = new AboutViewModel(failing);

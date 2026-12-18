@@ -547,7 +547,7 @@ public partial class ThemeTests
             var license = ((TextBlock)page.FindName("AboutLicense")!).Text;
             Assert.Contains("GPLv3 para o produto distribuído", license);
             Assert.Contains("Lucas Sehnem", license);
-            Assert.Contains(Descendants<Button>(page), b => Equals(b.Content, "Experimente o FixMyPC"));
+            Assert.DoesNotContain(Descendants<Button>(page), b => Equals(b.Content, "Experimente o FixMyPC"));
 
             ((Button)page.FindName("AuthorLink")!).Command.Execute(null);
             Assert.Equal("https://github.com/rsehenth", Assert.Single(navigation.Urls));

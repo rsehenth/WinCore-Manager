@@ -3531,9 +3531,6 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="UI.MitLicenseAndCopyright" xml:space="preserve">
     <value>GPLv3 for the distributed product · © 2026 Lucas Sehnem and contributors. See the third-party notices included with the app.</value>
   </data>
-  <data name="UI.TryFixMyPC" xml:space="preserve">
-    <value>Try FixMyPC</value>
-  </data>
   <data name="UI.Tweaks" xml:space="preserve">
     <value>Tweaks</value>
   </data>
@@ -4346,7 +4343,7 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="About.FeatureTweaksDetails" xml:space="preserve"><value>Basic and Advanced modes offer power options, Windows tweaks, and performance settings, with restoration where supported.</value></data>
   <data name="About.FeaturePrivacyDetails" xml:space="preserve"><value>Brings together privacy preferences, permissions, policies, protections, and native settings. Manage eligible services with confirmation, history, and restoration where available.</value></data>
   <data name="About.FeatureComputerDetails" xml:space="preserve"><value>Shows an inventory of hardware, storage, and the operating system.</value></data>
-  <data name="About.FeatureBenchmarkDetails" xml:space="preserve"><value>Benchmarks CPU, GPU, memory, drives, and network. Includes WinCore Score, hardware estimates, and history. Separate supervised stress tests cover CPU, GPU, or both.</value></data>
+  <data name="About.FeatureBenchmarkDetails" xml:space="preserve"><value>Benchmarks CPU, GPU, memory, and drives. Includes WinCore Score, hardware estimates, and history. Separate supervised stress tests cover CPU, GPU, or both.</value></data>
   <data name="About.FeatureHistoryDetails" xml:space="preserve"><value>Keeps a local record of operations and their results for review.</value></data>
   <data name="About.OperationsNotice" xml:space="preserve"><value>Review and confirm supervised operations. Some actions require administrator privileges. History stays on this computer. The P-256 signature covers the portable package and its manifests. Executables may be distributed without an Authenticode signature.</value></data>
   <data name="UpdatesDiagnostics.CopyDiagnosis" xml:space="preserve"><value>Copy diagnosis</value></data>
@@ -9490,4 +9487,16 @@ Reduces the wait time for compatible submenus. It does not increase processor or
   <data name="Maintenance.Summary.Next.WmiAccess" xml:space="preserve">
     <value>Run the check in a session with administrator privileges and confirm the elevation prompt from Windows.</value>
   </data>
+  <data name="Essentials.Category.Hardware" xml:space="preserve"><value>Hardware and diagnostics</value></data>
+  <data name="Essentials.App.youtube-dl" xml:space="preserve"><value>Command-line tool for downloading videos and audio from supported sites.</value></data>
+  <data name="Essentials.App.kodi" xml:space="preserve"><value>Media center for organizing and playing movies, TV shows, music, and photos.</value></data>
+  <data name="Essentials.App.libreoffice" xml:space="preserve"><value>Productivity suite with word processor, spreadsheets, presentations, and drawings.</value></data>
+  <data name="Essentials.App.mumuplayer" xml:space="preserve"><value>Android emulator for playing apps and games on the computer.</value></data>
+  <data name="Essentials.App.cpuz" xml:space="preserve"><value>Diagnostic tool with information about the processor, motherboard, memory, and graphics card.</value></data>
+  <data name="Essentials.App.appflowy" xml:space="preserve"><value>Open-source productivity workspace with notes, tasks, wikis, and databases.</value></data>
+  <data name="Essentials.App.concat" xml:space="preserve"><value>Open-source video editor with captions, effects, and 4K export that runs locally.</value></data>
+  <data name="Essentials.App.penpot" xml:space="preserve"><value>Open-source alternative to Figma for collaborative interface design and prototypes, used in the browser.</value></data>
+  <data name="Essentials.App.excalidraw" xml:space="preserve"><value>Open-source virtual whiteboard for drawing diagrams, sketches, and flowcharts in the browser.</value></data>
+  <data name="AppHub.OpenInBrowser" xml:space="preserve"><value>Open in browser</value></data>
+  <data name="AppHub.MethodBrowser" xml:space="preserve"><value>Web app · opens in your browser</value></data>
 </root>

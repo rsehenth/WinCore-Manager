@@ -79,6 +79,7 @@
                         <ComboBoxItem Content="{loc:Loc Essentials.Category.All}" Tag="{x:Static m:AppCategory.All}" />
                         <ComboBoxItem Content="{loc:Loc Essentials.Category.System}" Tag="{x:Static m:AppCategory.System}" />
                         <ComboBoxItem Content="{loc:Loc Essentials.Category.Drivers}" Tag="{x:Static m:AppCategory.Drivers}" />
+                        <ComboBoxItem Content="{loc:Loc Essentials.Category.Hardware}" Tag="{x:Static m:AppCategory.Hardware}" />
                         <ComboBoxItem Content="{loc:Loc Essentials.Category.Media}" Tag="{x:Static m:AppCategory.Media}" />
                         <ComboBoxItem Content="{loc:Loc Essentials.Category.Productivity}" Tag="{x:Static m:AppCategory.Productivity}" />
                         <ComboBoxItem Content="{loc:Loc Essentials.Category.Development}" Tag="{x:Static m:AppCategory.Development}" />

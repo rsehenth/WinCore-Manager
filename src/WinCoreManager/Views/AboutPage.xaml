@@ -78,24 +78,6 @@
                 </Grid>
             </Border>
 
-            <!-- Site oficial -->
-            <Border x:Name="OfficialSiteCard" Style="{StaticResource CardBorder}" Padding="22,18" Margin="0,12,0,0">
-                <StackPanel>
-                    <TextBlock Text="{loc:Loc About.OfficialSite}" Style="{StaticResource FieldLabelText}" />
-                    <Button x:Name="OfficialSiteLink" Command="{Binding OpenOfficialSiteCommand}"
-                            Style="{StaticResource GhostButton}" HorizontalAlignment="Left" Margin="0,6,0,0"
-                            AutomationProperties.Name="{loc:Loc About.OfficialSite}"
-                            ToolTip="{Binding OfficialSiteUrl}">
-                        <StackPanel Orientation="Horizontal">
-                            <Path Data="{StaticResource Icon.Website}" Style="{StaticResource LineIcon}" Width="16" Height="16"
-                                  TextElement.Foreground="{DynamicResource AccentTextBrush}" Margin="0,0,8,0" />
-                            <TextBlock x:Name="AboutOfficialSiteAddress" Text="{Binding OfficialSiteUrl}"
-                                       Foreground="{DynamicResource AccentTextBrush}" VerticalAlignment="Center" TextWrapping="Wrap" />
-                        </StackPanel>
-                    </Button>
-                </StackPanel>
-            </Border>
-
             <!-- O que você encontra -->
             <Border Style="{StaticResource CardBorder}" Padding="22,18" Margin="0,12,0,0">
                 <StackPanel>
@@ -213,10 +195,24 @@
                 </StackPanel>
             </Border>
 
-            <WrapPanel Margin="0,14,0,0">
-                <Button Content="{loc:Loc UI.TryFixMyPC}" Command="{Binding OpenFixMyPcCommand}"
-                        Margin="0,0,8,6" Padding="12,0" />
-            </WrapPanel>
+            <!-- Site oficial -->
+            <Border x:Name="OfficialSiteCard" Style="{StaticResource CardBorder}" Padding="22,18" Margin="0,12,0,0">
+                <StackPanel>
+                    <TextBlock Text="{loc:Loc About.OfficialSite}" Style="{StaticResource FieldLabelText}" />
+                    <Button x:Name="OfficialSiteLink" Command="{Binding OpenOfficialSiteCommand}"
+                            Style="{StaticResource GhostButton}" HorizontalAlignment="Left" Margin="0,6,0,0"
+                            AutomationProperties.Name="{loc:Loc About.OfficialSite}"
+                            ToolTip="{Binding OfficialSiteUrl}">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Data="{StaticResource Icon.Website}" Style="{StaticResource LineIcon}" Width="16" Height="16"
+                                  TextElement.Foreground="{DynamicResource AccentTextBrush}" Margin="0,0,8,0" />
+                            <TextBlock x:Name="AboutOfficialSiteAddress" Text="{Binding OfficialSiteUrl}"
+                                       Foreground="{DynamicResource AccentTextBrush}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </Border>
+
             <TextBlock Text="{loc:Localized LinkMessage}" Style="{StaticResource OptionalCaptionText}"
                        AutomationProperties.LiveSetting="Polite" />
         </StackPanel>

@@ -3,8 +3,9 @@
 RC.22 added 47 PNG files from `src/WinCoreManager/Assets/AppLogos/` to identify applications in the App Center. Stable cycle
 Step 02 raised the set to 48 files with `marktext.png`. Step 07C of the 1.1.0 cycle added nine files, for a total of 57; in
 Step 08B, eight of them were removed for lack of documented redistribution permission and now use the category's generic icon.
-The current set has 49 PNG files, including `windirstat.png`, kept under CC BY 3.0. The Stirling PDF artwork remains in a
-separate resource, `src/WinCoreManager/Assets/Icons/stirling_pdf.png`.
+Step 08A of the 1.1.3 cycle added nine more files supplied by the project owner, bringing the current set to 58 PNG files,
+including `windirstat.png`, kept under CC BY 3.0. The Stirling PDF artwork remains in a separate resource,
+`src/WinCoreManager/Assets/Icons/stirling_pdf.png`.
 
 The table and notes below record Step 8B. The set includes seven IDs beyond the 40 recorded in that step: `framework35`,
 `klite`, `opera-gx`, `rufus`, `soulseek`, `vc-aio` and `ventoy`. The provenance and licensing of the historical images added or
@@ -72,6 +73,32 @@ New applications: `openbot` (WinGet `SynthetifyLabs.OpenBot`, publisher Syntheti
 Noncommercial 1.0.0 license, Productivity category) and `docker` (WinGet `Docker.DockerDesktop`, publisher Docker Inc., Development
 category, compatibility note). Docker Desktop requires WSL 2 or Hyper-V with virtualization enabled in the BIOS; WinCore does not
 enable these features.
+
+## Step 08A (1.1.3) — logos supplied by the owner
+
+On 2026-12-18 the owner supplied nine files from the `logos` folder on the desktop for the new App Center entries. Each was
+converted to a 256×256 RGBA PNG with no metadata, outer transparency cropped (alpha ≤ 8), proportional fit to 224×224 with
+Lanczos resampling and centering. The opaque `youtubedl.png` background (`#F0F0F0`, solid) was made transparent, following
+the `uv` precedent. No mark was recolored, distorted or redrawn. The project does not depend on OneDrive or the original
+directory.
+
+| ID | Source file | SHA-256 of the original | SHA-256 of the embedded PNG |
+| --- | --- | --- | --- |
+| `youtube-dl` | `youtubedl.png` | `3ad7e6463b99230ba36fbc6c23bd4ce22b47ae6256164c83d380ebbba705827d` | `fbd55cce5d2788ac80c092c6a85fbe5abd478dc18334d631a52e880218ea3d21` |
+| `kodi` | `kodi.png` | `e6aabcd2dfca86c910669bd137a6dcef588e0cf82bba86d88786a5f48b87b59d` | `c7495e008806ce86452d3cd46ef7673dec34a9e65d9f469d0e2574112c8d55c5` |
+| `libreoffice` | `libre.png` | `5a11b01a201e9600deaa2fe903fd8f400d8d9867b4e4af5b40e3312b257feced` | `61c4b1cb827fab0065c98d1981bf60dc1a8dceca7ecae7f99357af8fb6490171` |
+| `mumuplayer` | `mumuplayer.png` | `1ce3145bdf6e7e497310dd391fd20d9b3f66e702bd8e9af81c44c928183e80d7` | `1576f9127fa46dc4afee915deae43df16c077cdb70fd9f9cd4790be0ceea62a9` |
+| `cpuz` | `cpuz.png` | `9ac99de4c1fd39495dd466f921c1f8d4447cca763be9d14c7640034b37853da0` | `398e16e264465318f67ddf8a50ec733d43bb643689a2924b42fb3d3558983854` |
+| `appflowy` | `appflow.webp` | `9db1ba262a386a2c5f5eed27253038dc867c1b6626cbe2e4daefb1caf70329bb` | `70c4cc0a6f53cffe542af23dfbcd3587dd26852401aa9b42ed3a17497f2c474e` |
+| `concat` | `concat.webp` | `f3763c9cac8e9db766794c0fdb2c0b5c4279a179583b88f8545873bf84963ea2` | `9148b27962cf33bfa30e13ef04dd46c29b81640ef48c76d67f93a94d79d464f4` |
+| `penpot` | `penpot.png` | `0735e46aaf4cab3dac287b92af84e607e3fe1428ba10b3383e7200874e4871a1` | `0727a233754b36a76723a42c98a772a16a95a591bf0c90be85374c527da61442` |
+| `excalidraw` | `excalidra.png` | `d5532ac40c372528ffb15343d83e07f7a0b9b78156d6ad203c4f7d605c252c74` | `8c6f79de0772d1017ceebfb657caac40ceea641450907b6e88e6136c3382bb17` |
+
+The new entries are `youtube-dl` (WinGet `youtube-dl.youtube-dl`), `kodi` (WinGet `XBMCFoundation.Kodi`), `libreoffice`
+(WinGet `TheDocumentFoundation.LibreOffice`), `cpuz` (WinGet `CPUID.CPU-Z`, category Hardware and diagnostics), `appflowy`
+(WinGet `AppFlowy.AppFlowy`), and the browser or publisher-page entries `mumuplayer`, `concat`, `penpot` and `excalidraw`.
+No WinGet package is used for `mumuplayer`, `concat`, `penpot` and `excalidraw`; `penpot` and `excalidraw` are presented as
+web apps that open in the browser.
 
 ## MarkText — Stable 1.0.0 Step 02
 

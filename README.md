@@ -139,7 +139,7 @@ WinCore Manager starts with standard permissions and requests UAC elevation only
 | **My Computer & Sensors** | Full hardware and OS inventory (TXT export) plus CPU/memory/drive/NVIDIA telemetry (Intel CPU temp requires admin + [PawnIO](https://pawnio.eu/) 2.2+). |
 | **Process Monitor & Widget** | Overview, app-grouped/tree process list, recommendations, verified app close/termination actions, tray mode, single-instance focus, enlargeable real-time charts, and floating **WinCore Monitor** widget. |
 | **Benchmark** | CPU, GPU, memory, and disk benchmarks with score gauges and bars (`WCS-1` score in [docs/BENCHMARK.md](docs/BENCHMARK.md)) plus thermal-protected CPU/GPU stress tests. |
-| **App Center** | 77 curated recommended apps across categories via `winget`, `msstore`, or publisher links, installed-status checks, saved kits, and `.NET Framework 3.5` toggle. |
+| **App Center** | 86 curated recommended apps across categories via `winget`, `msstore`, or publisher links, installed-status checks, saved kits, and `.NET Framework 3.5` toggle. |
 | **Settings & Localization** | Searchable local SQLite operation history, **English (US)**, **Português (Brasil)**, and **Español** UI, Light, Dark, Full Black, and Full White themes, a High Contrast palette that follows the Windows setting, an animated startup screen, and optional sound effects. |
 
 <details>

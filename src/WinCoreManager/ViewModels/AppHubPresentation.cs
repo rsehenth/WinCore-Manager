@@ -443,12 +443,15 @@ public sealed class AppHubCard : ObservableObject
     public bool Installed => Detection.State == EssentialState.Installed;
     public bool ManualOnly => Card is { CanInstall: false };
     public bool NeedsLogoContrast => Key == "soulseek";
-    public string PageButtonLabel => L(Key is "vc-aio" or "soulseek" ? "AppHub.ExternalDownload" : "AppHub.OfficialPage");
+    private bool BrowserOnly => Card?.App.BrowserOnly == true;
+    public string PageButtonLabel => BrowserOnly ? L("AppHub.OpenInBrowser")
+        : L(Key is "vc-aio" or "soulseek" ? "AppHub.ExternalDownload" : "AppHub.OfficialPage");
     public bool CanSelect => !Installed && _model.IsInstallationAvailable(Package) && !_model.InstallSelectedAppsCommand.IsRunning;
     public bool ShowSelectLabel => !Installed && CanSelect;
     public bool CanOpenOfficial => Card is not null &&
         (Installed || ManualOnly || Package?.Source == CuratedAppInstallation.FeatureSource || !_model.IsInstallationAvailable(Package));
-    public string? InstallMethod => Package is { } package ? L(package.Source switch
+    public string? InstallMethod => BrowserOnly ? L("AppHub.MethodBrowser")
+        : Package is { } package ? L(package.Source switch
     {
         CuratedAppInstallation.FeatureSource => "AppHub.MethodFeature",
         CuratedAppInstallation.OfficialSource => "AppHub.MethodOfficial",

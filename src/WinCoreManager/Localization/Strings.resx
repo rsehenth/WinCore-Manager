@@ -3531,9 +3531,6 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="UI.MitLicenseAndCopyright" xml:space="preserve">
     <value>GPLv3 para o produto distribuído · © 2026 Lucas Sehnem e colaboradores. Consulte os avisos de terceiros junto ao aplicativo.</value>
   </data>
-  <data name="UI.TryFixMyPC" xml:space="preserve">
-    <value>Experimente o FixMyPC</value>
-  </data>
   <data name="UI.Tweaks" xml:space="preserve">
     <value>Tweaks</value>
   </data>
@@ -4346,7 +4343,7 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="About.FeatureTweaksDetails" xml:space="preserve"><value>Os modos Básico e Avançado reúnem opções de energia, ajustes do Windows e configurações de desempenho, com restauração quando suportada.</value></data>
   <data name="About.FeaturePrivacyDetails" xml:space="preserve"><value>Reúne preferências de privacidade, permissões, políticas, proteções e configurações nativas. Permite gerenciar serviços elegíveis com confirmação, histórico e restauração quando disponível.</value></data>
   <data name="About.FeatureComputerDetails" xml:space="preserve"><value>Mostra o inventário de hardware, armazenamento e sistema operacional.</value></data>
-  <data name="About.FeatureBenchmarkDetails" xml:space="preserve"><value>Mede CPU, GPU, memória, discos e rede em benchmarks. Inclui WinCore Score, estimativa de hardware e histórico. Os testes de estresse supervisionados são separados e cobrem CPU, GPU ou ambas.</value></data>
+  <data name="About.FeatureBenchmarkDetails" xml:space="preserve"><value>Mede CPU, GPU, memória e discos em benchmarks. Inclui WinCore Score, estimativa de hardware e histórico. Os testes de estresse supervisionados são separados e cobrem CPU, GPU ou ambas.</value></data>
   <data name="About.FeatureHistoryDetails" xml:space="preserve"><value>Registra no computador as operações e seus resultados para consulta.</value></data>
   <data name="About.OperationsNotice" xml:space="preserve"><value>Revise e confirme as operações supervisionadas. Algumas ações exigem privilégios de administrador. O histórico fica neste computador. A assinatura P-256 cobre o pacote portátil e seus manifestos. Os executáveis podem ser distribuídos sem assinatura Authenticode.</value></data>
   <data name="UpdatesDiagnostics.CopyDiagnosis" xml:space="preserve"><value>Copiar diagnóstico</value></data>
@@ -9490,4 +9487,16 @@ Reduz o tempo de espera dos submenus compatíveis. Não aumenta o desempenho do 
   <data name="Maintenance.Summary.Next.WmiAccess" xml:space="preserve">
     <value>Execute a verificação em uma sessão com privilégios de administrador e confirme a elevação solicitada pelo Windows.</value>
   </data>
+  <data name="Essentials.Category.Hardware" xml:space="preserve"><value>Hardware e diagnóstico</value></data>
+  <data name="Essentials.App.youtube-dl" xml:space="preserve"><value>Ferramenta de linha de comando para baixar vídeos e áudios de sites compatíveis.</value></data>
+  <data name="Essentials.App.kodi" xml:space="preserve"><value>Central de mídia para organizar e reproduzir filmes, séries, músicas e fotos.</value></data>
+  <data name="Essentials.App.libreoffice" xml:space="preserve"><value>Suíte de produtividade com editor de texto, planilhas, apresentações e desenhos.</value></data>
+  <data name="Essentials.App.mumuplayer" xml:space="preserve"><value>Emulador Android para jogar aplicativos e jogos no computador.</value></data>
+  <data name="Essentials.App.cpuz" xml:space="preserve"><value>Ferramenta de diagnóstico com informações de processador, placa-mãe, memória e placa de vídeo.</value></data>
+  <data name="Essentials.App.appflowy" xml:space="preserve"><value>Workspace de produtividade de código aberto com notas, tarefas, wikis e bancos de dados.</value></data>
+  <data name="Essentials.App.concat" xml:space="preserve"><value>Editor de vídeo de código aberto com legendas, efeitos e exportação em 4K, executado localmente.</value></data>
+  <data name="Essentials.App.penpot" xml:space="preserve"><value>Alternativa de código aberto ao Figma para design colaborativo de interfaces e protótipos, usada pelo navegador.</value></data>
+  <data name="Essentials.App.excalidraw" xml:space="preserve"><value>Quadro branco virtual de código aberto para desenhar diagramas, esboços e fluxogramas no navegador.</value></data>
+  <data name="AppHub.OpenInBrowser" xml:space="preserve"><value>Abrir no navegador</value></data>
+  <data name="AppHub.MethodBrowser" xml:space="preserve"><value>Aplicativo web · abre no navegador</value></data>
 </root>

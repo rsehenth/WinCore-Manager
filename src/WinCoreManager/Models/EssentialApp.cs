@@ -5,11 +5,11 @@ using WinCoreManager.Localization;
 
 namespace WinCoreManager.Models;
 
-public enum AppCategory { All, System, Drivers, Media, Productivity, Development, Ide, Browser, Communication, Design, Games, Utilities, Security }
+public enum AppCategory { All, System, Drivers, Hardware, Media, Productivity, Development, Ide, Browser, Communication, Design, Games, Utilities, Security }
 public enum AppOrigin { Microsoft, Vendor, GitHub }
 public enum AppNote { Optional, Compatibility, ThirdParty, Unsupported, Experimental }
 
-public sealed record EssentialApp(string Id, string ProductName, AppCategory Category, Uri Page, AppOrigin Origin, AppNote Note, string? NameKey = null, string? Publisher = null)
+public sealed record EssentialApp(string Id, string ProductName, AppCategory Category, Uri Page, AppOrigin Origin, AppNote Note, string? NameKey = null, string? Publisher = null, bool BrowserOnly = false)
 {
     public string Name => NameKey is null ? ProductName : LocalizationService.Current[NameKey];
     public string Description => LocalizationService.Current[$"Essentials.App.{Id}"];
@@ -35,6 +35,7 @@ public sealed record EssentialApp(string Id, string ProductName, AppCategory Cat
     public string Glyph => Category switch
     {
         AppCategory.Drivers => "\uE950",
+        AppCategory.Hardware => "\uE9D9",
         AppCategory.Media => "\uE714",
         AppCategory.Productivity => "\uE8A5",
         AppCategory.Development => "\uE943",
@@ -55,9 +56,12 @@ internal static class EssentialAppCatalog
         new("desktop11", ".NET Desktop Runtime 11", AppCategory.System, new("https://dotnet.microsoft.com/en-us/download/dotnet/11.0"), AppOrigin.Microsoft, AppNote.Compatibility, Publisher: "Microsoft Corporation"),
         new("nvidia", "Drivers NVIDIA", AppCategory.Drivers, new("https://www.nvidia.com/pt-br/drivers/"), AppOrigin.Vendor, AppNote.Optional, "Essentials.DriverName.Nvidia", Publisher: "NVIDIA"),
         new("amd", "Drivers AMD", AppCategory.Drivers, new("https://www.amd.com/pt/support/download/drivers.html"), AppOrigin.Vendor, AppNote.Optional, "Essentials.DriverName.Amd", Publisher: "AMD"),
+        new("cpuz", "CPU-Z", AppCategory.Hardware, new("https://www.cpuid.com/softwares/cpu-z.html"), AppOrigin.Vendor, AppNote.Optional, Publisher: "CPUID"),
         new("klite", "K-Lite Codec Pack Mega", AppCategory.Media, new("https://www.codecguide.com/download_k-lite_codec_pack_mega.htm"), AppOrigin.Vendor, AppNote.Optional, Publisher: "KLCP"),
         new("java", "Java", AppCategory.System, new("https://www.java.com/pt-br/download/manual.jsp"), AppOrigin.Vendor, AppNote.Compatibility, Publisher: "Oracle Corporation"),
         new("winrar", "WinRAR", AppCategory.Productivity, new("https://www.win-rar.com/download.html"), AppOrigin.Vendor, AppNote.Optional, Publisher: "win.rar GmbH"),
+        new("libreoffice", "LibreOffice", AppCategory.Productivity, new("https://www.libreoffice.org/download/download-libreoffice/"), AppOrigin.Vendor, AppNote.Optional, Publisher: "The Document Foundation"),
+        new("appflowy", "AppFlowy", AppCategory.Productivity, new("https://appflowy.com/download"), AppOrigin.Vendor, AppNote.Optional, Publisher: "AppFlowy"),
         new("stirling", "Stirling PDF", AppCategory.Productivity, new("https://github.com/Stirling-Tools/Stirling-PDF"), AppOrigin.GitHub, AppNote.Optional, Publisher: "Stirling Tools"),
         new("artcraft", "ArtCraft", AppCategory.Media, new("https://getartcraft.com/"), AppOrigin.Vendor, AppNote.Optional, Publisher: "artcraft"),
         new("windirstat", "WinDirStat", AppCategory.Productivity, new("https://github.com/windirstat/windirstat"), AppOrigin.GitHub, AppNote.Optional, Publisher: "The WinDirStat Team"),
@@ -101,7 +105,12 @@ internal static class EssentialAppCatalog
         new("teamspeak", "TeamSpeak", AppCategory.Communication, new("https://www.teamspeak.com/en/downloads/"), AppOrigin.Vendor, AppNote.Optional, Publisher: "TeamSpeak Systems"),
         new("obs", "OBS Studio", AppCategory.Media, new("https://obsproject.com/"), AppOrigin.Vendor, AppNote.Optional, Publisher: "OBS Project"),
         new("mediahuman", "MediaHuman YouTube to MP3 Converter", AppCategory.Media, new("https://www.mediahuman.com/youtube-to-mp3/"), AppOrigin.Vendor, AppNote.Optional, Publisher: "MediaHuman"),
+        new("youtube-dl", "youtube-dl", AppCategory.Media, new("https://github.com/ytdl-org/youtube-dl"), AppOrigin.GitHub, AppNote.Optional, Publisher: "ytdl-org"),
+        new("kodi", "Kodi", AppCategory.Media, new("https://kodi.tv/"), AppOrigin.Vendor, AppNote.Optional, Publisher: "Team Kodi"),
+        new("concat", "Concat", AppCategory.Media, new("https://concat.standalones.org/"), AppOrigin.GitHub, AppNote.Optional, Publisher: "jub0t"),
         new("inkscape", "Inkscape", AppCategory.Design, new("https://inkscape.org/"), AppOrigin.Vendor, AppNote.Optional, Publisher: "Inkscape Project"),
+        new("penpot", "Penpot", AppCategory.Design, new("https://penpot.app/"), AppOrigin.GitHub, AppNote.Optional, Publisher: "Kaleidos", BrowserOnly: true),
+        new("excalidraw", "Excalidraw", AppCategory.Design, new("https://excalidraw.com/"), AppOrigin.GitHub, AppNote.Optional, Publisher: "Excalidraw", BrowserOnly: true),
         new("steam", "Steam", AppCategory.Games, new("https://store.steampowered.com/about/"), AppOrigin.Vendor, AppNote.Optional, Publisher: "Valve"),
         new("battlenet", "Battle.net", AppCategory.Games, new("https://www.blizzard.com/apps/battle.net/desktop"), AppOrigin.Vendor, AppNote.Optional, Publisher: "Blizzard Entertainment"),
         new("epic", "Epic Games Launcher", AppCategory.Games, new("https://store.epicgames.com/download"), AppOrigin.Vendor, AppNote.Optional, Publisher: "Epic Games"),
@@ -109,6 +118,7 @@ internal static class EssentialAppCatalog
         new("ubisoft", "Ubisoft Connect", AppCategory.Games, new("https://ubisoftconnect.com/"), AppOrigin.Vendor, AppNote.Optional, Publisher: "Ubisoft"),
         new("ea", "EA app", AppCategory.Games, new("https://www.ea.com/ea-app"), AppOrigin.Vendor, AppNote.Optional, Publisher: "Electronic Arts"),
         new("xbox", "Xbox", AppCategory.Games, new("https://www.xbox.com/apps/xbox-app-for-pc"), AppOrigin.Vendor, AppNote.Optional, Publisher: "Microsoft Corporation"),
+        new("mumuplayer", "MuMu Player", AppCategory.Games, new("https://www.mumuplayer.com/pt/"), AppOrigin.Vendor, AppNote.Optional, Publisher: "NetEase"),
         new("uv", "uv", AppCategory.Development, new("https://docs.astral.sh/uv/"), AppOrigin.Vendor, AppNote.Optional, Publisher: "Astral Software Inc."),
         new("github-cli", "GitHub CLI", AppCategory.Development, new("https://cli.github.com/"), AppOrigin.Vendor, AppNote.Optional, Publisher: "GitHub"),
         new("notepad-plus-plus", "Notepad++", AppCategory.Development, new("https://notepad-plus-plus.org/"), AppOrigin.Vendor, AppNote.Optional, Publisher: "Notepad++"),

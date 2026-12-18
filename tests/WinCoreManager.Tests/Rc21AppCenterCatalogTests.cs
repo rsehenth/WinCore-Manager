@@ -58,6 +58,16 @@ public sealed partial class AppCenter2Tests
                     card.IsSelected = true;
                     Assert.False(card.IsSelected);
                 }
+                foreach (var id in new[] { "penpot", "excalidraw" })
+                {
+                    var card = new AppHubCard(model, model.Results.Single(row => row.App.Id == id));
+                    Assert.Equal(LocalizationService.Current["AppHub.OpenInBrowser"], card.PageButtonLabel);
+                    Assert.Equal(LocalizationService.Current["AppHub.MethodBrowser"], card.InstallMethod);
+                    Assert.True(card.CanOpenOfficial);
+                    Assert.False(card.CanSelect);
+                    card.IsSelected = true;
+                    Assert.False(card.IsSelected);
+                }
             }
         }
         finally { LocalizationService.Current.Apply("pt-BR"); }
