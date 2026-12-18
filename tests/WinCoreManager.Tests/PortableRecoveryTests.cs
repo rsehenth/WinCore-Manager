@@ -592,7 +592,8 @@ public sealed class PortableRecoveryTests
             {
                 var file = Path.Combine(root, name);
                 Directory.CreateDirectory(Path.GetDirectoryName(file)!);
-                if (name == "WinCoreManager.dll") File.Copy(typeof(App).Assembly.Location, file);
+                if (name == "WinCoreManager.dll")
+                    File.Copy(typeof(WinCore.SensorContracts.SensorProtocol).Assembly.Location, file); // tiny valid managed PE DLL (avoids 13 MB x 50 copies)
                 else if (name is PortablePackage.Executable or PortablePackage.Helper)
                 {
                     File.Copy(Path.ChangeExtension(typeof(App).Assembly.Location, ".exe"), file);

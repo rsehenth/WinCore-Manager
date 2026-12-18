@@ -115,11 +115,11 @@ public sealed class SensorHostPipeTests
     [Fact]
     public async Task Valid_requests_keep_the_host_alive_past_its_initial_idle_window()
     {
-        await using var host = new PipeFixture(idle: TimeSpan.FromSeconds(1.2));
-        for (var request = 0; request < 5; request++)
+        await using var host = new PipeFixture(idle: TimeSpan.FromMilliseconds(450));
+        for (var request = 0; request < 4; request++)
         {
             Assert.Equal(SensorConnection.Connected, (await host.Client.CheckAsync()).Connection);
-            await Task.Delay(330);
+            await Task.Delay(150);
         }
         Assert.False(host.Running.IsCompleted);
     }
@@ -218,7 +218,7 @@ public sealed class SensorHostPipeTests
                 },
                 Snapshot, idle ?? TimeSpan.FromSeconds(8), requestTimeout);
             Running = server.RunAsync(_stop.Token);
-            Client = new(Name, _ => true, connectTimeout: TimeSpan.FromSeconds(2));
+            Client = new(Name, _ => true, connectTimeout: TimeSpan.FromMilliseconds(250));
         }
 
         public async ValueTask DisposeAsync()

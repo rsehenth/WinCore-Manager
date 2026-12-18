@@ -18,8 +18,17 @@ namespace WinCoreManager.Tests;
 
 // Etapa 17B: regression coverage for resource deduplication, Privacy caching/batching,
 // Tweaks concurrent reads & lazy materialization, Process Monitor single-pass insights, and Widget expiry.
-public sealed class Stage17BOptimizationTests
+public sealed partial class MemoryOptimizationTests : IDisposable
 {
+    private readonly List<string> _tempDirs = [];
+
+    public void Dispose()
+    {
+        foreach (var dir in _tempDirs)
+        {
+            if (System.IO.Directory.Exists(dir)) System.IO.Directory.Delete(dir, recursive: true);
+        }
+    }
     [Fact]
     public Task ThemeResources_installs_FeatureStyles_once_and_pages_do_not_remerge_Controls() => WpfTestThread.Run(() =>
     {
@@ -288,10 +297,11 @@ public sealed class Stage17BOptimizationTests
         return Task.CompletedTask;
     });
 
-    private static string TestTemp(string tag)
+    private string TestTemp(string tag)
     {
         var dir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "wincore-17b-" + tag + "-" + Guid.NewGuid().ToString("N")[..8]);
         System.IO.Directory.CreateDirectory(dir);
+        _tempDirs.Add(dir);
         return dir;
     }
 

@@ -14,7 +14,7 @@ using WinCoreManager.Views;
 
 namespace WinCoreManager.Tests;
 
-public partial class UpdatesViewModelTests
+public sealed partial class Updates14BTests
 {
     [Fact]
     public Task Pagina_de_atualizacoes_renderiza_dados_simulados_em_dois_tamanhos() =>

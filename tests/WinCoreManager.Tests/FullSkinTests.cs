@@ -67,10 +67,19 @@ public partial class ThemeTests
     [Fact]
     public Task Configuracoes_oferece_as_quatro_skins() => WpfTestThread.Run(() =>
     {
-        var settings = new SettingsService(Directory.CreateTempSubdirectory("wincore-skins-").FullName,
-            Directory.CreateTempSubdirectory("wincore-skins-local-").FullName);
-        var vm = new ViewModels.SettingsViewModel(settings, new FakeHistoryService(), new StartupPresentationTests.OfflineWinGet());
-        Assert.Equal(Enum.GetValues<AppTheme>(), vm.ThemeOptions.Select(option => option.Theme));
-        return Task.CompletedTask;
+        var baseDir = Directory.CreateTempSubdirectory("wincore-skins-").FullName;
+        var localDir = Directory.CreateTempSubdirectory("wincore-skins-local-").FullName;
+        try
+        {
+            var settings = new SettingsService(baseDir, localDir);
+            var vm = new ViewModels.SettingsViewModel(settings, new FakeHistoryService(), new StartupPresentationTests.OfflineWinGet());
+            Assert.Equal(Enum.GetValues<AppTheme>(), vm.ThemeOptions.Select(option => option.Theme));
+            return Task.CompletedTask;
+        }
+        finally
+        {
+            if (Directory.Exists(baseDir)) Directory.Delete(baseDir, recursive: true);
+            if (Directory.Exists(localDir)) Directory.Delete(localDir, recursive: true);
+        }
     });
 }

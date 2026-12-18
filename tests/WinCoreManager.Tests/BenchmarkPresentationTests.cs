@@ -7,7 +7,7 @@ namespace WinCoreManager.Tests;
 
 /// <summary>Apresentação do Benchmark. Nenhum teste de desempenho ou de estresse é executado aqui.</summary>
 [Collection(DriverLocalizationCollection.Name)]
-public sealed class BenchmarkPresentationTests : IDisposable
+public sealed partial class BenchmarkPresentationTests : IDisposable
 {
     private readonly string _dir = Path.Combine(Path.GetTempPath(), "wincore-bench-ui", Guid.NewGuid().ToString("N"));
     public void Dispose() { if (Directory.Exists(_dir)) Directory.Delete(_dir, true); }

@@ -7,7 +7,7 @@ using Xunit;
 
 namespace WinCoreManager.Tests.Network.Dns;
 
-public sealed class DnsTransportTests
+public sealed partial class DnsTransportTests
 {
     private static readonly DnsProbe Probe = new("example.org", QueryType.A, DnsExpectation.Positive);
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(3);

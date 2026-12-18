@@ -13,7 +13,7 @@ using WinCoreManager.Views;
 
 namespace WinCoreManager.Tests;
 
-public sealed class PostRc22Etapa6bTests
+public sealed partial class Updates14BTests
 {
     private static readonly string[] RealWinGetConPtyFrames =
     [

@@ -8,7 +8,7 @@ using Xunit.Abstractions;
 
 namespace WinCoreManager.Tests;
 
-public sealed class Rc3SafetyTests(ITestOutputHelper output)
+public sealed partial class Rc3CarbonAuditTests(ITestOutputHelper output)
 {
     [Fact]
     public void Native_registry_transaction_stays_in_an_application_hive_and_refuses_changed_data()
@@ -97,8 +97,4 @@ public sealed class Rc3SafetyTests(ITestOutputHelper output)
         public async Task<UninstallExecutionResult> ExecuteAsync(UninstallPlan plan, Action<string>? onOutputLine,
             CancellationToken cancellationToken) => new() { Program = plan.Program, Outcome = await run(plan) };
     }
-
-    [DllImport("advapi32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
-    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-    private static extern int RegLoadAppKeyW(string file, out SafeRegistryHandle key, int access, int options, int reserved);
 }

@@ -9,7 +9,7 @@ using Xunit;
 
 namespace WinCoreManager.Tests.Network.Dns;
 
-public sealed class DnsBenchmarkEngineTests
+public sealed partial class DnsTransportTests
 {
     private static readonly TimeSpan Guard = TimeSpan.FromSeconds(10);
 

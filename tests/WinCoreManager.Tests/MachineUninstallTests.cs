@@ -15,7 +15,7 @@ using WinCoreManager.Views;
 
 namespace WinCoreManager.Tests;
 
-public class MachineUninstallTests
+public partial class MachineUninstallTests
 {
     [StandardUserFact]
     public void Image_permissions_are_checked_independently_of_the_digest_and_allow_protected_non_program_files_paths()

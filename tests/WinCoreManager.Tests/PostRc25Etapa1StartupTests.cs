@@ -22,7 +22,7 @@ using WinCoreManager.Views;
 namespace WinCoreManager.Tests;
 
 [Collection("StartupStoreTaskSequential")]
-public sealed class PostRc25Etapa1StartupTests
+public sealed partial class PostRc25Etapa1StartupTests
 {
     private const string ClaudeFamily = "Claude_pzs8sxrjxfjjc";
     private const string ChatGptFamily = "OpenAI.Codex_2p2nqsd0c76g0";

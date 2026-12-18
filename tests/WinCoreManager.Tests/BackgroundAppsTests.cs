@@ -17,7 +17,7 @@ namespace WinCoreManager.Tests;
 /// componentes protegidos, atualização após alteração, histórico e traduções.
 /// A plataforma é simulada em memória; nenhuma permissão real é alterada aqui.
 /// </summary>
-public sealed class BackgroundAppsTests
+public sealed partial class BackgroundAppsTests
 {
     private const string FamilyA = "Microsoft.WindowsCalculator_8wekyb3d8bbwe";
     private const string FamilyB = "Microsoft.WindowsCamera_8wekyb3d8bbwe";

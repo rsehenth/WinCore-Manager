@@ -7,19 +7,14 @@ using WinCoreManager.ViewModels;
 namespace WinCoreManager.Tests;
 
 // All benchmark records, hardware and volumes are fixtures. Opening the page never calls the measurement engine.
-[Collection(DriverLocalizationCollection.Name)]
-public sealed class BenchmarkOverviewTests : IDisposable
+public sealed partial class BenchmarkPresentationTests
 {
-    private readonly string _dir = Path.Combine(Path.GetTempPath(), "wincore-bench-overview", Guid.NewGuid().ToString("N"));
     private static readonly HardwareFingerprint Hardware = new("AMD Ryzen 5 5600 6-Core Processor", 6, 12, false,
         16UL << 30, "NVIDIA GeForce RTX 3060", "Windows fixture") { RamConfiguration = "DDR4 fixture" };
     private static readonly BenchmarkMemoryProfile Memory = new(16UL << 30, "DDR4", 3200, "DDR4 fixture");
     private static readonly BenchmarkStorageProfile Storage = new("Samsung SSD 970 EVO Plus 1TB", "NVMe", "volume-fixture", "target-fixture");
     private static readonly DiskTarget Drive = new("C:", "Fixture", "NTFS", 1L << 40, 500L << 30, true) { Inventory = Storage };
 
-    public void Dispose() { if (Directory.Exists(_dir)) Directory.Delete(_dir, true); }
-
-    private BenchmarkHistory History() => new(Path.Combine(_dir, "benchmarks.json"));
     private static BenchmarkViewModel ViewModel(BenchmarkHistory history) => new(history)
     {
         ReadHardwareSnapshot = () => new(Hardware, [], Hardware.Gpu, Memory),

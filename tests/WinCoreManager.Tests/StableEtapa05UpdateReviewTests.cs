@@ -14,7 +14,7 @@ using WinCoreManager.Views;
 
 namespace WinCoreManager.Tests;
 
-public partial class UpdatesViewModelTests
+public sealed partial class Updates14BTests
 {
     private static WinGetPackage ReviewPackage(string name, string id, string installed, string available, string source = "winget") => new()
     {

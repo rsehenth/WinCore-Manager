@@ -18,7 +18,7 @@ using Xunit;
 
 namespace WinCoreManager.Tests;
 
-public sealed class AdvancedSensorsTests : IDisposable
+public sealed partial class HardwareSensorTests : IDisposable
 {
     private readonly string _directory = Path.Combine(Path.GetTempPath(), "WinCore.Advanced." + Guid.NewGuid().ToString("N"));
     private readonly Endpoint _endpoint = new();

@@ -10,7 +10,7 @@ using WinCoreManager.Views;
 
 namespace WinCoreManager.Tests;
 
-public class SplashTests
+public partial class SplashTests
 {
     [Fact]
     public Task Splash_uses_byte_progress_only_for_the_download_and_stops_on_close() => WpfTestThread.Run(() =>

@@ -7,7 +7,7 @@ using WinCoreManager.ViewModels;
 
 namespace WinCoreManager.Tests;
 
-public sealed class WinGetCompletion14DTests
+public sealed partial class WinGetCompletion14DTests
 {
     private const string GitHub = "GitHub.cli";
     private const string Docker = "Docker.DockerDesktop";

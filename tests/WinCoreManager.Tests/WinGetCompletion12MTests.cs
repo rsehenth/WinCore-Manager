@@ -7,12 +7,10 @@ using WinCoreManager.ViewModels;
 
 namespace WinCoreManager.Tests;
 
-public sealed class WinGetCompletion12MTests
+public sealed partial class WinGetCompletion14DTests
 {
-    private const string Terminal = "Microsoft.WindowsTerminal";
-    private const string Preview = "Microsoft.WindowsTerminal.Preview";
-    private const string Installed = "1.23.19001.0";
-    private const string Target = "1.24.11911.0";
+    private const string MsixInstalled = "1.23.19001.0";
+    private const string MsixTarget = "1.24.11911.0";
     private const string OfficialWinget = """
         {"Name":"winget","Arg":"https://cdn.winget.microsoft.com/cache","Type":"Microsoft.PreIndexed.Package","Identifier":"Microsoft.Winget.Source_8wekyb3d8bbwe","Data":"Microsoft.Winget.Source_8wekyb3d8bbwe","TrustLevel":["Trusted","StoreOrigin"]}
         """;
@@ -20,7 +18,7 @@ public sealed class WinGetCompletion12MTests
     [Fact]
     public Task VerifiedMsixRegistrationReleasesEachItemAndAdvancesTheQueue() => WpfTestThread.Run(async () =>
     {
-        var lab = new Lab();
+        var lab = new MsixLab();
         await lab.RunAsync();
         Assert.Equal(new[] { Terminal, Preview }, lab.Launches);
         Assert.All(lab.ViewModel.Rows, row => Assert.Equal(UpdateRowStatus.Success, row.Status));
@@ -42,7 +40,7 @@ public sealed class WinGetCompletion12MTests
     [InlineData("reboot", HistoryStatus.Interrupted)]
     public Task MissingOrConflictingEvidenceRetainsTheGuard(string scenario, HistoryStatus expected) => WpfTestThread.Run(async () =>
     {
-        var lab = new Lab(Terminal) { Mode = scenario };
+        var lab = new MsixLab(Terminal) { Mode = scenario };
         await lab.RunAsync();
         lab.AssertGuard(expected);
         using var receipt = lab.Store.Open();
@@ -53,7 +51,7 @@ public sealed class WinGetCompletion12MTests
     [Fact]
     public Task ClosedUnconfirmedInventoryReleasesTheReceiptAndAdvancesTheQueue() => WpfTestThread.Run(async () =>
     {
-        var lab = new Lab(Terminal) { Mode = "no-inventory" };
+        var lab = new MsixLab(Terminal) { Mode = "no-inventory" };
         await lab.RunAsync();
         // WinGet returned 0 and every process ended, so the unconfirmed install is closed: the queue advances
         // to the next item, the receipt is released, and each result stays interrupted for later review.
@@ -74,7 +72,7 @@ public sealed class WinGetCompletion12MTests
     [InlineData("generic-zero")]
     public Task GenericCompletionAdvancesWithoutAPackageSpecificContract(string scenario) => WpfTestThread.Run(async () =>
     {
-        var lab = new Lab(scenario == "generic-zero" ? "Fixture.Generic" : Terminal) { Mode = scenario };
+        var lab = new MsixLab(scenario == "generic-zero" ? "Fixture.Generic" : Terminal) { Mode = scenario };
         await lab.RunAsync();
         Assert.Equal(2, lab.Launches.Count);
         var preexisting = scenario == "already-registered";
@@ -87,7 +85,7 @@ public sealed class WinGetCompletion12MTests
     [Fact]
     public Task ProvenFailureWithEndedProcessesReleasesTheQueue() => WpfTestThread.Run(async () =>
     {
-        var lab = new Lab(Terminal) { Mode = "failure" };
+        var lab = new MsixLab(Terminal) { Mode = "failure" };
         await lab.RunAsync();
         Assert.Equal(2, lab.Launches.Count);
         Assert.Equal(2, lab.History.Records.Count(record => record.Status == HistoryStatus.Failure));
@@ -97,7 +95,7 @@ public sealed class WinGetCompletion12MTests
     [Fact]
     public Task KnownDelegateOverridesEvenAnExactMsixRegistration() => WpfTestThread.Run(async () =>
     {
-        var lab = new Lab { Mode = "quiet-delegate" };
+        var lab = new MsixLab { Mode = "quiet-delegate" };
         try
         {
             await lab.RunAsync();
@@ -112,7 +110,7 @@ public sealed class WinGetCompletion12MTests
     [Fact]
     public Task GenericSilentDelegateWithTargetInventoryStopsQueue() => WpfTestThread.Run(async () =>
     {
-        var lab = new Lab("Fixture.Delegated");
+        var lab = new MsixLab("Fixture.Delegated");
         lab.Mode = "quiet-delegate";
         try
         {
@@ -127,7 +125,7 @@ public sealed class WinGetCompletion12MTests
         finally { File.WriteAllText(lab.Release, "release"); }
     });
 
-    private sealed class Lab
+    private sealed class MsixLab
     {
         private readonly TestSettings _settings = new();
         private readonly string _first;
@@ -146,7 +144,7 @@ public sealed class WinGetCompletion12MTests
         internal string Marker => Path.Combine(_settings.DataDirectory, "child");
         internal string Release => Marker + ".release";
 
-        internal Lab(string first = Terminal)
+        internal MsixLab(string first = Terminal)
         {
             _first = first;
             Store = new(_settings.DataDirectory, () => { BootReads++; return "100"; });
@@ -190,10 +188,10 @@ public sealed class WinGetCompletion12MTests
                 return [$"{name}_14.0.1.0_x64_{publisher}"];
 
             var item = name == "Microsoft.WindowsTerminalPreview" ? Preview : Terminal;
-            var version = Mode == "already-registered" || _registeredTargets.Contains(item) ? Target : Installed;
+            var version = Mode == "already-registered" || _registeredTargets.Contains(item) ? MsixTarget : MsixInstalled;
             var registration = $"{name}_{version}_x64_{publisher}";
-            if (Mode == "resource-only" && version == Target)
-                return [$"{name}_{Installed}_x64_{publisher}", $"{name}_{Target}_x64_en-us{publisher}"];
+            if (Mode == "resource-only" && version == MsixTarget)
+                return [$"{name}_{MsixInstalled}_x64_{publisher}", $"{name}_{MsixTarget}_x64_en-us{publisher}"];
             return [registration];
         }
 
@@ -207,11 +205,11 @@ public sealed class WinGetCompletion12MTests
                 case "list" when Mode == "no-inventory": return new() { ExitCode = 9 };
                 case "list":
                     var listed = Argument(command, "--id");
-                    var version = Mode == "already-registered" || Launches.Contains(listed) ? Target : Installed;
+                    var version = Mode == "already-registered" || Launches.Contains(listed) ? MsixTarget : MsixInstalled;
                     return Output(Row("Name", "Id", "Version"), new string('-', 70), Row("Fixture", listed, version));
                 case "upgrade" when !command.ArgumentList.Contains("--id"):
                     return Output(Row("Name", "Id", "Version", "Available"), new string('-', 82),
-                        Row("Alpha", _first, Installed, Target), Row("Beta", Preview, Installed, Target));
+                        Row("Alpha", _first, MsixInstalled, MsixTarget), Row("Beta", Preview, MsixInstalled, MsixTarget));
                 default:
                     Assert.Equal("upgrade", command.ArgumentList[0]);
                     break;

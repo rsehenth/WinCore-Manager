@@ -17,8 +17,7 @@ using WinCoreManager.Views;
 
 namespace WinCoreManager.Tests;
 
-[Collection("StartupStoreTaskSequential")]
-public sealed class PostRc25Etapa2StartupImpactTests
+public sealed partial class StartupStoreTaskTests
 {
     private const string TestSid = "S-1-5-21-1000000001-2000000002-3000000003-1001";
     private const string OtherSid = "S-1-5-21-9999999999-8888888888-7777777777-1002";

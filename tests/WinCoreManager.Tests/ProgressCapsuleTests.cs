@@ -13,7 +13,7 @@ using WinCoreManager.Services;
 namespace WinCoreManager.Tests;
 
 /// <summary>1.1.1: barras de carregamento e progresso em cápsula.</summary>
-public sealed class ProgressCapsuleTests
+public partial class ThemeTests
 {
     [Theory]
     [InlineData(50, 100, .5)]

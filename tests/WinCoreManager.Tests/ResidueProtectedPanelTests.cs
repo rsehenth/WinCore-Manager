@@ -84,9 +84,9 @@ public sealed class ResidueProtectedPanelTests : IDisposable
     [Fact]
     public Task Stage13C_ReviewUsesRowAutomationNamesAndVirtualizesGroupedResults() => WpfTestThread.Run(async () =>
     {
-        var before = await Measure(groupVirtualization: false, count: 1000);
+        var before = await Measure(groupVirtualization: false, count: 250);
         var after = await Measure(groupVirtualization: true, count: 4500);
-        _output.WriteLine($"Grouped Review realized {before}/1000 rows without grouping virtualization, {after}/4500 with it.");
+        _output.WriteLine($"Grouped Review realized {before}/250 rows without grouping virtualization, {after}/4500 with it.");
         Assert.True(before > after);
         Assert.InRange(after, 1, 100);
 

@@ -404,7 +404,7 @@ public sealed partial class BenchmarkScoringTests
     [Fact]
     public async Task Unreachable_endpoint_fails_quickly_with_a_clear_reason()
     {
-        var network = new NetworkBenchmark(new Uri("http://127.0.0.1:9/"), connectTimeout: TimeSpan.FromSeconds(2));
+        var network = new NetworkBenchmark(new Uri("http://127.0.0.1:9/"), connectTimeout: TimeSpan.FromMilliseconds(250));
         var clock = Stopwatch.StartNew();
         var e = await Assert.ThrowsAsync<BenchmarkUnavailableException>(() => network.RunAsync(null, CancellationToken.None, 0.1));
         Assert.Equal("Benchmark.Error.NetworkUnreachable", e.Key);
@@ -646,7 +646,7 @@ public sealed partial class BenchmarkScoringTests
     [Fact]
     public async Task Cancelled_stress_returns_a_summary_and_gpu_load_is_released()
     {
-        using var cancel = new CancellationTokenSource(TimeSpan.FromMilliseconds(800));
+        using var cancel = new CancellationTokenSource(TimeSpan.FromMilliseconds(250));
         var gpu = new FakeGpu();
         var result = await new StressRunner(new FakeTelemetry(() => Sample()))
             .RunAsync(new(StressTarget.Both, StressIntensity.Moderate, 1), gpu, null, cancel.Token, OneCore);

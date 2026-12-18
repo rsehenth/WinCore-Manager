@@ -296,7 +296,7 @@ public sealed partial class StartupPresentationTests
 }
 
 /// <summary>Persistência real em settings.json: configurações antigas e valores inválidos.</summary>
-public sealed class SidebarSettingsTests : IDisposable
+public partial class SplashTests : IDisposable
 {
     private readonly string _root = Directory.CreateTempSubdirectory("wincore-sidebar-settings-").FullName;
     private string Executable => Path.Combine(_root, "application");

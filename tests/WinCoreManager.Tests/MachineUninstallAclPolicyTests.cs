@@ -16,7 +16,7 @@ namespace WinCoreManager.Tests;
 /// distinção entre atributos/EA e capacidades de substituição, coerência entre triagem e
 /// pré-consentimento e comportamento do lote com entradas recusadas.
 /// </summary>
-public class MachineUninstallAclPolicyTests
+public partial class MachineUninstallTests
 {
     private const string Administrators = "S-1-5-32-544";
     private const string Users = "S-1-5-32-545";

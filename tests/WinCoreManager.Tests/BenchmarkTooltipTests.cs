@@ -16,17 +16,17 @@ using WinCoreManager.Views;
 
 namespace WinCoreManager.Tests;
 
-public sealed partial class BenchmarkUxTests
+public sealed partial class BenchmarkPresentationTests
 {
-    private const string Cpu = "cpu", Gpu = "gpu", Memory = "memory", Disk = "disk";
-    private static readonly string[] Components = [Cpu, Gpu, Memory, Disk];
+    private const string Cpu = "cpu", Gpu = "gpu", TooltipMemory = "memory", TooltipDisk = "disk";
+    private static readonly string[] Components = [Cpu, Gpu, TooltipMemory, TooltipDisk];
 
-    private static readonly HardwareFingerprint Hardware =
+    private static readonly HardwareFingerprint TooltipHardware =
         new("CPU fixture", 6, 12, false, 16UL << 30, "GPU fixture", "Windows fixture") { RamConfiguration = "DDR5 fixture" };
 
-    private static readonly BenchmarkStorageProfile Storage = new("Fixture SSD 1TB", "NVMe", "volume-fixture", "target-fixture");
+    private static readonly BenchmarkStorageProfile TooltipStorage = new("Fixture SSD 1TB", "NVMe", "volume-fixture", "target-fixture");
 
-    private static readonly DiskTarget Drive = new("C:", "Fixture", "NTFS", 1L << 40, 500L << 30, true) { Inventory = Storage };
+    private static readonly DiskTarget TooltipDrive = new("C:", "Fixture", "NTFS", 1L << 40, 500L << 30, true) { Inventory = TooltipStorage };
 
     /// <summary>Um benchmark completo fictício: é o caso em que os quatro ícones aparecem.</summary>
     private BenchmarkViewModel CreateFullRun()
@@ -34,18 +34,18 @@ public sealed partial class BenchmarkUxTests
         var history = new BenchmarkHistory(Path.Combine(_dir, "benchmarks.json"));
         history.Save(new BenchmarkRun
         {
-            Hardware = Hardware, Outcome = BenchmarkOutcome.Completed, Kind = BenchmarkKind.Full, Score = 1724,
+            Hardware = TooltipHardware, Outcome = BenchmarkOutcome.Completed, Kind = BenchmarkKind.Full, Score = 1724,
             At = new DateTimeOffset(2026, 12, 1, 12, 0, 0, TimeSpan.Zero),
             Cpu = new CpuResult(new Dictionary<string, double>(), new Dictionary<string, double>(), 1200, 1200, 1200, 12, 6, false, 1, true, null, [], 1),
-            Gpu = new GpuResult(143, 383, 1200, Hardware.Gpu, GpuBenchmark.Resolution, false, null, 1),
+            Gpu = new GpuResult(143, 383, 1200, TooltipHardware.Gpu, GpuBenchmark.Resolution, false, null, 1),
             Memory = new MemoryResult(24, 52, 31, 78, 1024, 12, 1200, 1),
-            Disk = new DiskResult("C:", 1024, new Dictionary<string, DiskTestResult>(), 1200, 1, 0) { TargetFingerprint = Storage.Fingerprint },
+            Disk = new DiskResult("C:", 1024, new Dictionary<string, DiskTestResult>(), 1200, 1, 0) { TargetFingerprint = TooltipStorage.Fingerprint },
             Missing = [],
         });
         return new BenchmarkViewModel(history)
         {
-            ReadHardwareSnapshot = () => new(Hardware, [], Hardware.Gpu, new(16UL << 30, "DDR5", 5600, "DDR5 fixture")),
-            ReadDriveSnapshot = () => [Drive],
+            ReadHardwareSnapshot = () => new(TooltipHardware, [], TooltipHardware.Gpu, new(16UL << 30, "DDR5", 5600, "DDR5 fixture")),
+            ReadDriveSnapshot = () => [TooltipDrive],
         };
     }
 
@@ -175,7 +175,7 @@ public sealed partial class BenchmarkUxTests
         var window = await RenderTooltipPage(vm, page, 1280, 820);
         try
         {
-            var icon = InfoIcons(page).Single(item => RowOf(item).Id == Memory);
+            var icon = InfoIcons(page).Single(item => RowOf(item).Id == TooltipMemory);
 
             async Task<string> Open(Button button)
             {
@@ -195,7 +195,7 @@ public sealed partial class BenchmarkUxTests
             ThemeResources.Install(Application.Current.Resources, AppTheme.Light);
             await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
             window.UpdateLayout();
-            Assert.Same(icon, InfoIcons(page).Single(item => RowOf(item).Id == Memory));
+            Assert.Same(icon, InfoIcons(page).Single(item => RowOf(item).Id == TooltipMemory));
             Assert.Equal(portuguese, await Open(icon));
 
             // Idioma novo: o texto acompanha, sem ficar preso ao valor anterior.
@@ -203,7 +203,7 @@ public sealed partial class BenchmarkUxTests
             await vm.LoadCommand.ExecuteAsync(null);
             await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
             window.UpdateLayout();
-            var english = await Open(InfoIcons(page).Single(item => RowOf(item).Id == Memory));
+            var english = await Open(InfoIcons(page).Single(item => RowOf(item).Id == TooltipMemory));
             Assert.Contains("reference", english);
             Assert.DoesNotContain("referência", english);
         }

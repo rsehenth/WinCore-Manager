@@ -19,7 +19,7 @@ using WinCoreManager.ViewModels;
 
 namespace WinCoreManager.Tests;
 
-public sealed class SelfUpdateTests
+public sealed partial class SelfUpdateTests
 {
     private const string Repository = "example-test/wincore-fixture";
     private const string AssetName = "WinCoreManager-0.10.0-win-x64-portable.zip";
@@ -1047,7 +1047,8 @@ public sealed class SelfUpdateTests
             await Task.Delay(Timeout.Infinite, token);
             return new HttpResponseMessage();
         }));
-        Assert.Equal(UpdateState.Timeout, (await Releases(slow).CheckAsync(Installed, CancellationToken.None)).State);
+        var fastTimeout = new GitHubReleases(slow, Repository, RepositoryId, TimeSpan.FromMilliseconds(200), TimeSpan.FromSeconds(5));
+        Assert.Equal(UpdateState.Timeout, (await fastTimeout.CheckAsync(Installed, CancellationToken.None)).State);
         using var cancel = new CancellationTokenSource();
         cancel.Cancel();
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => Releases(slow).CheckAsync(Installed, cancel.Token));
@@ -1448,11 +1449,23 @@ public sealed class SelfUpdateTests
         Assert.False(Directory.Exists(target));
     }
 
+    private static readonly Lazy<(byte[] AppDll, string AppDllHash, byte[] AppExe, string AppExeHash, byte[] IncomingExe, string IncomingExeHash)> CachedBinaries = new(() =>
+    {
+        var appDllPath = typeof(App).Assembly.Location;
+        var appDll = File.ReadAllBytes(appDllPath);
+        var appExe = File.ReadAllBytes(Path.ChangeExtension(appDllPath, ".exe"));
+        var incomingExe = new byte[appExe.Length + 1];
+        Buffer.BlockCopy(appExe, 0, incomingExe, 0, appExe.Length);
+        incomingExe[^1] = 0x5A;
+        return (appDll, Convert.ToHexString(SHA256.HashData(appDll)),
+                appExe, Convert.ToHexString(SHA256.HashData(appExe)),
+                incomingExe, Convert.ToHexString(SHA256.HashData(incomingExe)));
+    });
+
     private static void WriteRealPortableLayout(string root, ECDsa? signer, bool incoming, bool migration = false)
     {
         Directory.CreateDirectory(root);
-        var appDll = typeof(App).Assembly.Location;
-        var appExe = Path.ChangeExtension(appDll, ".exe");
+        var bin = CachedBinaries.Value;
         string[] payload = [PortablePackage.Executable, PortablePackage.Helper, "WinCoreManager.dll",
             "WinCoreManager.runtimeconfig.json", "WinCoreManager.deps.json", "en-US/WinCoreManager.resources.dll",
             "coreclr.dll", "hostpolicy.dll", "e_sqlite3.dll"];
@@ -1462,18 +1475,29 @@ public sealed class SelfUpdateTests
         {
             var destination = Path.Combine(root, relative.Replace('/', Path.DirectorySeparatorChar));
             Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
-            if (relative == "WinCoreManager.dll") File.Copy(appDll, destination, overwrite: true);
-            else if (relative is PortablePackage.Executable or PortablePackage.Helper)
+            string hash;
+            if (relative == "WinCoreManager.dll")
             {
-                File.Copy(appExe, destination, overwrite: true);
-                if (incoming && relative == PortablePackage.Executable)
-                {
-                    using var append = File.Open(destination, FileMode.Append);
-                    append.WriteByte(0x5A);
-                }
+                File.WriteAllBytes(destination, bin.AppDll);
+                hash = bin.AppDllHash;
             }
-            else File.WriteAllText(destination, incoming ? "incoming-" + relative : "installed-" + relative);
-            rows.Add($"{Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(destination)))}  {relative}");
+            else if (relative == PortablePackage.Executable)
+            {
+                File.WriteAllBytes(destination, incoming ? bin.IncomingExe : bin.AppExe);
+                hash = incoming ? bin.IncomingExeHash : bin.AppExeHash;
+            }
+            else if (relative == PortablePackage.Helper)
+            {
+                File.WriteAllBytes(destination, bin.AppExe);
+                hash = bin.AppExeHash;
+            }
+            else
+            {
+                var bytes = Encoding.UTF8.GetBytes(incoming ? "incoming-" + relative : "installed-" + relative);
+                File.WriteAllBytes(destination, bytes);
+                hash = Convert.ToHexString(SHA256.HashData(bytes));
+            }
+            rows.Add($"{hash}  {relative}");
         }
         var manifest = Path.Combine(root, PortablePackage.Manifest);
         File.WriteAllLines(manifest, rows, new UTF8Encoding(false));
@@ -1483,11 +1507,11 @@ public sealed class SelfUpdateTests
         }
         var recoveryDir = Directory.CreateDirectory(Path.Combine(root, PortablePackage.RecoveryDirectory)).FullName;
         var recoverer = Path.Combine(recoveryDir, PortablePackage.RecoveryHelper);
-        File.Copy(appExe, recoverer, overwrite: true);
+        File.WriteAllBytes(recoverer, bin.AppExe);
         if (signer is not null)
         {
             var declaration = Path.Combine(recoveryDir, RecoveryDeclaration.FileName);
-            File.WriteAllText(declaration, RecoveryDeclaration.Expected(Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(recoverer))),
+            File.WriteAllText(declaration, RecoveryDeclaration.Expected(bin.AppExeHash,
                 Convert.ToBase64String(signer.ExportSubjectPublicKeyInfo())));
             File.WriteAllBytes(declaration + ".sig", signer.SignData(File.ReadAllBytes(declaration), HashAlgorithmName.SHA256));
         }
@@ -1496,43 +1520,58 @@ public sealed class SelfUpdateTests
     private static byte[] BuildSignedReleaseZip(string scratch, string version, ECDsa signer, out byte[] signature,
         bool corruptManifestSig = false)
     {
-        var packageParent = Directory.CreateDirectory(Path.Combine(scratch, "pkg-" + Guid.NewGuid().ToString("N"))).FullName;
-        var packageDir = Directory.CreateDirectory(Path.Combine(packageParent, "WinCoreManager")).FullName;
-        WriteRealPortableLayout(packageDir, signer, incoming: true);
-        Directory.CreateDirectory(Path.Combine(packageDir, "Data"));
-        File.WriteAllText(Path.Combine(packageDir, "settings.json"), "{\"PortableMode\":true}\n");
-        File.WriteAllText(Path.Combine(packageDir, "RECUPERACAO-RECOVERY.md"), "Recovery guide");
-        if (corruptManifestSig)
+        // Build the release ZIP once in memory (Stored / single-pass) instead of double-compressing 13 MB on disk.
+        var bin = CachedBinaries.Value;
+        var sep = corruptManifestSig ? "/" : "\\";
+        string EntryName(string relative) => "WinCoreManager" + sep + relative.Replace("/", sep, StringComparison.Ordinal);
+
+        string[] payload = [PortablePackage.Executable, PortablePackage.Helper, "WinCoreManager.dll",
+            "WinCoreManager.runtimeconfig.json", "WinCoreManager.deps.json", "en-US/WinCoreManager.resources.dll",
+            "coreclr.dll", "hostpolicy.dll", "e_sqlite3.dll"];
+        var rows = new List<string>();
+        var files = new List<(string Relative, byte[] Bytes)>();
+        foreach (var relative in payload.Order(StringComparer.Ordinal))
         {
-            var sigPath = Path.Combine(packageDir, PortablePackage.ManifestSignature);
-            var sig = File.ReadAllBytes(sigPath);
-            sig[0] ^= 0xFF;
-            File.WriteAllBytes(sigPath, sig);
-        }
-        var zipPath = Path.Combine(scratch, $"WinCoreManager-{version}-win-x64-portable.zip");
-        if (File.Exists(zipPath)) File.Delete(zipPath);
-        ZipFile.CreateFromDirectory(packageDir, zipPath, CompressionLevel.Optimal, includeBaseDirectory: true);
-        if (!corruptManifestSig)
-        {
-            // Simulate Windows PowerShell (.NET Framework) ZipFile backslash entry separators as well.
-            var backslashZip = zipPath + ".bs";
-            using (var src = ZipFile.OpenRead(zipPath))
-            using (var dst = ZipFile.Open(backslashZip, ZipArchiveMode.Create))
+            byte[] content;
+            string hash;
+            if (relative == "WinCoreManager.dll") { content = bin.AppDll; hash = bin.AppDllHash; }
+            else if (relative == PortablePackage.Executable) { content = bin.IncomingExe; hash = bin.IncomingExeHash; }
+            else if (relative == PortablePackage.Helper) { content = bin.AppExe; hash = bin.AppExeHash; }
+            else
             {
-                foreach (var entry in src.Entries)
-                {
-                    var created = dst.CreateEntry(entry.FullName.Replace('/', '\\'), CompressionLevel.Optimal);
-                    if (!entry.FullName.EndsWith('/'))
-                    {
-                        using var input = entry.Open();
-                        using var output = created.Open();
-                        input.CopyTo(output);
-                    }
-                }
+                content = Encoding.UTF8.GetBytes("incoming-" + relative);
+                hash = Convert.ToHexString(SHA256.HashData(content));
             }
-            File.Move(backslashZip, zipPath, overwrite: true);
+            rows.Add($"{hash}  {relative}");
+            files.Add((relative, content));
         }
-        var bytes = File.ReadAllBytes(zipPath);
+        var manifestBytes = new UTF8Encoding(false).GetBytes(string.Join(Environment.NewLine, rows) + Environment.NewLine);
+        var manifestSig = signer.SignData(manifestBytes, HashAlgorithmName.SHA256);
+        if (corruptManifestSig) manifestSig[0] ^= 0xFF;
+
+        var declarationBytes = Encoding.UTF8.GetBytes(RecoveryDeclaration.Expected(bin.AppExeHash,
+            Convert.ToBase64String(signer.ExportSubjectPublicKeyInfo())));
+        var declarationSig = signer.SignData(declarationBytes, HashAlgorithmName.SHA256);
+
+        files.Add((PortablePackage.Manifest, manifestBytes));
+        files.Add((PortablePackage.ManifestSignature, manifestSig));
+        files.Add((PortablePackage.RecoveryDirectory + "/" + PortablePackage.RecoveryHelper, bin.AppExe));
+        files.Add((PortablePackage.RecoveryDirectory + "/" + RecoveryDeclaration.FileName, declarationBytes));
+        files.Add((PortablePackage.RecoveryDirectory + "/" + RecoveryDeclaration.SignatureName, declarationSig));
+        files.Add(("settings.json", Encoding.UTF8.GetBytes("{\"PortableMode\":true}\n")));
+        files.Add(("RECUPERACAO-RECOVERY.md", Encoding.UTF8.GetBytes("Recovery guide")));
+
+        using var memory = new MemoryStream(capacity: bin.AppDll.Length + 1024 * 1024);
+        using (var archive = new ZipArchive(memory, ZipArchiveMode.Create, leaveOpen: true))
+        {
+            foreach (var (relative, content) in files)
+            {
+                var entry = archive.CreateEntry(EntryName(relative), CompressionLevel.NoCompression);
+                using var stream = entry.Open();
+                stream.Write(content, 0, content.Length);
+            }
+        }
+        var bytes = memory.ToArray();
         signature = signer.SignData(bytes, HashAlgorithmName.SHA256);
         return bytes;
     }

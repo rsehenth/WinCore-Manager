@@ -15,7 +15,7 @@ using WinCoreManager.Views;
 
 namespace WinCoreManager.Tests;
 
-public sealed class Rc3CarbonAuditTests
+public sealed partial class Rc3CarbonAuditTests
 {
     [Fact]
     public void Registry_mutation_rejects_real_handles_in_the_lab_and_respects_the_real_process_privilege()

@@ -6,7 +6,7 @@ namespace WinCoreManager.Tests;
 /// Garante que a allowlist de manutenção contém exatamente os comandos
 /// esperados, com argumentos fixos e nada destrutivo.
 /// </summary>
-public class MaintenanceAllowlistTests
+public sealed partial class PostRc23Etapa3Tests
 {
     [Fact]
     public void Catálogo_contém_as_oito_ferramentas_do_MVP()

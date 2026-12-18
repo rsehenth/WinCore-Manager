@@ -18,7 +18,7 @@ namespace WinCoreManager.Tests;
 
 // Etapa 3: immediate horizontal progress, accurate SFC/DISM/CHKDSK streaming and parsing,
 // compound full-repair distinction, honest UAC/busy gating, and responsive UI batching.
-public sealed class PostRc23Etapa3Tests
+public sealed partial class PostRc23Etapa3Tests
 {
     [Fact]
     public async Task ConPty_desbloqueia_saida_msvcrt_imediata_ao_contrario_do_pipe_e_preserva_interpretacao()

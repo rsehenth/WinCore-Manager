@@ -19,12 +19,8 @@ using WinCoreManager.Views;
 namespace WinCoreManager.Tests;
 
 /// <summary>Experiência de uso do Benchmark. Tudo é fixture: nenhuma carga, rede ou navegador é iniciado.</summary>
-[Collection(DriverLocalizationCollection.Name)]
-public sealed partial class BenchmarkUxTests : IDisposable
+public sealed partial class BenchmarkPresentationTests
 {
-    private readonly string _dir = Path.Combine(Path.GetTempPath(), "wincore-bench-ux", Guid.NewGuid().ToString("N"));
-    public void Dispose() { if (Directory.Exists(_dir)) Directory.Delete(_dir, true); }
-
     private BenchmarkViewModel Create(params BenchmarkRun[] runs)
     {
         var history = new BenchmarkHistory(Path.Combine(_dir, "benchmarks.json"));

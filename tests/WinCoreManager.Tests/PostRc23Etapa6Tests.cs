@@ -20,13 +20,13 @@ public partial class ProcessRunnerTests
         };
 
         var result = await ProcessRunner.RunObservedAsync(start, null, null, CancellationToken.None,
-            terminateOnCancellation: true, observation: new ProcessObservationPolicy(TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(1)),
+            terminateOnCancellation: true, observation: new ProcessObservationPolicy(TimeSpan.FromMilliseconds(400), TimeSpan.FromMilliseconds(200)),
             control: control, usePseudoConsole: true).WaitAsync(TimeSpan.FromSeconds(20));
 
         var root = Assert.IsType<WinGetProcessIdentity>(control.RootIdentity);
         Assert.True(result.Interrupted);
         Assert.False(result.HasExitCode);
-        await Task.Delay(1_000);
+        await Task.Delay(250);
         Process? tool = null;
         try { tool = Process.GetProcessById((int)root.Pid); }
         catch (ArgumentException) { }

@@ -6,7 +6,7 @@ using WinCoreManager.Services.Functional;
 
 namespace WinCoreManager.Tests;
 
-public sealed class AdministratorRestartTests
+public sealed partial class AdministratorRestartTests
 {
     private const string Token = "1480fd41ee93420fbf9970420c6568e7";
 

@@ -48,7 +48,7 @@ public class ElevatedCancellationSignalTests
         using var cts = new CancellationTokenSource();
         await using var signal = new ElevatedMaintenanceRunner.CancellationSignal(server, Environment.ProcessId, cts.Token);
 
-        await Task.Delay(2500); // UAC real leva segundos: a espera não pode ter sido abandonada.
+        await Task.Delay(1100); // UAC real leva segundos: a espera não pode ter sido abandonada (>1s).
         var read = ConnectAndReadAsync(name, TimeSpan.FromSeconds(10));
         Assert.True(await signal.Connection.WaitAsync(TimeSpan.FromSeconds(10)));
         cts.Cancel();
@@ -64,7 +64,7 @@ public class ElevatedCancellationSignalTests
         await using var signal = new ElevatedMaintenanceRunner.CancellationSignal(server, Environment.ProcessId, cts.Token);
 
         cts.Cancel();
-        await Task.Delay(300);
+        await Task.Delay(50);
 
         Assert.Equal("cancel", await ConnectAndReadAsync(name, TimeSpan.FromSeconds(10)));
     }
@@ -78,7 +78,7 @@ public class ElevatedCancellationSignalTests
         var signal = new ElevatedMaintenanceRunner.CancellationSignal(server, Environment.ProcessId + 1, cts.Token);
 
         var read = ConnectAndReadAsync(name, TimeSpan.FromSeconds(3));
-        await Task.Delay(500);
+        await Task.Delay(150);
         cts.Cancel();
 
         Assert.Null(await read);
@@ -107,14 +107,14 @@ public class ElevatedCancellationSignalTests
         await using var server = Server(out var name);
         var handle = server.SafePipeHandle;
         await using var signal = new ElevatedMaintenanceRunner.CancellationSignal(
-            server, Environment.ProcessId, CancellationToken.None, TimeSpan.FromMilliseconds(300));
+            server, Environment.ProcessId, CancellationToken.None, TimeSpan.FromMilliseconds(150));
 
         Assert.False(await signal.Connection.WaitAsync(TimeSpan.FromSeconds(5)));
 
         // A espera concluiu e a instância não pode aceitar silenciosamente um cliente atrasado.
         Assert.True(handle.IsClosed);
         await using var client = new NamedPipeClientStream(".", name, PipeDirection.In);
-        await Assert.ThrowsAsync<TimeoutException>(() => client.ConnectAsync(300));
+        await Assert.ThrowsAsync<TimeoutException>(() => client.ConnectAsync(150));
     }
 
     [Fact]

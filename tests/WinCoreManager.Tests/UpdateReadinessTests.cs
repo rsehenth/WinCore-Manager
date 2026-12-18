@@ -39,8 +39,8 @@ public sealed class UpdateReadinessTests
         try
         {
             using var server = UpdateReadiness.CreateServer(name);
-            var host = UpdateReadiness.ConfirmAsync(server, other, job, Version, () => commits++, Wait);
-            using var session = await UpdateReadiness.JoinAsync(name, Environment.ProcessPath!, job, Version, TimeSpan.FromSeconds(3));
+            var host = UpdateReadiness.ConfirmAsync(server, other, job, Version, () => commits++, TimeSpan.FromMilliseconds(600));
+            using var session = await UpdateReadiness.JoinAsync(name, Environment.ProcessPath!, job, Version, TimeSpan.FromMilliseconds(500));
             if (session is not null) Assert.False(await session.ConfirmAsync(Wait));
             Assert.False(await host);
             Assert.Equal(0, commits);
@@ -165,14 +165,14 @@ public sealed class UpdateReadinessTests
         var (name, job) = NewSession();
         using var server = UpdateReadiness.CreateServer(name);
         using var self = Process.GetCurrentProcess();
-        var host = UpdateReadiness.ConfirmAsync(server, self, job, Version, () => { }, TimeSpan.FromMilliseconds(600));
+        var host = UpdateReadiness.ConfirmAsync(server, self, job, Version, () => { }, TimeSpan.FromMilliseconds(250));
 
         var helper = mismatch == "other-helper-image" ? Path.Combine(Path.GetTempPath(), PortablePackage.Helper) : Environment.ProcessPath!;
         var expectedJob = mismatch == "other-job" ? Guid.NewGuid().ToString("N") : job;
         var installed = mismatch == "other-version" && UpdateVersion.TryParse("1.0.3", out var other) ? other : Version;
         var pipe = mismatch == "malformed-name" ? "WinCore.Update.zz" : name;
 
-        Assert.Null(await UpdateReadiness.JoinAsync(pipe, helper, expectedJob, installed, TimeSpan.FromMilliseconds(400)));
+        Assert.Null(await UpdateReadiness.JoinAsync(pipe, helper, expectedJob, installed, TimeSpan.FromMilliseconds(200)));
         Assert.False(await host);
     }
 
