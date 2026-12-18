@@ -2,7 +2,7 @@ using WinCoreManager.Services;
 
 namespace WinCoreManager.Tests;
 
-public class WingetExitCodesTests
+public partial class WinGetServiceTests
 {
     [Fact]
     public void Codigo_zero_indica_sucesso()

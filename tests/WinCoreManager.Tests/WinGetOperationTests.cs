@@ -5,7 +5,7 @@ using WinCoreManager.ViewModels;
 
 namespace WinCoreManager.Tests;
 
-public class WinGetOperationTests
+public partial class WinGetOperationTests
 {
     internal static string BootBefore => DateTime.UnixEpoch.AddDays(1).Ticks.ToString();
     internal static string BootAfter => DateTime.UnixEpoch.AddDays(3).Ticks.ToString();

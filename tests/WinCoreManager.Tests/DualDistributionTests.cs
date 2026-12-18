@@ -19,7 +19,7 @@ using WinCoreManager.Views;
 
 namespace WinCoreManager.Tests;
 
-public sealed class DualDistributionTests
+public sealed partial class DualDistributionTests
 {
     private const string Repository = "example-test/wincore-fixture";
     private const string Tag = "v1.0.0";

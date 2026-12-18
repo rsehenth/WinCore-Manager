@@ -4,7 +4,7 @@ using WinCoreManager.Services;
 
 namespace WinCoreManager.Tests;
 
-public class ProcessRunnerTests
+public partial class ProcessRunnerTests
 {
     [Theory]
     [InlineData(false)]

@@ -11,7 +11,7 @@ using WinCoreManager.ViewModels;
 
 namespace WinCoreManager.Tests;
 
-public class NetworkAuditCorrectionsTests
+public partial class NetworkDiscoveryTests
 {
     [Fact]
     public async Task Discovery_uses_the_ipv6_index_for_link_local_targets_and_neighbor_evidence()

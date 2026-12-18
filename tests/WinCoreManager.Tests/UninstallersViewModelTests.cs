@@ -1,4 +1,4 @@
-﻿using WinCoreManager.Models;
+using WinCoreManager.Models;
 using WinCoreManager.Services.Uninstaller;
 using WinCoreManager.ViewModels;
 
@@ -11,7 +11,7 @@ public sealed class FakeProgramInventory(params InstalledProgram[] programs) : I
         Task.FromResult<IReadOnlyList<InstalledProgram>>(programs);
 }
 
-public class UninstallersViewModelTests
+public partial class UninstallersViewModelTests
 {
     private static InstalledProgram Usuario(string name) => UninstallerSelectionTests.SyntheticMsi(name);
 

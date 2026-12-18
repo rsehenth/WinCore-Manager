@@ -4,7 +4,7 @@ using WinCoreManager.Services;
 namespace WinCoreManager.Tests;
 
 /// <summary>Post-RC.23 Etapa 6 audit: regressions found in the shared ProcessRunner.</summary>
-public sealed class PostRc23Etapa6Tests
+public partial class ProcessRunnerTests
 {
     // F-01: ending the observation (time limit) must not close the ConPTY, because closing it terminates the tool
     // while the result says the tool may still be running.
@@ -41,27 +41,6 @@ public sealed class PostRc23Etapa6Tests
             tool?.Dispose();
             await Assert.IsAssignableFrom<Task>(result.HeldConsole).WaitAsync(TimeSpan.FromSeconds(10));
         }
-    }
-
-    // F-03/F-04: a missing resource is shown as its raw key. Every literal Updates/Maintenance key in the source must
-    // exist in both languages.
-    [Fact]
-    public void Literal_update_and_maintenance_keys_exist_in_both_languages()
-    {
-        var source = Path.Combine(BenchmarkScoringTests.RepoRoot(), "src", "WinCoreManager");
-        var cultures = new[] { "Strings.resx", "Strings.en-US.resx" }
-            .Select(name => System.Xml.Linq.XDocument.Load(Path.Combine(source, "Localization", name)).Root!
-                .Elements("data").Select(data => (string)data.Attribute("name")!).ToHashSet(StringComparer.Ordinal))
-            .ToArray();
-        var missing = Directory.EnumerateFiles(source, "*.cs", SearchOption.AllDirectories)
-            .Where(file => !file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
-            .SelectMany(file => System.Text.RegularExpressions.Regex.Matches(File.ReadAllText(file),
-                    "\"((?:UpdateOperation|Maintenance)\\.[A-Za-z0-9_.]*[A-Za-z0-9])\"")
-                .Select(match => $"{match.Groups[1].Value} ({Path.GetFileName(file)})")
-                .Where(entry => cultures.Any(keys => !keys.Contains(entry[..entry.IndexOf(' ')]))))
-            .Distinct()
-            .ToArray();
-        Assert.Empty(missing);
     }
 
     // F-02: a line longer than the read limit is cut; the result must say the output is incomplete.

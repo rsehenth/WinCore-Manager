@@ -5,7 +5,7 @@ using Xunit;
 
 namespace WinCoreManager.Tests;
 
-public sealed class FunctionalRc4Tests
+public sealed partial class AppCenter2Tests
 {
     [Fact]
     public void App_kit_uses_only_catalog_identities()

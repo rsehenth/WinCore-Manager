@@ -6,7 +6,7 @@ using Xunit;
 
 namespace WinCoreManager.Tests.Network.Dns;
 
-public sealed class DnsBenchmarkReportTests
+public sealed partial class DnsViewModelAndHistoryTests
 {
     [Fact]
     public async Task Explicit_export_is_versioned_atomic_and_uses_the_data_directory()

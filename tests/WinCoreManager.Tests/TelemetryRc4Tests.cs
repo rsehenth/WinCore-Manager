@@ -12,7 +12,7 @@ using static WinCoreManager.Tests.HardwareInventoryTests;
 
 namespace WinCoreManager.Tests;
 
-public sealed class TelemetryRc4Tests
+public sealed partial class TelemetryRc4Tests
 {
     [Theory]
     [InlineData(0, 100)]

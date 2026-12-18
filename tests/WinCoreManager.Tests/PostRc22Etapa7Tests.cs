@@ -4,7 +4,7 @@ using WinCoreManager.Services;
 
 namespace WinCoreManager.Tests;
 
-public sealed class PostRc22Etapa7Tests
+public partial class WinGetCancellationTests
 {
     private static ProcessStartInfo DisposableWaiter() => new()
     {

@@ -4,7 +4,7 @@ using WinCoreManager.ViewModels;
 
 namespace WinCoreManager.Tests;
 
-public sealed class WinGetFailureDiagnosticsTests
+public sealed partial class UpdateFailureModalTests
 {
     [Fact]
     public Task DeckCraft_1603_reports_the_scope_conflict_and_continues_only_after_proven_failure() => WpfTestThread.Run(async () =>

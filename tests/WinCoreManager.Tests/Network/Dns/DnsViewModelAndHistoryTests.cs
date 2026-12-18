@@ -13,7 +13,7 @@ using Xunit;
 
 namespace WinCoreManager.Tests.Network.Dns;
 
-public sealed class DnsViewModelAndHistoryTests
+public sealed partial class DnsViewModelAndHistoryTests
 {
     private static readonly TimeSpan Guard = TimeSpan.FromSeconds(10);
 

@@ -7,7 +7,7 @@ using WinCoreManager.ViewModels;
 
 namespace WinCoreManager.Tests;
 
-public sealed class WidgetTelemetryTests
+public sealed partial class WidgetTelemetryTests
 {
     [Fact]
     public void History_wraps_and_places_a_gap_without_repeating_a_provider_sample()

@@ -15,7 +15,7 @@ namespace WinCoreManager.Tests;
 // Testes do módulo Benchmark. Nenhum teste aqui executa benchmark intensivo nem estresse real: as durações são reduzidas
 // (frações de segundo), os discos usam arquivos de 1 MB numa pasta temporária própria e a telemetria é simulada.
 
-public sealed class BenchmarkScoringTests
+public sealed partial class BenchmarkScoringTests
 {
     [Fact]
     public void Reference_values_score_1000_and_twice_as_fast_scores_2000()
@@ -92,7 +92,7 @@ public sealed class BenchmarkScoringTests
     }
 }
 
-public sealed class BenchmarkCpuTests
+public sealed partial class BenchmarkScoringTests
 {
     [Fact]
     public void Blake2b_matches_rfc7693_vectors()
@@ -188,7 +188,7 @@ public sealed class BenchmarkCpuTests
     }
 }
 
-public sealed class BenchmarkMemoryTests
+public sealed partial class BenchmarkScoringTests
 {
     [Fact]
     public void Buffer_size_adapts_to_free_memory_and_refuses_when_unsafe()
@@ -326,7 +326,7 @@ public sealed class BenchmarkDiskTests : IDisposable
     }
 }
 
-public sealed class BenchmarkHistoryTests : IDisposable
+public sealed partial class BenchmarkScoringTests : IDisposable
 {
     private readonly string _dir = Path.Combine(Path.GetTempPath(), "wincore-bench-history", Guid.NewGuid().ToString("N"));
     private string FilePath => Path.Combine(_dir, "benchmarks.json");
@@ -399,7 +399,7 @@ public sealed class BenchmarkHistoryTests : IDisposable
     }
 }
 
-public sealed class BenchmarkNetworkTests
+public sealed partial class BenchmarkScoringTests
 {
     [Fact]
     public async Task Unreachable_endpoint_fails_quickly_with_a_clear_reason()
@@ -531,7 +531,7 @@ internal sealed class Sync<T>(Action<T> report) : IProgress<T>
     public void Report(T value) { lock (this) report(value); }
 }
 
-public sealed class BenchmarkStressTests
+public sealed partial class BenchmarkScoringTests
 {
     private static TelemetrySample Sample(double? cpu = 60, double? gpu = 60, DateTimeOffset? at = null) =>
         new(at ?? DateTimeOffset.Now, 100, 4000, cpu, 99, 2000, gpu, 150, null);
@@ -681,7 +681,7 @@ public sealed class BenchmarkStressTests
     }
 }
 
-public sealed class BenchmarkGpuAndTelemetryTests
+public sealed partial class BenchmarkScoringTests
 {
     [Fact]
     public void Renderer_names_are_cleaned_and_software_rendering_never_gets_a_gpu_score()

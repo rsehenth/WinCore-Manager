@@ -5,7 +5,7 @@ using WinCoreManager.ViewModels;
 
 namespace WinCoreManager.Tests;
 
-public sealed class UpdateFailureModalTests
+public sealed partial class UpdateFailureModalTests
 {
     private static UpdatePackageResult Attempt(uint code) => new(
         "Stirling PDF", "StirlingTools.StirlingPDF", "Falha",

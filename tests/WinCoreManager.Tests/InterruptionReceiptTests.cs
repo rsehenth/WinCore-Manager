@@ -7,7 +7,7 @@ using Xunit;
 
 namespace WinCoreManager.Tests;
 
-public class InterruptionReceiptTests
+public partial class WinGetOperationTests
 {
     [Fact]
     public Task Recibo_de_manutencao_com_processo_morto_e_liberado_automaticamente() => WpfTestThread.Run(async () =>

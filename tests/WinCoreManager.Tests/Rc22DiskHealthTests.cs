@@ -1,15 +1,11 @@
-using System.Globalization;
 using WinCoreManager.Localization;
 using WinCoreManager.Services.Hardware;
 using WinCoreManager.ViewModels;
-using Xunit.Abstractions;
 using static WinCoreManager.Tests.HardwareInventoryTests;
 
 namespace WinCoreManager.Tests;
 
-// RC.22, Etapa 4. Tudo aqui é simulado: nenhum teste abre um disco real. A contagem mede chamadas ao
-// provedor SMART e passagens pelo cache real de WindowsSmart, não transações físicas no barramento.
-public sealed class Rc22DiskHealthTests(ITestOutputHelper output)
+public sealed partial class DiskHealthModalTests
 {
     [Fact]
     public async Task Smart_queries_are_shared_between_sensors_and_maintenance()
@@ -30,8 +26,6 @@ public sealed class Rc22DiskHealthTests(ITestOutputHelper output)
             var made = probe.Queries - seenQueries;
             seenRequests = probe.Requests;
             seenQueries = probe.Queries;
-            output.WriteLine(string.Create(CultureInfo.InvariantCulture,
-                $"{name} | solicitações {asked} | acertos de cache {asked - made} | consultas ao provedor {made}"));
             Assert.Equal((requests, queries), (asked, made));
         }
 
@@ -71,8 +65,6 @@ public sealed class Rc22DiskHealthTests(ITestOutputHelper output)
         await model.LoadAsync(true);
         Step("Atualização manual com um disco restante", 1, 1);
         Assert.Single(model.Disks);
-
-        output.WriteLine($"Total | solicitações {probe.Requests} | acertos {probe.Requests - probe.Queries} | consultas {probe.Queries}");
     }
 
     [Fact]
@@ -87,7 +79,6 @@ public sealed class Rc22DiskHealthTests(ITestOutputHelper output)
         release.Set();
         Assert.Same(await first, await second);
         Assert.Equal((2, 1), (probe.Requests, probe.Queries));
-        output.WriteLine("Leituras simultâneas | solicitações 2 | acertos 1 | consultas 1");
     }
 
     [Fact]

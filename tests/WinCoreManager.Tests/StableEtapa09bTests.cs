@@ -5,7 +5,7 @@ using WinCoreManager.Services.SelfUpdate;
 namespace WinCoreManager.Tests;
 
 // Stable Etapa 09B: installer repair (M-01), installed update elevation (B-02, reverted by owner decision), DLL search (B-01), legacy message (B-03).
-public sealed class StableEtapa09bTests
+public sealed partial class DualDistributionTests
 {
     private static string Read(params string[] relative) => File.ReadAllText(Path.Combine([BenchmarkScoringTests.RepoRoot(), .. relative]));
 

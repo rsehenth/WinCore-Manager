@@ -1,4 +1,4 @@
-﻿using System.IO;
+using System.IO;
 using WinCoreManager.Models;
 using WinCoreManager.Services;
 using WinCoreManager.Services.Functional;

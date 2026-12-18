@@ -5,7 +5,7 @@ using WinCoreManager.Services;
 
 namespace WinCoreManager.Tests;
 
-public class WinGetCancellationTests
+public partial class WinGetCancellationTests
 {
     internal static ProcessStartInfo Fixture(string mode) => new()
     {

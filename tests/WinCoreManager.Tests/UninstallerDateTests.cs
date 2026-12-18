@@ -7,7 +7,7 @@ using WinCoreManager.Views;
 
 namespace WinCoreManager.Tests;
 
-public class UninstallerDateTests
+public partial class UninstallersViewModelTests
 {
     [Fact]
     public void Msi_date_is_labeled_as_a_possible_service_date()

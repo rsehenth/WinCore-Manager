@@ -12,7 +12,7 @@ using WinCoreManager.Views;
 namespace WinCoreManager.Tests;
 
 /// <summary>Etapa 09 — a janela de backups carrega o XAML e expõe o ViewModel.</summary>
-public sealed class Rc27Stage09BackupWindowTests
+public sealed partial class Rc27Stage09BackupTests
 {
     [Fact]
     public Task BackupWindowLoadsWithViewModel() => WpfTestThread.Run(async () =>
@@ -21,7 +21,7 @@ public sealed class Rc27Stage09BackupWindowTests
         try
         {
             var inventory = new ResidueBackupInventory(
-                new FakeQuarantineService(), new TestSettings(directory.FullName),
+                new FakeQuarantineService(), new WindowTestSettings(directory.FullName),
                 ResiduePathRules.ForEnvironment(directory.FullName));
             var viewModel = new ResidueBackupViewModel(inventory);
             var window = new ResidueBackupWindow(viewModel);
@@ -41,7 +41,7 @@ public sealed class Rc27Stage09BackupWindowTests
     {
         using var fixture = new ResidueTestEnvironment("13c-backup-automation");
         var inventory = new ResidueBackupInventory(
-            new FakeQuarantineService(), new TestSettings(fixture.Root), fixture.Rules);
+            new FakeQuarantineService(), new WindowTestSettings(fixture.Root), fixture.Rules);
         var model = new ResidueBackupViewModel(inventory);
         var window = new ResidueBackupWindow(model);
         try
@@ -77,7 +77,7 @@ public sealed class Rc27Stage09BackupWindowTests
         }
     });
 
-    private sealed class TestSettings(string directory) : ISettingsService
+    private sealed class WindowTestSettings(string directory) : ISettingsService
     {
         public AppSettings Settings { get; } = new();
         public string DataDirectory { get; } = directory;

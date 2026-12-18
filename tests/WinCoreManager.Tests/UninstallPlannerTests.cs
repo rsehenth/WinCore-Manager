@@ -3,7 +3,7 @@ using WinCoreManager.Services.Uninstaller;
 
 namespace WinCoreManager.Tests;
 
-public class UninstallPlannerTests
+public partial class UninstallPlannerTests
 {
     private readonly UninstallPlanner _planner = new();
 

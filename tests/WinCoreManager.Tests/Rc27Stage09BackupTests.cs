@@ -10,7 +10,7 @@ namespace WinCoreManager.Tests;
 /// <summary>
 /// Etapa 09 — gerenciamento de backups/quarentena: capacidade, estados reais e descarte explícito.
 /// </summary>
-public sealed class Rc27Stage09BackupTests : IDisposable
+public sealed partial class Rc27Stage09BackupTests : IDisposable
 {
     private readonly ResidueTestEnvironment _env = new("rc27-stage09-backup");
     private readonly FakeResidueRegistryReader _reader = new();

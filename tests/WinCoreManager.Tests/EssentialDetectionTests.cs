@@ -3,7 +3,7 @@ using Xunit;
 
 namespace WinCoreManager.Tests;
 
-public sealed class EssentialDetectionTests
+public sealed partial class AppCenterInventoryTests
 {
     [Fact]
     public void SeparatesDesktopRuntimeFromCoreAndKeepsArchitecture()

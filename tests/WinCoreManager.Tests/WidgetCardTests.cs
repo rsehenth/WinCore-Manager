@@ -7,7 +7,7 @@ using WinCoreManager.Views;
 
 namespace WinCoreManager.Tests;
 
-public sealed class WidgetCardTests
+public sealed partial class WidgetTelemetryTests
 {
     private static WidgetCard Card(SampleHistory load, SampleHistory? temperature = null) =>
         new(new("Widget.Cpu", "Icon.Cpu", "WidgetCpuBrush", "Widget.Usage", -30, 125), load, temperature);
