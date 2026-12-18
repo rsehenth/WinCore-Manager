@@ -1,29 +1,107 @@
-# Instruções para agentes
+# Agent Instructions — WinCore Manager
 
-## Investigação eficiente de defeitos
+These rules apply to every AI agent working in this repository. They are permanent until the owner changes them. If a task conflicts with a safeguard below, stop and ask the owner before acting. Simplifying this document never removes a safeguard.
 
-- Antes de investigar, defina hipóteses verificáveis, testes direcionados e critérios de parada proporcionais à gravidade e ao impacto.
-- Priorize erros reproduzíveis, regressões confirmadas e riscos de segurança. Evite repetir testes ou suítes sem novas evidências ou justificativa técnica.
-- Arquive defeitos históricos não reproduzidos sem declará-los corrigidos. Registre as evidências, as hipóteses e os riscos residuais; reabra a investigação quando surgirem evidências técnicas relevantes.
-- Não use o arquivamento para ignorar indícios de problemas críticos de segurança, integridade ou perda de dados. Avalie o risco e tome as medidas proporcionais.
-- Preserve diagnósticos úteis e seguros: limite a coleta, proteja dados sensíveis e não masque exceções originais. Documente limitações e riscos residuais.
+## 1. Documentation and language
 
-## DFC-02
+- English is the default for public technical documentation, file and directory names, new code comments, and commit messages.
+- Write commit messages as short summaries in the `type: summary` or `type(scope): summary` form already used in the history, for example `fix(startup): ...` or `tests: ...`.
+- The application stays trilingual: EN-US, PT-BR and ES-ES. Its strings live in `src/WinCoreManager/Localization/`.
+- Preserve `docs/README.pt-BR.md`, the Portuguese README.
+- Do not create intermediate reports, temporary backlogs or repetitive documentation inside the repository. Keep only public documentation that is useful, current and necessary.
+- Keep technical reports, logs, lab captures and development evidence outside the repository, in `D:\Testes\WinCoreManager-Evidence`.
+- Preserve licenses, attributions, legal notices and package compatibility contracts, including `THIRD-PARTY-NOTICES.md` and `distribution/licenses/`.
 
-**ARQUIVADO — NÃO REPRODUZIDO RECENTEMENTE.** O erro histórico de arquivo ausente na primeira execução não foi reproduzido nas verificações recentes; sua causa raiz permanece desconhecida. Preserve a instrumentação e o histórico existentes. Reabra a investigação somente com evidências técnicas relevantes, como uma ocorrência real, log, stack trace ou reprodução confiável.
+## 2. Defect investigation
 
-## Chamadas que derrubam o Windows
+- Before investigating, define verifiable hypotheses, targeted tests and stop criteria proportional to the severity and impact.
+- Prioritize reproducible errors, confirmed regressions and security risks. Do not repeat tests or suites without new evidence or a technical justification.
+- Archive historical defects that were not reproduced, without declaring them fixed. Record the evidence, hypotheses and residual risks. Reopen the investigation when relevant technical evidence appears.
+- Never use archiving to dismiss signs of critical security, integrity or data-loss problems. Assess the risk and take proportional action.
+- Keep diagnostics useful and safe: limit collection, protect sensitive data, and do not mask original exceptions. Document limitations and residual risks.
 
-- Nunca use `RegRenameKey`, `NtRenameKey` ou `ZwRenameKey`, no produto ou em testes. No Windows 11 build 26300 o `NtRenameKey` causou três telas azuis (0x3B em `nt!CmpKeySecurityIncrementReferenceCount`, 2026-12-11). Para mover uma chave, recrie, verifique e apague pelo handle verificado, como em `ResidueRegistryMutation.MoveRegistryLeaf`.
-- Os testes `Stage13B_NoAssemblyImportsRegistryKeyRename` e `RegistryRenameGuardTests` aplicam a regra sem chamar o kernel: fontes e scripts de `src`, `tests` e `tools` (comentários ignorados), importações e cadeias dos assemblies e os binários da saída de testes. `tools/Test-ReleaseChecksums.ps1` varre os binários do pacote portátil. Não os remova nem os enfraqueça.
-- Não crie testes que reproduzam uma queda do sistema. Identifique o defeito lendo o código e o dump. Um teste só pode exercitar a rota corrigida.
-- Cargas de E/S real de disco ficam atrás de `WINCORE_REAL_DISK_IO=1` (`[RealDiskIoFact]`). Rode a suíte inteira pelo script com log à prova de queda em `D:\Testes\WinCoreManager-TestRuns\Run-VerifiedTests.ps1`.
+### Archived: DFC-02
 
-## Padrão editorial de releases
+**ARCHIVED — NOT RECENTLY REPRODUCED.** The historical missing-file error on first run was not reproduced in recent checks; its root cause remains unknown. Preserve the existing instrumentation and history. Reopen the investigation only with relevant technical evidence, such as a real occurrence, a log, a stack trace or a reliable reproduction.
 
-- Obrigatório desde a 1.1.1 para releases estáveis e para pré-lançamentos a partir dessa versão. Não altere retrospectivamente o histórico do `CHANGELOG.md` nem a release pública 1.1.0.
-- Escreva novas entradas do `CHANGELOG.md` e notas de releases do GitHub com `English (EN-US)` primeiro e `Português Brasil (PT-BR)` em segundo. Use somente esses idiomas nessas entradas e notas. Preserve o suporte trilíngue do aplicativo, do site e da documentação existente.
-- Preencha as mesmas categorias pertinentes nos dois idiomas e omita as vazias. Em EN-US, use na ordem `What's New`, `Improvements`, `Bug Fixes`, `Security` e `Downloads`. Em PT-BR, use `Novidades`, `Melhorias`, `Correções`, `Segurança` e `Downloads`. Não crie seção `Limitations`, `Known Limitations` ou equivalente nas notas de release.
-- Escreva com clareza, objetividade e linguagem acessível, sem promoção exagerada, repetição ou detalhes técnicos excessivos. Anuncie apenas funcionalidades disponíveis e afirmações comprováveis.
-- Mantenha informações permanentes sobre compatibilidade, requisitos, assinatura digital, permissões e Sensores Avançados na documentação técnica e no FAQ. Inclua nas notas avisos de segurança, incompatibilidades relevantes e instruções essenciais de migração quando necessários para uma instalação ou atualização segura.
-- Use [o template de release](docs/releases/RELEASE-TEMPLATE.md) e siga a revisão editorial em [docs/RELEASE-MENU.md](docs/RELEASE-MENU.md). Não publique notas automáticas sem revisão nem use o fallback `--generate-notes` do publicador direto.
+## 3. Forbidden system calls (Windows crash protection)
+
+- Never use `RegRenameKey`, `NtRenameKey` or `ZwRenameKey`, in the product or in tests. On Windows 11 build 26300, `NtRenameKey` caused three blue screens (0x3B in `nt!CmpKeySecurityIncrementReferenceCount`, 2026-12-11). To move a key, recreate it, verify it and delete the source through the verified handle, as `ResidueRegistryMutation` does with `RestoreVerified` and `DeleteVerified`.
+- `Stage13B_NoAssemblyImportsRegistryKeyRename` and `RegistryRenameGuardTests` enforce this rule without calling the kernel. They scan sources and scripts in `src`, `tests` and `tools` (comments ignored), assembly imports and chains, and the test output binaries. `tools/Test-ReleaseChecksums.ps1` scans the portable package binaries. Do not remove or weaken them.
+- Do not write tests that reproduce a system crash. Identify the defect by reading the code and the dump. A test may exercise only the corrected route.
+- Real disk I/O workloads stay behind `WINCORE_REAL_DISK_IO=1` (`[RealDiskIoFact]`). Run the full suite through the crash-safe runner described in section 6.
+
+## 4. Test policy
+
+- Create a new test only when there is a concrete functional risk, a relevant regression, a security requirement or critical behavior that needs automated protection.
+- Before creating a test, check for equivalent existing coverage. Prefer extending an existing test.
+- Do not create tests solely for colors, images, decorative icons, shadows, gradients, corner radii, visual positioning or other aesthetic preferences.
+- Keep functional accessibility tests, navigation, commands, critical states and required contrast.
+- Do not test trivial framework behavior, automatic properties or internal details without functional relevance.
+- Avoid excessive matrices of language, theme, resolution and DPI.
+- Do not create unnecessary test classes or projects. Organize tests by functional domain, not by stage number or version.
+- Do not set an arbitrary number of tests per feature.
+- Never remove or weaken security tests just to reduce run time.
+- Preserve `RegistryRenameGuardTests`, `Stage13B_NoAssemblyImportsRegistryKeyRename`, `RealDiskIoFact` and all other mandatory protections.
+- Make sure tests clean up the processes, temporary files, fixtures and resources they create.
+- Never hide failures, timeouts, missing results or improperly ignored tests.
+
+## 5. Test execution
+
+- During development, run only the tests directly related to the change.
+- Purely documentation changes need no build and no full suite, unless an operational dependency is proven.
+- Do not repeat builds or tests that were already approved, unless there is a justification.
+- Reserve the full suite for integrated validation, final audit and release preparation.
+- Official CI must keep approving the exact commit SHA intended for publication.
+- Preserve the isolation of real, privileged and global-state operations.
+- New test classes stay isolated until their independence is proven.
+- Never copy a `.git` file that is linked to another worktree into disposable snapshots: git commands run in such a copy write to the real branch of the original worktree.
+
+## 6. Test runner and isolation
+
+The verified runner lives outside the repository, at `D:\Testes\WinCoreManager-TestRuns\Run-VerifiedTests.ps1`. Run the full suite, and any suite that touches risky areas, through it.
+
+- It snapshots the repository into `D:\Testes\Temp\WinCoreManager\verified-runs` and tests the snapshot, so editing the worktree during a run does not change what is tested.
+- It writes every log line with write-through and flush, so the log survives a crash. It records, in the run folder under `D:\Testes\WinCoreManager-TestRuns\runs`, the commit, `git status`, the diff and the hashes of the tested code.
+- Isolation `Auto` (the default): classes listed in `tests\WinCoreManager.Tests\TestIsolation.txt` share serial batches of up to `-BatchSize` classes (default 25). All other classes run one per process. A listed class is moved back to its own process (logged as DEMOTED) when its code matches a risk marker (registry or KTM, real processes, updater or recovery, elevation, real disk, IPC, Windows platform services or process-wide state) or when it belongs to the CI gate.
+- `-Isolation PerClass` and `-PerTest` are diagnostic modes. Without the list file, no class shares a process.
+- Test processes never run in parallel.
+- Every discovered case, including parameterized ones, needs exactly one result. A failure, crash, timeout, or a missing, duplicate or out-of-plan result fails the unit and the run (exit code 1). There are no retries.
+- CI gate: when a run includes tests from the `ci.yml` filter that contains `RegistryRenameGuardTests`, those tests must pass and must never be skipped. A full run includes all of them.
+- `-ExcludeClass` skips classes (wildcards allowed); each one appears as EXCLUDED in the log. `-Report` shows the summary of the last run after a restart.
+- Always pass `-Repo` explicitly. The script's default points to an obsolete worktree (`post-rc26`).
+- Do not change the runner or its safety markers to make a test pass. Changes to them require owner authorization.
+
+### TestIsolation.txt
+
+- Lists the classes allowed to share serial batches. The header of the file defines the rule.
+- Add a class only after confirming that it uses fakes and exclusive temporary directories.
+- Being listed is not a guarantee of sharing: a risk marker demotes the class to its own process.
+
+## 7. Security and publication
+
+- Preserve the 85 MiB limit of the portable ZIP (`tools/Test-PortableReleaseFootprint.ps1`).
+- Preserve the integrity, parity, recovery and validation of the packages.
+- Do not change security mechanisms to make development or testing easier.
+- No AI agent is authorized to access production private keys or to ask for their passphrase.
+- Production ECDSA P-256 signing is performed exclusively by the owner. See `docs/SIGNING.md` and `docs/UPDATER-P256.md`.
+- Push, merge, tag, publication and changes to the official version require explicit authorization from the owner.
+- The official website has a separate repository and is not part of this project.
+
+## 8. Release editorial standard
+
+Mandatory since 1.1.1, for stable releases and for pre-releases from that version on. Do not retroactively change the `CHANGELOG.md` history or the public 1.1.0 release.
+
+- Write each new `CHANGELOG.md` entry and each GitHub release note in two blocks: `English (EN-US)` first, then `Português Brasil (PT-BR)`. Do not use any other language in these entries, and never use Spanish in them.
+- In the changelog, use the version as level 2, the languages as level 3 and the categories as level 4. In release notes, use the languages as level 2 and the categories as level 3.
+- Fill in the same applicable categories in both languages and omit empty ones. EN-US categories, in order: `What's New`, `Improvements`, `Bug Fixes`, `Security`, `Downloads`. PT-BR categories, in order: `Novidades`, `Melhorias`, `Correções`, `Segurança`, `Downloads`. Never add a `Limitations`, `Known Limitations` or equivalent section.
+- Write clearly, objectively and in accessible language. Avoid exaggerated promotion, repetition and excessive technical detail. Announce only available features and verifiable claims.
+- Permanent information about compatibility, requirements, digital signing, permissions and Advanced Sensors belongs in the technical documentation and the FAQ. Release notes include security warnings, relevant incompatibilities and essential migration steps needed for a safe installation or update.
+- Use the [release template](docs/releases/RELEASE-TEMPLATE.md) and follow the editorial review in [docs/RELEASE-MENU.md](docs/RELEASE-MENU.md).
+- Do not publish automatic notes without review, and do not use the `--generate-notes` fallback of the direct publisher. Since 1.1.1, direct publication requires `-NotesFile` with the reviewed notes.
+
+## 9. Efficiency and scope
+
+- Prefer simple, lightweight and reusable solutions.
+- Avoid unnecessary dependencies, files, reports and tests.
+- Do not expand a stage's scope without the owner's authorization.
