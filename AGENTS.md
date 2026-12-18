@@ -69,7 +69,7 @@ The verified runner lives outside the repository, at `D:\Testes\WinCoreManager-T
 - Every discovered case, including parameterized ones, needs exactly one result. A failure, crash, timeout, or a missing, duplicate or out-of-plan result fails the unit and the run (exit code 1). There are no retries.
 - CI gate: when a run includes tests from the `ci.yml` filter that contains `RegistryRenameGuardTests`, those tests must pass and must never be skipped. A full run includes all of them.
 - `-ExcludeClass` skips classes (wildcards allowed); each one appears as EXCLUDED in the log. `-Report` shows the summary of the last run after a restart.
-- Always pass `-Repo` explicitly. The script's default points to an obsolete worktree (`post-rc26`).
+- Passing `-Repo` explicitly is mandatory. The script's default points to an obsolete worktree (`post-rc26`).
 - Do not change the runner or its safety markers to make a test pass. Changes to them require owner authorization.
 
 ### TestIsolation.txt
@@ -100,7 +100,16 @@ Mandatory since 1.1.1, for stable releases and for pre-releases from that versio
 - Use the [release template](docs/releases/RELEASE-TEMPLATE.md) and follow the editorial review in [docs/RELEASE-MENU.md](docs/RELEASE-MENU.md).
 - Do not publish automatic notes without review, and do not use the `--generate-notes` fallback of the direct publisher. Since 1.1.1, direct publication requires `-NotesFile` with the reviewed notes.
 
-## 9. Efficiency and scope
+## 9. Temporary artifacts
+
+- Use `D:\Testes\Temp\WinCoreManager` for disposable development artifacts, such as builds, fixtures and scratch output, whenever the tool or test supports it.
+- Keep the default Windows TEMP directory in tests that depend on it. Do not redirect TEMP or TMP globally; if a process needs another location, set it only for that process.
+- Remove only temporary files that your own task created, after confirming that the absolute path lies under the expected root and that no running process uses it.
+- Keep the evidence needed for diagnosis or recovery in `D:\Testes\WinCoreManager-Evidence`, and record the origin and destination of any material moved there.
+- Never delete pre-existing files, user data or artifacts belonging to other sessions without the owner's explicit authorization.
+- Never copy `.git` pointers from worktrees into disposable snapshots.
+
+## 10. Efficiency and scope
 
 - Prefer simple, lightweight and reusable solutions.
 - Avoid unnecessary dependencies, files, reports and tests.
