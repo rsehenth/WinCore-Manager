@@ -95,8 +95,9 @@ o protocolo exige matriz de ao menos três máquinas de classes distintas, e est
 abaixo da referência) sozinha não define a âncora "intermediário". O conjunto de referências é imutável
 (`BenchmarkReferenceSet`) e a pontuação aceita qualquer conjunto — adotar a WCS-2 é trocar a ativa, sem mudar o motor. O
 protocolo e o relatório completo da rodada (medianas, dispersão por métrica, porte térmico, correções de motor exigidas
-pela coleta e limitações) estão em [BENCHMARK-CALIBRACAO.md](BENCHMARK-CALIBRACAO.md), com os dados brutos em
-`docs/benchmark/wcs2/`.
+pela coleta e limitações) estão em [BENCHMARK-CALIBRACAO.md](BENCHMARK-CALIBRACAO.md). Os dados brutos da coleta WCS-2
+foram arquivados fora da árvore pública na limpeza documental da 1.1.3; os SHA-256 dos 22
+arquivos permanecem em [`benchmark/wcs2/CHECKSUMS.sha256`](benchmark/wcs2/CHECKSUMS.sha256).
 
 **Identificação da pontuação provisória.** Toda pontuação `WCS-1` que inclui o processador é marcada como provisória
 (`BenchmarkScoring.IsProvisional`):
@@ -238,7 +239,7 @@ O [PR #16](https://github.com/rsehenth/WinCore-Manager/pull/16) registra os resu
   referência ainda não foi feita.
 - A primeira coleta empírica validou o host gráfico e o motor na máquina registrada no protocolo. A homologação em
   GPUs AMD e Intel, notebooks híbridos e sistemas com mais de 64 processadores lógicos continua pendente.
-- A publicação continua condicionada à [homologação real de Privacidade e Serviços](rc18-privacy-services.md#homologação-obrigatória-antes-da-publicação).
+- A publicação continua condicionada à [homologação real de Privacidade e Serviços](security/PRIVACY-SERVICES.md#homologação-obrigatória-antes-da-publicação).
 - Temperatura de CPU só existe com sessão elevada (PawnIO) ou SensorHost. Numa sessão padrão sem SensorHost, o estresse de CPU
   é bloqueado por ausência de proteção térmica. Para GPUs AMD e Intel, veja a seção 7.
 - O teste gráfico precisa da página visível (sem quadros, ele para). Mede vazão WebGL2 sob ANGLE/Direct3D 11, não desempenho em jogos.

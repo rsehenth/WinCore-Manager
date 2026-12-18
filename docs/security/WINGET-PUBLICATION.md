@@ -1,0 +1,27 @@
+# WinGet, publicação e controles de distribuição
+
+Decisões de publicação e segurança consolidadas a partir dos relatórios de distribuição, assinatura e WinGet. O estado público da submissão permanece no [ROADMAP](../../ROADMAP.md) e nas notas de release oficiais.
+
+## Identificador e manifesto WinGet
+
+- O identificador pretendido é `br.WinCoreManager`. Os manifestos versionados ficam em `manifests/b/br/WinCoreManager/1.0.1`, com cinco modelos: locale padrão `en-US` e traduções `pt-BR` e `es-ES`.
+- O esquema 1.28.0 aceita `br.WinCoreManager` e a estrutura `b/br/WinCoreManager`; o identificador é sensível a maiúsculas no caminho. A convenção usual é `Publisher.Package`; o prefixo `br` não identifica o Publisher nessa convenção, mas não há proibição formal encontrada. O catálogo pode questionar a associação; uma mudança de prefixo exige decisão do proprietário. A disponibilidade no catálogo oficial não deve ser anunciada antes de confirmação.
+- Os modelos omitem `InstallerUrl`, `InstallerSha256` e link de notas até a release real; os campos obrigatórios dos quatro arquivos modelos passam pelo schema e pelo `winget validate`. O arquivo de instalador aponta apenas as duas ausências obrigatórias esperadas antes da release.
+- O instalador declara `MinVersion=10.0`; o manifesto usa `10.0.17763.0`, piso documentado do cliente WinGet. A arquitetura é x64 por máquina, a licença declarada é GPLv3 e a instalação silenciosa usa `/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP-` (o progresso pode usar `/SILENT`; UAC continua obrigatório mesmo em modo silencioso; `[Run]` usa `skipifsilent`).
+- Em Inno Setup, código `0` indica conclusão nos modos usados e `1`–`8` descrevem falha, cancelamento ou recusa; o manifesto não remapeia recusas para sucesso. O setup usa `/NORESTART` no caminho silencioso e `RestartApplications=no`; a ausência de reinício deve ser conferida nos logs da matriz de WinGet.
+- O cliente WinGet correlaciona nome, editor, versão e chave ARP e usa o SHA-256 do catálogo para conferir o EXE. O atualizador próprio compara a versão do assembly com a release, distingue instalação de cópia portátil e exige as verificações ECDSA P-256 do canal.
+- A edição instalada eleva o setup autenticado com `/WINCOREUPDATE /NORESTART /LANG=...` e aguarda a saída da instância instalada. O WinGet usa o modo normal e o setup recusa instalação/desinstalação com o aplicativo aberto. A cópia portátil usa ZIP, reserva da transação, verificação de integridade e recuperação próprios; fica fora do pacote inicial do catálogo.
+- A reserva de lote do `SelfUpdateViewModel` coordena operações iniciadas no WinCore; um `winget.exe` externo trabalha fora dessa reserva. A contenção entre duas operações de setup passa pelo mutex global, marcador bloqueado enquanto a edição instalada está aberta, comprovação do destino e bloqueio de downgrade. A simultaneidade de WinGet externo com o handoff do atualizador é cenário de laboratório pendente; feche o aplicativo e atualize uma operação por vez nessa condição.
+
+## Publicação, assinatura e integridade
+
+- Cada release oficial mantém oito artefatos: `setup.exe`, ZIP portátil, ZIP de código-fonte correspondente, manifesto de distribuição, `SHA256SUMS.txt` e três assinaturas ECDSA P-256. A assinatura P-256 autentica pacotes e manifesto do atualizador; é independente da assinatura Authenticode e da assinatura de commits/tags Git.
+- Os binários publicados não têm assinatura Authenticode; o aviso de reputação do SmartScreen é esperado e não é detecção de malware. Nenhuma alteração do aplicativo contorna o aviso; o caminho legítimo é assinatura de código e reputação de download. Ver [CODE_SIGNING.md](../../CODE_SIGNING.md), [SIGNING.md](../SIGNING.md) e [UPDATER-P256.md](../UPDATER-P256.md).
+- O Release Menu valida árvore limpa, origem oficial, branch `main`, CI do commit exato, notas aprovadas do blob Git, tag, assinaturas, procedência, paridade instalador/ZIP, hashes e recuperação antes de publicar; a publicação exige aprovação do proprietário e não usa notas automáticas nem `--generate-notes`. O padrão editorial e o contrato de notas estão em [RELEASE-MENU.md](../RELEASE-MENU.md) e [RELEASE-TEMPLATE.md](../releases/RELEASE-TEMPLATE.md).
+- O SBOM não é um nono asset oficial sem decisão do proprietário; publicá-lo exigiria revisar nomes, checksums, verificadores e checagem remota de quantidade e digests no menu e no publicador. Procedimento e escopo em [sbom/README.md](../sbom/README.md).
+- Procedência e licenciamento de componentes, logos, áudios e dados seguem os avisos e inventários existentes; a consolidação legal pertence à Etapa 04 e não altera os arquivos de licença nesta etapa.
+
+## Validação pendente
+
+- A matriz real em Windows descartável autorizado ainda precisa exercitar: modos silencioso, progresso e interativo; elevação e recusa de UAC; atualização 1.0.0 → 1.0.1 e bloqueio de downgrade; preservação de dados; correlação ARP; concorrência entre WinGet externo e handoff do atualizador; códigos e logs; ausência de reinício; desinstalação pelo comando registrado.
+- A criação do PR em `microsoft/winget-pkgs`, a aceitação do identificador e do prefixo, a correlação pelo catálogo e a resolução efetiva via `winget install/upgrade/uninstall --id br.WinCoreManager --exact` dependem de autorização e validação externas. Até a confirmação, o README e o ROADMAP devem continuar informando que o produto não está disponível no catálogo oficial.

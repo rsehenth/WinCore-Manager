@@ -194,5 +194,7 @@ Investigação das métricas com ressalva (limiar do protocolo: 10% de IQR/media
   híbrida), mediana por máquina e agregação geométrica entre máquinas com dispersão dentro dos limiares, dados brutos
   anexados e adoção revisada (seção 6). Esta máquina sozinha não define a âncora "intermediário" — é um perfil de classe
   alta em gráficos (RTX 3080 Ti ≈ 2,5× a referência WCS-1) com memória DDR4 abaixo dela.
-- Dados brutos e relatórios de agregação anexados em `docs/benchmark/wcs2/` (exportações JSON de cada execução, resumos
-  com temperatura antes/depois e os relatórios do agregador).
+- Dados brutos e relatórios de agregação da coleta original foram arquivados fora da árvore pública na limpeza documental
+  da 1.1.3 (tag de origem `v1.1.2`, commit `dca7cd9195fa9ff6cf41db491c6cd8ecaab3d0b1`). Os SHA-256 dos 22 arquivos
+  permanecem em [`benchmark/wcs2/CHECKSUMS.sha256`](benchmark/wcs2/CHECKSUMS.sha256) para rastreabilidade e verificação
+  na restauração.
