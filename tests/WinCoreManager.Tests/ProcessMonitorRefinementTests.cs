@@ -1,6 +1,8 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Windows.Controls;
+using System.Windows.Threading;
+using WinCoreManager.Localization;
 using WinCoreManager.Models;
 using WinCoreManager.Services.Hardware;
 using WinCoreManager.Services.ProcessMonitor;
@@ -250,6 +252,37 @@ public sealed class ProcessMonitorRefinementTests
             return Task.CompletedTask;
         });
     }
+
+    [Fact]
+    public Task Language_changes_from_another_thread_refresh_a_loaded_monitor_on_its_dispatcher() => WpfTestThread.Run(async () =>
+    {
+        var monitor = new ProcessMonitorViewModel(new SensorPanelViewModel(new NullSensors()), new FakeHistoryService());
+        var page = new ProcessMonitorPage { DataContext = monitor };
+        var window = new System.Windows.Window { Content = page, Width = 900, Height = 600, ShowInTaskbar = false };
+        window.Show();
+        try
+        {
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            Assert.True(page.IsLoaded);
+            var previousState = monitor.StateText;
+            string? refreshedState = null;
+            bool refreshedOnDispatcher = false;
+            monitor.PropertyChanged += (_, change) =>
+            {
+                if (change.PropertyName != nameof(ProcessMonitorViewModel.StateText)) return;
+                refreshedOnDispatcher = page.Dispatcher.CheckAccess();
+                refreshedState = monitor.StateText;
+            };
+
+            await Task.Run(() => LocalizationService.Current.Apply(LocalizationService.English));
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+
+            Assert.True(refreshedOnDispatcher);
+            Assert.NotEqual(previousState, refreshedState);
+            Assert.Equal(monitor.StateText, refreshedState);
+        }
+        finally { window.Close(); }
+    });
 
     [Fact]
     public async Task Page_binds_without_two_way_writes_to_read_only_properties_on_every_tab()
