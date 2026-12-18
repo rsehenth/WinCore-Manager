@@ -42,7 +42,6 @@ This index organizes the active user guides, security and verification reference
 - [Nebula Design System](design/NEBULA-DESIGN-SYSTEM.md) — Theme tokens, typography, spacing, and UI component rules.
 - [Nebula Asset Map](design/NEBULA-ASSET-MAP.md) — Asset inventory and mapping.
 - [Functional UI Contracts](integration/FUNCTIONAL-UI-CONTRACTS.md) — UI integration contracts and [fixtures](integration/FUNCTIONAL-UI-FIXTURES.json).
-- [Nebula Feature UI Spec](integration/NEBULA-FEATURE-UI-SPEC.md) — UI specification for feature modules.
 - [App Icon Resolution](APPLICATION-ICONS.md) — Generic read-only icon resolution and audit guidance.
 - [Release Menu Automation](RELEASE-MENU.md) — Official release menu checks and signing gate (`Release-WinCore.cmd`).
 - [Distribution SBOM](sbom/README.md) — Inventory scope, generation procedure, and validation rules.
