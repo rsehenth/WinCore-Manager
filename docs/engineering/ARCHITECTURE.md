@@ -42,7 +42,7 @@ reference for each subject remains in the specialized documents listed at the en
 
 - **Benchmark:** WCS-1 is the active methodology; WCS-2 remains experimental, with 19 `Preliminary` slots and a single-machine
   candidate. The history is filtered by methodology and hardware. See [BENCHMARK.md](../BENCHMARK.md),
-  [BENCHMARK-CALIBRACAO.md](../BENCHMARK-CALIBRACAO.md) and the [hardware index](../BENCHMARK-ESTIMATIVA.md).
+  [BENCHMARK-CALIBRATION.md](../BENCHMARK-CALIBRATION.md) and the [hardware index](../BENCHMARK-ESTIMATION.md).
 - **Network and Internet:** Scanner, DNS Benchmark, Network Diagnostics and Driver Information share mutual exclusion through
   `NetworkOperationGate`, with no automatic operation, own telemetry, packet capture, or changes to DNS/DHCP/adapters/routes/firewall.
   See [Network and Internet](NETWORK-DIAGNOSTICS.md).
@@ -52,7 +52,7 @@ reference for each subject remains in the specialized documents listed at the en
   [Nebula Feature UI Spec](../integration/NEBULA-FEATURE-UI-SPEC.md) and [Nebula Design System](../design/NEBULA-DESIGN-SYSTEM.md).
 - **Licensing and provenance:** the GPL-3.0 license of the combined application, notices in `distribution/Licencas/`,
   [LICENSING.md](../LICENSING.md), [THIRD-PARTY-NOTICES.md](../../THIRD-PARTY-NOTICES.md),
-  [APPCENTER-ICONES-LOCAIS.md](../APPCENTER-ICONES-LOCAIS.md) and [NOTICE-IEEE-OUI.md](../../distribution/Licencas/NOTICE-IEEE-OUI.md).
+  [APP-CENTER-LOCAL-ICONS.md](../APP-CENTER-LOCAL-ICONS.md) and [NOTICE-IEEE-OUI.md](../../distribution/Licencas/NOTICE-IEEE-OUI.md).
 
 ## Paths that are operational contracts
 
@@ -61,10 +61,10 @@ until a validated migration exists:
 
 - `docs/releases/v<version>.md` — official notes read by the Release Menu, `Get-ReleaseNotes.ps1`, `Test-ReleaseNotes.ps1` and
   `Test-ReleaseMenu.ps1`.
-- `docs/README.pt-BR.md`, `docs/LICENSING.md`, `docs/UPDATER-P256.md`, `docs/MIGRACAO-PORTATIL.md`, `tasks/RECUPERACAO-RECOVERY.md` and
+- `docs/README.pt-BR.md`, `docs/LICENSING.md`, `docs/UPDATER-P256.md`, `docs/PORTABLE-MIGRATION.md`, `tasks/RECUPERACAO-RECOVERY.md` and
   `docs/assets/` — included in the portable package by `New-PortableRelease.ps1`; `docs/LICENSING.md` is also copied by the `.csproj`
   and used by `New-PortableCandidate.ps1`.
-- `docs/BENCHMARK.md`, `docs/BENCHMARK-CALIBRACAO.md` and `docs/BENCHMARK-ESTIMATIVA.md` — referenced by the application, tests,
+- `docs/BENCHMARK.md`, `docs/BENCHMARK-CALIBRATION.md` and `docs/BENCHMARK-ESTIMATION.md` — referenced by the application, tests,
   scripts, notices and code comments.
 - `docs/design/`, `docs/integration/` and `docs/RELEASE-MENU.md` — referenced by XAML, the harness, contract tests and release scripts.
 - `docs/SIGNING.md`, `docs/LICENSING.md`, `docs/UPDATER-P256.md`, `docs/README.pt-BR.md` and `docs/assets/screenshots/en/` — consumed by the

@@ -1,6 +1,6 @@
 namespace WinCoreManager.Services.Benchmark;
 
-/// <summary>Estado de validação de uma referência da metodologia (docs/BENCHMARK-CALIBRACAO.md).</summary>
+/// <summary>Estado de validação de uma referência da metodologia (docs/BENCHMARK-CALIBRATION.md).</summary>
 public enum ReferenceState
 {
     /// <summary>Slot definido, aguardando medição com o próprio motor em hardware de referência (WCS-2).</summary>
@@ -49,7 +49,7 @@ public sealed record BenchmarkReferenceSet(
 /// Catálogo das metodologias do WinCore Score. A WCS-1 permanece ativa (processador provisório) até a calibração em
 /// hardware de referência; a WCS-2 tem um candidato experimental medido pelo próprio motor em uma única máquina
 /// (<see cref="Experimental"/>, slots <see cref="ReferenceState.Preliminary"/>) e só é ativada quando os critérios do
-/// protocolo forem satisfeitos — nunca com valores convertidos de outros benchmarks (docs/BENCHMARK-CALIBRACAO.md).
+/// protocolo forem satisfeitos — nunca com valores convertidos de outros benchmarks (docs/BENCHMARK-CALIBRATION.md).
 /// </summary>
 public static class BenchmarkMethodology
 {
@@ -124,7 +124,7 @@ public static class BenchmarkMethodology
 
     /// <summary>
     /// Candidata WCS-2: medianas medidas pelo próprio motor na primeira referência empírica (uma única máquina —
-    /// docs/BENCHMARK-CALIBRACAO.md, seção 7). Experimental: os valores não são usados pela pontuação (a ativa segue
+    /// docs/BENCHMARK-CALIBRATION.md, seção 7). Experimental: os valores não são usados pela pontuação (a ativa segue
     /// sendo a WCS-1) e <see cref="Resolve"/> só passa a devolvê-los quando a calibração completa for adotada.
     /// </summary>
     public static readonly BenchmarkReferenceSet Experimental = new(
@@ -139,7 +139,7 @@ public static class BenchmarkMethodology
         GpuFill: 358, GpuGeometry: 869);
 
     /// <summary>Slots da WCS-2 com as medianas da primeira referência empírica (<see cref="ReferenceState.Preliminary"/>:
-    /// máquina única, amostra insuficiente para a calibração completa — docs/BENCHMARK-CALIBRACAO.md, seção 7).</summary>
+    /// máquina única, amostra insuficiente para a calibração completa — docs/BENCHMARK-CALIBRATION.md, seção 7).</summary>
     public static IReadOnlyList<BenchmarkReferenceSlot> Wcs2Slots { get; } =
     [
         Empirical("cpu.single.sha256", "MB/s", 2160),
@@ -170,7 +170,7 @@ public static class BenchmarkMethodology
         "WinCore 1.0.0, escala 1, sessão elevada com porte térmico (CPU ≤ 95 °C, GPU ≤ 85 °C, NVMe ≤ 75 °C); mediana de 3 " +
         "execuções do componente (processador, pós-correção do aquecimento JIT) ou de 6 execuções completas+parciais " +
         "(memória e disco) ou de 3 execuções completas (gráficos); dispersão por métrica na seção 7",
-        value, "docs/BENCHMARK-CALIBRACAO.md, seção 7 (dados brutos em docs/benchmark/wcs2/)", ReferenceState.Preliminary);
+        value, "docs/BENCHMARK-CALIBRATION.md, seção 7 (dados brutos em docs/benchmark/wcs2/)", ReferenceState.Preliminary);
 
     private static BenchmarkReferenceSlot Cpu(string id, string unit, double value) => new(id, "WCS-1", unit,
         "Estimativa do StellarHub 3.0.0: desktop intermediário de 2023 (CPU de 6 núcleos, GPU classe RTX 4060, DDR5 em dois " +

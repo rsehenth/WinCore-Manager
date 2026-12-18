@@ -10,7 +10,7 @@ This index organizes the active user guides, security and verification reference
 - [Changelog](../CHANGELOG.md) — Version-by-version summary of changes and limitations.
 - [Support](../SUPPORT.md) — Help channels, bug reporting rules, and privacy checklist.
 - [Recovery Guide (PT / EN / ES)](../tasks/RECUPERACAO-RECOVERY.md) — Portable update rollback and `WinCoreManager.Recover.exe` instructions (bundled in portable distributions).
-- [Portable Migration Guide](MIGRACAO-PORTATIL.md) — Manual migration for portable copies coming from 1.0.1 or earlier (bundled in portable packages).
+- [Portable Migration Guide](PORTABLE-MIGRATION.md) — Manual migration for portable copies coming from 1.0.1 or earlier (bundled in portable packages as `MIGRACAO-PORTATIL.md`).
 - [Release Notes](releases/) — Official notes for stable releases `v1.1.2`, `v1.1.1`, `v1.1.0`, `v1.0.2`, `v1.0.1`, `v1.0.0`, and release candidates `v1.0.0-rc.16`–`v1.0.0-rc.27`.
 
 ## Security, signing, and publication
@@ -27,9 +27,9 @@ This index organizes the active user guides, security and verification reference
 - [Licensing & Distribution](LICENSING.md) — GPLv3 compliance and corresponding source package rules.
 - [Third-Party Notices](../THIRD-PARTY-NOTICES.md) — Upstream libraries, versions, and licenses (plus full texts in [`../distribution/Licencas/`](../distribution/Licencas/)).
 - [License (GPL-3.0)](../LICENSE) — Combined application license.
-- [App Center Icon Provenance](APPCENTER-ICONES-LOCAIS.md) — Local artwork provenance and recorded restrictions.
-- [App Center Expansion](APPCENTER-EXPANSAO.md) — Catalog sources, coverage, and icon decisions.
-- [Hardware Index Estimate](BENCHMARK-ESTIMATIVA.md) — Blender Open Data and storage reference sources, extraction criteria, and hashes.
+- [App Center Icon Provenance](APP-CENTER-LOCAL-ICONS.md) — Local artwork provenance and recorded restrictions.
+- [App Center Expansion](APP-CENTER-EXPANSION.md) — Catalog sources, coverage, and icon decisions.
+- [Hardware Index Estimate](BENCHMARK-ESTIMATION.md) — Blender Open Data and storage reference sources, extraction criteria, and hashes.
 
 ## Technical and engineering documentation
 
@@ -37,13 +37,13 @@ This index organizes the active user guides, security and verification reference
 - [Residue, Quarantine, and Recovery](engineering/RESIDUE-RECOVERY.md) — KTM, registry, ProgramData/ACL, cross-volume quarantine, backup/receipt states, and native validation limits.
 - [Network & Internet](engineering/NETWORK-DIAGNOSTICS.md) — DNS benchmark, network scanner, diagnostics, transport validation, limits, and speed-test decisions.
 - [Benchmark Methodology (`WCS-1`)](BENCHMARK.md) — Scoring, stress-test thermal protection, and benchmark design (Portuguese).
-- [Benchmark Calibration (`WCS-2`)](BENCHMARK-CALIBRACAO.md) — Experimental calibration protocol, results, and limits (Portuguese).
+- [Benchmark Calibration (`WCS-2`)](BENCHMARK-CALIBRATION.md) — Experimental calibration protocol, results, and limits (Portuguese).
 - [WCS-2 Checksum Manifest](benchmark/wcs2/CHECKSUMS.sha256) — SHA-256 of the 22 archived raw calibration files.
 - [Nebula Design System](design/NEBULA-DESIGN-SYSTEM.md) — Theme tokens, typography, spacing, and UI component rules.
 - [Nebula Asset Map](design/NEBULA-ASSET-MAP.md) — Asset inventory and mapping.
 - [Functional UI Contracts](integration/FUNCTIONAL-UI-CONTRACTS.md) — UI integration contracts and [fixtures](integration/FUNCTIONAL-UI-FIXTURES.json).
 - [Nebula Feature UI Spec](integration/NEBULA-FEATURE-UI-SPEC.md) — UI specification for feature modules.
-- [App Icon Resolution](ICONES-APLICATIVOS.md) — Generic read-only icon resolution and audit guidance.
+- [App Icon Resolution](APPLICATION-ICONS.md) — Generic read-only icon resolution and audit guidance.
 - [Release Menu Automation](RELEASE-MENU.md) — Official release menu checks and signing gate (`Release-WinCore.cmd`).
 - [Distribution SBOM](sbom/README.md) — Inventory scope, generation procedure, and validation rules.
 

@@ -1,7 +1,7 @@
 ﻿# Synopsis: Agrega exportações JSON do WinCore Benchmark em uma proposta de referências WCS-2.
 #
 # Entrada: um ou mais arquivos gerados pela exportação JSON do histórico (BenchmarkHistory.ExportJson),
-# contendo execuções completas reais de cada máquina de referência (docs/BENCHMARK-CALIBRACAO.md, seções 3 a 5).
+# contendo execuções completas reais de cada máquina de referência (docs/BENCHMARK-CALIBRATION.md, seções 3 a 5).
 # Regras: por máquina, mediana das execuções por métrica (descarte e contagem conforme o protocolo); dispersão
 # IQR/mediana ≤ 10 % (CPU, memória, disco) e ≤ 15 % (GPU); entre máquinas, média geométrica das medianas.
 # A ferramenta só agrega e verifica — não adota valores. A adoção da WCS-2 é um commit revisado com os dados anexados.
@@ -194,7 +194,7 @@ $lines.Add('Métricas com dispersão alta ou execuções insuficientes ficam sem
 $unresolved = @($MetricIds | Where-Object { $null -eq $proposal[$_] })
 if ($unresolved.Count -gt 0) { $lines.Add("- Sem proposta: $($unresolved -join ', ')") }
 if ($unresolved.Count -gt 0) {
-    Write-Warning 'Há métricas sem proposta viável; a WCS-2 não pode ser adotada nesta rodada (docs/BENCHMARK-CALIBRACAO.md, seção 5).'
+    Write-Warning 'Há métricas sem proposta viável; a WCS-2 não pode ser adotada nesta rodada (docs/BENCHMARK-CALIBRATION.md, seção 5).'
 }
 
 $lines.Add('')

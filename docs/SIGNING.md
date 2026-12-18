@@ -53,6 +53,8 @@ Verification steps for users — checksums, the ECDSA P-256 release signatures a
 [CODE_SIGNING.md](../CODE_SIGNING.md). This page covers only the SmartScreen background and the publisher's signing path. For an
 Authenticode-signed release, the **Digital Signatures** tab in the file's Properties shows the signature.
 
+The P-256 release signature is a `.zip.sig` file published next to the ZIP. It is verified with the public key embedded in the application; see [Updater P-256](UPDATER-P256.md).
+
 ## References
 
 - Microsoft documentation on SmartScreen and application reputation.

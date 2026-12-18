@@ -10,7 +10,7 @@ using WinCoreManager.ViewModels;
 
 namespace WinCoreManager.Tests;
 
-// Recursos locais da Central de Apps. O inventário histórico consta em docs/APPCENTER-ICONES-LOCAIS.md.
+// Recursos locais da Central de Apps. O inventário histórico consta em docs/APP-CENTER-LOCAL-ICONS.md.
 public sealed class AppCenterLocalLogoAssetsTests
 {
     internal static readonly string[] LocalLogoIds =

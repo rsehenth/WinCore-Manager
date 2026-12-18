@@ -85,7 +85,7 @@ measurements divided by the reference. The **WinCore Score** is the weighted geo
 **Source of the references.** The values are those of StellarHub 3.0.0 (estimated reference machine: a mid-range 2023
 desktop — 6-core CPU, RTX 4060-class graphics, dual-channel DDR5, PCIe 4.0 NVMe SSD). Each reference has a verifiable
 record with identifier, unit, hardware, conditions, result, source and validation state in the `BenchmarkMethodology`
-catalog (`Services/Benchmark/BenchmarkMethodology.cs`) and in [BENCHMARK-CALIBRACAO.md](BENCHMARK-CALIBRACAO.md).
+catalog (`Services/Benchmark/BenchmarkMethodology.cs`) and in [BENCHMARK-CALIBRATION.md](BENCHMARK-CALIBRATION.md).
 
 - **Graphics, disks and memory:** the method is the same (same scenes on the same WebView2 engine; same Win32 I/O with
   IOCP; vectorized native copies and comparisons in both cases). The references are reused (`ReferenceState.Inherited`).
@@ -102,7 +102,7 @@ requires a matrix of at least three machines from distinct classes, and this mac
 the reference) does not define the "mid-range" anchor. The reference set is immutable (`BenchmarkReferenceSet`), and the
 scoring accepts any set: adopting WCS-2 means switching the active set, without changing the engine. The protocol and the
 full report of the round (medians, dispersion per metric, thermal class, engine corrections required by the collection,
-and limitations) are in [BENCHMARK-CALIBRACAO.md](BENCHMARK-CALIBRACAO.md). The raw WCS-2 collection data were archived
+and limitations) are in [BENCHMARK-CALIBRATION.md](BENCHMARK-CALIBRATION.md). The raw WCS-2 collection data were archived
 outside the public tree during the 1.1.3 documentation cleanup; the SHA-256 hashes of the 22 files remain in
 [`benchmark/wcs2/CHECKSUMS.sha256`](benchmark/wcs2/CHECKSUMS.sha256).
 
@@ -120,7 +120,7 @@ weights of the other components are renormalized. The record stores `partial: tr
 shows "Partial score: … was not measured". No missing measurement is replaced with an estimate.
 
 **Overview.** The page prioritizes complete, compatible sessions, composes four individual measurements when possible, and
-uses the [Hardware index v1](BENCHMARK-ESTIMATIVA.md) when there are enough references. The history keeps partial sessions.
+uses the [Hardware index v1](BENCHMARK-ESTIMATION.md) when there are enough references. The history keeps partial sessions.
 
 **Measured performance class.** The Overview shows a class derived only from the score compared with the reference (1000
 points = mid-range desktop, the same anchor used in normalization), in four bands kept provisional like WCS-1:
@@ -197,7 +197,7 @@ outside the machine.
 | --- | --- | --- |
 | `Services/Benchmark/BenchmarkScoring.cs` | `benchmark.py`: `REF`, `CPU_W`, `DISK_W`, `OVERALL_W`, `_geo`, `_pts`, `score_*`, `overall` | Direct port; CPU references marked as provisional; scoring parameterized by reference set |
 | `Services/Benchmark/BenchmarkMethodology.cs` | — (new) | Catalog of methodologies and references (id, unit, hardware, conditions, result, source, validation state); WCS-2 slots; tier classification in `BenchmarkScoring.Tier` |
-| `tools/New-Wcs2Reference.ps1` | — (new) | Deterministic aggregation of JSON exports into the WCS-2 reference proposal (protocol in BENCHMARK-CALIBRACAO.md) |
+| `tools/New-Wcs2Reference.ps1` | — (new) | Deterministic aggregation of JSON exports into the WCS-2 reference proposal (protocol in BENCHMARK-CALIBRATION.md) |
 | `Services/Benchmark/CpuTopology.cs` | `benchmark.py`: `topology`, `_pin`, `_full_speed` | Port; group affinity (>64 LPs) and SMT flag added |
 | `Services/Benchmark/CpuBenchmark.cs` | `benchmark.py`: `_WORDS`, `KERNELS`, `_cpu_data`, `_run_kernel`, `cpu` | Port; .NET kernels |
 | `Services/Benchmark/MemoryBenchmark.cs` | `benchmark.py`: `_par`, `_chase_build`, `_chase`, `memory` | Port with native memory |
@@ -238,13 +238,13 @@ Dark and Light themes. Targeted filters exercise Benchmark and its integration w
 tabs uses the fixture mode of `VisualHarness`.
 
 The engine tests use reduced loads, 1 MB disposable files, local fixture connections and simulated telemetry. The evidence
-from real hardware comes from the collection already recorded in the [WCS-2 protocol](BENCHMARK-CALIBRACAO.md).
+from real hardware comes from the collection already recorded in the [WCS-2 protocol](BENCHMARK-CALIBRATION.md).
 [PR #16](https://github.com/rsehenth/WinCore-Manager/pull/16) records the integration results and the CI checks.
 
 ## 9. Known limitations
 
 - Provisional processor references (section 3): WCS-2 has an experimental candidate measured on **a single machine**
-  (section 7 of [BENCHMARK-CALIBRACAO.md](BENCHMARK-CALIBRACAO.md)); full calibration across a matrix of reference machines
+  (section 7 of [BENCHMARK-CALIBRATION.md](BENCHMARK-CALIBRATION.md)); full calibration across a matrix of reference machines
   has not been done yet.
 - The first empirical collection validated the graphics host and the engine on the machine recorded in the protocol.
   Validation on AMD and Intel GPUs, hybrid notebooks and systems with more than 64 logical processors is still pending.

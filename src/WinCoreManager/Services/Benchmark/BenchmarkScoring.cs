@@ -6,7 +6,7 @@ namespace WinCoreManager.Services.Benchmark;
 /// Os valores de referência vêm do conjunto ativo (<see cref="BenchmarkMethodology.Active"/>) e podem ser substituídos
 /// sem mudar as fórmulas; as unidades são as das medições do próprio motor. As referências de CPU da WCS-1 são
 /// provisórias: os kernels .NET (BLAKE2b gerenciado, zlib-ng) não são idênticos aos do CPython, então os pontos de CPU
-/// não são comparáveis ao StellarHub Score. Documentação: docs/BENCHMARK.md e docs/BENCHMARK-CALIBRACAO.md.
+/// não são comparáveis ao StellarHub Score. Documentação: docs/BENCHMARK.md e docs/BENCHMARK-CALIBRATION.md.
 /// </summary>
 public static class BenchmarkScoring
 {

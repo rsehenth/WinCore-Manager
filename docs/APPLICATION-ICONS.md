@@ -6,7 +6,7 @@ driven by data from Windows itself — no list of specific applications is embed
 1. `DisplayIcon` from the Registry (uninstall keys).
 2. `ProductIcon` of the MSI product (Windows Installer).
 3. The program's own executable in the installation folder (top level, then one level of subfolders — Squirrel/Electron
-   layout, where `Update.exe` is at the root and the application is in `app-version\`).
+   layout, where `Update.exe` is at the root and the application is in `app-<version>\`).
 4. The executable of the uninstall command (last: it is the uninstaller's icon, not the app's).
 5. AppX/MSIX package manifest (`Square44x44Logo` → `Square150x150Logo` → package logo), selecting the application by its
    `Application Id` when the manifest has several, and choosing the best physical variant among `scale-*`, `targetsize-*` and
@@ -88,6 +88,6 @@ variants, Squirrel layouts, unquoted commands — without depending on the appli
 
 ## Related documentation
 
-The App Center icon sources and the Central's icon chain are in [APPCENTER-EXPANSAO.md](APPCENTER-EXPANSAO.md). Logo provenance,
-transformations and licensing restrictions are in [APPCENTER-ICONES-LOCAIS.md](APPCENTER-ICONES-LOCAIS.md). This document covers
+The App Center icon sources and the Central's icon chain are in [APP-CENTER-EXPANSION.md](APP-CENTER-EXPANSION.md). Logo provenance,
+transformations and licensing restrictions are in [APP-CENTER-LOCAL-ICONS.md](APP-CENTER-LOCAL-ICONS.md). This document covers
 only the icons of installed applications on the Startup and Uninstaller tabs.
