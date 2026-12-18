@@ -55,7 +55,6 @@ public sealed class AnimatedLogo : Grid
     }
 
     internal MotionLoopState LoopState => _loop.State;
-    internal bool ShowsLayers => _layers == true;
 
     private void Build()
     {

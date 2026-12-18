@@ -43,6 +43,4 @@ public static class MacAddress
     }
 
     public static bool IsLocallyAdministered(ReadOnlySpan<byte> bytes) => bytes.Length > 0 && (bytes[0] & 0x02) != 0;
-
-    public static bool IsMulticast(ReadOnlySpan<byte> bytes) => bytes.Length > 0 && (bytes[0] & 0x01) != 0;
 }

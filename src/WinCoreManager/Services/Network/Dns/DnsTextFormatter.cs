@@ -148,11 +148,6 @@ internal static class DnsTextFormatter
             ? $"{ms.ToString("0.0", culture)} ms"
             : Text(culture, "Network.Dns.Unavailable");
 
-    public static string FormatLatencyShort(double? value, CultureInfo culture) =>
-        value is { } ms && double.IsFinite(ms)
-            ? $"{ms.ToString("0.0", culture)} ms"
-            : "—";
-
     public static string FormatRate(double? rate, CultureInfo culture) =>
         rate is { } r && double.IsFinite(r)
             ? $"{(r * 100.0).ToString("0.0", culture)}%"

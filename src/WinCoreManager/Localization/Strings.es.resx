@@ -6574,9 +6574,6 @@ Carpeta sugerida
   <data name="Common.Control" xml:space="preserve">
     <value>Control</value>
   </data>
-  <data name="AppHub.Title" xml:space="preserve">
-    <value>Central de Apps</value>
-  </data>
   <data name="AppHub.Check" xml:space="preserve">
     <value>Comprobar instaladas</value>
   </data>
@@ -6663,9 +6660,6 @@ Carpeta sugerida
   </data>
   <data name="AppHub.DeleteKit" xml:space="preserve">
     <value>Eliminar kit</value>
-  </data>
-  <data name="AppHub.Loading" xml:space="preserve">
-    <value>Comprobando qué está ya instalado…</value>
   </data>
   <data name="AppHub.EmptyTitle" xml:space="preserve">
     <value>No se encontraron aplicaciones</value>
@@ -9768,18 +9762,6 @@ Carpeta sugerida
   <data name="Benchmark.Network.Title" xml:space="preserve">
     <value>Prueba de Internet</value>
   </data>
-  <data name="Benchmark.Network.Warning" xml:space="preserve">
-    <value>Esta prueba descarga y carga datos reales: hasta 200 MB en cada dirección, unos 400 MB en total. En conexiones de datos móviles o con límite, consume su franquicia de datos.</value>
-  </data>
-  <data name="Benchmark.Network.Privacy" xml:space="preserve">
-    <value>Solo se conecta al servidor de prueba de Cloudflare (speed.cloudflare.com). La carga contiene solo ceros; ningún dato de hardware, inventario o historial sale del equipo.</value>
-  </data>
-  <data name="Benchmark.Network.Intro" xml:space="preserve">
-    <value>Mide la latencia y la variación abriendo conexiones TCP, y después la descarga y la carga con 4 conexiones paralelas, descartando el primer segundo.</value>
-  </data>
-  <data name="Benchmark.Network.NotScored" xml:space="preserve">
-    <value>Internet depende del proveedor, no del PC, por lo que no forma parte de WinCore Score.</value>
-  </data>
   <data name="Benchmark.Network.Run" xml:space="preserve">
     <value>Probar Internet</value>
   </data>
@@ -10244,12 +10226,6 @@ Carpeta sugerida
   </data>
   <data name="Benchmark.Network.Cap" xml:space="preserve">
     <value>Hasta {0} MB en total, solo después de su confirmación.</value>
-  </data>
-  <data name="Benchmark.Network.EndpointTitle" xml:space="preserve">
-    <value>Servidor de prueba</value>
-  </data>
-  <data name="Benchmark.Network.Consumption" xml:space="preserve">
-    <value>Última medición</value>
   </data>
   <data name="Benchmark.Network.Downloaded" xml:space="preserve">
     <value>Datos recibidos</value>
@@ -16173,14 +16149,6 @@ Reduce el tiempo de espera de los submenús compatibles. No aumenta el rendimien
   <data name="Network.Dns.Recommended.CompareNote" xml:space="preserve"><value>La mejor opción se destaca solo dentro de la misma política de filtrado; las políticas diferentes no se tratan como equivalentes.</value></data>
   <data name="Network.Dns.Recommended.Fewer" xml:space="preserve"><value>Mostrando {0} de hasta 5 alternativas: los demás proveedores no tenían un par oficial con ambas direcciones aprobadas en esta prueba.</value></data>
   <data name="Network.Dns.Recommended.Capped" xml:space="preserve"><value>Mostrando las 5 mejores alternativas entre {0} proveedores elegibles.</value></data>
-  <data name="Network.Diagnostics.InternetTest.SharedNote" xml:space="preserve"><value>Usa el mismo motor de Benchmark → Red → Probar Internet y comparte el historial y la última medición.</value></data>
-  <data name="Network.Diagnostics.InternetTest.AuthorizationPending" xml:space="preserve"><value>La ejecución de esta prueba sigue condicionada a la decisión del propietario sobre la autorización de uso de la infraestructura pública de Cloudflare. No se realiza ninguna conexión hasta que se registre esa decisión.</value></data>
-  <data name="Network.Diagnostics.InternetTest.Action.Start" xml:space="preserve"><value>Probar velocidad</value></data>
-  <data name="Network.Diagnostics.InternetTest.Download" xml:space="preserve"><value>Descarga</value></data>
-  <data name="Network.Diagnostics.InternetTest.Upload" xml:space="preserve"><value>Carga</value></data>
-  <data name="Network.Diagnostics.InternetTest.Latency" xml:space="preserve"><value>Latencia</value></data>
-  <data name="Network.Diagnostics.InternetTest.Server" xml:space="preserve"><value>Servidor utilizado</value></data>
-  <data name="Network.Diagnostics.InternetTest.Transferred" xml:space="preserve"><value>Datos transferidos</value></data>
   <data name="Network.Diagnostics.InternetTest.TransferredValue" xml:space="preserve"><value>{0} MB en total (descarga {1} MB · carga {2} MB)</value></data>
   <data name="Network.Diagnostics.InternetTest.MeasuredAt" xml:space="preserve"><value>Última medición: {0}</value></data>
   <data name="Network.Diagnostics.InternetTest.NoMeasurement" xml:space="preserve"><value>No hay ninguna medición de velocidad compatible en el historial compartido.</value></data>

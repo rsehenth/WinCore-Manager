@@ -88,9 +88,6 @@
             <Setter Property="TextTrimming" Value="CharacterEllipsis" />
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
-        <Style x:Key="NumCell" TargetType="TextBlock" BasedOn="{StaticResource Num}">
-            <Setter Property="Margin" Value="0" />
-        </Style>
         <Style x:Key="MutedNumCell" TargetType="TextBlock" BasedOn="{StaticResource Num}">
             <Setter Property="Margin" Value="0" />
             <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />

@@ -32,10 +32,6 @@
             <Setter Property="HorizontalAlignment" Value="Stretch" />
             <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
         </Style>
-        <Style x:Key="CounterBlock" TargetType="StackPanel">
-            <Setter Property="Margin" Value="16,0,0,0" />
-            <Setter Property="VerticalAlignment" Value="Center" />
-        </Style>
         <Style x:Key="DnsMeter" TargetType="c:MeterBar">
             <Setter Property="Track" Value="{DynamicResource ProgressTrackBrush}" />
             <Setter Property="Fill" Value="{DynamicResource AccentBrush}" />

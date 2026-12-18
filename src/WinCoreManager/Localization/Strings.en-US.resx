@@ -5144,7 +5144,6 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Common.Source" xml:space="preserve"><value>Source</value></data>
   <data name="Common.Status" xml:space="preserve"><value>Status</value></data>
   <data name="Common.Control" xml:space="preserve"><value>Control</value></data>
-  <data name="AppHub.Title" xml:space="preserve"><value>App Hub</value></data>
   <data name="AppHub.Check" xml:space="preserve"><value>Check installed</value></data>
   <data name="AppHub.Checking" xml:space="preserve"><value>Checking installed apps?</value></data>
   <data name="AppHub.CheckPhaseAvailability" xml:space="preserve"><value>Checking WinGet availability…</value></data>
@@ -5174,7 +5173,6 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="AppHub.SaveKit" xml:space="preserve"><value>Save kit</value></data>
   <data name="AppHub.KitName" xml:space="preserve"><value>New kit name</value></data>
   <data name="AppHub.DeleteKit" xml:space="preserve"><value>Delete kit</value></data>
-  <data name="AppHub.Loading" xml:space="preserve"><value>Checking what is already installed…</value></data>
   <data name="AppHub.EmptyTitle" xml:space="preserve"><value>No apps found</value></data>
   <data name="AppHub.EmptyUnchecked" xml:space="preserve"><value>Use Check installed to filter by installation status.</value></data>
   <data name="AppHub.EmptyBody" xml:space="preserve"><value>Change the search, category or status filter.</value></data>
@@ -6210,10 +6208,6 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Benchmark.Disk.Written" xml:space="preserve"><value>Written by the test</value></data>
   <data name="Benchmark.Disk.WrittenNote" xml:space="preserve"><value>Total written to the temporary file, already removed</value></data>
   <data name="Benchmark.Network.Title" xml:space="preserve"><value>Internet test</value></data>
-  <data name="Benchmark.Network.Warning" xml:space="preserve"><value>This test downloads and uploads real data: up to 200 MB in each direction, about 400 MB in total. On metered or mobile connections, this uses your data allowance.</value></data>
-  <data name="Benchmark.Network.Privacy" xml:space="preserve"><value>It only connects to Cloudflare's test server (speed.cloudflare.com). The upload contains only zeros; no hardware, inventory or history data leaves the computer.</value></data>
-  <data name="Benchmark.Network.Intro" xml:space="preserve"><value>Measures latency and variation by opening TCP connections, then download and upload with 4 parallel connections, discarding the first second.</value></data>
-  <data name="Benchmark.Network.NotScored" xml:space="preserve"><value>The internet depends on the provider, not on the PC, so it is not part of the WinCore Score.</value></data>
   <data name="Benchmark.Network.Run" xml:space="preserve"><value>Test internet</value></data>
   <data name="Benchmark.Network.Confirm" xml:space="preserve"><value>The test will connect to {0} and may transfer up to {1} MB in total. Continue?</value></data>
   <data name="Benchmark.Network.Empty" xml:space="preserve"><value>The internet has not been tested yet. It is only tested when you ask.</value></data>
@@ -6369,8 +6363,6 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Benchmark.Disk.LatencyHeader" xml:space="preserve"><value>Latency R / W (µs)</value></data>
   <data name="Benchmark.Disk.Free" xml:space="preserve"><value>free</value></data>
   <data name="Benchmark.Network.Cap" xml:space="preserve"><value>Up to {0} MB in total, only after you confirm.</value></data>
-  <data name="Benchmark.Network.EndpointTitle" xml:space="preserve"><value>Test server</value></data>
-  <data name="Benchmark.Network.Consumption" xml:space="preserve"><value>Last measurement</value></data>
   <data name="Benchmark.Network.Downloaded" xml:space="preserve"><value>Data received</value></data>
   <data name="Benchmark.Network.Uploaded" xml:space="preserve"><value>Data sent</value></data>
   <data name="Benchmark.Stress.Conditions" xml:space="preserve"><value>Safety conditions</value></data>
@@ -9291,14 +9283,6 @@ Reduces the wait time for compatible submenus. It does not increase processor or
   <data name="Network.Dns.Recommended.CompareNote" xml:space="preserve"><value>The best option is highlighted only within the same filtering policy; different policies are not treated as equivalent.</value></data>
   <data name="Network.Dns.Recommended.Fewer" xml:space="preserve"><value>Showing {0} of up to 5 alternatives: the other providers had no official pair with both addresses approved in this test.</value></data>
   <data name="Network.Dns.Recommended.Capped" xml:space="preserve"><value>Showing the 5 best alternatives among {0} eligible providers.</value></data>
-  <data name="Network.Diagnostics.InternetTest.SharedNote" xml:space="preserve"><value>Uses the same engine as Benchmark → Network → Test internet and shares history and the last measurement.</value></data>
-  <data name="Network.Diagnostics.InternetTest.AuthorizationPending" xml:space="preserve"><value>Triggering this test remains conditioned on the owner's decision about authorization to use Cloudflare's public infrastructure. No connection is made until that decision is recorded.</value></data>
-  <data name="Network.Diagnostics.InternetTest.Action.Start" xml:space="preserve"><value>Test speed</value></data>
-  <data name="Network.Diagnostics.InternetTest.Download" xml:space="preserve"><value>Download</value></data>
-  <data name="Network.Diagnostics.InternetTest.Upload" xml:space="preserve"><value>Upload</value></data>
-  <data name="Network.Diagnostics.InternetTest.Latency" xml:space="preserve"><value>Latency</value></data>
-  <data name="Network.Diagnostics.InternetTest.Server" xml:space="preserve"><value>Server used</value></data>
-  <data name="Network.Diagnostics.InternetTest.Transferred" xml:space="preserve"><value>Data transferred</value></data>
   <data name="Network.Diagnostics.InternetTest.TransferredValue" xml:space="preserve"><value>{0} MB total (download {1} MB · upload {2} MB)</value></data>
   <data name="Network.Diagnostics.InternetTest.MeasuredAt" xml:space="preserve"><value>Last measurement: {0}</value></data>
   <data name="Network.Diagnostics.InternetTest.NoMeasurement" xml:space="preserve"><value>No compatible speed measurement in the shared history.</value></data>

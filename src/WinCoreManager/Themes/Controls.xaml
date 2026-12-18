@@ -53,7 +53,6 @@
 
     <!-- Escala de espaçamento: 4 / 8 / 12 / 16 / 24 / 32 (valores usados direto nos Margin/Padding). -->
     <Thickness x:Key="PagePadding">28,22,28,24</Thickness>
-    <Thickness x:Key="CardPadding">18</Thickness>
 
     <!-- ============ 7. MOVIMENTO ============ -->
     <ExponentialEase x:Key="EaseOut" EasingMode="EaseOut" Exponent="5" />
@@ -1133,12 +1132,6 @@
     </Style>
     <Style x:Key="AccentBadge" TargetType="Border" BasedOn="{StaticResource BadgeBase}">
         <Setter Property="Background" Value="{DynamicResource AccentSubtleBrush}" />
-    </Style>
-    <Style x:Key="SuccessBadge" TargetType="Border" BasedOn="{StaticResource BadgeBase}">
-        <Setter Property="Background" Value="{DynamicResource SuccessSubtleBrush}" />
-    </Style>
-    <Style x:Key="DangerBadge" TargetType="Border" BasedOn="{StaticResource BadgeBase}">
-        <Setter Property="Background" Value="{DynamicResource DangerSubtleBrush}" />
     </Style>
 
     <!-- ============ 25. INTERRUPTOR (CheckBox como toggle switch) ============ -->

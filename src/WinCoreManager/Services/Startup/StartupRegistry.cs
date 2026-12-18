@@ -101,17 +101,6 @@ internal sealed record StartupApproval(StartupStatus Status, string Token)
         return bytes;
     }
 
-    internal static bool TryEnable(string token, out string enabled)
-    {
-        enabled = "";
-        if (token.Length != 26 || !token.EndsWith("/-", StringComparison.Ordinal) ||
-            !token.StartsWith("03000000", StringComparison.Ordinal) ||
-            !token.AsSpan(8, 16).ToArray().All(char.IsAsciiHexDigit))
-            return false;
-        enabled = "020000000000000000000000/-";
-        return true;
-    }
-
     internal static bool TryResolveTarget(string token, bool machineScoped, out RegistryHive targetHive, out byte[]? currentBytes)
     {
         targetHive = RegistryHive.CurrentUser;

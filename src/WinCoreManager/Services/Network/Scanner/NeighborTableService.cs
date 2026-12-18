@@ -51,8 +51,6 @@ internal interface INeighborNativeApi
 internal static class NativeNeighborLayout
 {
     internal const int RowSize = 88;
-    internal const int TableHeaderOffset64 = 8;
-    internal const int TableHeaderOffset32 = 8;
     internal const int InterfaceIndexOffset = 28;
     internal const int InterfaceLuidOffset = 32;
     internal const int PhysicalAddressOffset = 40;

@@ -86,8 +86,6 @@ public sealed class MaintenanceService
 
     public static IReadOnlyList<MaintenanceToolDef> Tools { get; } = BuildCatalog();
 
-    public IReadOnlyList<MaintenanceToolDef> AvailableTools => Tools.Where(t => File.Exists(t.SystemExecutable)).ToList();
-
     public static IReadOnlyList<string> GetFixedDriveLetters()
     {
         return DriveInfo.GetDrives()
