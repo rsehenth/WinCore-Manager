@@ -11,7 +11,7 @@ This index organizes the active user guides, security and verification reference
 - [Support](../SUPPORT.md) — Help channels, bug reporting rules, and privacy checklist.
 - [Recovery Guide (PT / EN / ES)](../tasks/RECUPERACAO-RECOVERY.md) — Portable update rollback and `WinCoreManager.Recover.exe` instructions (bundled in portable distributions).
 - [Portable Migration Guide](PORTABLE-MIGRATION.md) — Manual migration for portable copies coming from 1.0.1 or earlier (bundled in portable packages as `MIGRACAO-PORTATIL.md`).
-- [Release Notes](releases/) — Official notes for stable releases `v1.1.2`, `v1.1.1`, `v1.1.0`, `v1.0.2`, `v1.0.1`, `v1.0.0`, and release candidates `v1.0.0-rc.16`–`v1.0.0-rc.27`.
+- [Release Notes](releases/) — Official notes for stable releases `v1.1.3`, `v1.1.2`, `v1.1.1`, `v1.1.0`, `v1.0.2`, `v1.0.1`, `v1.0.0`, and release candidates `v1.0.0-rc.16`–`v1.0.0-rc.27`.
 
 ## Security, signing, and publication
 

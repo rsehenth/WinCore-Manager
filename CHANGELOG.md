@@ -1,5 +1,41 @@
 # Changelog
 
+## 1.1.3 - Stable
+
+### English (EN-US)
+
+#### What's New
+
+- Open Windows advanced startup from Maintenance. WinCore Manager asks for confirmation before restarting.
+- App Center adds nine curated apps, bringing the catalog to 86.
+
+#### Improvements
+
+- Reorganized About to make version details, official links, and acknowledgments easier to find. Removed the FixMyPC link.
+- Simplified the repository layout and standardized the technical documentation.
+- Consolidated overlapping tests and streamlined test execution while retaining safety checks.
+
+#### Bug Fixes
+
+- The update banner now exposes its current status to assistive technology.
+
+### Português Brasil (PT-BR)
+
+#### Novidades
+
+- Abra a inicialização avançada do Windows pela Manutenção. O WinCore Manager pede confirmação antes de reiniciar.
+- A Central de Apps ganhou nove aplicativos selecionados, totalizando 86 no catálogo.
+
+#### Melhorias
+
+- A página Sobre foi reorganizada para facilitar a localização da versão, dos links oficiais e dos créditos. O link do FixMyPC foi removido.
+- A estrutura do repositório foi simplificada e a documentação técnica foi padronizada.
+- Testes sobrepostos foram consolidados e a execução foi simplificada, preservando as verificações de segurança.
+
+#### Correções
+
+- O aviso de atualização agora disponibiliza seu status atual a tecnologias assistivas.
+
 ## 1.1.2 - Stable
 
 ### English (EN-US)
