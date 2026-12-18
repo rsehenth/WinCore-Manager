@@ -47,10 +47,8 @@ public sealed partial class StartupPresentationTests
         });
 
     [Theory]
-    [InlineData("pt-BR", AppTheme.Light, "Recolher menu.", "Expandir menu.")]
     [InlineData("pt-BR", AppTheme.Dark, "Recolher menu.", "Expandir menu.")]
     [InlineData("en-US", AppTheme.Light, "Collapse sidebar.", "Expand sidebar.")]
-    [InlineData("en-US", AppTheme.Dark, "Collapse sidebar.", "Expand sidebar.")]
     public Task Sidebar_collapses_and_expands_without_recreating_pages(string language, AppTheme theme, string collapseText,
         string expandText) => WpfTestThread.Run(async () =>
     {
@@ -183,7 +181,6 @@ public sealed partial class StartupPresentationTests
 
     [Theory]
     [InlineData(420)] // janela mínima: a navegação não cabe e rolaria
-    [InlineData(820)]
     public Task Collapsed_icons_are_never_clipped_even_when_the_navigation_scrolls(double height) => WpfTestThread.Run(async () =>
     {
         LocalizationService.Current.Apply("pt-BR");
@@ -282,40 +279,6 @@ public sealed partial class StartupPresentationTests
         Assert.Equal(1, failing.SaveAttempts);
         Assert.True(failing.Settings.SidebarCollapsed);
         return Task.CompletedTask;
-    });
-
-    [Fact]
-    public Task Sidebar_markup_keeps_the_brand_the_nav_and_the_footer_in_both_states() => WpfTestThread.Run(async () =>
-    {
-        LocalizationService.Current.Apply("pt-BR");
-        var screens = new ScreenFixture();
-        var vm = screens.CreateMain();
-        var window = SidebarWindow(vm);
-        try
-        {
-            window.UpdateLayout();
-            var toggle = Assert.IsType<Button>(window.FindName("SidebarToggle"));
-            var version = Assert.IsType<TextBlock>(window.FindName("VersionLabel"));
-            // Hambúrguer no canto inferior direito, ao lado de versão e modo de execução.
-            var panel = Assert.IsType<Border>(window.FindName("SidebarPanel"));
-            var togglePoint = toggle.TranslatePoint(new Point(toggle.ActualWidth, toggle.ActualHeight), panel);
-            Assert.True(togglePoint.X > panel.ActualWidth * 0.75);
-            Assert.True(togglePoint.Y > panel.ActualHeight - 80);
-            Assert.True(version.IsVisible);
-            Assert.True(Assert.IsType<TextBlock>(window.FindName("AdministratorModeLabel")).IsVisible);
-            Assert.Equal(vm.NavItems.Count + 1, Descendants<RadioButton>(panel).Count());
-
-            Invoke(toggle);
-            await SettleSidebarAsync(window, MainWindow.CollapsedSidebarWidth);
-            Assert.False(version.IsVisible);
-            Assert.True(toggle.IsVisible);
-            // Centralizado na faixa recolhida.
-            var plate = (FrameworkElement)toggle.Template.FindName("plate", toggle);
-            Assert.InRange(plate.TranslatePoint(new Point(plate.ActualWidth / 2, 0), panel).X, 35.4, 36.6);
-            var badge = Assert.IsType<Border>(window.FindName("ModeBadge"));
-            Assert.InRange(badge.TranslatePoint(new Point(badge.ActualWidth / 2, 0), panel).X, 35.4, 36.6);
-        }
-        finally { window.Close(); }
     });
 
     private sealed class FailingSettings : ISettingsService

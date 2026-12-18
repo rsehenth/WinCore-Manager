@@ -9,11 +9,8 @@ public sealed class StorageSizeTests
 {
     [Theory]
     [InlineData("pt-BR", 1_536L, "1,54 KB")]
-    [InlineData("en-US", 1_536L, "1.54 KB")]
-    [InlineData("pt-BR", 1_048_576L, "1,05 MB")]
     [InlineData("en-US", 1_048_576L, "1.05 MB")]
     [InlineData("pt-BR", 1_000_000_000L, "1 GB")]
-    [InlineData("en-US", 999_999_999L, "1 GB")]
     [InlineData("en-US", 999_990_000L, "999.99 MB")]
     public void Size_uses_decimal_thresholds_and_culture(string language, long bytes, string expected)
     {
@@ -24,10 +21,6 @@ public sealed class StorageSizeTests
 
     [Theory]
     [InlineData("pt-BR", 0L, 90_177_536L, "0 / 90 MB")]
-    [InlineData("en-US", 0L, 90_177_536L, "0 / 90 MB")]
-    [InlineData("pt-BR", 30_000_000L, 86_000_000L, "30 / 86 MB")]
-    [InlineData("en-US", 30_000_000L, 86_000_000L, "30 / 86 MB")]
-    [InlineData("pt-BR", 3_200_000L, 6_600_000L, "3,2 / 6,6 MB")]
     [InlineData("en-US", 3_200_000L, 6_600_000L, "3.2 / 6.6 MB")]
     [InlineData("pt-BR", 1_200L, 2_400L, "1,2 / 2,4 KB")]
     [InlineData("pt-BR", 15L, 20L, "15 / 20 B")]

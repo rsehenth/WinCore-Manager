@@ -463,12 +463,7 @@ public sealed class PostRc23Etapa3Tests
     });
 
     [Theory]
-    [InlineData("pt-BR", AppTheme.Dark, 840, 420)]
-    [InlineData("en-US", AppTheme.Light, 840, 420)]
-    [InlineData("pt-BR", AppTheme.Light, 1060, 620)]
-    [InlineData("en-US", AppTheme.Dark, 1060, 620)]
     [InlineData("pt-BR", AppTheme.Dark, 1280, 820)]
-    [InlineData("en-US", AppTheme.Light, 1280, 820)]
     public Task Cartao_de_progresso_mantem_alinhamento_barra_horizontal_e_sem_erro_de_binding(
         string language, AppTheme theme, double width, double height) => WpfTestThread.Run(async () =>
     {

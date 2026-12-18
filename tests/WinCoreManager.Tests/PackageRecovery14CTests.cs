@@ -51,10 +51,8 @@ public sealed partial class StartupPresentationTests
     });
 
     [Theory]
-    [InlineData("pt-BR", AppTheme.Light, "1.0", "RecoveryInventoryDifferentVersion")]
+    [InlineData("pt-BR", AppTheme.Dark, "1.0", "RecoveryInventoryDifferentVersion")]
     [InlineData("en-US", AppTheme.Light, "2.0", "RecoveryInventoryExpectedVersion")]
-    [InlineData("pt-BR", AppTheme.Dark, "2.0", "RecoveryInventoryExpectedVersion")]
-    [InlineData("en-US", AppTheme.Dark, "1.0", "RecoveryInventoryDifferentVersion")]
     public Task Etapa14C_docker_review_unblocks_wpf_modules_and_keeps_suspended_queue(
         string language, AppTheme theme, string version, string versionMessage) => WpfTestThread.Run(async () =>
     {

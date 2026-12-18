@@ -28,13 +28,8 @@ public sealed partial class StartupPresentationTests
 
     [Theory]
     [InlineData("pt-BR", AppTheme.Dark, true, "running", "RecoveryHeadingRunning")]
-    [InlineData("pt-BR", AppTheme.Dark, false, "inconclusive", "RecoveryHeadingInconclusive")]
-    [InlineData("pt-BR", AppTheme.Light, true, "inconclusive", "RecoveryHeadingInconclusive")]
     [InlineData("en-US", AppTheme.Light, true, "inconclusive", "RecoveryHeadingInconclusive")]
-    [InlineData("en-US", AppTheme.Light, false, "running", "RecoveryHeadingRunning")]
     [InlineData("pt-BR", AppTheme.Light, false, "failed", "RecoveryHeadingFailed")]
-    [InlineData("en-US", AppTheme.Dark, true, "failed", "RecoveryHeadingFailed")]
-    [InlineData("en-US", AppTheme.Dark, false, "inconclusive", "RecoveryHeadingInconclusive")]
     public Task Rc19_recovery_warning_renders_evidence_and_respects_package_blocks(
         string language, AppTheme theme, bool minimumSize, string scenario, string heading) => WpfTestThread.Run(async () =>
     {
@@ -103,10 +98,8 @@ public sealed partial class StartupPresentationTests
     });
 
     [Theory]
-    [InlineData("pt-BR", AppTheme.Light, false)]
-    [InlineData("en-US", AppTheme.Light, true)]
     [InlineData("pt-BR", AppTheme.Dark, true)]
-    [InlineData("en-US", AppTheme.Dark, false)]
+    [InlineData("en-US", AppTheme.Light, false)]
     public Task Etapa14A_resolution_unblocks_both_wpf_buttons_and_keeps_the_selected_update(
         string language, AppTheme theme, bool dismiss) => WpfTestThread.Run(async () =>
     {

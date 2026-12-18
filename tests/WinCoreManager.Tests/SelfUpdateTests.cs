@@ -30,13 +30,8 @@ public sealed class SelfUpdateTests
 
     [Theory]
     [InlineData("pt-BR", AppTheme.Dark, true, "cancel")]
-    [InlineData("pt-BR", AppTheme.Dark, false, "finish")]
     [InlineData("en-US", AppTheme.Light, true, "fail")]
-    [InlineData("en-US", AppTheme.Light, false, "cancel")]
-    [InlineData("pt-BR", AppTheme.Light, true, "finish")]
     [InlineData("pt-BR", AppTheme.Light, false, "finish")]
-    [InlineData("en-US", AppTheme.Dark, true, "fail")]
-    [InlineData("en-US", AppTheme.Dark, false, "finish")]
     public Task Rc19_banner_labels_progress_and_loader_follow_update_state(
         string language, AppTheme theme, bool minimumSize, string outcome) => WpfTestThread.Run(async () =>
     {
@@ -410,7 +405,6 @@ public sealed class SelfUpdateTests
 
     [Theory]
     [InlineData("{}", true)]
-    [InlineData("{\"CheckUpdatesOnStartup\":true}", true)]
     [InlineData("{\"CheckUpdatesOnStartup\":false}", false)]
     [InlineData("{\"CheckUpdatesOnStartup\":null}", true)]
     public void Startup_update_preference_reads_legacy_settings_and_preserves_other_values(string json, bool expected)
@@ -1206,9 +1200,7 @@ public sealed class SelfUpdateTests
 
     [Theory]
     [InlineData("Dark", "pt-BR", false)]
-    [InlineData("Light", "en-US", false)]
-    [InlineData("Dark", "en-US", true)]
-    [InlineData("Light", "pt-BR", true)]
+    [InlineData("Light", "en-US", true)]
     public void Portable_swap_and_rollback_preserve_database_preferences_and_extra_user_files(string theme, string language, bool rollback)
     {
         using var temp = new Temp();

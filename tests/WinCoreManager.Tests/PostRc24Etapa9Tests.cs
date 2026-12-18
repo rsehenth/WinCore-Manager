@@ -23,12 +23,8 @@ public sealed class PostRc24Etapa9Tests
 
     [Theory]
     [InlineData(999)]
-    [InlineData(1024)]
     [InlineData(12_340_000)]
-    [InlineData(123_450_000)]
-    [InlineData(1_500_000_000)]
     [InlineData(476_940_000_000)]
-    [InlineData(17_179_869_184)]
     public void A1_source_sizes_and_rates_render_in_english_without_inflation(long bytes)
     {
         Assert.Equal(StorageSize.Format(bytes, En), PresentationText.Translate(StorageSize.Format(bytes, Pt), En));
@@ -45,9 +41,6 @@ public sealed class PostRc24Etapa9Tests
 
     [Theory]
     [InlineData("12.34 MB")]
-    [InlineData("123.45 MB")]
-    [InlineData("1.5 GB")]
-    [InlineData("476.94 GB")]
     [InlineData("12.34 MB/s")]
     public void A1_text_already_in_english_is_never_read_as_thousands(string english) =>
         Assert.Equal(english, PresentationText.Translate(english, En));

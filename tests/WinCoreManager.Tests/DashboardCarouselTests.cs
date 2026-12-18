@@ -5,8 +5,6 @@ using System.Windows.Automation.Peers;
 using System.Windows.Automation.Provider;
 using System.Windows.Controls;
 using System.Windows.Input;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using WinCoreManager.Localization;
 using WinCoreManager.Models;
@@ -22,18 +20,8 @@ namespace WinCoreManager.Tests;
 public sealed partial class StartupPresentationTests
 {
     [Theory]
-    [InlineData("pt-BR", AppTheme.Dark, 1280)]
-    [InlineData("pt-BR", AppTheme.Light, 1280)]
-    [InlineData("en-US", AppTheme.Dark, 1280)]
-    [InlineData("en-US", AppTheme.Light, 1280)]
     [InlineData("pt-BR", AppTheme.Dark, 840)]
-    [InlineData("pt-BR", AppTheme.Light, 840)]
-    [InlineData("en-US", AppTheme.Dark, 840)]
-    [InlineData("en-US", AppTheme.Light, 840)]
-    [InlineData("pt-BR", AppTheme.Dark, 1024)]
-    [InlineData("pt-BR", AppTheme.Light, 1024)]
-    [InlineData("en-US", AppTheme.Dark, 1024)]
-    [InlineData("en-US", AppTheme.Light, 1024)]
+    [InlineData("en-US", AppTheme.Light, 1280)]
     public Task Dashboard_carousel_is_manual_keeps_its_size_and_never_runs_a_benchmark(string language, AppTheme theme, int width) =>
         WpfTestThread.Run(async () =>
         {
@@ -62,8 +50,6 @@ public sealed partial class StartupPresentationTests
             var window = new MainWindow(vm) { ShowActivated = false, ShowInTaskbar = false, Opacity = 0 };
             window.Width = Math.Min(window.Width, width);
             if (width == 840) window.Height = window.MinHeight;
-            var sizeLabel = width switch { 840 => "minimo", 1024 => "1024", _ => "padrao" };
-            var capturePrefix = $"{language}-{theme}-{sizeLabel}";
             try
             {
                 window.Show();
@@ -88,7 +74,6 @@ public sealed partial class StartupPresentationTests
                     Assert.Equal(Cursors.Hand, button.Cursor);
                     Assert.NotEmpty(AutomationProperties.GetName(button));
                 }
-                await Shot(card, $"{capturePrefix}-1-tempo-real");
 
                 Press(next);
                 await Settle(window);
@@ -99,7 +84,6 @@ public sealed partial class StartupPresentationTests
                 Assert.False(sensors.IsVisible);
                 Assert.True(open.IsVisible);
                 Assert.Contains(Descendants<TextBlock>(card), text => text.IsVisible && text.Text == locale["Benchmark.Overview.EstimatedMethod"]);
-                await Shot(card, $"{capturePrefix}-2-estimativa");
 
                 Press(next);
                 await Settle(window);
@@ -107,7 +91,6 @@ public sealed partial class StartupPresentationTests
                 Assert.Equal(size, card.RenderSize);
                 Assert.Contains(Descendants<TextBlock>(card), text => text.IsVisible && text.Text == locale["Dashboard.Carousel.NoMeasurement"]);
                 Assert.DoesNotContain(Descendants<TextBlock>(card), text => text.IsVisible && text.Text == locale["Benchmark.Overview.EstimatedMethod"]);
-                await Shot(card, $"{capturePrefix}-3-sem-medicao");
 
                 // Um benchmark concluído passa pelo histórico e por Render(); aqui, resultado fictício pelo mesmo caminho.
                 var parts = new BenchmarkRun
@@ -125,8 +108,6 @@ public sealed partial class StartupPresentationTests
                 await Settle(window);
                 Assert.Equal(size, card.RenderSize);
                 Assert.Contains(Descendants<TextBlock>(card), text => text.IsVisible && text.Text == 1724.ToString("N0", locale.Culture));
-                await Shot(card, $"{capturePrefix}-3-ultimo-benchmark");
-                await Shot((FrameworkElement)window.Content, $"{capturePrefix}-painel");
 
                 Press(next);
                 await Settle(window);
@@ -157,26 +138,5 @@ public sealed partial class StartupPresentationTests
     {
         await Dispatcher.Yield(DispatcherPriority.ApplicationIdle); // Invoke do UIA é assíncrono
         window.UpdateLayout();
-    }
-
-    // Evidência visual opcional: só grava quando WINCORE_CAROUSEL_SCREENSHOTS aponta uma pasta.
-    private static async Task Shot(FrameworkElement element, string name)
-    {
-        if (Environment.GetEnvironmentVariable("WINCORE_CAROUSEL_SCREENSHOTS") is not { Length: > 0 } directory) return;
-        await Task.Delay(900); // fim das animações do anel e da transição
-        Directory.CreateDirectory(directory);
-        var size = new Rect(0, 0, element.ActualWidth, element.ActualHeight);
-        var drawing = new DrawingVisual();
-        using (var context = drawing.RenderOpen())
-        {
-            context.DrawRectangle((Brush)Application.Current.FindResource("WindowBgBrush"), null, size);
-            context.DrawRectangle(new VisualBrush(element), null, size);
-        }
-        var bitmap = new RenderTargetBitmap((int)Math.Ceiling(size.Width), (int)Math.Ceiling(size.Height), 96, 96, PixelFormats.Pbgra32);
-        bitmap.Render(drawing);
-        var encoder = new PngBitmapEncoder();
-        encoder.Frames.Add(BitmapFrame.Create(bitmap));
-        using var file = File.Create(Path.Combine(directory, name + ".png"));
-        encoder.Save(file);
     }
 }

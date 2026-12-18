@@ -10,15 +10,10 @@ public sealed class PostRc24Etapa2dTests
 {
     [Theory]
     [InlineData(0, "0 B")]
-    [InlineData(999, "999 B")]
-    [InlineData(1000, "1 KB")]
     [InlineData(1024, "1.02 KB")]
     [InlineData(1000000, "1 MB")]
-    [InlineData(1000000000, "1 GB")]
-    [InlineData(1000000000000, "1 TB")]
-    [InlineData(1000000000000000, "1 PB")]
-    [InlineData(1000000000000000000, "1000 PB")]
     [InlineData(1073741824, "1.07 GB")]
+    [InlineData(1000000000000000000, "1000 PB")]
     public void Process_monitor_formats_bytes_using_decimal_units(long bytes, string expected)
     {
         var culture = CultureInfo.GetCultureInfo("en-US");

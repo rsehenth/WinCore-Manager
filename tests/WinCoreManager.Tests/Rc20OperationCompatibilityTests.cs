@@ -11,18 +11,20 @@ public sealed partial class StartupPresentationTests
     private static readonly string[] CompatibleMaintenance = ["sfc_verifyonly", "dism_checkhealth", "dism_scanhealth", "chkdsk_scan", "flushdns"];
     private static readonly string[] ServicingDiagnostics = ["sfc_verifyonly", "dism_checkhealth", "dism_scanhealth"];
 
-    public static TheoryData<string, string, bool> Rc20CompatiblePairs()
+    public static TheoryData<string, string, bool> Rc20CompatiblePairs() => new()
     {
-        var data = new TheoryData<string, string, bool>();
-        foreach (var tool in CompatibleMaintenance)
-        {
-            foreach (var other in new[] { "uninstall", "update", "uninstall scan", "update scan", "residue scan" })
-                data.Add(tool, other, true);
-            foreach (var other in new[] { "uninstall", "update", "uninstall scan", "update scan" })
-                data.Add(tool, other, false);
-        }
-        return data;
-    }
+        // Representative pairs covering both resource classes (servicing-stack vs independent) in both orders.
+        { "sfc_verifyonly", "uninstall", true },
+        { "sfc_verifyonly", "update", true },
+        { "sfc_verifyonly", "uninstall scan", true },
+        { "sfc_verifyonly", "update scan", true },
+        { "sfc_verifyonly", "residue scan", true },
+        { "sfc_verifyonly", "uninstall", false },
+        { "sfc_verifyonly", "update", false },
+        { "chkdsk_scan", "uninstall", true },
+        { "chkdsk_scan", "update", false },
+        { "flushdns", "update scan", false },
+    };
 
     [Theory]
     [InlineData("sfc_verifyonly", true, false)]

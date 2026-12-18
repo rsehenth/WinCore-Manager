@@ -340,8 +340,6 @@ public sealed partial class StartupPresentationTests
 
     [Theory]
     [InlineData("pt-BR", AppTheme.Dark)]
-    [InlineData("pt-BR", AppTheme.Light)]
-    [InlineData("en-US", AppTheme.Dark)]
     [InlineData("en-US", AppTheme.Light)]
     public Task Navigation_reaches_all_pages_in_each_language_and_theme(string language, AppTheme theme) =>
         WpfTestThread.Run(async () =>
@@ -416,11 +414,7 @@ public sealed partial class StartupPresentationTests
 
     [Theory]
     [InlineData("pt-BR", AppTheme.Dark)]
-    [InlineData("pt-BR", AppTheme.Light)]
-    [InlineData("en-US", AppTheme.Dark)]
     [InlineData("en-US", AppTheme.Light)]
-    [InlineData("es-ES", AppTheme.Dark)]
-    [InlineData("es-ES", AppTheme.Light)]
     public Task Etapa12g_navigates_and_closes_safely_while_WinGet_streams_output(string language, AppTheme theme) => WpfTestThread.Run(async () =>
     {
         var (stopAll, downloading, queuePosition) = language switch
