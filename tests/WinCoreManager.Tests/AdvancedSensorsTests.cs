@@ -311,17 +311,15 @@ public sealed partial class HardwareSensorTests : IDisposable
     });
 
     [Fact]
-    public Task Settings_switch_turns_the_feature_on_and_off_and_snaps_back_when_cancelled() => WpfTestThread.Run(async () =>
+    public Task Advanced_toggle_turns_the_feature_on_and_off_and_snaps_back_when_cancelled() => WpfTestThread.Run(async () =>
     {
         var sensors = Open();
         var viewModel = new AdvancedSensorsViewModel(sensors, new NoNavigation());
-        var view = new AdvancedSensorsSettings { DataContext = viewModel };
-        var window = new Window { Content = view, Width = 700, Height = 600, ShowInTaskbar = false, Left = -4000 };
+        var window = new Window { Width = 700, Height = 600, ShowInTaskbar = false, Left = -4000 };
         window.Show();
         try
         {
-            var toggle = (CheckBox)view.FindName("AdvancedSwitch")!;
-            Assert.False(toggle.IsChecked);
+            Assert.False(viewModel.PrefersAdvanced);
 
             async Task Click(bool confirm)
             {
@@ -331,21 +329,20 @@ public sealed partial class HardwareSensorTests : IDisposable
                     if (confirm) dialog.AcceptButton.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
                     else dialog.Close();
                 });
-                typeof(CheckBox).GetMethod("OnClick", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(toggle, null);
-                if (viewModel.ToggleCommand.ExecutionTask is { } run) await run;
+                await viewModel.ToggleCommand.ExecuteAsync(null);
                 await Dispatcher.CurrentDispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
             }
 
             await Click(confirm: false);
-            Assert.False(toggle.IsChecked);
+            Assert.False(viewModel.PrefersAdvanced);
             Assert.True(sensors.NeedsOnboarding);
 
             await Click(confirm: true);
-            Assert.True(toggle.IsChecked);
+            Assert.True(viewModel.PrefersAdvanced);
             Assert.Equal(AdvancedChoice.Advanced, sensors.Preference.Choice);
 
             await Click(confirm: true);
-            Assert.False(toggle.IsChecked);
+            Assert.False(viewModel.PrefersAdvanced);
             Assert.Equal(AdvancedChoice.Limited, Open().Preference.Choice);
         }
         finally { window.Close(); }

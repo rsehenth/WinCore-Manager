@@ -1945,9 +1945,6 @@ Tamaño estimado: {1}. Compruebe si hay archivos que quiera restaurar.</value>
   <data name="Message.ShowWindowContentsWhileDragging" xml:space="preserve">
     <value>Mostrar el contenido de la ventana al arrastrarla</value>
   </data>
-  <data name="Message.SimulatedUninstallNoProcessWasStarted" xml:space="preserve">
-    <value>Desinstalación simulada. No se inició ningún proceso.</value>
-  </data>
   <data name="Message.SizeUnavailable" xml:space="preserve">
     <value>Tamaño no disponible</value>
   </data>
@@ -3526,9 +3523,6 @@ Versión instalada: {0}. El paquete y los manifiestos se verificarán con SHA-25
   </data>
   <data name="UI.Sensors" xml:space="preserve">
     <value>Sensores</value>
-  </data>
-  <data name="UI.SensorsWinCoreManager" xml:space="preserve">
-    <value>Sensores · WinCore Manager</value>
   </data>
   <data name="UI.Size" xml:space="preserve">
     <value>Tamaño</value>
@@ -5912,9 +5906,6 @@ Carpeta sugerida
   <data name="Optional.Empty" xml:space="preserve">
     <value>Ninguna aplicación coincide con los filtros.</value>
   </data>
-  <data name="Optional.Partial" xml:space="preserve">
-    <value>No se pudo verificar parte del inventario.</value>
-  </data>
   <data name="Optional.State.Available" xml:space="preserve">
     <value>Apta</value>
   </data>
@@ -5933,15 +5924,6 @@ Carpeta sugerida
   <data name="Optional.Appx" xml:space="preserve">
     <value>APPX/MSIX</value>
   </data>
-  <data name="Optional.Win32" xml:space="preserve">
-    <value>Win32</value>
-  </data>
-  <data name="Optional.AppxMethod" xml:space="preserve">
-    <value>Usuario actual · Eliminación del paquete oficial</value>
-  </data>
-  <data name="Optional.Win32Method" xml:space="preserve">
-    <value>Desinstalador oficial registrado de la aplicación</value>
-  </data>
   <data name="Optional.LowImpact" xml:space="preserve">
     <value>Impacto específico de la aplicación</value>
   </data>
@@ -5956,12 +5938,6 @@ Carpeta sugerida
   </data>
   <data name="Optional.Summary" xml:space="preserve">
     <value>Completadas: {0} · Con error: {1} · Canceladas: {2} · Bloqueadas: {3}</value>
-  </data>
-  <data name="Optional.Stop" xml:space="preserve">
-    <value>La cola se detiene después de la operación actual.</value>
-  </data>
-  <data name="Optional.OperationError" xml:space="preserve">
-    <value>Se produjo un error al realizar el seguimiento de la eliminación.</value>
   </data>
   <data name="Optional.LinkError" xml:space="preserve">
     <value>No se pudo abrir la página oficial.</value>
@@ -7456,17 +7432,11 @@ Carpeta sugerida
   <data name="Advanced.Title" xml:space="preserve">
     <value>Características avanzadas</value>
   </data>
-  <data name="Advanced.Switch" xml:space="preserve">
-    <value>Usar características avanzadas</value>
-  </data>
   <data name="Advanced.Activate" xml:space="preserve">
     <value>Habilitar características avanzadas</value>
   </data>
   <data name="Advanced.ContinueLimited" xml:space="preserve">
     <value>Continuar con limitaciones</value>
-  </data>
-  <data name="Advanced.Check" xml:space="preserve">
-    <value>Comprobar componentes</value>
   </data>
   <data name="Advanced.Repair" xml:space="preserve">
     <value>Reparar configuración</value>
@@ -7476,27 +7446,6 @@ Carpeta sugerida
   </data>
   <data name="Advanced.RestoreLimited" xml:space="preserve">
     <value>Restaurar el modo limitado</value>
-  </data>
-  <data name="Advanced.SettingsIntro" xml:space="preserve">
-    <value>Compruebe los componentes de supervisión y cambie su elección para este perfil.</value>
-  </data>
-  <data name="Advanced.SetupLabel" xml:space="preserve">
-    <value>Configuración</value>
-  </data>
-  <data name="Advanced.AvailableLabel" xml:space="preserve">
-    <value>Características disponibles</value>
-  </data>
-  <data name="Advanced.ErrorLabel" xml:space="preserve">
-    <value>Último error</value>
-  </data>
-  <data name="Advanced.IntervalLabel" xml:space="preserve">
-    <value>Intervalo de lectura</value>
-  </data>
-  <data name="Advanced.Seconds" xml:space="preserve">
-    <value>{0} s</value>
-  </data>
-  <data name="Advanced.Version" xml:space="preserve">
-    <value>versión {0}</value>
   </data>
   <data name="Advanced.Checking" xml:space="preserve">
     <value>Comprobando…</value>
@@ -7567,12 +7516,6 @@ Carpeta sugerida
   <data name="Advanced.PawnUnavailable" xml:space="preserve">
     <value>Dispositivo PawnIO no disponible</value>
   </data>
-  <data name="Advanced.PawnManual" xml:space="preserve">
-    <value>Visite el sitio del fabricante para instalar o actualizar PawnIO manualmente.</value>
-  </data>
-  <data name="Advanced.PawnSite" xml:space="preserve">
-    <value>Sitio web oficial de PawnIO</value>
-  </data>
   <data name="Advanced.PawnLinkFailed" xml:space="preserve">
     <value>No se pudo abrir el sitio web oficial de PawnIO.</value>
   </data>
@@ -7623,12 +7566,6 @@ Carpeta sugerida
   </data>
   <data name="Advanced.HostStopped" xml:space="preserve">
     <value>SensorHost verificado, actualmente detenido</value>
-  </data>
-  <data name="Advanced.SensorHostLabel" xml:space="preserve">
-    <value>SensorHost</value>
-  </data>
-  <data name="Advanced.PawnIoLabel" xml:space="preserve">
-    <value>PawnIO</value>
   </data>
   <data name="Advanced.DisableCandidate" xml:space="preserve">
     <value>Esta cuenta cambiará al modo limitado. La eliminación administrativa de SensorHost está bloqueada en este candidato.</value>
@@ -7890,9 +7827,6 @@ Carpeta sugerida
   </data>
   <data name="Uninstaller.MsiContextUnverified" xml:space="preserve">
     <value>No se pudo verificar que el producto MSI pertenezca al usuario o al equipo. La desinstalación no se inició.</value>
-  </data>
-  <data name="Sensors.Simple.SetupGuide" xml:space="preserve">
-    <value>Configurar la supervisión</value>
   </data>
   <data name="Administrator.DashboardStandard" xml:space="preserve">
     <value>Modo estándar: algunas características requieren autorización.</value>

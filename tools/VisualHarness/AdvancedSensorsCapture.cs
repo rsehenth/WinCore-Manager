@@ -43,13 +43,6 @@ internal static partial class Program
         await advanced.RunFirstUseAsync(window, showOutcome: false);
         if (advanced.NeedsOnboarding) throw new InvalidOperationException("The first-use decision was not persisted.");
 
-        model.NavItems.Single(item => ReferenceEquals(item.ViewModel, model.Settings)).IsSelected = true;
-        await Settle(250);
-        var settings = Descendant<AdvancedSensorsSettings>(window);
-        settings.BringIntoView();
-        await Settle(350);
-        Shot((FrameworkElement)window.Content, Path.Combine(output, $"{tag}-02-configuracoes.png"), scale);
-
         model.NavItems.Single(item => ReferenceEquals(item.ViewModel, model.Sensors)).IsSelected = true;
         model.Sensors.SetActive(true);
         if (Args["advanced-nebula"] == "connected")

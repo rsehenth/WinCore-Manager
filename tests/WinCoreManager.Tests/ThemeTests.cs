@@ -370,35 +370,6 @@ public partial class ThemeTests
     });
 
     [Fact]
-    public Task Janela_Sensores_segue_a_skin_ao_abrir_e_durante_a_troca() => WpfTestThread.Run(() =>
-    {
-        var hardware = new HardwareViewModel(new HardwareTestInventory(), new HardwareTestScheduler());
-        var window = new SensorWindow(hardware.CreateSensorPanel()) { ShowActivated = false, ShowInTaskbar = false, Opacity = 0 };
-        try
-        {
-            ThemeResources.Install(Application.Current.Resources, AppTheme.Light);
-            window.Show();
-            window.UpdateLayout();
-            Assert.Equal(Color.FromRgb(0xEE, 0xF3, 0xFA), ((SolidColorBrush)window.Background).Color);
-            Assert.Equal(Color.FromRgb(0x0F, 0x1F, 0x36), ((SolidColorBrush)window.Foreground).Color);
-            var panel = (SensorPanel)window.Content;
-            var pause = (Button)panel.FindName("SensorPauseButton")!;
-            Assert.NotNull(pause);
-
-            new ThemeService(new RecordingSettings(), Application.Current).Apply(AppTheme.Dark);
-            Assert.Equal(Color.FromRgb(0x07, 0x0F, 0x1E), ((SolidColorBrush)window.Background).Color);
-            Assert.Same(pause, panel.FindName("SensorPauseButton"));
-        }
-        finally
-        {
-            window.Close();
-            Restore();
-        }
-
-        return Task.CompletedTask;
-    });
-
-    [Fact]
     public Task DataGrid_mantem_ordenacao_e_selecao_e_acompanha_as_duas_skins() => WpfTestThread.Run(() =>
     {
         var rows = new List<GridRow> { new("B", new DateTime(2026, 1, 5)), new("A", new DateTime(2026, 3, 1)), new("C", new DateTime(2025, 12, 31)) };

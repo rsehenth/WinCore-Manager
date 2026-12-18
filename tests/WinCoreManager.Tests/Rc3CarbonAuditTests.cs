@@ -198,49 +198,65 @@ public sealed partial class Rc3CarbonAuditTests
     }
 
     [Fact]
-    public Task Optional_apps_batch_buttons_only_select_visible_filtered_rows() =>
+    public Task Windows_apps_batch_buttons_only_select_visible_filtered_rows() =>
         WpfTestThread.Run(async () =>
         {
             var planner = new UninstallPlanner();
-            var catalog = OptionalWindowsApps.Classify(
+            var model = new UninstallersViewModel(new FakeProgramInventory(), planner,
+                new UninstallBatchRunner(planner, new FakeUninstallExecutor(), new FakeHistoryService()),
+                new FakeResidueAnalysisService())
+            {
+                // Remove is enabled only where package changes are coordinated; nothing is reserved or removed here.
+                TryReservePackageChange = (PackageChangeKind _, string _, out PackageChangeReservation? reservation) =>
+                {
+                    reservation = null;
+                    return false;
+                },
+            };
+            var apps = new WindowsAppsViewModel(model, _ => Task.FromResult<IReadOnlyList<OptionalPackage>?>(
             [
                 Rc3FunctionalTests.Package("Microsoft.GetHelp"),
                 Rc3FunctionalTests.Package("Microsoft.BingWeather"),
                 Rc3FunctionalTests.Package("Microsoft.Windows.Photos"),
-                Rc3FunctionalTests.Package("Microsoft.MicrosoftStickyNotes"),
-            ], [], planner);
-            var model = new UninstallersViewModel(new FakeProgramInventory(), planner,
-                new UninstallBatchRunner(planner, new FakeUninstallExecutor(), new FakeHistoryService()),
-                new FakeResidueAnalysisService());
-            var window = new OptionalWindowsAppsWindow(_ => Task.FromResult(catalog), model);
+                Rc3FunctionalTests.Package("Microsoft.WindowsFeedbackHub", false),
+            ]));
+            var owner = new Window { Width = 200, Height = 200, ShowInTaskbar = false, Left = -4000 };
+            owner.Show();
+            var window = new WindowsAppsWindow(owner, apps) { Left = -4000 };
             try
             {
                 window.Show();
-                var suggested = (ItemsControl)window.FindName("Suggested");
-                var others = (ItemsControl)window.FindName("Others");
-                for (var i = 0; i < 100 && suggested.Items.Count == 0; i++)
-                    await Task.Delay(20);
+                await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+                if (apps.RefreshCommand.ExecutionTask is { } refresh) await refresh;
+                await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+                var view = Assert.IsType<WindowsAppsView>(window.Content);
+                var list = (ListBox)view.FindName("AppList");
+                var rows = ((System.ComponentModel.ICollectionView)list.ItemsSource).SourceCollection.Cast<WindowsAppPresentation>().ToArray();
+                Assert.True(rows.Count(row => row.Eligible) > 1);
+                Assert.Contains(rows, row => !row.Eligible);
+                var remove = (Button)view.FindName("Remove");
+                Assert.False(remove.IsEnabled);
 
-                var search = (TextBox)window.FindName("Search");
-                search.Text = "Weather";
+                var search = (WinCoreManager.Components.SearchField)view.FindName("Search");
+                search.Query = "BingWeather";
+                Descendants<Button>(view).Single(b => Equals(b.Content, LocalizationService.Current["Optional.SelectEligible"]))
+                    .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Assert.Contains("BingWeather", Assert.Single(rows, row => row.IsSelected).Family);
+                Assert.True(remove.IsEnabled);
 
-                var selectEligible = Descendants<Button>(window)
-                    .Single(b => Equals(b.Content, LocalizationService.Current["Optional.SelectEligible"]));
-                selectEligible.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-
-                var removeButton = (Button)window.FindName("Remove");
-                Assert.Contains("(1)", removeButton.Content?.ToString());
-                Assert.Empty(others.Items);
-
-                search.Text = "";
-                var clearButton = Descendants<Button>(window)
-                    .Single(b => Equals(b.Content, LocalizationService.Current["Optional.Clear"]));
-                clearButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                Assert.False(removeButton.IsEnabled);
+                search.Query = "";
+                Descendants<Button>(view).Single(b => Equals(b.Content, LocalizationService.Current["Optional.SelectEligible"]))
+                    .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Assert.DoesNotContain(rows, row => row.IsSelected && !row.Eligible);
+                Descendants<Button>(view).Single(b => Equals(b.Content, LocalizationService.Current["Optional.Clear"]))
+                    .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Assert.DoesNotContain(rows, row => row.IsSelected);
+                Assert.False(remove.IsEnabled);
             }
             finally
             {
                 window.Close();
+                owner.Close();
             }
         });
 

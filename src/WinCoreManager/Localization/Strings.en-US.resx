@@ -1945,9 +1945,6 @@ Estimated size: {1}. Check for files you want to restore.</value>
   <data name="Message.ShowWindowContentsWhileDragging" xml:space="preserve">
     <value>Show window contents while dragging</value>
   </data>
-  <data name="Message.SimulatedUninstallNoProcessWasStarted" xml:space="preserve">
-    <value>Simulated uninstall. No process was started.</value>
-  </data>
   <data name="Message.SizeUnavailable" xml:space="preserve">
     <value>Size unavailable</value>
   </data>
@@ -3471,9 +3468,6 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="UI.Sensors" xml:space="preserve">
     <value>Sensors</value>
   </data>
-  <data name="UI.SensorsWinCoreManager" xml:space="preserve">
-    <value>Sensors · WinCore Manager</value>
-  </data>
   <data name="UI.Size" xml:space="preserve">
     <value>Size</value>
   </data>
@@ -4650,9 +4644,6 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Optional.Empty" xml:space="preserve">
     <value>No apps match the filters.</value>
   </data>
-  <data name="Optional.Partial" xml:space="preserve">
-    <value>Part of the inventory could not be verified.</value>
-  </data>
   <data name="Optional.State.Available" xml:space="preserve">
     <value>Eligible</value>
   </data>
@@ -4671,15 +4662,6 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Optional.Appx" xml:space="preserve">
     <value>APPX/MSIX</value>
   </data>
-  <data name="Optional.Win32" xml:space="preserve">
-    <value>Win32</value>
-  </data>
-  <data name="Optional.AppxMethod" xml:space="preserve">
-    <value>Current user · Official package removal</value>
-  </data>
-  <data name="Optional.Win32Method" xml:space="preserve">
-    <value>App's registered official uninstaller</value>
-  </data>
   <data name="Optional.LowImpact" xml:space="preserve">
     <value>App-specific impact</value>
   </data>
@@ -4694,12 +4676,6 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   </data>
   <data name="Optional.Summary" xml:space="preserve">
     <value>Completed: {0} · Failed: {1} · Cancelled: {2} · Blocked: {3}</value>
-  </data>
-  <data name="Optional.Stop" xml:space="preserve">
-    <value>The queue stops after the current operation.</value>
-  </data>
-  <data name="Optional.OperationError" xml:space="preserve">
-    <value>An error occurred while tracking removal.</value>
   </data>
   <data name="Optional.LinkError" xml:space="preserve">
     <value>The official page could not be opened.</value>
@@ -5438,20 +5414,11 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Advanced.LimitedDetails" xml:space="preserve"><value>In limited mode, some temperatures and administrative operations may be unavailable. You can change your choice in Settings.</value></data>
   <data name="Advanced.DisableDetails" xml:space="preserve"><value>This account will switch to limited mode. Windows will ask for consent to stop and remove SensorHost. PawnIO is shared and stays installed.</value></data>
   <data name="Advanced.Title" xml:space="preserve"><value>Advanced features</value></data>
-  <data name="Advanced.Switch" xml:space="preserve"><value>Use advanced features</value></data>
   <data name="Advanced.Activate" xml:space="preserve"><value>Enable advanced features</value></data>
   <data name="Advanced.ContinueLimited" xml:space="preserve"><value>Continue with limitations</value></data>
-  <data name="Advanced.Check" xml:space="preserve"><value>Check components</value></data>
   <data name="Advanced.Repair" xml:space="preserve"><value>Repair setup</value></data>
   <data name="Advanced.Disable" xml:space="preserve"><value>Disable and remove SensorHost</value></data>
   <data name="Advanced.RestoreLimited" xml:space="preserve"><value>Restore limited mode</value></data>
-  <data name="Advanced.SettingsIntro" xml:space="preserve"><value>Check the monitoring components and change your choice for this profile.</value></data>
-  <data name="Advanced.SetupLabel" xml:space="preserve"><value>Setup</value></data>
-  <data name="Advanced.AvailableLabel" xml:space="preserve"><value>Available features</value></data>
-  <data name="Advanced.ErrorLabel" xml:space="preserve"><value>Last error</value></data>
-  <data name="Advanced.IntervalLabel" xml:space="preserve"><value>Reading interval</value></data>
-  <data name="Advanced.Seconds" xml:space="preserve"><value>{0} s</value></data>
-  <data name="Advanced.Version" xml:space="preserve"><value>version {0}</value></data>
   <data name="Advanced.Checking" xml:space="preserve"><value>Checking…</value></data>
   <data name="Advanced.NotConfigured" xml:space="preserve"><value>Awaiting setup</value></data>
   <data name="Advanced.Limited" xml:space="preserve"><value>Limited mode</value></data>
@@ -5475,8 +5442,6 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Advanced.PawnReady" xml:space="preserve"><value>PawnIO accessible to SensorHost</value></data>
   <data name="Advanced.PawnRestricted" xml:space="preserve"><value>PawnIO access denied</value></data>
   <data name="Advanced.PawnUnavailable" xml:space="preserve"><value>PawnIO device unavailable</value></data>
-  <data name="Advanced.PawnManual" xml:space="preserve"><value>Visit the vendor site to install or update PawnIO manually.</value></data>
-  <data name="Advanced.PawnSite" xml:space="preserve"><value>Official PawnIO website</value></data>
   <data name="Advanced.PawnLinkFailed" xml:space="preserve"><value>Could not open the official PawnIO website.</value></data>
   <data name="Advanced.PreferenceReadFailed" xml:space="preserve"><value>Could not read your profile preference.</value></data>
   <data name="Advanced.PreferenceSaveFailed" xml:space="preserve"><value>Could not save your profile preference.</value></data>
@@ -5494,8 +5459,6 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Advanced.TechnicalBoard" xml:space="preserve"><value>Technical channels · mapping unverified</value></data>
   <data name="Advanced.TechnicalWarning" xml:space="preserve"><value>Labels are supplied by the hardware. Generic channels may be disconnected or report inaccurate values.</value></data>
   <data name="Advanced.HostStopped" xml:space="preserve"><value>SensorHost verified, currently stopped</value></data>
-  <data name="Advanced.SensorHostLabel" xml:space="preserve"><value>SensorHost</value></data>
-  <data name="Advanced.PawnIoLabel" xml:space="preserve"><value>PawnIO</value></data>
   <data name="Advanced.DisableCandidate" xml:space="preserve"><value>This account will switch to limited mode. Administrative removal of SensorHost is blocked in this candidate.</value></data>
   <data name="Advanced.NoSensorReadings" xml:space="preserve"><value>SensorHost responded but has yet to supply a valid reading.</value></data>
   <data name="Advanced.Incompatible" xml:space="preserve"><value>Incompatible component</value></data>
@@ -5583,7 +5546,6 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Updater.Simple.Confirm" xml:space="preserve"><value>The update to {0} is ready. WinCore Manager will close and reopen after the update.</value></data>
   <data name="Updater.Simple.Preferences" xml:space="preserve"><value>Advanced preferences</value></data>
   <data name="Uninstaller.MsiContextUnverified" xml:space="preserve"><value>The MSI product could not be verified as belonging to the user or the computer. Uninstall did not start.</value></data>
-  <data name="Sensors.Simple.SetupGuide" xml:space="preserve"><value>Set up monitoring</value></data>
   <data name="Administrator.DashboardStandard" xml:space="preserve"><value>Standard mode — some features require authorization.</value></data>
   <data name="Administrator.CardTitle" xml:space="preserve"><value>Some features need administrator permission</value></data>
   <data name="Administrator.CardBody" xml:space="preserve"><value>WinCore works normally for reading information and managing apps. Changing protected Windows settings, performing maintenance and certain operations require authorizing administrator access.</value></data>

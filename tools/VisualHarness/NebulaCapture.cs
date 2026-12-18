@@ -300,7 +300,6 @@ internal static partial class Program
         var health = App.Services.GetRequiredService<DiskHealthViewModel>();
         await health.LoadAsync(false);
         if (health.Disks.Count > 0) await Dialog(new DiskHealthDetailsWindow(health.Disks[^1]) { Width = 740, Height = 540 }, "janela-detalhes-disco");
-        await Dialog(new SensorWindow(model.Sensors) { Width = 760, Height = 620 }, "janela-sensores");
     }
 
     private static async Task CaptureTemp(Window owner, CleanupViewModel cleanup, Action<FrameworkElement, string> save)

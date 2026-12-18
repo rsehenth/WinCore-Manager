@@ -78,7 +78,6 @@ public sealed partial class HardwareSensorTests
                 // A infraestrutura interna de diagnóstico continua ligada ao modelo, agora sem bloco visual.
                 Assert.NotNull(main.Sensors.Advanced);
                 Assert.Same(settings.Advanced, main.Sensors.Advanced);
-                Assert.Empty(PostRc22Etapa1.Visuals<AdvancedSensorsSettings>(panel));
                 // A aquisição de temperatura da CPU continua usando o SensorHost fora de uma sessão elevada.
                 Assert.IsType<HostTemperatures>(WindowsSensorFactory.CpuTemperature(advanced, elevated: false));
 

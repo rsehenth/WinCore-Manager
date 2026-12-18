@@ -421,23 +421,6 @@ public sealed class ProcessUninstallExecutor : IUninstallExecutor
     }
 }
 
-/// <summary>Executor simulado: não inicia nenhum processo. Para testes e homologação controlada.</summary>
-public sealed class SimulatedUninstallExecutor : IUninstallExecutor
-{
-    public Task<UninstallExecutionResult> ExecuteAsync(UninstallPlan plan, Action<string>? onOutputLine, CancellationToken cancellationToken)
-    {
-        cancellationToken.ThrowIfCancellationRequested();
-        onOutputLine?.Invoke($"[Simulado] {plan.DescribeCommand()}");
-        return Task.FromResult(new UninstallExecutionResult
-        {
-            Program = plan.Program,
-            Outcome = UninstallOutcome.Success,
-            ExitCode = 0,
-            Message = LocalizationService.Source("Message.SimulatedUninstallNoProcessWasStarted"),
-        });
-    }
-}
-
 /// <summary>
 /// Desinstalação em lote: estritamente sequencial, erros tratados por programa,
 /// resultados anteriores preservados e próximas operações canceladas sob demanda.

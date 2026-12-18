@@ -181,11 +181,8 @@ public sealed partial class HardwareSensorTests
         vm.SetActive(false);
         await WaitUntil(() => scheduler.Disposals == 2);
 
-        var window = new SensorWindow(vm) { ShowActivated = false, Opacity = 0 };
-        window.Show();
         vm.SetActive(true);
         await WaitUntil(() => scheduler.Starts == 3);
-        window.Close();
         await vm.CloseAsync().WaitAsync(TimeSpan.FromSeconds(3));
         Assert.Equal(3, scheduler.Disposals);
         vm.SetActive(true);
