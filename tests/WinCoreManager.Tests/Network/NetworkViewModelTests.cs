@@ -9,7 +9,7 @@ using WinCoreManager.ViewModels;
 
 namespace WinCoreManager.Tests;
 
-public class NetworkViewModelTests
+public partial class NetworkViewModelTests
 {
     private sealed class Fixture
     {

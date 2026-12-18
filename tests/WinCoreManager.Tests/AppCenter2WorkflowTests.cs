@@ -15,7 +15,7 @@ using Xunit;
 
 namespace WinCoreManager.Tests;
 
-public sealed class AppCenter2WorkflowTests : IDisposable
+public sealed partial class AppCenter2WorkflowTests : IDisposable
 {
     private const string FixtureId = "Fixture.Alpha";
     private static readonly string[] Selected = ["winget:Fixture.Alpha", "msstore:Fixture.Alpha"];

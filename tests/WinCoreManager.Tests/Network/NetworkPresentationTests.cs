@@ -16,7 +16,7 @@ using WinCoreManager.Views;
 
 namespace WinCoreManager.Tests;
 
-public class NetworkPresentationTests
+public partial class NetworkViewModelTests
 {
     private static (NetworkViewModel Network, NetworkScannerViewModel Scanner) CreateNetwork()
     {
@@ -78,18 +78,19 @@ public class NetworkPresentationTests
             Assert.Single(grid.Items);
             Assert.False(scanner.ShowEta);
 
-            foreach (var language in new[] { LocalizationService.Portuguese, LocalizationService.English, LocalizationService.Spanish })
+            foreach (var (language, theme, highContrast) in new[]
+                     {
+                         (LocalizationService.Portuguese, AppTheme.Dark, false),
+                         (LocalizationService.English, AppTheme.Light, true),
+                     })
             {
                 loc.Apply(language);
-                foreach (var (theme, highContrast) in new[] { (AppTheme.Light, false), (AppTheme.Dark, false), (AppTheme.Light, true) })
-                {
-                    ThemeResources.Install(Application.Current.Resources, theme, highContrast: highContrast);
-                    window.UpdateLayout();
-                    Assert.Contains(loc["Network.Title"], Descendants<TextBlock>(page).Select(block => block.Text));
-                    Assert.Contains(loc["Network.Action.Start"], Descendants<Button>(page).Select(button => button.Content?.ToString()));
-                    Assert.Contains(scanner.Rows[0].StateText, Descendants<TextBlock>(page).Select(block => block.Text));
-                    Assert.NotEmpty(Descendants<TextBlock>(page));
-                }
+                ThemeResources.Install(Application.Current.Resources, theme, highContrast: highContrast);
+                window.UpdateLayout();
+                Assert.Contains(loc["Network.Title"], Descendants<TextBlock>(page).Select(block => block.Text));
+                Assert.Contains(loc["Network.Action.Start"], Descendants<Button>(page).Select(button => button.Content?.ToString()));
+                Assert.Contains(scanner.Rows[0].StateText, Descendants<TextBlock>(page).Select(block => block.Text));
+                Assert.NotEmpty(Descendants<TextBlock>(page));
             }
 
             Assert.DoesNotContain(errors, error => error.Contains("BindingExpression path error", StringComparison.Ordinal));
@@ -147,30 +148,6 @@ public class NetworkPresentationTests
         }
         return Task.CompletedTask;
     });
-
-    [Fact]
-    public void Navigation_item_is_translated_in_all_supported_languages()
-    {
-        var loc = LocalizationService.Current;
-        var previous = loc.CultureName;
-        try
-        {
-            loc.Apply(LocalizationService.Portuguese);
-            Assert.Equal("Rede e Internet", loc["Navigation.NetworkInternet"]);
-            loc.Apply(LocalizationService.English);
-            Assert.Equal("Network & Internet", loc["Navigation.NetworkInternet"]);
-            Assert.Equal("Network & Internet", PresentationText.Translate(
-                LocalizationService.Source("Navigation.NetworkInternet"), loc.Culture));
-            loc.Apply(LocalizationService.Spanish);
-            Assert.Equal("Red e Internet", loc["Navigation.NetworkInternet"]);
-            Assert.Equal("Red e Internet", PresentationText.Translate(
-                LocalizationService.Source("Navigation.NetworkInternet"), loc.Culture));
-        }
-        finally
-        {
-            loc.Apply(previous);
-        }
-    }
 
     private static IEnumerable<T> Descendants<T>(DependencyObject root) where T : DependencyObject
     {

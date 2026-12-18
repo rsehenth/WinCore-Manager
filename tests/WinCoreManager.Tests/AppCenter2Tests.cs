@@ -6,7 +6,7 @@ using Xunit;
 
 namespace WinCoreManager.Tests;
 
-public sealed class AppCenter2Tests
+public sealed partial class AppCenter2Tests
 {
     [Fact]
     public void Search_parser_deduplicates_and_rejects_ambiguous_or_truncated_identity()

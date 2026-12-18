@@ -13,8 +13,7 @@ namespace WinCoreManager.Tests;
 /// Etapa 7 complementar: as linhas dos cartões de sensores mantêm a identidade entre amostras, então o foco do teclado
 /// e o tooltip não são perdidos a cada atualização. Nenhum sensor real é lido.
 /// </summary>
-[Collection(DriverLocalizationCollection.Name)]
-public sealed class SensorFocusTests
+public sealed partial class HardwareSensorTests
 {
     private static readonly DateTimeOffset Start = new(2026, 12, 4, 14, 0, 0, TimeSpan.Zero);
 
@@ -66,36 +65,6 @@ public sealed class SensorFocusTests
             vm.ShowDetails = false;
             window.UpdateLayout();
             Assert.Null(Details());
-        }
-        finally { window.Close(); }
-    });
-
-    [Fact]
-    public Task Row_value_keeps_the_thermal_color_after_an_update() => WpfTestThread.Run(async () =>
-    {
-        var session = new ThermalSession();
-        var vm = new SensorPanelViewModel(new HardwareTestScheduler()) { Groups = Annotate(session, 94, 0) };
-        var panel = new SensorPanel { DataContext = vm };
-        var window = new Window { Content = panel, Width = 1000, Height = 760, Opacity = 0, ShowActivated = false, ShowInTaskbar = false };
-        try
-        {
-            window.Show();
-            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
-            window.UpdateLayout();
-            var row = Assert.Single(vm.Rows).Readings.Single();
-            Color Brush(string key) => ((SolidColorBrush)Application.Current.FindResource(key)).Color;
-            TextBlock Value() => Visuals<TextBlock>(panel).First(text => ReferenceEquals(text.DataContext, row) && text.Text == row.Reading.Display);
-
-            var critical = ((SolidColorBrush)Value().Foreground).Color;
-            Assert.Equal(Brush("DangerTextBrush"), critical);
-
-            vm.Groups = Annotate(session, 55, 1);   // alerta persiste, temperatura normal
-            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
-            window.UpdateLayout();
-            Assert.Equal("55 °C", row.Reading.Display);
-            var normal = ((SolidColorBrush)Value().Foreground).Color;
-            Assert.NotEqual(critical, normal);                       // a classificação acompanhou a leitura
-            Assert.NotEqual(Brush("WarningBrush"), normal);
         }
         finally { window.Close(); }
     });

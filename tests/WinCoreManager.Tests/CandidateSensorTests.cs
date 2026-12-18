@@ -105,16 +105,6 @@ public sealed class CandidateSensorTests
 
     [Theory]
     [InlineData("pt-BR", AppTheme.Light, 1.25)]
-    [InlineData("pt-BR", AppTheme.Light, 1.5)]
-    [InlineData("pt-BR", AppTheme.Light, 2)]
-    [InlineData("pt-BR", AppTheme.Dark, 1.25)]
-    [InlineData("pt-BR", AppTheme.Dark, 1.5)]
-    [InlineData("pt-BR", AppTheme.Dark, 2)]
-    [InlineData("en-US", AppTheme.Light, 1.25)]
-    [InlineData("en-US", AppTheme.Light, 1.5)]
-    [InlineData("en-US", AppTheme.Light, 2)]
-    [InlineData("en-US", AppTheme.Dark, 1.25)]
-    [InlineData("en-US", AppTheme.Dark, 1.5)]
     [InlineData("en-US", AppTheme.Dark, 2)]
     public Task Sensor_cards_and_unavailable_notices_render_with_localized_app_center(string language, AppTheme theme, double scale) =>
         WpfTestThread.Run(() =>

@@ -9,7 +9,7 @@ using System.Windows.Media;
 
 namespace WinCoreManager.Tests;
 
-public sealed class CleanupTests
+public sealed partial class CleanupTests
 {
     [Fact]
     public Task Slow_analysis_shows_loading_and_volume_before_categories_and_prevents_duplicate_refresh() => WpfTestThread.Run(async () =>

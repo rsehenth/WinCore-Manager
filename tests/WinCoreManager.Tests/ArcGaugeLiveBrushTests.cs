@@ -6,7 +6,7 @@ namespace WinCoreManager.Tests;
 
 // Regressão: na paleta de Alto Contraste os pincéis usam recursos dinâmicos (cores do sistema),
 // que não podem ser congelados. ArcGauge.CreatePen congelava sempre e lançava InvalidOperationException.
-public sealed class ArcGaugeLiveBrushTests
+public partial class ThemeTests
 {
     [Fact]
     public Task Pen_with_a_dynamic_system_color_brush_is_created_without_freezing() => WpfTestThread.Run(() =>

@@ -18,7 +18,7 @@ using Xunit;
 
 namespace WinCoreManager.Tests;
 
-public sealed class Updates14BTests
+public sealed partial class Updates14BTests
 {
     [Theory]
     [InlineData(false)]

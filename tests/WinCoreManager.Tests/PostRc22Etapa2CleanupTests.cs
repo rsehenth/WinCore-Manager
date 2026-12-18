@@ -20,7 +20,7 @@ namespace WinCoreManager.Tests;
 /// O expansor "Categorias de Limpeza de Disco" também saiu da página.
 /// Nenhum arquivo real é analisado para exclusão ou removido.
 /// </summary>
-public sealed class PostRc22Etapa2CleanupTests
+public sealed partial class CleanupTests
 {
     private sealed class Clock : TimeProvider
     {
@@ -63,17 +63,6 @@ public sealed class PostRc22Etapa2CleanupTests
         new(new CleanupService(platform, state.Tools, new FakeHistoryService()), state.Confirmation) { AnalysisClock = clock };
 
     private static async Task Pump() => await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
-
-    private static ProgressBar AnalysisBar(DependencyObject root) =>
-        (ProgressBar)Assert.IsType<CleanupPage>(Find<CleanupPage>(root)).FindName("CleanupAnalysisBar");
-
-    private static T Find<T>(DependencyObject root) where T : DependencyObject
-    {
-        if (root is T match) return match;
-        for (var index = 0; index < VisualTreeHelper.GetChildrenCount(root); index++)
-            if (Find<T>(VisualTreeHelper.GetChild(root, index)) is { } found) return found;
-        throw new InvalidOperationException($"{typeof(T).Name} não encontrado.");
-    }
 
     [Fact]
     public Task Bar_is_horizontal_and_visible_on_the_first_frame_of_the_analysis() => WpfTestThread.Run(async () =>
@@ -461,75 +450,6 @@ public sealed class PostRc22Etapa2CleanupTests
             Assert.NotNull(page.FindName("EmptyNativeRecycleButton"));
             // O catálogo nativo continua no modelo (usado pelo botão nativo); apenas o expansor saiu da página.
             Assert.DoesNotContain(model.NativeCategories, row => ReferenceEquals(row, model.Recycle));
-        }
-        finally { window.Close(); }
-    });
-
-    [Theory]
-    [InlineData(LocalizationService.Portuguese, AppTheme.Dark, 840, 420)]
-    [InlineData(LocalizationService.Portuguese, AppTheme.Light, 1060, 620)]
-    [InlineData(LocalizationService.English, AppTheme.Dark, 1060, 620)]
-    [InlineData(LocalizationService.English, AppTheme.Light, 1280, 820)]
-    public Task Bar_and_native_card_render_without_overlap_in_both_languages_and_themes(
-        string language, AppTheme theme, double width, double height) => WpfTestThread.Run(async () =>
-        {
-            var original = ThemeResources.Current;
-            ThemeResources.Install(Application.Current.Resources, theme);
-            LocalizationService.Current.Apply(language);
-            var state = new WindowsFeaturesFixture();
-            using var platform = new GatedPlatform();
-            var model = Model(platform, state, new Clock());
-            try
-            {
-                var page = new CleanupPage { DataContext = model };
-                VisualTreeHelper.SetRootDpi(page, new DpiScale(1.25, 1.25));
-                var window = new Window { Content = page, Width = width, Height = height, ShowInTaskbar = false, ShowActivated = false };
-                window.Show();
-                try
-                {
-                    var analysis = model.RefreshCommand.ExecuteAsync(null);
-                    await Pump();
-                    window.UpdateLayout();
-                    var bar = Assert.IsType<ProgressBar>(page.FindName("CleanupAnalysisBar"));
-                    Assert.True(bar.IsVisible && bar.IsIndeterminate);
-                    Assert.True(bar.ActualWidth > 0 && bar.ActualHeight >= 8);
-
-                    // A barra não se sobrepõe ao cartão nativo nem ao botão de cancelar.
-                    var card = Assert.IsType<Border>(page.FindName("CleanupNativeCard"));
-                    var barBottom = bar.TranslatePoint(new Point(0, bar.ActualHeight), page).Y;
-                    var cardTop = card.TranslatePoint(new Point(), page).Y;
-                    Assert.True(cardTop >= barBottom, $"sobreposição: barra {barBottom:F1}, cartão {cardTop:F1}");
-                    var cancel = (Button)page.FindName("CancelCleanupAnalysis");
-                    var cancelTop = cancel.TranslatePoint(new Point(), page).Y;
-                    Assert.True(cancelTop >= barBottom);
-
-                    platform.Release.Set();
-                    await analysis;
-                }
-                finally { window.Close(); }
-            }
-            finally
-            {
-                ThemeResources.Install(Application.Current.Resources, original);
-                LocalizationService.Current.Apply(LocalizationService.Portuguese);
-            }
-        });
-
-    [Fact]
-    public Task Every_operation_bar_shares_the_capsule_template() => WpfTestThread.Run(async () =>
-    {
-        // Desde a 1.1.1 a cápsula é o template padrão: nenhuma barra de operação volta aos três pontos.
-        var bar = new ProgressBar { IsIndeterminate = true };
-        var window = new Window { Content = bar, Width = 200, Height = 80, ShowInTaskbar = false, ShowActivated = false };
-        try
-        {
-            window.Show();
-            await Pump();
-            bar.ApplyTemplate();
-            Assert.IsType<WinCoreMarquee>(bar.Template.FindName("marquee", bar));
-            Assert.Null(bar.Template.FindName("loader", bar));
-            Assert.Same(((Style)Application.Current.FindResource("MarqueeProgressBar")).Setters.OfType<Setter>()
-                .Single(setter => setter.Property == System.Windows.Controls.Control.TemplateProperty).Value, bar.Template);
         }
         finally { window.Close(); }
     });

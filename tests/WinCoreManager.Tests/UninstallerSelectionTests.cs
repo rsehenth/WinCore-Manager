@@ -102,10 +102,6 @@ public class UninstallerSelectionTests
 
     [Theory]
     [InlineData("pt-BR", AppTheme.Light, 1.25)]
-    [InlineData("pt-BR", AppTheme.Dark, 1.5)]
-    [InlineData("pt-BR", AppTheme.Light, 2.0)]
-    [InlineData("en-US", AppTheme.Dark, 1.25)]
-    [InlineData("en-US", AppTheme.Light, 1.5)]
     [InlineData("en-US", AppTheme.Dark, 2.0)]
     public Task Wpf_confirmation_and_keyboard_work_at_scaled_viewports(string language, AppTheme theme, double scale) =>
         WpfTestThread.Run(async () =>

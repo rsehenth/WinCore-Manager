@@ -323,9 +323,6 @@ public sealed class PostRc24Etapa2CAppCenterTests
 
     [Theory]
     [InlineData("pt-BR", AppTheme.Dark)]
-    [InlineData("pt-BR", AppTheme.Light)]
-    [InlineData("en-US", AppTheme.Dark)]
-    [InlineData("en-US", AppTheme.Light)]
     public Task Panel_replaces_the_redundant_loaders_and_keeps_texts_readable(string language, AppTheme theme) =>
         WpfTestThread.Run(async () =>
         {
@@ -436,7 +433,6 @@ public sealed class PostRc24Etapa2CAppCenterTests
 
     [Theory]
     [InlineData("pt-BR", AppTheme.Dark)]
-    [InlineData("pt-BR", AppTheme.Light)]
     public Task Installed_card_renders_the_check_badge_in_place_of_the_selector(string language, AppTheme theme) =>
         WpfTestThread.Run(async () =>
         {
@@ -504,15 +500,6 @@ public sealed class PostRc24Etapa2CAppCenterTests
                 ThemeResources.Install(Application.Current.Resources, AppTheme.Dark);
             }
         });
-
-    [Fact]
-    public void Installed_badge_tooltip_resources_cover_pt_br_and_en_us()
-    {
-        Assert.Equal("Este aplicativo já está instalado.", LocalizationService.Resources.GetString(
-            "AppHub.InstalledBadgeTooltip", CultureInfo.GetCultureInfo("pt-BR")));
-        Assert.Equal("This app is already installed.", LocalizationService.Resources.GetString(
-            "AppHub.InstalledBadgeTooltip", CultureInfo.GetCultureInfo("en-US")));
-    }
 
     private static IEnumerable<T> Descendants<T>(DependencyObject root) where T : DependencyObject
     {

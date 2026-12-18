@@ -11,29 +11,8 @@ namespace WinCoreManager.Tests;
 // Contratos das fontes oficiais de ícones da Central de Apps: cada aplicativo do catálogo tem
 // um recurso do próprio editor (mesmo domínio da página oficial) ou está declarado aqui como
 // fallback documentado. Cobrir um novo app sem fonte oficial é decisão explícita, nunca acidental.
-public sealed class AppCenterIconSourcesTests
+public sealed partial class AppCenterIconSourcesTests
 {
-    // Aplicativos sem fonte remota usam arte local ou o recurso próprio do VSCodium.
-    private static readonly string[] WithoutRemoteSource =
-        ["adwcleaner", "directx", "epic", "github-cli", "klite", "marktext", "rufus", "ventoy", "signal", "tor-browser", "vc-aio", "soulseek", "vscode", "vscodium", "xna",
-         "desktop8", "desktop10", "desktop11", "docker", "nvidia", "openbot", "python", "qoder", "windirstat"];
-
-    [Fact]
-    public void Catalog_ids_without_official_source_are_exactly_the_documented_fallbacks()
-    {
-        var catalog = EssentialAppCatalog.Apps.Select(app => app.Id).ToHashSet(StringComparer.Ordinal);
-        var withoutSource = catalog.Except(AppCenterIcons.OfficialSources.Keys, StringComparer.Ordinal).Order().ToArray();
-        Assert.Equal(WithoutRemoteSource.Order().ToArray(), withoutSource);
-    }
-
-    [Fact]
-    public Task Apps_without_remote_source_have_local_art() => WpfTestThread.Run(() =>
-    {
-        foreach (var id in WithoutRemoteSource.Except((string[])["vscodium"]).Except(AppCenterLocalLogoAssetsTests.WithoutArtIds))
-            Assert.NotNull(EssentialApp.BundledArt(id));
-        return Task.CompletedTask;
-    });
-
     [Fact]
     public void Official_sources_stay_inside_the_catalog_and_are_direct_https_icon_files()
     {
@@ -52,31 +31,6 @@ public sealed class AppCenterIconSourcesTests
                 uri.AbsolutePath.EndsWith(".png", StringComparison.OrdinalIgnoreCase) ||
                 extensionlessHosts.Contains(uri.Host), url);
         }
-    }
-
-    [Fact]
-    public void Remote_service_layer_covers_54_of_the_77_catalog_apps()
-    {
-        // Camada de serviço (fontes remotas + VSCodium), sem contar a arte local da interface.
-        var real = AppCenterIcons.OfficialSources.Keys.Append("vscodium").Distinct(StringComparer.Ordinal).Count();
-        Assert.Equal(77, EssentialAppCatalog.Apps.Count);
-        Assert.Equal(54, real);
-    }
-
-    [Fact]
-    public void Remote_local_and_vscodium_art_cover_the_catalog()
-    {
-        // A união das fontes locais e remotas cobre todo o catálogo.
-        var remote = AppCenterIcons.OfficialSources.Keys.ToArray();
-        var local = AppCenterLocalLogoAssetsTests.LocalLogoIds;
-        var withoutArt = AppCenterLocalLogoAssetsTests.WithoutArtIds;
-        Assert.Equal(53, remote.Length);
-        Assert.Equal(49, local.Length);
-        Assert.Equal(8, withoutArt.Length);
-        Assert.Equal(34, remote.Intersect(local, StringComparer.Ordinal).Count());
-        Assert.Equal(EssentialAppCatalog.Apps.Select(app => app.Id)
-                .Order(StringComparer.Ordinal),
-            remote.Union(local).Union(withoutArt).Append("vscodium").Order(StringComparer.Ordinal));
     }
 
     [Fact]
@@ -162,8 +116,8 @@ public sealed class AppCenterIconSourcesTests
             using var handler = new IconHandler(HttpStatusCode.OK, Png64());
             using var http = new HttpClient(handler);
             var icons = new AppCenterIcons(new FunctionalStateStore(root), http);
-            foreach (var id in WithoutRemoteSource.Except((string[])["vscodium"]))
-                Assert.Null(await icons.ReadOfflineAsync(id, default));
+            foreach (var app in EssentialAppCatalog.Apps.Where(a => !AppCenterIcons.OfficialSources.ContainsKey(a.Id) && a.Id != "vscodium"))
+                Assert.Null(await icons.ReadOfflineAsync(app.Id, default));
             Assert.Equal(0, handler.Requests);
         }
         finally

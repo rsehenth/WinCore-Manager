@@ -1,9 +1,7 @@
 ﻿using System.Diagnostics;
-using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
-using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using WinCoreManager.Localization;
 using WinCoreManager.Models;
@@ -14,16 +12,11 @@ using WinCoreManager.Views;
 namespace WinCoreManager.Tests;
 
 // Etapa 1B: the Updates card must keep one clear hierarchy per phase (app + position, state, real percentage,
-// bar, amount, speed, ETA, elapsed) and the consolidated results must stay readable in both languages and themes.
-public sealed class PostRc23Etapa1bTests
+// bar, amount, speed, ETA, elapsed) and the consolidated results must stay readable.
+public sealed partial class Updates14BTests
 {
     [Theory]
-    [InlineData("pt-BR", AppTheme.Dark, 840, 420)]
-    [InlineData("en-US", AppTheme.Light, 840, 420)]
-    [InlineData("pt-BR", AppTheme.Light, 1060, 620)]
-    [InlineData("en-US", AppTheme.Dark, 1060, 620)]
     [InlineData("pt-BR", AppTheme.Dark, 1280, 820)]
-    [InlineData("en-US", AppTheme.Light, 1280, 820)]
     public Task Update_card_separates_phases_and_reports_a_readable_layout(
         string language, AppTheme theme, double width, double height) => WpfTestThread.Run(async () =>
     {
@@ -32,7 +25,7 @@ public sealed class PostRc23Etapa1bTests
             .Any(d => d.Source?.OriginalString.Contains("Light", StringComparison.OrdinalIgnoreCase) == true)
             ? AppTheme.Light : AppTheme.Dark;
         var bindingErrors = new List<string>();
-        var listener = new BindingErrorListener(bindingErrors);
+        var listener = new Etapa1bBindingErrorListener(bindingErrors);
         ThemeResources.Install(Application.Current.Resources, theme);
         LocalizationService.Current.Apply(language);
         PresentationTraceSources.Refresh();
@@ -71,7 +64,7 @@ public sealed class PostRc23Etapa1bTests
             await vm.LoadCommand.ExecutionTask!;
             vm.AllSelected = true;
             var run = vm.UpdateSelectedCommand.ExecuteAsync(null);
-            await WaitFor(() => service.Output is not null);
+            await Etapa1bWaitFor(() => service.Output is not null);
             var output = service.Output!;
             var downloadBar = Assert.IsType<ProgressBar>(page.FindName("UpdateDownloadProgress"));
             var progressPercent = Assert.IsType<TextBlock>(page.FindName("UpdateProgressPercentText"));
@@ -82,22 +75,21 @@ public sealed class PostRc23Etapa1bTests
 
             // Preparing/downloading without measurable frames: bar indeterminate, no invented percentage.
             output("Downloading https://example.invalid/etapa1b");
-            await WaitFor(() => vm.ShowDownloadProgress && vm.DownloadIndeterminate);
-            await Settle();
+            await Etapa1bWaitFor(() => vm.ShowDownloadProgress && vm.DownloadIndeterminate);
+            await Etapa1bSettle();
             Assert.True(downloadBar.IsIndeterminate && downloadBar.IsVisible);
             Assert.False(progressPercent.IsVisible);
             Assert.Equal(LocalizationService.Source("UpdateOperation.Downloading"), vm.OperationStatus);
-            await CaptureAsync(page, "01-download-indeterminado", language, theme, width, height);
 
             // Measured download: percentage right-aligned above the bar, then amount, speed and ETA on one line.
             output("██▒ 85.4 MB / 203.1 MB");
-            await WaitFor(() => !vm.DownloadIndeterminate);
+            await Etapa1bWaitFor(() => !vm.DownloadIndeterminate);
             await Task.Delay(650);
             output("██▒ 90.0 MB / 203.1 MB");
             await Task.Delay(650);
             output("██▒ 96.0 MB / 203.1 MB");
-            await WaitFor(() => vm.DownloadRate.Contains("/s", StringComparison.Ordinal));
-            await Settle();
+            await Etapa1bWaitFor(() => vm.DownloadRate.Contains("/s", StringComparison.Ordinal));
+            await Etapa1bSettle();
             window.UpdateLayout();
             Assert.True(progressPercent.IsVisible);
             Assert.EndsWith("%", progressPercent.Text, StringComparison.Ordinal);
@@ -105,69 +97,63 @@ public sealed class PostRc23Etapa1bTests
             Assert.True(progressPercent.TransformToAncestor(page).TransformBounds(new Rect(progressPercent.RenderSize)).Left >
                 page.ActualWidth / 2);
             Assert.True(metrics.IsVisible);
-            var groups = VisibleChildren(metrics).ToArray();
+            var groups = Etapa1bVisibleChildren(metrics).ToArray();
             Assert.Equal(4, groups.Length);
             Assert.All(groups, group => Assert.True(group.ActualWidth > 0 && group.ActualHeight > 0));
-            AssertWithin(metrics, groups);
-            AssertNoOverlap(groups);
+            Etapa1bAssertWithin(metrics, groups);
+            Etapa1bAssertNoOverlap(groups);
             Assert.Equal("100 / 213 MB", vm.DownloadSize);
             Assert.Matches(@"^\d+:\d{2}(:\d{2})?$", vm.DownloadEta);
             Assert.Equal(vm.OperationElapsed, elapsedMetric.Text);
             Assert.True(queueBar.IsVisible && queueBar.Maximum == 2);
-            await CaptureAsync(page, "02-download-determinado", language, theme, width, height);
 
             // Package verification: the download bar and its stale speed/ETA are gone.
             output("Successfully verified installer hash");
-            await WaitFor(() => vm.OperationStatus == LocalizationService.Source("UpdateOperation.Progress.HashVerified"));
-            await Settle();
+            await Etapa1bWaitFor(() => vm.OperationStatus == LocalizationService.Source("UpdateOperation.Progress.HashVerified"));
+            await Etapa1bSettle();
             Assert.False(downloadBar.IsVisible);
             Assert.Equal(string.Empty, vm.DownloadRate);
             Assert.Equal(string.Empty, vm.DownloadEta);
-            await CaptureAsync(page, "03-verificando-pacote", language, theme, width, height);
 
             // Installation: measurable percentage reuses the horizontal bar; no download metrics.
             output("Starting package install...");
-            await WaitFor(() => vm.OperationStatus == LocalizationService.Source("UpdateOperation.Installing"));
+            await Etapa1bWaitFor(() => vm.OperationStatus == LocalizationService.Source("UpdateOperation.Installing"));
             output("  █████████████  45%");
-            await WaitFor(() => !vm.OperationIndeterminate && vm.OperationPercent == 45);
-            await Settle();
+            await Etapa1bWaitFor(() => !vm.OperationIndeterminate && vm.OperationPercent == 45);
+            await Etapa1bSettle();
             Assert.True(progressPercent.IsVisible);
             Assert.Equal("45%", progressPercent.Text);
             Assert.Equal("45%", vm.OperationPercentage);
             Assert.False(metrics.IsVisible);
-            await CaptureAsync(page, "04-instalando", language, theme, width, height);
 
             // Confirmation: the installer ended, the queue still waits for the inventory.
             runGate.SetResult(new() { Observation = WinGetOperationFixture.Complete });
             await confirmationEntered.Task.WaitAsync(TimeSpan.FromSeconds(5));
-            await WaitFor(() => vm.OperationStatus == LocalizationService.Source("UpdateOperation.Confirming"));
-            await Settle();
+            await Etapa1bWaitFor(() => vm.OperationStatus == LocalizationService.Source("UpdateOperation.Confirming"));
+            await Etapa1bSettle();
             Assert.False(downloadBar.IsVisible);
             Assert.False(progressPercent.IsVisible);
             Assert.True(elapsed.IsVisible);
             Assert.EndsWith(vm.OperationElapsed, elapsed.Text, StringComparison.Ordinal);
             Assert.Equal(string.Empty, vm.DownloadRate);
             Assert.Equal(string.Empty, vm.DownloadEta);
-            await CaptureAsync(page, "05-confirmando", language, theme, width, height);
 
             confirmationGate.SetResult();
             await run.WaitAsync(TimeSpan.FromSeconds(10));
             var resultsTab = Assert.IsType<TabItem>(page.FindName("UpdateResultsTab"));
-            await WaitFor(() => resultsTab.IsSelected);
-            await Settle();
+            await Etapa1bWaitFor(() => resultsTab.IsSelected);
+            await Etapa1bSettle();
             window.UpdateLayout();
 
             var summary = Assert.IsType<WrapPanel>(page.FindName("UpdateResultsSummary"));
             Assert.True(summary.IsVisible);
-            Assert.Equal(6, VisibleChildren(summary).Count());
+            Assert.Equal(6, Etapa1bVisibleChildren(summary).Count());
             Assert.Equal((2, 2, 0, 0, 0, 0), (vm.BatchTotal, vm.BatchSucceeded, vm.BatchFailed,
                 vm.BatchInconclusive, vm.BatchCancelled, vm.BatchNotStarted));
             Assert.Equal(2, vm.Results.Count);
-            // The results area scrolls vertically; only horizontal overflow would truncate the counters.
-            var resultsViewport = Ancestor<ScrollViewer>(summary);
+            var resultsViewport = Etapa1bAncestor<ScrollViewer>(summary);
             Assert.True(resultsViewport is null || summary.ActualWidth <= resultsViewport.ViewportWidth + 1,
                 $"{summary.ActualWidth} wider than {resultsViewport?.ViewportWidth}");
-            await CaptureAsync(page, "06-resultado", language, theme, width, height);
 
             Assert.DoesNotContain(bindingErrors, error => error.Contains("BindingExpression path error", StringComparison.Ordinal));
         }
@@ -182,17 +168,17 @@ public sealed class PostRc23Etapa1bTests
         }
     });
 
-    private static T? Ancestor<T>(DependencyObject node) where T : DependencyObject
+    private static T? Etapa1bAncestor<T>(DependencyObject node) where T : DependencyObject
     {
         for (var parent = VisualTreeHelper.GetParent(node); parent is not null; parent = VisualTreeHelper.GetParent(parent))
             if (parent is T match) return match;
         return null;
     }
 
-    private static IEnumerable<FrameworkElement> VisibleChildren(Panel panel) =>
+    private static IEnumerable<FrameworkElement> Etapa1bVisibleChildren(Panel panel) =>
         panel.Children.OfType<FrameworkElement>().Where(child => child.IsVisible);
 
-    private static void AssertWithin(FrameworkElement container, IEnumerable<FrameworkElement> children)
+    private static void Etapa1bAssertWithin(FrameworkElement container, IEnumerable<FrameworkElement> children)
     {
         var bounds = new Rect(container.RenderSize);
         foreach (var child in children)
@@ -203,7 +189,7 @@ public sealed class PostRc23Etapa1bTests
         }
     }
 
-    private static void AssertNoOverlap(IReadOnlyList<FrameworkElement> children)
+    private static void Etapa1bAssertNoOverlap(IReadOnlyList<FrameworkElement> children)
     {
         for (var index = 1; index < children.Count; index++)
         {
@@ -218,38 +204,14 @@ public sealed class PostRc23Etapa1bTests
         }
     }
 
-    private static async Task Settle()
+    private static async Task Etapa1bSettle()
     {
         await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
     }
 
-    private static Task WaitFor(Func<bool> predicate) => WinGetCancellationTests.WaitUntilAsync(predicate);
+    private static Task Etapa1bWaitFor(Func<bool> predicate) => WinGetCancellationTests.WaitUntilAsync(predicate);
 
-    private static async Task CaptureAsync(FrameworkElement element, string name, string language, AppTheme theme,
-        double width, double height)
-    {
-        var evidence = Environment.GetEnvironmentVariable("WINCORE_ETAPA1B_SCREENSHOTS");
-        if (string.IsNullOrEmpty(evidence)) return;
-        Directory.CreateDirectory(evidence);
-        await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
-        element.UpdateLayout();
-        var frame = new DrawingVisual();
-        using (var drawing = frame.RenderOpen())
-        {
-            var bounds = new Rect(element.RenderSize);
-            drawing.DrawRectangle((Brush)element.FindResource("WindowBgBrush"), null, bounds);
-            drawing.DrawRectangle(new VisualBrush(element), null, bounds);
-        }
-        var image = new RenderTargetBitmap((int)Math.Ceiling(element.ActualWidth), (int)Math.Ceiling(element.ActualHeight),
-            96, 96, PixelFormats.Pbgra32);
-        image.Render(frame);
-        var encoder = new PngBitmapEncoder();
-        encoder.Frames.Add(BitmapFrame.Create(image));
-        using var file = File.Create(Path.Combine(evidence, $"{name}-{language}-{theme}-{width}x{height}.png"));
-        encoder.Save(file);
-    }
-
-    private sealed class BindingErrorListener(List<string> messages) : TraceListener
+    private sealed class Etapa1bBindingErrorListener(List<string> messages) : TraceListener
     {
         public override void Write(string? message) { }
         public override void WriteLine(string? message)

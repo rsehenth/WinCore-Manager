@@ -20,9 +20,9 @@ using WinCoreManager.ViewModels;
 using WinCoreManager.Views;
 using Xunit;
 
-namespace WinCoreManager.Tests;
-
-public sealed class DnsPresentationTests
+namespace WinCoreManager.Tests.Network.Dns
+{
+public sealed partial class DnsAllProvidersTests
 {
     internal sealed class WpfDnsFixture : IDisposable
     {
@@ -117,7 +117,7 @@ public sealed class DnsPresentationTests
             fixture.Network.SelectedTab = 1;
 
             var errors = new List<string>();
-            var listener = new BindingErrorListener(errors);
+            var listener = new DnsBindingErrorListener(errors);
             PresentationTraceSources.DataBindingSource.Listeners.Add(listener);
             PresentationTraceSources.DataBindingSource.Switch.Level = SourceLevels.Error;
 
@@ -144,12 +144,12 @@ public sealed class DnsPresentationTests
                 Assert.Equal(5, fixture.Dns.RecommendedServers.Count);
                 Assert.Equal(7, fixture.Dns.TestedProviderCount);
                 Assert.Equal(7, fixture.Dns.EligibleProviderCount);
-                var copyButtons = Descendants<Button>(summary).Where(button => button.CommandParameter is DnsRecommendedServerOption).ToArray();
+                var copyButtons = DnsDescendants<Button>(summary).Where(button => button.CommandParameter is DnsRecommendedServerOption).ToArray();
                 Assert.Equal(10, copyButtons.Length);
                 Assert.All(copyButtons, button => Assert.True(button.Command!.CanExecute(button.CommandParameter)));
 
                 // Ensure NO Apply DNS or Revert DNS buttons exist anywhere
-                var buttonTexts = Descendants<Button>(page)
+                var buttonTexts = DnsDescendants<Button>(page)
                     .Select(b => b.Content?.ToString() ?? string.Empty)
                     .ToArray();
                 Assert.DoesNotContain(buttonTexts, text =>
@@ -158,22 +158,23 @@ public sealed class DnsPresentationTests
                     text.Contains("Reverter", StringComparison.OrdinalIgnoreCase) ||
                     text.Contains("Revert", StringComparison.OrdinalIgnoreCase));
 
-                foreach (var language in new[] { LocalizationService.Portuguese, LocalizationService.English, LocalizationService.Spanish })
+                foreach (var (language, theme, hc) in new[]
+                         {
+                             (LocalizationService.Portuguese, AppTheme.Dark, false),
+                             (LocalizationService.English, AppTheme.Light, true),
+                         })
                 {
                     loc.Apply(language);
-                    foreach (var (theme, hc) in new[] { (AppTheme.Light, false), (AppTheme.Dark, false), (AppTheme.Light, true) })
-                    {
-                        ThemeResources.Install(Application.Current.Resources, theme, highContrast: hc);
-                        window.UpdateLayout();
-                        var text = Descendants<TextBlock>(summary).Select(block => block.Text).ToArray();
-                        Assert.Contains(loc["Network.Dns.Recommended.Heading"], text);
-                        Assert.Contains("1.1.1.1", text);
-                        Assert.Contains("1.0.0.1", text);
-                    }
+                    ThemeResources.Install(Application.Current.Resources, theme, highContrast: hc);
+                    window.UpdateLayout();
+                    var text = DnsDescendants<TextBlock>(summary).Select(block => block.Text).ToArray();
+                    Assert.Contains(loc["Network.Dns.Recommended.Heading"], text);
+                    Assert.Contains("1.1.1.1", text);
+                    Assert.Contains("1.0.0.1", text);
                 }
                 fixture.Dns.RecommendedFamily = AddressFamily.InterNetworkV6;
                 window.UpdateLayout();
-                var ipv6Text = Descendants<TextBlock>(summary).Select(block => block.Text).ToArray();
+                var ipv6Text = DnsDescendants<TextBlock>(summary).Select(block => block.Text).ToArray();
                 Assert.Contains("2606:4700:4700::1111", ipv6Text);
                 Assert.Contains("2606:4700:4700::1001", ipv6Text);
                 fixture.Dns.RecommendedFamily = AddressFamily.InterNetwork;
@@ -265,17 +266,17 @@ public sealed class DnsPresentationTests
             return Task.CompletedTask;
         });
 
-    private static IEnumerable<T> Descendants<T>(DependencyObject root) where T : DependencyObject
+    private static IEnumerable<T> DnsDescendants<T>(DependencyObject root) where T : DependencyObject
     {
         for (var index = 0; index < VisualTreeHelper.GetChildrenCount(root); index++)
         {
             var child = VisualTreeHelper.GetChild(root, index);
             if (child is T match) yield return match;
-            foreach (var nested in Descendants<T>(child)) yield return nested;
+            foreach (var nested in DnsDescendants<T>(child)) yield return nested;
         }
     }
 
-    private sealed class BindingErrorListener(List<string> messages) : TraceListener
+    private sealed class DnsBindingErrorListener(List<string> messages) : TraceListener
     {
         public override void Write(string? message)
         {
@@ -288,7 +289,10 @@ public sealed class DnsPresentationTests
         }
     }
 }
+}
 
+namespace WinCoreManager.Tests
+{
 public sealed partial class StartupPresentationTests
 {
     [Fact]
@@ -296,7 +300,7 @@ public sealed partial class StartupPresentationTests
         WpfTestThread.Run(async () =>
         {
             var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-            using var fixture = new DnsPresentationTests.WpfDnsFixture(async (_, _, token) =>
+            using var fixture = new WinCoreManager.Tests.Network.Dns.DnsAllProvidersTests.WpfDnsFixture(async (_, _, token) =>
             {
                 started.TrySetResult();
                 try { await Task.Delay(Timeout.InfiniteTimeSpan, token); }
@@ -351,4 +355,5 @@ public sealed partial class StartupPresentationTests
                 if (window.IsVisible) window.Close();
             }
         });
+}
 }

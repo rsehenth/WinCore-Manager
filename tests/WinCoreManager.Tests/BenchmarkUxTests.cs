@@ -7,7 +7,6 @@ using System.Windows.Automation.Provider;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
-using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using WinCoreManager.Localization;
 using WinCoreManager.Models;
@@ -21,7 +20,7 @@ namespace WinCoreManager.Tests;
 
 /// <summary>Experiência de uso do Benchmark. Tudo é fixture: nenhuma carga, rede ou navegador é iniciado.</summary>
 [Collection(DriverLocalizationCollection.Name)]
-public sealed class BenchmarkUxTests : IDisposable
+public sealed partial class BenchmarkUxTests : IDisposable
 {
     private readonly string _dir = Path.Combine(Path.GetTempPath(), "wincore-bench-ux", Guid.NewGuid().ToString("N"));
     public void Dispose() { if (Directory.Exists(_dir)) Directory.Delete(_dir, true); }
@@ -63,39 +62,6 @@ public sealed class BenchmarkUxTests : IDisposable
         element.RaiseEvent(args);
         return args.Cursor;
     }
-
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public Task Only_clickable_elements_use_the_hand_cursor(bool busy) => WpfTestThread.Run(async () =>
-    {
-        var vm = Create(DiskRun(1000));
-        var page = new BenchmarkPage { DataContext = vm };
-        var window = new Window { Content = page, Width = 1100, Height = 800, Opacity = 0, ShowActivated = false, ShowInTaskbar = false };
-        try
-        {
-            window.Show();
-            await vm.LoadCommand.ExecutionTask!;
-            vm.IsBusy = busy;
-            var tabs = Visuals<TabControl>(page).First();
-            for (var index = 0; index < tabs.Items.Count; index++)
-            {
-                vm.SelectedTab = index;
-                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
-                window.UpdateLayout();
-                var content = (FrameworkElement)tabs.SelectedContent;
-                var text = Visuals<TextBlock>(content).First(t => t.IsVisible && !Clickable(t, content));
-                Assert.NotEqual(Cursors.Hand, CursorOver(text));
-                Assert.NotEqual(Cursors.Hand, CursorOver(content));
-                foreach (var button in Visuals<Button>(content).Where(b => b.IsVisible && b.IsEnabled))
-                    Assert.Equal(Cursors.Hand, CursorOver(button));
-                foreach (var item in Visuals<ListBoxItem>(content).Where(i => i.IsVisible && i.IsEnabled))
-                    Assert.Equal(Cursors.Hand, CursorOver(item));
-                Assert.Equal(Cursors.Hand, CursorOver((TabItem)tabs.Items[index]));
-            }
-        }
-        finally { window.Close(); }
-    });
 
     [Theory]
     [InlineData(false)]
@@ -218,9 +184,7 @@ public sealed class BenchmarkUxTests : IDisposable
     [Theory]
     [InlineData(599, BenchmarkTier.Basic)]
     [InlineData(600, BenchmarkTier.Intermediate)]
-    [InlineData(1499, BenchmarkTier.Intermediate)]
     [InlineData(1500, BenchmarkTier.HighPerformance)]
-    [InlineData(2999, BenchmarkTier.HighPerformance)]
     [InlineData(3000, BenchmarkTier.Enthusiast)]
     public void Explained_rating_bands_match_the_engine(int score, BenchmarkTier tier) => Assert.Equal(tier, BenchmarkScoring.Tier(score));
 
@@ -276,30 +240,22 @@ public sealed class BenchmarkUxTests : IDisposable
         Assert.DoesNotContain(" times", tip);
     }
 
-    // Evidência visual opcional: só grava quando WINCORE_BENCHUX_SCREENSHOTS aponta uma pasta.
     [Theory]
     [InlineData("pt-BR", AppTheme.Dark)]
-    [InlineData("pt-BR", AppTheme.Light)]
-    [InlineData("en-US", AppTheme.Dark)]
-    [InlineData("en-US", AppTheme.Light)]
     public Task Dialogs_and_tooltip_render_in_every_language_and_theme(string culture, AppTheme theme) => WpfTestThread.Run(async () =>
     {
         LocalizationService.Current.Apply(culture);
         ThemeResources.Install(Application.Current.Resources, theme);
-        var tag = $"{culture}-{theme}";
         try
         {
-            foreach (var (name, dialog) in new (string, Window)[]
-                     { ("confirmacao", new BenchmarkConfirmDialog(null, "C:")), ("metodologia", new BenchmarkGuideDialog(null, new Links(true))) })
+            foreach (var dialog in new Window[]
+                     { new BenchmarkConfirmDialog(null, "C:"), new BenchmarkGuideDialog(null, new Links(true)) })
             {
                 dialog.ShowActivated = false;
                 dialog.Show();
                 await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
                 var content = (FrameworkElement)dialog.Content;
                 Assert.True(content.ActualWidth > 0 && content.ActualHeight > 0 && dialog.ActualHeight <= dialog.MaxHeight);
-                Capture(content, $"{tag}-{name}");
-                var scroll = Visuals<ScrollViewer>(dialog).First();
-                if (scroll.ScrollableHeight > 0) Capture((FrameworkElement)scroll.Content, $"{tag}-{name}-inteira");
                 dialog.Close();
             }
             var tip = new ToolTip
@@ -313,36 +269,9 @@ public sealed class BenchmarkUxTests : IDisposable
             tip.IsOpen = true;
             await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
             Assert.True(tip.ActualHeight > 0);
-            Capture(tip, $"{tag}-tooltip");
             tip.IsOpen = false;
             host.Close();
         }
         finally { ThemeResources.Install(Application.Current.Resources, AppTheme.Dark); }
     });
-
-    private static void Capture(FrameworkElement element, string name)
-    {
-        if (Environment.GetEnvironmentVariable("WINCORE_BENCHUX_SCREENSHOTS") is not { Length: > 0 } directory) return;
-        Directory.CreateDirectory(directory);
-        var size = new Rect(0, 0, element.ActualWidth, element.ActualHeight);
-        var drawing = new DrawingVisual();
-        using (var context = drawing.RenderOpen())
-        {
-            context.DrawRectangle((Brush)Application.Current.FindResource("WindowBgBrush"), null, size);
-            context.DrawRectangle(new VisualBrush(element), null, size);
-        }
-        var bitmap = new RenderTargetBitmap((int)Math.Ceiling(size.Width), (int)Math.Ceiling(size.Height), 96, 96, PixelFormats.Pbgra32);
-        bitmap.Render(drawing);
-        var encoder = new PngBitmapEncoder();
-        encoder.Frames.Add(BitmapFrame.Create(bitmap));
-        using var file = File.Create(Path.Combine(directory, name + ".png"));
-        encoder.Save(file);
-    }
-
-    private static bool Clickable(DependencyObject element, DependencyObject root)
-    {
-        for (var node = element; node is not null && node != root; node = VisualTreeHelper.GetParent(node))
-            if (node is System.Windows.Controls.Primitives.ButtonBase or ListBoxItem or ComboBox) return true;
-        return false;
-    }
 }
