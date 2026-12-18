@@ -5184,7 +5184,7 @@ Carpeta sugerida
     <value>Resultados por categoría</value>
   </data>
   <data name="About.ThirdPartyNoticesOnGitHub" xml:space="preserve">
-    <value>Los avisos de componentes de terceros y sus licencias se incluyen en el repositorio oficial del proyecto (THIRD-PARTY-NOTICES.md y la carpeta Licencas).</value>
+    <value>Consulte THIRD-PARTY-NOTICES.md y distribution/licenses en el repositorio oficial. Las distribuciones de la aplicación incluyen la carpeta Licencas.</value>
   </data>
   <data name="Cleanup.MitLicense" xml:space="preserve">
     <value>Licencia MIT</value>

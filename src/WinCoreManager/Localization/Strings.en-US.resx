@@ -4264,7 +4264,7 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Cleanup.RecycleDescription" xml:space="preserve"><value>Windows reports the estimate and handles the Recycle Bin operation.</value></data>
   <data name="Cleanup.SelectRecycle" xml:space="preserve"><value>Select the Recycle Bin on this volume</value></data>
   <data name="Cleanup.ResultDetails" xml:space="preserve"><value>Results by category</value></data>
-  <data name="About.ThirdPartyNoticesOnGitHub" xml:space="preserve"><value>Third-party component notices and their licenses ship with the project's official repository (THIRD-PARTY-NOTICES.md and the Licencas folder).</value></data>
+  <data name="About.ThirdPartyNoticesOnGitHub" xml:space="preserve"><value>See THIRD-PARTY-NOTICES.md and distribution/licenses in the official repository. The app distributions include the Licencas folder.</value></data>
   <data name="Cleanup.MitLicense" xml:space="preserve"><value>MIT license</value></data>
   <data name="UpdatesList.CatalogError" xml:space="preserve"><value>Source {0} · {1}</value></data>
   <data name="UpdatesList.PartialScan" xml:space="preserve"><value>Partial scan. See the log for affected sources.</value></data>

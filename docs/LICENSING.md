@@ -16,4 +16,4 @@ In the repository and source ZIP, the license and notice files named below are i
 
 ## Distribuição
 
-O aplicativo combinado é distribuído sob GPLv3. Disponibilize o ZIP de código-fonte correspondente junto ao ZIP portátil e ao instalador EXE pelo mesmo canal. Os hashes dos três arquivos constam em `SHA256SUMS.txt`. Os avisos de terceiros registram os termos de cada componente. O ZIP de fontes inclui a versão editável dos portes, a configuração de build, os scripts de empacotamento e o código dos auxiliares. O logo do WinDirStat é usado sob CC BY 3.0; logos sem autorização de redistribuição documentada usam o ícone genérico da categoria.
+O aplicativo combinado é distribuído sob GPLv3. Disponibilize o ZIP de código-fonte correspondente junto ao ZIP portátil e ao instalador EXE pelo mesmo canal. Os hashes dos três arquivos constam em `SHA256SUMS.txt`. Os avisos de terceiros registram os termos de cada componente. O ZIP de fontes inclui a versão editável dos portes, a configuração de build, os scripts de empacotamento e o código dos auxiliares. O logo do WinDirStat é usado sob CC BY 3.0.

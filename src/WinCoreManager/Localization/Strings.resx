@@ -4264,7 +4264,7 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="Cleanup.RecycleDescription" xml:space="preserve"><value>O Windows informa a estimativa e executa a operação da Lixeira.</value></data>
   <data name="Cleanup.SelectRecycle" xml:space="preserve"><value>Selecionar a Lixeira deste volume</value></data>
   <data name="Cleanup.ResultDetails" xml:space="preserve"><value>Resultados por categoria</value></data>
-  <data name="About.ThirdPartyNoticesOnGitHub" xml:space="preserve"><value>Os avisos de componentes de terceiros e as respectivas licenças acompanham o repositório oficial do projeto (THIRD-PARTY-NOTICES.md e pasta Licencas).</value></data>
+  <data name="About.ThirdPartyNoticesOnGitHub" xml:space="preserve"><value>Consulte THIRD-PARTY-NOTICES.md e distribution/licenses no repositório oficial. As distribuições do aplicativo incluem a pasta Licencas.</value></data>
   <data name="Cleanup.MitLicense" xml:space="preserve"><value>Licença MIT</value></data>
   <data name="UpdatesList.CatalogError" xml:space="preserve"><value>Origem {0} · {1}</value></data>
   <data name="UpdatesList.PartialScan" xml:space="preserve"><value>Consulta parcial. Confira as origens no Registro.</value></data>

@@ -157,6 +157,7 @@ public sealed partial class StartupPresentationTests
         Assert.Equal(loc["Maintenance.AdvancedStartup.ConfirmDescription"], request.Description);
         Assert.Contains("BitLocker", request.Description);
         Assert.Equal("shutdown.exe /r /o /t 0", request.CommandText);
+        Assert.False(request.RequiresElevation);
         Assert.Equal("Maintenance.AdvancedStartup.ConfirmAction", request.ConfirmLabelKey);
         Assert.Equal("Maintenance.AdvancedStartup.Action", request.WindowTitleKey);
         Assert.Equal(1, launches);

@@ -34,7 +34,6 @@ public partial class MaintenanceViewModel
             CommandText = "shutdown.exe /r /o /t 0",
             Effects = loc["Maintenance.AdvancedStartup.ConfirmEffects"],
             TypicalDuration = loc["Maintenance.AdvancedStartup.ConfirmDuration"],
-            RequiresElevation = !IsElevatedSession,
             WindowTitleKey = "Maintenance.AdvancedStartup.Action",
             ConfirmLabelKey = "Maintenance.AdvancedStartup.ConfirmAction",
         };
