@@ -70,7 +70,7 @@ public sealed class DurationConverter : IValueConverter
 public sealed class ResourceKeyConverter : IValueConverter
 {
     public object? Convert(object value, Type targetType, object parameter, CultureInfo culture) =>
-        value is string key ? Application.Current?.TryFindResource(key) : null;
+        value is string key ? Application.Current?.TryFindResource(key) : value;
 
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
     {

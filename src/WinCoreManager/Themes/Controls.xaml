@@ -2,7 +2,8 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:loc="clr-namespace:WinCoreManager.Localization"
                     xmlns:h="clr-namespace:WinCoreManager.Helpers"
-                    xmlns:c="clr-namespace:WinCoreManager.Components">
+                    xmlns:c="clr-namespace:WinCoreManager.Components"
+                    xmlns:vm="clr-namespace:WinCoreManager.ViewModels">
 
     <ResourceDictionary.MergedDictionaries>
         <ResourceDictionary Source="pack://application:,,,/WinCoreManager;component/Themes/Icons.xaml" />
@@ -990,6 +991,10 @@
                                         </DataTemplate>
                                         <DataTemplate DataType="{x:Type ImageSource}">
                                             <Image Source="{Binding}" Style="{StaticResource ArtIcon}" />
+                                        </DataTemplate>
+                                        <DataTemplate DataType="{x:Type vm:UpdatesViewModel}">
+                                            <c:UpdatesSpinner Width="24" Height="24" ShowStaticActivity="True"
+                                                              Activity="{Binding IconActivity, FallbackValue=Idle}" />
                                         </DataTemplate>
                                     </ContentControl.Resources>
                                 </ContentControl>

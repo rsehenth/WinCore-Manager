@@ -307,6 +307,8 @@ public partial class MainViewModel : ObservableObject
                 RefreshDashboardIfVisible();
                 if (CurrentViewModel == History) History.Reload();
             }
+            if (args.PropertyName == nameof(UpdatesViewModel.IconActivity))
+                NavItems.FirstOrDefault(item => ReferenceEquals(item.ViewModel, Updates))?.RefreshUpdateActivity();
         };
         Uninstallers.PropertyChanged += (_, args) =>
         {

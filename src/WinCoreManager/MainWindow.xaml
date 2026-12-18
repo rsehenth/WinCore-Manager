@@ -271,10 +271,24 @@
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
                                 <RadioButton Content="{loc:Localized Title}" AutomationProperties.Name="{loc:Localized Title}"
-                                             Tag="{Binding Glyph, Converter={StaticResource IconByKey}}"
+                                             Tag="{Binding GlyphContent, Converter={StaticResource IconByKey}}"
                                              GroupName="nav"
-                                             IsChecked="{Binding IsSelected, Mode=TwoWay}"
-                                             Style="{StaticResource NavRadioButton}" />
+                                             IsChecked="{Binding IsSelected, Mode=TwoWay}">
+                                    <RadioButton.Style>
+                                        <Style TargetType="RadioButton" BasedOn="{StaticResource NavRadioButton}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding UpdateActivity}" Value="Checking">
+                                                    <Setter Property="ToolTip" Value="{loc:Loc UpdateOperation.Progress.QueryingSources}" />
+                                                    <Setter Property="AutomationProperties.HelpText" Value="{loc:Loc UpdateOperation.Progress.QueryingSources}" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding UpdateActivity}" Value="Working">
+                                                    <Setter Property="ToolTip" Value="{loc:Loc Message.Updating}" />
+                                                    <Setter Property="AutomationProperties.HelpText" Value="{loc:Loc Message.Updating}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </RadioButton.Style>
+                                </RadioButton>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>

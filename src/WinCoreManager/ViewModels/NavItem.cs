@@ -29,6 +29,15 @@ public partial class NavItem : ObservableObject
 
     public ViewModelBase ViewModel { get; }
 
+    public bool IsUpdates => ViewModel is UpdatesViewModel;
+
+    public object GlyphContent => IsUpdates ? ViewModel : Glyph;
+
+    public UpdatesIconActivity UpdateActivity => ViewModel is UpdatesViewModel updates
+        ? updates.IconActivity : UpdatesIconActivity.Idle;
+
+    internal void RefreshUpdateActivity() => OnPropertyChanged(nameof(UpdateActivity));
+
     [ObservableProperty]
     private bool _isSelected;
 

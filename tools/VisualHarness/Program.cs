@@ -121,7 +121,7 @@ internal static partial class Program
             if (Args.ContainsKey("rc20-sensors")) ConfigureRc20Sensors(services);
             if (Args.ContainsKey("rc22-disk-health")) ConfigureRc22DiskHealth(services);
             if (Args.ContainsKey("rc22-disk-profile")) services.AddSingleton<IDiskHealthProbe>(DiskProbe);
-            if (Args.ContainsKey("rc22-updates-progress"))
+            if (Args.ContainsKey("rc22-updates-progress") || Args.ContainsKey("etapa03b"))
             {
                 services.AddSingleton<UpdateProgressFixture>();
                 services.AddSingleton<IWinGetService>(sp => sp.GetRequiredService<UpdateProgressFixture>());
@@ -300,6 +300,12 @@ internal static partial class Program
         if (Args.ContainsKey("rc22-updates-progress"))
         {
             await CaptureRc22UpdateProgressAsync(window, vm, outDir, tag, scale, Args.ContainsKey("profile"));
+            return;
+        }
+
+        if (Args.ContainsKey("etapa03b"))
+        {
+            await CaptureEtapa03BAsync(window, vm, outDir, tag, scale);
             return;
         }
 
