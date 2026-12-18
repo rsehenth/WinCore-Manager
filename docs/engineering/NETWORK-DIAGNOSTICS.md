@@ -71,7 +71,7 @@ tests remain the source of truth for the current behavior.
   targets approved by the planner.
 - The local IEEE OUI base has 52,480 prefixes in 549,883 bytes and applies the longest prefix (MA-S, MA-M, MA-L); a locally administered or multicast MAC has no
   manufacturer; the result is the organization that holds the prefix and may differ from the device's brand. The provenance and attribution are in
-  `distribution/Licencas/NOTICE-IEEE-OUI.md`; no external executables are embedded.
+  `distribution/licenses/NOTICE-IEEE-OUI.md`; no external executables are embedded.
 
 ## Network Diagnostics and speed test
 

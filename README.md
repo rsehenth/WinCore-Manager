@@ -357,7 +357,7 @@ dotnet test WinCoreManager.sln -c Release --no-build -- xUnit.ParallelizeTestCol
 | --- | --- |
 | `src/` | WPF desktop application, SensorHost contracts/service, and update/recovery helper |
 | `tests/`, `tools/` | Automated test suites, packaging scripts, release verifiers, and `VisualHarness` |
-| `distribution/Licencas/` | Full third-party license and notice files bundled in distributions |
+| `distribution/licenses/` | Full third-party license and notice files bundled in distributions |
 | `docs/` | Documentation index, Portuguese README, release notes, design specs, and screenshots |
 
 ## Community and support
@@ -374,7 +374,7 @@ Contributions in English or Portuguese are welcome! Please read [CONTRIBUTING.md
 
 ## License
 
-The combined WinCore Manager application is distributed under the [GNU General Public License v3.0](LICENSE). Every release includes the matching source archive alongside the installer and portable ZIP. Third-party components retain their respective licenses and notices in [`distribution/Licencas/`](distribution/Licencas/), [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md), [docs/LICENSING.md](docs/LICENSING.md), and the [original MIT notice](distribution/Licencas/LICENSE-WinCore-Original-MIT.txt).
+The combined WinCore Manager application is distributed under the [GNU General Public License v3.0](LICENSE). Every release includes the matching source archive alongside the installer and portable ZIP. Third-party components retain their respective licenses and notices in [`distribution/licenses/`](distribution/licenses/), [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md), [docs/LICENSING.md](docs/LICENSING.md), and the [original MIT notice](distribution/licenses/LICENSE-WinCore-Original-MIT.txt).
 
 ### Third-party trademarks and software
 

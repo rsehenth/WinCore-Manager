@@ -1,5 +1,5 @@
 // Enumeration and exclusions adapted from BitBroom's Engine/FileSystemWalker.cs and Engine/PathGuard.cs (MIT).
-// Copyright (c) 2026 BitBroom Contributors. See distribution/Licencas/BitBroom.LICENSE.txt.
+// Copyright (c) 2026 BitBroom Contributors. See distribution/licenses/BitBroom.LICENSE.txt.
 
 using System.ComponentModel;
 using System.Diagnostics;

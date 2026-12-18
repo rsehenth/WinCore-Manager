@@ -1,6 +1,6 @@
 // Bounded monitoring and interruption-grouping concepts adapted from WirePeep (MIT, commit 61ae14391151ca9f209223e62c98fae3df5482b8)
 // and latency concepts from NETworkManager (GPL-3.0, commit 7ce8a82032ee9106399d9c899d0a8113f9b332f0).
-// See distribution/Licencas/NOTICE-WirePeep.md and NOTICE-NETworkManager.md.
+// See distribution/licenses/NOTICE-WirePeep.md and NOTICE-NETworkManager.md.
 using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;

@@ -251,7 +251,7 @@ function New-CorrespondingSource([string] $Destination) {
         $commitEntry = $sourceArchive.CreateEntry("WinCoreManager-$version-source/SOURCE-COMMIT.txt")
         $writer = [IO.StreamWriter]::new($commitEntry.Open(), $encoding)
         try { $writer.Write($commitLabel + [char]10) } finally { $writer.Dispose() }
-        foreach ($required in @('LICENSE', 'distribution/Licencas/LICENSE-WinCore-Original-MIT.txt', 'distribution/Licencas/NOTICE-StellarHub.md', 'distribution/Licencas/NOTICE-BCUninstaller.md',
+        foreach ($required in @('LICENSE', 'distribution/licenses/LICENSE-WinCore-Original-MIT.txt', 'distribution/licenses/NOTICE-StellarHub.md', 'distribution/licenses/NOTICE-BCUninstaller.md',
             'global.json', 'tools/New-PortableRelease.ps1', 'src/WinCoreManager/WinCoreManager.csproj')) {
             if (!(Test-Path -LiteralPath (Join-Path $repo $required))) { throw "Missing corresponding source: $required" }
         }

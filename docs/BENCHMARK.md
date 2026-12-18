@@ -4,7 +4,7 @@ The **Benchmark** module of WinCore Manager has seven tabs: Overview, Processor,
 and History. The tests and normalization were ported from the *Benchmark Testing* module of
 [StellarHub 3.0.0 "Orion"](https://github.com/estebanarosemena/StellarHub/tree/v3.0.0) (tag `v3.0.0`, commit
 `b06b84b5a55f82d1e78fdf18640dd835d957fe30`), © Esteban Arosemena, GPL-3.0. See the inventory in section 6 and
-[NOTICE-StellarHub.md](../distribution/Licencas/NOTICE-StellarHub.md).
+[NOTICE-StellarHub.md](../distribution/licenses/NOTICE-StellarHub.md).
 
 - **Engine version:** `1.0.0` (`BenchmarkScoring.EngineVersion`)
 - **Methodology:** `WCS-1` (`BenchmarkScoring.Methodology`). Each history record stores both. Comparisons (delta,

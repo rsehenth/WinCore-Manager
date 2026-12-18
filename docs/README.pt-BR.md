@@ -357,7 +357,7 @@ dotnet test WinCoreManager.sln -c Release --no-build -- xUnit.ParallelizeTestCol
 | --- | --- |
 | `src/` | Aplicativo desktop WPF, projetos do SensorHost e helper de atualização/recuperação |
 | `tests/`, `tools/` | Suítes automatizadas, scripts de empacotamento, verificadores e `VisualHarness` |
-| `distribution/Licencas/` | Textos integrais de licenças e avisos de terceiros incluídos nos pacotes |
+| `distribution/licenses/` | Textos integrais de licenças e avisos de terceiros incluídos nos pacotes |
 | `docs/` | Índice de documentação, este README, notas de versão, especificações de design e capturas |
 
 ## Comunidade e suporte
@@ -374,7 +374,7 @@ Contribuições em português ou inglês são bem-vindas. Leia o [guia de contri
 
 ## Licença
 
-A aplicação combinada WinCore Manager é distribuída sob a [GNU General Public License v3.0](../LICENSE). Cada release disponibiliza o ZIP de código-fonte correspondente ao lado do instalador e do ZIP portátil. Componentes de terceiros mantêm suas licenças e avisos próprios em [`distribution/Licencas/`](../distribution/Licencas/), [THIRD-PARTY-NOTICES.md](../THIRD-PARTY-NOTICES.md), [LICENSING.md](LICENSING.md) e no [aviso MIT original](../distribution/Licencas/LICENSE-WinCore-Original-MIT.txt).
+A aplicação combinada WinCore Manager é distribuída sob a [GNU General Public License v3.0](../LICENSE). Cada release disponibiliza o ZIP de código-fonte correspondente ao lado do instalador e do ZIP portátil. Componentes de terceiros mantêm suas licenças e avisos próprios em [`distribution/licenses/`](../distribution/licenses/), [THIRD-PARTY-NOTICES.md](../THIRD-PARTY-NOTICES.md), [LICENSING.md](LICENSING.md) e no [aviso MIT original](../distribution/licenses/LICENSE-WinCore-Original-MIT.txt).
 
 ### Marcas e softwares de terceiros
 

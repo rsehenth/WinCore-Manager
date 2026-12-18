@@ -138,7 +138,7 @@ The format is chosen by the bytes' signature (the URL may use another extension)
 | uv | `uv` | Embedded — AppLogos/uv.png | Rights holder's mark, used for identification | Yes | — |
 | GitHub CLI | `github-cli` | Embedded — AppLogos/github-cli.png | Rights holder's mark, used for identification. Restriction or policy: brand guidelines at brand.github.com/foundations/logo; authorization not confirmed | Yes | — |
 | Notepad++ | `notepad-plus-plus` | Embedded — AppLogos/notepad-plus-plus.png | Rights holder's mark, used for identification | Yes | — |
-| VSCodium | `vscodium` | Embedded — VSCodium.ico | MIT documented in `Licencas/VSCodium.LICENSE.txt` | Yes | — |
+| VSCodium | `vscodium` | Embedded — VSCodium.ico | [`paulo22s` artwork (CC BY-SA 4.0)](APP-CENTER-LOCAL-ICONS.md#vscodium); [VSCodium software MIT text](../src/WinCoreManager/ThirdParty/VSCodium.LICENSE.txt), shipped as `Licencas/VSCodium.LICENSE.txt` | Yes | — |
 | Postman | `postman` | Embedded — AppLogos/postman.png | Rights holder's mark, used for identification | Yes | — |
 | Oracle VM VirtualBox | `virtualbox` | Embedded — AppLogos/virtualbox.png | Rights holder's mark, used for identification | Yes | — |
 | 7-Zip | `7zip` | Embedded — AppLogos/7zip.png | Rights holder's mark, used for identification | Yes | — |

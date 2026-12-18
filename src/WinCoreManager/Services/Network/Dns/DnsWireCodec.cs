@@ -1,5 +1,5 @@
 // Query framing and name interpretation adapted from DNS Hop DnsBenchmarkService v2.4.10.
-// GPL-3.0. See distribution/Licencas/NOTICE-DNSHop.md.
+// GPL-3.0. See distribution/licenses/NOTICE-DNSHop.md.
 using System.Buffers.Binary;
 using System.IO;
 using System.Net;

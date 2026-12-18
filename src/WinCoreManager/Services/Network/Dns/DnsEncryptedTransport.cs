@@ -1,6 +1,6 @@
 // Adapted from DNS Hop v2.4.10 DnsBenchmarkService QueryDohAsync,
 // EstablishDotConnectionAsync and QueryDotOnStreamAsync (center2055 and contributors).
-// GPL-3.0. See distribution/Licencas/NOTICE-DNSHop.md.
+// GPL-3.0. See distribution/licenses/NOTICE-DNSHop.md.
 using System.Diagnostics;
 using System.IO;
 using System.Net;

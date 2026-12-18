@@ -50,9 +50,9 @@ reference for each subject remains in the specialized documents listed at the en
   WinGet catalog keeps its own manifest and does not change the app's P-256 updater. See [WinGet and publication](../security/WINGET-PUBLICATION.md).
 - **Interface contracts:** [Functional UI Contracts](../integration/FUNCTIONAL-UI-CONTRACTS.md),
   [Nebula Feature UI Spec](../integration/NEBULA-FEATURE-UI-SPEC.md) and [Nebula Design System](../design/NEBULA-DESIGN-SYSTEM.md).
-- **Licensing and provenance:** the GPL-3.0 license of the combined application, notices in `distribution/Licencas/`,
+- **Licensing and provenance:** the GPL-3.0 license of the combined application, notices in `distribution/licenses/`,
   [LICENSING.md](../LICENSING.md), [THIRD-PARTY-NOTICES.md](../../THIRD-PARTY-NOTICES.md),
-  [APP-CENTER-LOCAL-ICONS.md](../APP-CENTER-LOCAL-ICONS.md) and [NOTICE-IEEE-OUI.md](../../distribution/Licencas/NOTICE-IEEE-OUI.md).
+  [APP-CENTER-LOCAL-ICONS.md](../APP-CENTER-LOCAL-ICONS.md) and [NOTICE-IEEE-OUI.md](../../distribution/licenses/NOTICE-IEEE-OUI.md).
 
 ## Paths that are operational contracts
 

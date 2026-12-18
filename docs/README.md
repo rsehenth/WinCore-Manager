@@ -25,7 +25,7 @@ This index organizes the active user guides, security and verification reference
 ## Licensing and provenance
 
 - [Licensing & Distribution](LICENSING.md) — GPLv3 compliance and corresponding source package rules.
-- [Third-Party Notices](../THIRD-PARTY-NOTICES.md) — Upstream libraries, versions, and licenses (plus full texts in [`../distribution/Licencas/`](../distribution/Licencas/)).
+- [Third-Party Notices](../THIRD-PARTY-NOTICES.md) — Upstream libraries, versions, and licenses (plus full texts in [`../distribution/licenses/`](../distribution/licenses/)).
 - [License (GPL-3.0)](../LICENSE) — Combined application license.
 - [App Center Icon Provenance](APP-CENTER-LOCAL-ICONS.md) — Local artwork provenance and recorded restrictions.
 - [App Center Expansion](APP-CENTER-EXPANSION.md) — Catalog sources, coverage, and icon decisions.

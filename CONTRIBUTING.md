@@ -28,4 +28,4 @@ Contributions in English or Portuguese are welcome.
 
 ## Licensing
 
-Contributions to the combined project are licensed under the [GNU General Public License v3.0](LICENSE). Changes to upstream-derived files preserve the applicable notices and license headers documented in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) and [`distribution/Licencas/`](distribution/Licencas/).
+Contributions to the combined project are licensed under the [GNU General Public License v3.0](LICENSE). Changes to upstream-derived files preserve the applicable notices and license headers documented in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) and [`distribution/licenses/`](distribution/licenses/).

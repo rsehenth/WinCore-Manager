@@ -1,5 +1,5 @@
 // Cache and profile rules adapted from BitBroom's Catalog/CategoryCatalog.cs (MIT).
-// Copyright (c) 2026 BitBroom Contributors. See distribution/Licencas/BitBroom.LICENSE.txt.
+// Copyright (c) 2026 BitBroom Contributors. See distribution/licenses/BitBroom.LICENSE.txt.
 
 using System.ComponentModel;
 using System.IO;

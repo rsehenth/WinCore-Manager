@@ -22,14 +22,20 @@ and a license text were not provided. No license or authorization was verified f
 
 ## Recorded restrictions, for the owner's decision before publication
 
-These come from the project's earlier icon review and were not reassessed now.
+The following restrictions were reviewed against publisher sources where available. The historical supplied PNGs still need to be traced to their exact originals.
 
 | ID | Recorded restriction |
 | --- | --- |
-| `signal` | [signal.org/legal](https://signal.org/legal/) requires written permission to use the logotype. |
-| `zen` | The official icon file was recorded as CC BY-NC-SA; it is not known whether the supplied image is that file. |
-| `telegram`, `inkscape`, `peazip` | Recorded as loadable only by the editor itself, without redistribution. |
-| `tor-browser` | The [trademark policy](https://www.torproject.org/about/trademark/) asks for verification of permission for third-party use. |
+| `signal` | [Signal’s terms](https://signal.org/legal/) require written permission for logo use. The [brand guidelines](https://signal.org/brand/) define specific permitted uses. Permission for the embedded image is undocumented. |
+| `zen` | The [official branding archive](https://github.com/zen-browser/branding-archive) declares CC BY-NC-SA 4.0 for its logos and icons. The supplied image has not been matched to that archive. |
+| `telegram`, `inkscape`, `peazip` | The earlier review recorded restrictions on redistribution. [Telegram’s press page](https://telegram.org/press/) identifies permitted illustrative uses. [Inkscape’s trademark policy](https://inkscape.org/about/trademark-policy/) and [PeaZip’s official themes documentation](https://peazip.github.io/peazip-themes.html) do not independently establish permission for the supplied files as embedded here. |
+| `tor-browser` | The [Tor trademark policy](https://www.torproject.org/about/trademark/) distinguishes references to the product from use of graphic marks. The basis for use of the embedded graphic remains unverified. |
+
+## VSCodium
+
+The embedded VSCodium icon is the unmodified `paulo22s` design by [psergiojr](https://github.com/psergiojr/vscodium-logo-ideas), under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The file is byte-identical to the [upstream ICO](https://github.com/VSCodium/icons/blob/b96d266673cd1d7a09d4ddd869c669fcb7a1e8ba/icons/win32/nobg/blue1/paulo22s.ico) and [VSCodium's Windows icon](https://github.com/VSCodium/vscodium/blob/822731d026fbdad499a488542b56c96c08e9e68d/src/stable/resources/win32/code.ico).
+
+The ICO SHA-256 is `1ef526a458ddf66003b0d53b26660d10b81778cea647200abbcfebab48e86a28`. The [pinned upstream catalog](https://github.com/VSCodium/icons/blob/b96d266673cd1d7a09d4ddd869c669fcb7a1e8ba/README.md) identifies the variant's author and terms. The [software MIT text](../src/WinCoreManager/ThirdParty/VSCodium.LICENSE.txt) is shipped separately at `Licencas/VSCodium.LICENSE.txt`.
 
 ## Step 07C (1.1.0) — logos supplied by the owner and the Step 08B decision
 

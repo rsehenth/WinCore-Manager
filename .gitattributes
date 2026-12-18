@@ -1,0 +1,2 @@
+# Preserve the exact upstream runtime-pack notice in checkouts and source archives.
+distribution/licenses/NET-THIRD-PARTY-NOTICES.txt -text whitespace=cr-at-eol
