@@ -513,7 +513,6 @@ public partial class App : Application
         {
             ReadMemoryInventory = () => sp.GetRequiredService<IRamProvider>().Read(CancellationToken.None),
             ReadStorageInventory = () => sp.GetRequiredService<IStorageProvider>().Read(CancellationToken.None),
-            NetworkOperations = sp.GetRequiredService<INetworkOperationGate>(),
         });
         services.AddSingleton<INetworkAdapterProvider, SystemNetworkAdapterProvider>();
         services.AddSingleton<NetworkAdapterCatalogService>();
@@ -602,10 +601,7 @@ public partial class App : Application
             sp.GetRequiredService<WinCoreManager.Services.Network.Diagnostics.StabilityMonitorEngine>(),
             sp.GetRequiredService<WinCoreManager.Services.Network.Diagnostics.TracerouteEngine>(),
             sp.GetRequiredService<WinCoreManager.Services.Network.Diagnostics.NetworkDiagnosticHistoryStore>(),
-            sp.GetRequiredService<WinCoreManager.Services.Benchmark.BenchmarkHistory>(),
-            sp.GetRequiredService<INetworkOperationGate>(),
-            () => new WinCoreManager.Services.Benchmark.NetworkBenchmark(),
-            () => WinCoreManager.Services.Benchmark.InternetTestAuthorization.ProviderUseAuthorized));
+            sp.GetRequiredService<INetworkOperationGate>()));
         services.AddSingleton(sp => new NetworkViewModel(
             sp.GetRequiredService<NetworkScannerViewModel>(),
             sp.GetRequiredService<DnsBenchmarkViewModel>(),

@@ -92,8 +92,7 @@ public sealed partial class MemoryOptimizationTests
                     new StabilityMonitorEngine(gate, new SystemHostPingProbe(), watcher, socketGate, SystemDiagnosticClock.Instance),
                     new TracerouteEngine(gate, new SystemTracerouteProbe(), new SystemTracerouteTargetResolver(), SystemDiagnosticClock.Instance),
                     new NetworkDiagnosticHistoryStore(System.IO.Path.Combine(tempRoot, "diag.json")),
-                    new WinCoreManager.Services.Benchmark.BenchmarkHistory(System.IO.Path.Combine(tempRoot, "bench.json")),
-                    gate, () => new WinCoreManager.Services.Benchmark.NetworkBenchmark(), () => false);
+                    gate);
                 var networkVm = new NetworkViewModel(scanner, dns, diag);
 
                 var references = new List<WeakReference>();

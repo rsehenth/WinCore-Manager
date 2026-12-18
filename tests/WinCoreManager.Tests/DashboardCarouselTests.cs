@@ -44,7 +44,6 @@ public sealed partial class StartupPresentationTests
                     return new(hardware, [], hardware.Gpu, new(16UL << 30, "DDR4", 3200, "DDR4 fixture"));
                 },
                 ReadDriveSnapshot = () => [new DiskTarget("C:", "Fixture", "NTFS", 1L << 40, 500L << 30, true) { Inventory = storage }],
-                NetworkFactory = () => throw new InvalidOperationException("The carousel must work offline."),
             };
             var vm = screens.CreateMain(benchmark: benchmark);
             var window = new MainWindow(vm) { ShowActivated = false, ShowInTaskbar = false, Opacity = 0 };

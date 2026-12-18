@@ -6121,10 +6121,6 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Benchmark.Phase.Disk" xml:space="preserve"><value>Disk: {0}, {1}</value></data>
   <data name="Benchmark.Phase.Gpu.nebula" xml:space="preserve"><value>Nebula: shaders and fill rate</value></data>
   <data name="Benchmark.Phase.Gpu.asteroids" xml:space="preserve"><value>Asteroid field: geometry</value></data>
-  <data name="Benchmark.Phase.Network.connect" xml:space="preserve"><value>Connecting to the test server…</value></data>
-  <data name="Benchmark.Phase.Network.latency" xml:space="preserve"><value>Measuring latency…</value></data>
-  <data name="Benchmark.Phase.Network.down" xml:space="preserve"><value>Measuring download…</value></data>
-  <data name="Benchmark.Phase.Network.up" xml:space="preserve"><value>Measuring upload…</value></data>
   <data name="Benchmark.Telemetry.None" xml:space="preserve"><value>No sensor reading right now.</value></data>
   <data name="Benchmark.Telemetry.CpuTemp" xml:space="preserve"><value>CPU {0} °C</value></data>
   <data name="Benchmark.Telemetry.CpuClock" xml:space="preserve"><value>CPU {0} GHz</value></data>
@@ -6207,16 +6203,8 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Benchmark.Disk.FileSize" xml:space="preserve"><value>{0} file</value></data>
   <data name="Benchmark.Disk.Written" xml:space="preserve"><value>Written by the test</value></data>
   <data name="Benchmark.Disk.WrittenNote" xml:space="preserve"><value>Total written to the temporary file, already removed</value></data>
-  <data name="Benchmark.Network.Title" xml:space="preserve"><value>Internet test</value></data>
-  <data name="Benchmark.Network.Run" xml:space="preserve"><value>Test internet</value></data>
-  <data name="Benchmark.Network.Confirm" xml:space="preserve"><value>The test will connect to {0} and may transfer up to {1} MB in total. Continue?</value></data>
-  <data name="Benchmark.Network.Empty" xml:space="preserve"><value>The internet has not been tested yet. It is only tested when you ask.</value></data>
   <data name="Benchmark.Network.Down" xml:space="preserve"><value>Download</value></data>
   <data name="Benchmark.Network.Up" xml:space="preserve"><value>Upload</value></data>
-  <data name="Benchmark.Network.Latency" xml:space="preserve"><value>Latency</value></data>
-  <data name="Benchmark.Network.Jitter" xml:space="preserve"><value>Variation between samples: {0} ms</value></data>
-  <data name="Benchmark.Network.Endpoint" xml:space="preserve"><value>Server</value></data>
-  <data name="Benchmark.Network.Data" xml:space="preserve"><value>Data transferred</value></data>
   <data name="Benchmark.Stress.Intro" xml:space="preserve"><value>Loads the chosen parts and follows temperature, clock, load and power live. The engine stops by itself on excessive temperature, sensor loss, calculation error, graphics failure or maximum time.</value></data>
   <data name="Benchmark.Stress.TargetLabel" xml:space="preserve"><value>Parts</value></data>
   <data name="Benchmark.Stress.TargetCpu" xml:space="preserve"><value>Processor</value></data>
@@ -6330,7 +6318,6 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Benchmark.Error.DiskCreate" xml:space="preserve"><value>Windows did not allow creating the test file on {0}.</value></data>
   <data name="Benchmark.Error.DiskPath" xml:space="preserve"><value>The test folder points somewhere else (junction or symbolic link). For safety, the test did not run.</value></data>
   <data name="Benchmark.Error.DiskTimeout" xml:space="preserve"><value>The disk stopped responding during the test.</value></data>
-  <data name="Benchmark.Error.NetworkUnreachable" xml:space="preserve"><value>Could not reach {0}. Check the connection.</value></data>
   <data name="Benchmark.Provisional.Short" xml:space="preserve"><value>provisional score</value></data>
   <data name="Benchmark.Provisional.Note" xml:space="preserve"><value>Provisional score: the processor reference is still being calibrated. Compare this result only with other WCS-1 tests.</value></data>
   <data name="Benchmark.Rating.Label" xml:space="preserve"><value>Rating: {0}</value></data>
@@ -6362,9 +6349,6 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Benchmark.Disk.IopsHeader" xml:space="preserve"><value>IOPS R / W</value></data>
   <data name="Benchmark.Disk.LatencyHeader" xml:space="preserve"><value>Latency R / W (µs)</value></data>
   <data name="Benchmark.Disk.Free" xml:space="preserve"><value>free</value></data>
-  <data name="Benchmark.Network.Cap" xml:space="preserve"><value>Up to {0} MB in total, only after you confirm.</value></data>
-  <data name="Benchmark.Network.Downloaded" xml:space="preserve"><value>Data received</value></data>
-  <data name="Benchmark.Network.Uploaded" xml:space="preserve"><value>Data sent</value></data>
   <data name="Benchmark.Stress.Conditions" xml:space="preserve"><value>Safety conditions</value></data>
   <data name="Benchmark.Stress.SensorOk" xml:space="preserve"><value>Trusted reading. Stops automatically at {0} °C.</value></data>
   <data name="Benchmark.Stress.SensorMissing" xml:space="preserve"><value>No trusted reading right now.</value></data>
@@ -9283,10 +9267,6 @@ Reduces the wait time for compatible submenus. It does not increase processor or
   <data name="Network.Dns.Recommended.CompareNote" xml:space="preserve"><value>The best option is highlighted only within the same filtering policy; different policies are not treated as equivalent.</value></data>
   <data name="Network.Dns.Recommended.Fewer" xml:space="preserve"><value>Showing {0} of up to 5 alternatives: the other providers had no official pair with both addresses approved in this test.</value></data>
   <data name="Network.Dns.Recommended.Capped" xml:space="preserve"><value>Showing the 5 best alternatives among {0} eligible providers.</value></data>
-  <data name="Network.Diagnostics.InternetTest.TransferredValue" xml:space="preserve"><value>{0} MB total (download {1} MB · upload {2} MB)</value></data>
-  <data name="Network.Diagnostics.InternetTest.MeasuredAt" xml:space="preserve"><value>Last measurement: {0}</value></data>
-  <data name="Network.Diagnostics.InternetTest.NoMeasurement" xml:space="preserve"><value>No compatible speed measurement in the shared history.</value></data>
-  <data name="Network.Diagnostics.InternetTest.HistoryFailed" xml:space="preserve"><value>The measurement was displayed but could not be saved to the shared history.</value></data>
   <data name="Network.Scanner.Description" xml:space="preserve"><value>Discover the devices connected to your local network. The scanner looks for active IP addresses and, when possible, identifies computers, phones, routers, printers, and other equipment, showing their names, manufacturers, and MAC addresses. Identification depends on each device&apos;s response, so not every device may be recognized.</value></data>
   <data name="Network.Dns.Simple.Description" xml:space="preserve"><value>DNS helps your computer find the websites you visit. This test compares the performance and reliability of different DNS servers on your connection and shows options you can configure manually in Windows. The test is informational only and does not change settings.</value></data>
   <data name="Network.Dns.AllProviders.Open" xml:space="preserve"><value>View all</value></data>
@@ -9337,7 +9317,6 @@ Reduces the wait time for compatible submenus. It does not increase processor or
   <data name="Network.Dns.AllProviders.Reason.AlternateNotMeasured" xml:space="preserve"><value>Alternate address not measured in this run.</value></data>
   <data name="Network.Dns.AllProviders.Reason.AlternateNotEligible" xml:space="preserve"><value>Alternate address not eligible: {0}</value></data>
   <data name="Network.Dns.AllProviders.Reason.PairNotRecommended" xml:space="preserve"><value>Official pair does not meet the recommendation criteria.</value></data>
-  <data name="Benchmark.Network.UseExternal" xml:space="preserve"><value>The built-in internet test is not available in this version. To measure your connection speed, use the external services in Network &amp; Internet → Network Diagnostics.</value></data>
   <data name="DriverInfo.Filter.All" xml:space="preserve"><value>Devices</value></data>
   <data name="DriverInfo.Filter.AllHint" xml:space="preserve"><value>Show all devices and clear search, category, and state.</value></data>
   <data name="DriverInfo.Filter.ProblemsHint" xml:space="preserve"><value>Show only present devices with a problem other than disabled.</value></data>

@@ -191,7 +191,7 @@ public sealed class Etapa07BRegressionTests
     }
 
     [Fact]
-    public void Legacy_network_records_above_the_byte_cap_are_not_the_shared_last_measurement()
+    public async Task Legacy_network_records_above_the_byte_cap_are_not_the_shared_last_measurement()
     {
         var legacy = new BenchmarkRun
         {
@@ -202,116 +202,30 @@ public sealed class Etapa07BRegressionTests
         {
             Id = "current", At = DateTimeOffset.Now, Kind = BenchmarkKind.Network, Outcome = BenchmarkOutcome.Completed,
             Network = new NetworkResult("speed.cloudflare.com", null, 11, 1, 100, 100,
-                NetworkBenchmark.DefaultCapBytes, NetworkBenchmark.DefaultCapBytes, 20),
+                InternetTestResults.DefaultCapBytes, InternetTestResults.DefaultCapBytes, 20),
         };
         Assert.False(InternetTestResults.IsCompatibleNetworkRun(legacy));
         Assert.True(InternetTestResults.IsCompatibleNetworkRun(compatible));
         Assert.Equal("current", InternetTestResults.LatestCompatible([legacy, compatible])?.Id);
         Assert.Equal(400_000_000, InternetTestResults.TotalDefaultCapBytes);
-    }
 
-    [Fact]
-    public async Task Shared_internet_test_uses_existing_engine_saves_history_and_respects_gate()
-    {
-        using var fixture = new DiagnosticsFixture();
-        await using var server = new LoopbackSpeedServer();
-        var factoryCalls = 0;
-        var confirmations = 0;
-        var vm = fixture.CreateViewModel(() =>
+        // Records from the retired built-in speed test stay readable, listed and exportable.
+        var dir = Directory.CreateTempSubdirectory("wincore-legacy-network-");
+        try
         {
-            Interlocked.Increment(ref factoryCalls);
-            return new NetworkBenchmark(server.Endpoint, capBytes: 1_000_000, connectTimeout: TimeSpan.FromSeconds(2));
-        });
-        vm.Confirm = (_, _) => { confirmations++; return true; };
-
-        using (fixture.Gate.TryAcquire("scanner"))
-        {
-            await vm.StartInternetTestCommand.ExecuteAsync(null);
-            Assert.Equal(0, factoryCalls);
-            Assert.Equal(0, confirmations);
-            Assert.Equal(LocalizationService.Current["Network.Diagnostics.Status.Busy"], vm.InternetTestStatusText);
+            var history = new BenchmarkHistory(Path.Combine(dir.FullName, "benchmarks.json"));
+            history.Save(legacy);
+            history.Save(compatible);
+            var vm = new BenchmarkViewModel(history);
+            await vm.LoadCommand.ExecuteAsync(null);
+            Assert.Equal(2, vm.HistoryRows.Count(row => row.Kind == BenchmarkViewModel.KindName(BenchmarkKind.Network)));
+            Assert.All(vm.HistoryRows, row => Assert.EndsWith("Mbps", row.Score));
+            var export = Path.Combine(dir.FullName, "export.csv");
+            vm.PickSavePath = (_, _) => export;
+            vm.ExportCsvCommand.Execute(null);
+            Assert.Equal(2, File.ReadAllLines(export).Count(line => line.Contains("speed.cloudflare.com")));
         }
-        Assert.False(fixture.Gate.IsBusy);
-
-        var runTask = vm.StartInternetTestCommand.ExecuteAsync(null);
-        while (!vm.IsInternetTestRunning && !runTask.IsCompleted) await Task.Delay(10);
-        Assert.True(vm.IsInternetTestRunning);
-        Assert.True(fixture.Gate.IsBusy);
-        Assert.Null(fixture.Gate.TryAcquire("other"));
-        await runTask.WaitAsync(TimeSpan.FromSeconds(15));
-
-        Assert.Equal(1, factoryCalls);
-        Assert.Equal(1, confirmations);
-        Assert.False(fixture.Gate.IsBusy);
-        Assert.Equal(100, vm.InternetTestProgress);
-        Assert.Equal(LocalizationService.Current["Network.Diagnostics.Status.Completed"], vm.InternetTestStatusText);
-        Assert.True(vm.HasInternetTestResult);
-        Assert.Contains("Mbps", vm.InternetTestDownloadText);
-        Assert.Contains("Mbps", vm.InternetTestUploadText);
-        Assert.Contains("ms", vm.InternetTestLatencyText);
-        Assert.Contains("TST", vm.InternetTestServerText);
-        Assert.Contains("MB", vm.InternetTestDataText);
-        Assert.NotEmpty(vm.InternetTestMeasuredAtText);
-
-        var run = Assert.Single(fixture.BenchmarkHistory.Load(), item => item.Kind == BenchmarkKind.Network);
-        Assert.True(InternetTestResults.IsCompatibleNetworkRun(run));
-        Assert.True(run.Network!.DownBytes + run.Network.UpBytes <= InternetTestResults.TotalDefaultCapBytes);
-
-        var second = fixture.CreateViewModel();
-        Assert.True(second.HasInternetTestResult);
-        Assert.Equal(vm.InternetTestDownloadText, second.InternetTestDownloadText);
-        Assert.Equal(vm.InternetTestUploadText, second.InternetTestUploadText);
-
-        var benchmark = new BenchmarkViewModel(fixture.BenchmarkHistory)
-        {
-            ReadHardwareSnapshot = () => new BenchmarkHardwareSnapshot(
-                new HardwareFingerprint("Fixture CPU", 4, 8, false, 8UL << 30, "Fixture GPU", "Windows"), [], null, null),
-            ReadDriveSnapshot = () => [],
-        };
-        await benchmark.LoadCommand.ExecuteAsync(null);
-        Assert.Equal(3, benchmark.NetworkTiles.Count);
-        Assert.Contains(benchmark.NetworkRows, row =>
-            row.Name == LocalizationService.Current["Benchmark.Network.Data"] && row.Value.Contains("MB"));
-    }
-
-    [Fact]
-    public async Task Shared_internet_test_can_be_cancelled_and_releases_the_gate()
-    {
-        using var fixture = new DiagnosticsFixture();
-        await using var server = new LoopbackSpeedServer(holdProbe: true);
-        var vm = fixture.CreateViewModel(() =>
-            new NetworkBenchmark(server.Endpoint, capBytes: 256 * 1024, connectTimeout: TimeSpan.FromSeconds(2)));
-        vm.Confirm = (_, _) => true;
-        var runTask = vm.StartInternetTestCommand.ExecuteAsync(null);
-        await server.RequestStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
-        Assert.True(vm.IsInternetTestRunning);
-        vm.CancelCommand.Execute(null);
-        await runTask.WaitAsync(TimeSpan.FromSeconds(10));
-        Assert.Equal(LocalizationService.Current["Network.Diagnostics.Status.Cancelled"], vm.InternetTestStatusText);
-        Assert.False(fixture.Gate.IsBusy);
-        Assert.Empty(fixture.BenchmarkHistory.Load());
-    }
-
-    [Fact]
-    public async Task Internet_test_trigger_remains_conditioned_on_owner_authorization()
-    {
-        using var fixture = new DiagnosticsFixture();
-        var factoryCalls = 0;
-        var confirmations = 0;
-        var vm = fixture.CreateViewModel(() =>
-        {
-            factoryCalls++;
-            throw new InvalidOperationException("Must not create a network client without authorization.");
-        }, authorized: false);
-        vm.Confirm = (_, _) => { confirmations++; return true; };
-
-        Assert.False(vm.CanStartInternetTest);
-        Assert.True(vm.ShowInternetTestAuthorizationNotice);
-        await vm.StartInternetTestCommand.ExecuteAsync(null);
-        Assert.Equal(0, factoryCalls);
-        Assert.Equal(0, confirmations);
-        Assert.False(vm.IsRunning);
-        Assert.Empty(fixture.BenchmarkHistory.Load());
+        finally { dir.Delete(recursive: true); }
     }
 
     private sealed record Row(string Value);
@@ -325,127 +239,6 @@ public sealed class Etapa07BRegressionTests
         {
             Calls.Add(tool);
             return Result;
-        }
-    }
-
-    private sealed class DiagnosticsFixture : IDisposable
-    {
-        public DirectoryInfo TempDir { get; } = Directory.CreateTempSubdirectory("wincore-07b-");
-        public NetworkOperationGate Gate { get; } = new();
-        public NetworkDiagnosticHistoryStore History { get; }
-        public BenchmarkHistory BenchmarkHistory { get; }
-        public FakeAdapterProvider AdapterProvider { get; } = new()
-        {
-            Items = [NetworkTestData.Adapter(id: "eth", ipv4: "192.168.1.10")],
-        };
-
-        public DiagnosticsFixture()
-        {
-            History = new NetworkDiagnosticHistoryStore(Path.Combine(TempDir.FullName, "diagnostics.json"));
-            BenchmarkHistory = new BenchmarkHistory(Path.Combine(TempDir.FullName, "benchmarks.json"));
-        }
-
-        public NetworkDiagnosticViewModel CreateViewModel(Func<NetworkBenchmark>? networkFactory = null,
-            bool? authorized = null)
-        {
-            var adapters = new NetworkAdapterCatalogService(AdapterProvider);
-            var clock = new FakeDiagnosticClock();
-            var watcher = new FakeNetworkChangeWatcher();
-            var sockets = new NetworkSocketGate(4);
-            var connectivity = new ConnectivityDiagnosticEngine(Gate, new FakePingProbe(), new FakeTcpProbe(),
-                new FakeExternalHttpsProbe(), new FakeDnsResolutionProbe(), watcher, sockets, clock);
-            var monitor = new StabilityMonitorEngine(Gate, new FakePingProbe(), watcher, sockets, clock);
-            var traceroute = new TracerouteEngine(Gate, new FakeTracerouteProbe(), new FakeTracerouteResolver(), clock);
-            var vm = new NetworkDiagnosticViewModel(adapters, new FakeAdapterDetailProvider(), connectivity, monitor,
-                traceroute, History, BenchmarkHistory, Gate, networkFactory, () => authorized ?? true)
-            {
-                NetworkTestDurationScale = 0.05,
-            };
-            return vm;
-        }
-
-        public void Dispose()
-        {
-            try
-            {
-                if (TempDir.Exists) TempDir.Delete(recursive: true);
-            }
-            catch (IOException) { }
-        }
-    }
-
-    private sealed class LoopbackSpeedServer : IAsyncDisposable
-    {
-        private readonly HttpListener _listener = new();
-        private readonly CancellationTokenSource _stop = new();
-        private readonly Task _serve;
-        private readonly bool _holdProbe;
-        private readonly TaskCompletionSource _release = new(TaskCreationOptions.RunContinuationsAsynchronously);
-
-        public TaskCompletionSource RequestStarted { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
-
-        public LoopbackSpeedServer(bool holdProbe = false)
-        {
-            _holdProbe = holdProbe;
-            using var probe = new TcpListener(IPAddress.Loopback, 0);
-            probe.Start();
-            var port = ((IPEndPoint)probe.LocalEndpoint).Port;
-            probe.Stop();
-            Endpoint = new Uri($"http://127.0.0.1:{port}/");
-            _listener.Prefixes.Add($"http://127.0.0.1:{port}/");
-            _listener.Start();
-            _serve = Task.Run(ServeAsync);
-        }
-
-        public Uri Endpoint { get; }
-
-        private async Task ServeAsync()
-        {
-            while (!_stop.IsCancellationRequested)
-            {
-                HttpListenerContext context;
-                try { context = await _listener.GetContextAsync().WaitAsync(_stop.Token); }
-                catch { break; }
-                _ = Task.Run(async () =>
-                {
-                    try
-                    {
-                        var path = context.Request.Url!.AbsolutePath;
-                        context.Response.StatusCode = 200;
-                        if (path == "/__down")
-                        {
-                            if (context.Request.Url.Query.Contains("bytes=0", StringComparison.Ordinal))
-                            {
-                                RequestStarted.TrySetResult();
-                                if (_holdProbe) await _release.Task.WaitAsync(TimeSpan.FromSeconds(10));
-                                context.Response.Headers["cf-meta-colo"] = "TST";
-                            }
-                            else
-                            {
-                                await context.Response.OutputStream.WriteAsync(new byte[64 * 1024]);
-                            }
-                        }
-                        else if (path == "/__up")
-                        {
-                            await context.Request.InputStream.CopyToAsync(Stream.Null);
-                        }
-                        context.Response.Close();
-                    }
-                    catch
-                    {
-                        try { context.Response.Abort(); } catch { }
-                    }
-                });
-            }
-        }
-
-        public async ValueTask DisposeAsync()
-        {
-            _release.TrySetResult();
-            _stop.Cancel();
-            _listener.Stop();
-            try { await _serve; } catch { }
-            _listener.Close();
         }
     }
 }

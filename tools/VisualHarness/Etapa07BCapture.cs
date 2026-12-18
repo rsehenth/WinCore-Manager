@@ -102,7 +102,6 @@ internal static partial class Program
 
         network.SelectedTab = 2;
         var diagnostics = network.Diagnostics!;
-        diagnostics.RefreshInternetTestHistory();
         diagnostics.LoadHistoryRun(Stage05ESnapshot.Build(Stage05ESimulatedData.Ethernet(), false, loc.Culture));
         await SaveAsync("diagnostico-topo");
         if (page.FindName("DiagnosticsSummarySection") is not null)

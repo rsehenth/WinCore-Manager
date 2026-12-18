@@ -9501,18 +9501,6 @@ Carpeta sugerida
   <data name="Benchmark.Phase.Gpu.asteroids" xml:space="preserve">
     <value>Campo de asteroides: geometría</value>
   </data>
-  <data name="Benchmark.Phase.Network.connect" xml:space="preserve">
-    <value>Conectando con el servidor de prueba…</value>
-  </data>
-  <data name="Benchmark.Phase.Network.latency" xml:space="preserve">
-    <value>Midiendo la latencia…</value>
-  </data>
-  <data name="Benchmark.Phase.Network.down" xml:space="preserve">
-    <value>Midiendo la descarga…</value>
-  </data>
-  <data name="Benchmark.Phase.Network.up" xml:space="preserve">
-    <value>Midiendo la carga…</value>
-  </data>
   <data name="Benchmark.Telemetry.None" xml:space="preserve">
     <value>No hay ninguna lectura de sensor en este momento.</value>
   </data>
@@ -9759,35 +9747,11 @@ Carpeta sugerida
   <data name="Benchmark.Disk.WrittenNote" xml:space="preserve">
     <value>Total escrito en el archivo temporal, ya eliminado</value>
   </data>
-  <data name="Benchmark.Network.Title" xml:space="preserve">
-    <value>Prueba de Internet</value>
-  </data>
-  <data name="Benchmark.Network.Run" xml:space="preserve">
-    <value>Probar Internet</value>
-  </data>
-  <data name="Benchmark.Network.Confirm" xml:space="preserve">
-    <value>La prueba se conectará a {0} y podría transferir hasta {1} MB en total. ¿Continuar?</value>
-  </data>
-  <data name="Benchmark.Network.Empty" xml:space="preserve">
-    <value>Internet aún no se ha probado. Solo se prueba cuando usted lo solicita.</value>
-  </data>
   <data name="Benchmark.Network.Down" xml:space="preserve">
     <value>Descarga</value>
   </data>
   <data name="Benchmark.Network.Up" xml:space="preserve">
     <value>Carga</value>
-  </data>
-  <data name="Benchmark.Network.Latency" xml:space="preserve">
-    <value>Latencia</value>
-  </data>
-  <data name="Benchmark.Network.Jitter" xml:space="preserve">
-    <value>Variación entre muestras: {0} ms</value>
-  </data>
-  <data name="Benchmark.Network.Endpoint" xml:space="preserve">
-    <value>Servidor</value>
-  </data>
-  <data name="Benchmark.Network.Data" xml:space="preserve">
-    <value>Datos transferidos</value>
   </data>
   <data name="Benchmark.Stress.Intro" xml:space="preserve">
     <value>Carga las partes elegidas y sigue la temperatura, la frecuencia, la carga y la potencia en tiempo real. El motor se detiene por sí solo ante temperatura excesiva, pérdida de sensores, error de cálculo, fallo gráfico o tiempo máximo.</value>
@@ -10128,9 +10092,6 @@ Carpeta sugerida
   <data name="Benchmark.Error.DiskTimeout" xml:space="preserve">
     <value>El disco dejó de responder durante la prueba.</value>
   </data>
-  <data name="Benchmark.Error.NetworkUnreachable" xml:space="preserve">
-    <value>No se pudo acceder a {0}. Compruebe la conexión.</value>
-  </data>
   <data name="Benchmark.Provisional.Short" xml:space="preserve">
     <value>puntuación provisional</value>
   </data>
@@ -10223,15 +10184,6 @@ Carpeta sugerida
   </data>
   <data name="Benchmark.Disk.Free" xml:space="preserve">
     <value>libre</value>
-  </data>
-  <data name="Benchmark.Network.Cap" xml:space="preserve">
-    <value>Hasta {0} MB en total, solo después de su confirmación.</value>
-  </data>
-  <data name="Benchmark.Network.Downloaded" xml:space="preserve">
-    <value>Datos recibidos</value>
-  </data>
-  <data name="Benchmark.Network.Uploaded" xml:space="preserve">
-    <value>Datos enviados</value>
   </data>
   <data name="Benchmark.Stress.Conditions" xml:space="preserve">
     <value>Condiciones de seguridad</value>
@@ -16149,10 +16101,6 @@ Reduce el tiempo de espera de los submenús compatibles. No aumenta el rendimien
   <data name="Network.Dns.Recommended.CompareNote" xml:space="preserve"><value>La mejor opción se destaca solo dentro de la misma política de filtrado; las políticas diferentes no se tratan como equivalentes.</value></data>
   <data name="Network.Dns.Recommended.Fewer" xml:space="preserve"><value>Mostrando {0} de hasta 5 alternativas: los demás proveedores no tenían un par oficial con ambas direcciones aprobadas en esta prueba.</value></data>
   <data name="Network.Dns.Recommended.Capped" xml:space="preserve"><value>Mostrando las 5 mejores alternativas entre {0} proveedores elegibles.</value></data>
-  <data name="Network.Diagnostics.InternetTest.TransferredValue" xml:space="preserve"><value>{0} MB en total (descarga {1} MB · carga {2} MB)</value></data>
-  <data name="Network.Diagnostics.InternetTest.MeasuredAt" xml:space="preserve"><value>Última medición: {0}</value></data>
-  <data name="Network.Diagnostics.InternetTest.NoMeasurement" xml:space="preserve"><value>No hay ninguna medición de velocidad compatible en el historial compartido.</value></data>
-  <data name="Network.Diagnostics.InternetTest.HistoryFailed" xml:space="preserve"><value>La medición se mostró, pero no se pudo guardar en el historial compartido.</value></data>
   <data name="Network.Scanner.Description" xml:space="preserve"><value>Descubra los dispositivos conectados a su red local. El escáner busca direcciones IP activas y, cuando es posible, identifica computadoras, teléfonos, routers, impresoras y otros equipos, mostrando sus nombres, fabricantes y direcciones MAC. La identificación depende de la respuesta de cada dispositivo, por lo que no todos pueden reconocerse.</value></data>
   <data name="Network.Dns.Simple.Description" xml:space="preserve"><value>El DNS ayuda a su equipo a encontrar los sitios web que visita. Esta prueba compara el rendimiento y la fiabilidad de distintos servidores DNS en su conexión e indica opciones que puede configurar manualmente en Windows. La prueba es solo informativa y no cambia la configuración.</value></data>
   <data name="Network.Dns.AllProviders.Open" xml:space="preserve"><value>Ver todos</value></data>
@@ -16203,7 +16151,6 @@ Reduce el tiempo de espera de los submenús compatibles. No aumenta el rendimien
   <data name="Network.Dns.AllProviders.Reason.AlternateNotMeasured" xml:space="preserve"><value>Dirección alternativa no medida en esta ejecución.</value></data>
   <data name="Network.Dns.AllProviders.Reason.AlternateNotEligible" xml:space="preserve"><value>Dirección alternativa no elegible: {0}</value></data>
   <data name="Network.Dns.AllProviders.Reason.PairNotRecommended" xml:space="preserve"><value>El par oficial no cumple los criterios de recomendación.</value></data>
-  <data name="Benchmark.Network.UseExternal" xml:space="preserve"><value>La prueba de internet integrada no está disponible en esta versión. Para medir la velocidad de la conexión, use los servicios externos en Red e Internet → Diagnóstico de Red.</value></data>
   <data name="DriverInfo.Filter.All" xml:space="preserve"><value>Dispositivos</value></data>
   <data name="DriverInfo.Filter.AllHint" xml:space="preserve"><value>Mostrar todos los dispositivos y borrar búsqueda, categoría y estado.</value></data>
   <data name="DriverInfo.Filter.ProblemsHint" xml:space="preserve"><value>Mostrar solo dispositivos presentes con un problema distinto de deshabilitado.</value></data>

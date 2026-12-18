@@ -52,7 +52,6 @@ public sealed partial class StartupPresentationTests
             Assert.Contains(vm.DiskRows, row => row is { ReadFraction: 1, WriteFraction: 0 });
             Assert.Contains(vm.DiskRows, row => row.ReadFraction == .25 && double.IsNaN(row.WriteFraction));
             Assert.Contains(vm.DiskRows, row => double.IsNaN(row.ReadFraction) && double.IsNaN(row.WriteFraction));
-            Assert.All(vm.NetworkTiles, tile => Assert.Equal(double.NaN, tile.Fraction));
         }
         finally { if (Directory.Exists(dir)) Directory.Delete(dir, true); }
     }
