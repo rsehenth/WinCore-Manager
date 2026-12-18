@@ -58,9 +58,7 @@ public partial class NetworkPage : UserControl
             diagnostics.Confirm = ConfirmAction;
             diagnostics.LaunchUri = LaunchUri;
             diagnostics.OpenHistory = OpenDiagnosticHistory;
-            diagnostics.RefreshInternetTestHistory();
         }
-        PropertyChangedEventManager.AddHandler(network, OnNetworkPropertyChanged, nameof(NetworkViewModel.SelectedTab));
     }
 
     private void OnPageUnloaded(object sender, RoutedEventArgs e) => Detach();
@@ -93,18 +91,10 @@ public partial class NetworkPage : UserControl
             if (diagnostics.LaunchUri == LaunchUri) diagnostics.LaunchUri = null;
             if (diagnostics.OpenHistory == OpenDiagnosticHistory) diagnostics.OpenHistory = null;
         }
-        if (_network is { } network)
-            PropertyChangedEventManager.RemoveHandler(network, OnNetworkPropertyChanged, nameof(NetworkViewModel.SelectedTab));
         _network = null;
         _scanner = null;
         _dns = null;
         _diagnostics = null;
-    }
-
-    private void OnNetworkPropertyChanged(object? sender, PropertyChangedEventArgs e)
-    {
-        if (e.PropertyName == nameof(NetworkViewModel.SelectedTab) && Network?.SelectedTab == 2)
-            Diagnostics?.RefreshInternetTestHistory();
     }
 
     private void OnDnsPropertyChanged(object? sender, PropertyChangedEventArgs e)

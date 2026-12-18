@@ -126,7 +126,6 @@ public sealed class NetworkScanOptions
     public int MaxWorkers { get; init; } = DefaultMaxWorkers;
     public int IcmpTimeoutMs { get; init; } = 600;
     public int TcpTimeoutMs { get; init; } = 350;
-    public int HostnameTimeoutMs { get; init; } = 250;
     public bool CheckCommonPorts { get; init; }
     public IReadOnlyList<int> CommonPorts { get; init; } = DefaultCommonPorts;
     public TimeSpan MaxDuration { get; init; } = TimeSpan.FromMinutes(3);

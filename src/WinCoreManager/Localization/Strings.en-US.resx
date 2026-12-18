@@ -1945,9 +1945,6 @@ Estimated size: {1}. Check for files you want to restore.</value>
   <data name="Message.ShowWindowContentsWhileDragging" xml:space="preserve">
     <value>Show window contents while dragging</value>
   </data>
-  <data name="Message.SimulatedUninstallNoProcessWasStarted" xml:space="preserve">
-    <value>Simulated uninstall. No process was started.</value>
-  </data>
   <data name="Message.SizeUnavailable" xml:space="preserve">
     <value>Size unavailable</value>
   </data>
@@ -3471,9 +3468,6 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="UI.Sensors" xml:space="preserve">
     <value>Sensors</value>
   </data>
-  <data name="UI.SensorsWinCoreManager" xml:space="preserve">
-    <value>Sensors · WinCore Manager</value>
-  </data>
   <data name="UI.Size" xml:space="preserve">
     <value>Size</value>
   </data>
@@ -4650,9 +4644,6 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Optional.Empty" xml:space="preserve">
     <value>No apps match the filters.</value>
   </data>
-  <data name="Optional.Partial" xml:space="preserve">
-    <value>Part of the inventory could not be verified.</value>
-  </data>
   <data name="Optional.State.Available" xml:space="preserve">
     <value>Eligible</value>
   </data>
@@ -4671,15 +4662,6 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Optional.Appx" xml:space="preserve">
     <value>APPX/MSIX</value>
   </data>
-  <data name="Optional.Win32" xml:space="preserve">
-    <value>Win32</value>
-  </data>
-  <data name="Optional.AppxMethod" xml:space="preserve">
-    <value>Current user · Official package removal</value>
-  </data>
-  <data name="Optional.Win32Method" xml:space="preserve">
-    <value>App's registered official uninstaller</value>
-  </data>
   <data name="Optional.LowImpact" xml:space="preserve">
     <value>App-specific impact</value>
   </data>
@@ -4694,12 +4676,6 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   </data>
   <data name="Optional.Summary" xml:space="preserve">
     <value>Completed: {0} · Failed: {1} · Cancelled: {2} · Blocked: {3}</value>
-  </data>
-  <data name="Optional.Stop" xml:space="preserve">
-    <value>The queue stops after the current operation.</value>
-  </data>
-  <data name="Optional.OperationError" xml:space="preserve">
-    <value>An error occurred while tracking removal.</value>
   </data>
   <data name="Optional.LinkError" xml:space="preserve">
     <value>The official page could not be opened.</value>
@@ -5144,7 +5120,6 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Common.Source" xml:space="preserve"><value>Source</value></data>
   <data name="Common.Status" xml:space="preserve"><value>Status</value></data>
   <data name="Common.Control" xml:space="preserve"><value>Control</value></data>
-  <data name="AppHub.Title" xml:space="preserve"><value>App Hub</value></data>
   <data name="AppHub.Check" xml:space="preserve"><value>Check installed</value></data>
   <data name="AppHub.Checking" xml:space="preserve"><value>Checking installed apps?</value></data>
   <data name="AppHub.CheckPhaseAvailability" xml:space="preserve"><value>Checking WinGet availability…</value></data>
@@ -5174,7 +5149,6 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="AppHub.SaveKit" xml:space="preserve"><value>Save kit</value></data>
   <data name="AppHub.KitName" xml:space="preserve"><value>New kit name</value></data>
   <data name="AppHub.DeleteKit" xml:space="preserve"><value>Delete kit</value></data>
-  <data name="AppHub.Loading" xml:space="preserve"><value>Checking what is already installed…</value></data>
   <data name="AppHub.EmptyTitle" xml:space="preserve"><value>No apps found</value></data>
   <data name="AppHub.EmptyUnchecked" xml:space="preserve"><value>Use Check installed to filter by installation status.</value></data>
   <data name="AppHub.EmptyBody" xml:space="preserve"><value>Change the search, category or status filter.</value></data>
@@ -5438,22 +5412,9 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Advanced.Plan" xml:space="preserve"><value>WinCore will configure SensorHost as an on-demand service protected in Program Files. It reads CPU and motherboard temperatures for this account. Windows will ask for consent through User Account Control. Prerequisites installed manually from their official sites: .NET 10 Runtime x64 and PawnIO.</value></data>
   <data name="Advanced.RuntimeMissing" xml:space="preserve"><value>Install the .NET 10.0.16 x64 runtime or a later .NET 10.0 patch from Microsoft (dotnet.microsoft.com), then use Repair setup.</value></data>
   <data name="Advanced.LimitedDetails" xml:space="preserve"><value>In limited mode, some temperatures and administrative operations may be unavailable. You can change your choice in Settings.</value></data>
-  <data name="Advanced.DisableDetails" xml:space="preserve"><value>This account will switch to limited mode. Windows will ask for consent to stop and remove SensorHost. PawnIO is shared and stays installed.</value></data>
   <data name="Advanced.Title" xml:space="preserve"><value>Advanced features</value></data>
-  <data name="Advanced.Switch" xml:space="preserve"><value>Use advanced features</value></data>
   <data name="Advanced.Activate" xml:space="preserve"><value>Enable advanced features</value></data>
   <data name="Advanced.ContinueLimited" xml:space="preserve"><value>Continue with limitations</value></data>
-  <data name="Advanced.Check" xml:space="preserve"><value>Check components</value></data>
-  <data name="Advanced.Repair" xml:space="preserve"><value>Repair setup</value></data>
-  <data name="Advanced.Disable" xml:space="preserve"><value>Disable and remove SensorHost</value></data>
-  <data name="Advanced.RestoreLimited" xml:space="preserve"><value>Restore limited mode</value></data>
-  <data name="Advanced.SettingsIntro" xml:space="preserve"><value>Check the monitoring components and change your choice for this profile.</value></data>
-  <data name="Advanced.SetupLabel" xml:space="preserve"><value>Setup</value></data>
-  <data name="Advanced.AvailableLabel" xml:space="preserve"><value>Available features</value></data>
-  <data name="Advanced.ErrorLabel" xml:space="preserve"><value>Last error</value></data>
-  <data name="Advanced.IntervalLabel" xml:space="preserve"><value>Reading interval</value></data>
-  <data name="Advanced.Seconds" xml:space="preserve"><value>{0} s</value></data>
-  <data name="Advanced.Version" xml:space="preserve"><value>version {0}</value></data>
   <data name="Advanced.Checking" xml:space="preserve"><value>Checking…</value></data>
   <data name="Advanced.NotConfigured" xml:space="preserve"><value>Awaiting setup</value></data>
   <data name="Advanced.Limited" xml:space="preserve"><value>Limited mode</value></data>
@@ -5477,9 +5438,6 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Advanced.PawnReady" xml:space="preserve"><value>PawnIO accessible to SensorHost</value></data>
   <data name="Advanced.PawnRestricted" xml:space="preserve"><value>PawnIO access denied</value></data>
   <data name="Advanced.PawnUnavailable" xml:space="preserve"><value>PawnIO device unavailable</value></data>
-  <data name="Advanced.PawnManual" xml:space="preserve"><value>Visit the vendor site to install or update PawnIO manually.</value></data>
-  <data name="Advanced.PawnSite" xml:space="preserve"><value>Official PawnIO website</value></data>
-  <data name="Advanced.PawnLinkFailed" xml:space="preserve"><value>Could not open the official PawnIO website.</value></data>
   <data name="Advanced.PreferenceReadFailed" xml:space="preserve"><value>Could not read your profile preference.</value></data>
   <data name="Advanced.PreferenceSaveFailed" xml:space="preserve"><value>Could not save your profile preference.</value></data>
   <data name="Advanced.UacCancelled" xml:space="preserve"><value>Administrator approval was canceled. Setup is still pending.</value></data>
@@ -5496,15 +5454,11 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Advanced.TechnicalBoard" xml:space="preserve"><value>Technical channels · mapping unverified</value></data>
   <data name="Advanced.TechnicalWarning" xml:space="preserve"><value>Labels are supplied by the hardware. Generic channels may be disconnected or report inaccurate values.</value></data>
   <data name="Advanced.HostStopped" xml:space="preserve"><value>SensorHost verified, currently stopped</value></data>
-  <data name="Advanced.SensorHostLabel" xml:space="preserve"><value>SensorHost</value></data>
-  <data name="Advanced.PawnIoLabel" xml:space="preserve"><value>PawnIO</value></data>
-  <data name="Advanced.DisableCandidate" xml:space="preserve"><value>This account will switch to limited mode. Administrative removal of SensorHost is blocked in this candidate.</value></data>
   <data name="Advanced.NoSensorReadings" xml:space="preserve"><value>SensorHost responded but has yet to supply a valid reading.</value></data>
   <data name="Advanced.Incompatible" xml:space="preserve"><value>Incompatible component</value></data>
   <data name="Advanced.PlanCandidate" xml:space="preserve"><value>WinCore will prepare SensorHost, an on-demand service for CPU and motherboard temperatures. Installation through User Account Control is blocked in this candidate. PawnIO is installed manually from its official site.</value></data>
   <data name="Advanced.Activating" xml:space="preserve"><value>Activation in progress</value></data>
   <data name="Advanced.ActivatingDetails" xml:space="preserve"><value>Activation in progress. You can close this window: the check keeps running in the background, has a time limit, and the result appears in Settings › Advanced features.</value></data>
-  <data name="Advanced.DisableLimitedOnly" xml:space="preserve"><value>Disable SensorHost (removal blocked)</value></data>
   <data name="AppHub.Recommended" xml:space="preserve"><value>Recommended</value></data>
   <data name="AppHub.SearchHeading" xml:space="preserve"><value>Search results</value></data>
   <data name="AppHub.SearchSelected" xml:space="preserve"><value>Selected apps</value></data>
@@ -5585,7 +5539,6 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Updater.Simple.Confirm" xml:space="preserve"><value>The update to {0} is ready. WinCore Manager will close and reopen after the update.</value></data>
   <data name="Updater.Simple.Preferences" xml:space="preserve"><value>Advanced preferences</value></data>
   <data name="Uninstaller.MsiContextUnverified" xml:space="preserve"><value>The MSI product could not be verified as belonging to the user or the computer. Uninstall did not start.</value></data>
-  <data name="Sensors.Simple.SetupGuide" xml:space="preserve"><value>Set up monitoring</value></data>
   <data name="Administrator.DashboardStandard" xml:space="preserve"><value>Standard mode — some features require authorization.</value></data>
   <data name="Administrator.CardTitle" xml:space="preserve"><value>Some features need administrator permission</value></data>
   <data name="Administrator.CardBody" xml:space="preserve"><value>WinCore works normally for reading information and managing apps. Changing protected Windows settings, performing maintenance and certain operations require authorizing administrator access.</value></data>
@@ -6123,10 +6076,6 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Benchmark.Phase.Disk" xml:space="preserve"><value>Disk: {0}, {1}</value></data>
   <data name="Benchmark.Phase.Gpu.nebula" xml:space="preserve"><value>Nebula: shaders and fill rate</value></data>
   <data name="Benchmark.Phase.Gpu.asteroids" xml:space="preserve"><value>Asteroid field: geometry</value></data>
-  <data name="Benchmark.Phase.Network.connect" xml:space="preserve"><value>Connecting to the test server…</value></data>
-  <data name="Benchmark.Phase.Network.latency" xml:space="preserve"><value>Measuring latency…</value></data>
-  <data name="Benchmark.Phase.Network.down" xml:space="preserve"><value>Measuring download…</value></data>
-  <data name="Benchmark.Phase.Network.up" xml:space="preserve"><value>Measuring upload…</value></data>
   <data name="Benchmark.Telemetry.None" xml:space="preserve"><value>No sensor reading right now.</value></data>
   <data name="Benchmark.Telemetry.CpuTemp" xml:space="preserve"><value>CPU {0} °C</value></data>
   <data name="Benchmark.Telemetry.CpuClock" xml:space="preserve"><value>CPU {0} GHz</value></data>
@@ -6209,20 +6158,8 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Benchmark.Disk.FileSize" xml:space="preserve"><value>{0} file</value></data>
   <data name="Benchmark.Disk.Written" xml:space="preserve"><value>Written by the test</value></data>
   <data name="Benchmark.Disk.WrittenNote" xml:space="preserve"><value>Total written to the temporary file, already removed</value></data>
-  <data name="Benchmark.Network.Title" xml:space="preserve"><value>Internet test</value></data>
-  <data name="Benchmark.Network.Warning" xml:space="preserve"><value>This test downloads and uploads real data: up to 200 MB in each direction, about 400 MB in total. On metered or mobile connections, this uses your data allowance.</value></data>
-  <data name="Benchmark.Network.Privacy" xml:space="preserve"><value>It only connects to Cloudflare's test server (speed.cloudflare.com). The upload contains only zeros; no hardware, inventory or history data leaves the computer.</value></data>
-  <data name="Benchmark.Network.Intro" xml:space="preserve"><value>Measures latency and variation by opening TCP connections, then download and upload with 4 parallel connections, discarding the first second.</value></data>
-  <data name="Benchmark.Network.NotScored" xml:space="preserve"><value>The internet depends on the provider, not on the PC, so it is not part of the WinCore Score.</value></data>
-  <data name="Benchmark.Network.Run" xml:space="preserve"><value>Test internet</value></data>
-  <data name="Benchmark.Network.Confirm" xml:space="preserve"><value>The test will connect to {0} and may transfer up to {1} MB in total. Continue?</value></data>
-  <data name="Benchmark.Network.Empty" xml:space="preserve"><value>The internet has not been tested yet. It is only tested when you ask.</value></data>
   <data name="Benchmark.Network.Down" xml:space="preserve"><value>Download</value></data>
   <data name="Benchmark.Network.Up" xml:space="preserve"><value>Upload</value></data>
-  <data name="Benchmark.Network.Latency" xml:space="preserve"><value>Latency</value></data>
-  <data name="Benchmark.Network.Jitter" xml:space="preserve"><value>Variation between samples: {0} ms</value></data>
-  <data name="Benchmark.Network.Endpoint" xml:space="preserve"><value>Server</value></data>
-  <data name="Benchmark.Network.Data" xml:space="preserve"><value>Data transferred</value></data>
   <data name="Benchmark.Stress.Intro" xml:space="preserve"><value>Loads the chosen parts and follows temperature, clock, load and power live. The engine stops by itself on excessive temperature, sensor loss, calculation error, graphics failure or maximum time.</value></data>
   <data name="Benchmark.Stress.TargetLabel" xml:space="preserve"><value>Parts</value></data>
   <data name="Benchmark.Stress.TargetCpu" xml:space="preserve"><value>Processor</value></data>
@@ -6336,7 +6273,6 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Benchmark.Error.DiskCreate" xml:space="preserve"><value>Windows did not allow creating the test file on {0}.</value></data>
   <data name="Benchmark.Error.DiskPath" xml:space="preserve"><value>The test folder points somewhere else (junction or symbolic link). For safety, the test did not run.</value></data>
   <data name="Benchmark.Error.DiskTimeout" xml:space="preserve"><value>The disk stopped responding during the test.</value></data>
-  <data name="Benchmark.Error.NetworkUnreachable" xml:space="preserve"><value>Could not reach {0}. Check the connection.</value></data>
   <data name="Benchmark.Provisional.Short" xml:space="preserve"><value>provisional score</value></data>
   <data name="Benchmark.Provisional.Note" xml:space="preserve"><value>Provisional score: the processor reference is still being calibrated. Compare this result only with other WCS-1 tests.</value></data>
   <data name="Benchmark.Rating.Label" xml:space="preserve"><value>Rating: {0}</value></data>
@@ -6368,11 +6304,6 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Benchmark.Disk.IopsHeader" xml:space="preserve"><value>IOPS R / W</value></data>
   <data name="Benchmark.Disk.LatencyHeader" xml:space="preserve"><value>Latency R / W (µs)</value></data>
   <data name="Benchmark.Disk.Free" xml:space="preserve"><value>free</value></data>
-  <data name="Benchmark.Network.Cap" xml:space="preserve"><value>Up to {0} MB in total, only after you confirm.</value></data>
-  <data name="Benchmark.Network.EndpointTitle" xml:space="preserve"><value>Test server</value></data>
-  <data name="Benchmark.Network.Consumption" xml:space="preserve"><value>Last measurement</value></data>
-  <data name="Benchmark.Network.Downloaded" xml:space="preserve"><value>Data received</value></data>
-  <data name="Benchmark.Network.Uploaded" xml:space="preserve"><value>Data sent</value></data>
   <data name="Benchmark.Stress.Conditions" xml:space="preserve"><value>Safety conditions</value></data>
   <data name="Benchmark.Stress.SensorOk" xml:space="preserve"><value>Trusted reading. Stops automatically at {0} °C.</value></data>
   <data name="Benchmark.Stress.SensorMissing" xml:space="preserve"><value>No trusted reading right now.</value></data>
@@ -9291,18 +9222,6 @@ Reduces the wait time for compatible submenus. It does not increase processor or
   <data name="Network.Dns.Recommended.CompareNote" xml:space="preserve"><value>The best option is highlighted only within the same filtering policy; different policies are not treated as equivalent.</value></data>
   <data name="Network.Dns.Recommended.Fewer" xml:space="preserve"><value>Showing {0} of up to 5 alternatives: the other providers had no official pair with both addresses approved in this test.</value></data>
   <data name="Network.Dns.Recommended.Capped" xml:space="preserve"><value>Showing the 5 best alternatives among {0} eligible providers.</value></data>
-  <data name="Network.Diagnostics.InternetTest.SharedNote" xml:space="preserve"><value>Uses the same engine as Benchmark → Network → Test internet and shares history and the last measurement.</value></data>
-  <data name="Network.Diagnostics.InternetTest.AuthorizationPending" xml:space="preserve"><value>Triggering this test remains conditioned on the owner's decision about authorization to use Cloudflare's public infrastructure. No connection is made until that decision is recorded.</value></data>
-  <data name="Network.Diagnostics.InternetTest.Action.Start" xml:space="preserve"><value>Test speed</value></data>
-  <data name="Network.Diagnostics.InternetTest.Download" xml:space="preserve"><value>Download</value></data>
-  <data name="Network.Diagnostics.InternetTest.Upload" xml:space="preserve"><value>Upload</value></data>
-  <data name="Network.Diagnostics.InternetTest.Latency" xml:space="preserve"><value>Latency</value></data>
-  <data name="Network.Diagnostics.InternetTest.Server" xml:space="preserve"><value>Server used</value></data>
-  <data name="Network.Diagnostics.InternetTest.Transferred" xml:space="preserve"><value>Data transferred</value></data>
-  <data name="Network.Diagnostics.InternetTest.TransferredValue" xml:space="preserve"><value>{0} MB total (download {1} MB · upload {2} MB)</value></data>
-  <data name="Network.Diagnostics.InternetTest.MeasuredAt" xml:space="preserve"><value>Last measurement: {0}</value></data>
-  <data name="Network.Diagnostics.InternetTest.NoMeasurement" xml:space="preserve"><value>No compatible speed measurement in the shared history.</value></data>
-  <data name="Network.Diagnostics.InternetTest.HistoryFailed" xml:space="preserve"><value>The measurement was displayed but could not be saved to the shared history.</value></data>
   <data name="Network.Scanner.Description" xml:space="preserve"><value>Discover the devices connected to your local network. The scanner looks for active IP addresses and, when possible, identifies computers, phones, routers, printers, and other equipment, showing their names, manufacturers, and MAC addresses. Identification depends on each device&apos;s response, so not every device may be recognized.</value></data>
   <data name="Network.Dns.Simple.Description" xml:space="preserve"><value>DNS helps your computer find the websites you visit. This test compares the performance and reliability of different DNS servers on your connection and shows options you can configure manually in Windows. The test is informational only and does not change settings.</value></data>
   <data name="Network.Dns.AllProviders.Open" xml:space="preserve"><value>View all</value></data>
@@ -9353,7 +9272,6 @@ Reduces the wait time for compatible submenus. It does not increase processor or
   <data name="Network.Dns.AllProviders.Reason.AlternateNotMeasured" xml:space="preserve"><value>Alternate address not measured in this run.</value></data>
   <data name="Network.Dns.AllProviders.Reason.AlternateNotEligible" xml:space="preserve"><value>Alternate address not eligible: {0}</value></data>
   <data name="Network.Dns.AllProviders.Reason.PairNotRecommended" xml:space="preserve"><value>Official pair does not meet the recommendation criteria.</value></data>
-  <data name="Benchmark.Network.UseExternal" xml:space="preserve"><value>The built-in internet test is not available in this version. To measure your connection speed, use the external services in Network &amp; Internet → Network Diagnostics.</value></data>
   <data name="DriverInfo.Filter.All" xml:space="preserve"><value>Devices</value></data>
   <data name="DriverInfo.Filter.AllHint" xml:space="preserve"><value>Show all devices and clear search, category, and state.</value></data>
   <data name="DriverInfo.Filter.ProblemsHint" xml:space="preserve"><value>Show only present devices with a problem other than disabled.</value></data>

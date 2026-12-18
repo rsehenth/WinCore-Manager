@@ -450,8 +450,7 @@ public partial class App : Application
         services.AddSingleton<IAdvancedSetupProvider, CandidateAdvancedSetupProvider>();
         services.AddSingleton(sp => new AdvancedSensors(new FunctionalStateStore(FunctionalDirectory("AdvancedSensors")),
             sp.GetRequiredService<IAdvancedSensorEndpoint>(), sp.GetRequiredService<IAdvancedSetupProvider>()));
-        services.AddSingleton(sp => new AdvancedSensorsViewModel(sp.GetRequiredService<AdvancedSensors>(),
-            sp.GetRequiredService<IExternalNavigation>()));
+        services.AddSingleton(sp => new AdvancedSensorsViewModel(sp.GetRequiredService<AdvancedSensors>()));
         services.AddSingleton<ISensorProviderFactory, WindowsSensorFactory>();
         services.AddSingleton<ISensorScheduler>(sp =>
         {
@@ -513,7 +512,6 @@ public partial class App : Application
         {
             ReadMemoryInventory = () => sp.GetRequiredService<IRamProvider>().Read(CancellationToken.None),
             ReadStorageInventory = () => sp.GetRequiredService<IStorageProvider>().Read(CancellationToken.None),
-            NetworkOperations = sp.GetRequiredService<INetworkOperationGate>(),
         });
         services.AddSingleton<INetworkAdapterProvider, SystemNetworkAdapterProvider>();
         services.AddSingleton<NetworkAdapterCatalogService>();
@@ -602,10 +600,7 @@ public partial class App : Application
             sp.GetRequiredService<WinCoreManager.Services.Network.Diagnostics.StabilityMonitorEngine>(),
             sp.GetRequiredService<WinCoreManager.Services.Network.Diagnostics.TracerouteEngine>(),
             sp.GetRequiredService<WinCoreManager.Services.Network.Diagnostics.NetworkDiagnosticHistoryStore>(),
-            sp.GetRequiredService<WinCoreManager.Services.Benchmark.BenchmarkHistory>(),
-            sp.GetRequiredService<INetworkOperationGate>(),
-            () => new WinCoreManager.Services.Benchmark.NetworkBenchmark(),
-            () => WinCoreManager.Services.Benchmark.InternetTestAuthorization.ProviderUseAuthorized));
+            sp.GetRequiredService<INetworkOperationGate>()));
         services.AddSingleton(sp => new NetworkViewModel(
             sp.GetRequiredService<NetworkScannerViewModel>(),
             sp.GetRequiredService<DnsBenchmarkViewModel>(),

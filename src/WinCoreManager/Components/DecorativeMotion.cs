@@ -55,7 +55,6 @@ public sealed class AnimatedLogo : Grid
     }
 
     internal MotionLoopState LoopState => _loop.State;
-    internal bool ShowsLayers => _layers == true;
 
     private void Build()
     {
@@ -258,31 +257,49 @@ public sealed class BannerFx : Border
     }
 }
 
-/// <summary>Setas do cabeçalho de Atualizações: uma imagem 3D girada pelo WPF conforme a operação real.</summary>
+/// <summary>Setas de Atualizações: uma imagem 3D girada pelo WPF conforme a operação real.</summary>
 public sealed class UpdatesSpinner : Grid
 {
     public static readonly DependencyProperty ActivityProperty = DependencyProperty.Register(nameof(Activity), typeof(UpdatesIconActivity),
         typeof(UpdatesSpinner), new PropertyMetadata(UpdatesIconActivity.Idle,
             static (d, e) => ((UpdatesSpinner)d).OnActivityChanged((UpdatesIconActivity)e.NewValue)));
+    public static readonly DependencyProperty ShowStaticActivityProperty = DependencyProperty.Register(nameof(ShowStaticActivity), typeof(bool),
+        typeof(UpdatesSpinner), new PropertyMetadata(false, static (d, _) => ((UpdatesSpinner)d).UpdateActivityMarker()));
 
     private readonly MotionGate _gate;
     private readonly MotionLoop _loop = new();
     private readonly RotateTransform _spin = new();
     private readonly Image _image = new() { IsHitTestVisible = false, RenderTransformOrigin = new Point(.5, .5) };
+    private readonly Ellipse _activityMarker = new()
+    {
+        Width = 7,
+        Height = 7,
+        StrokeThickness = 1,
+        HorizontalAlignment = HorizontalAlignment.Right,
+        VerticalAlignment = VerticalAlignment.Top,
+        Margin = new Thickness(0, 1, 1, 0),
+        IsHitTestVisible = false,
+        Visibility = Visibility.Collapsed,
+    };
     private bool? _rich;
 
     public UpdatesSpinner()
     {
         _image.RenderTransform = _spin;
         RenderOptions.SetBitmapScalingMode(_image, BitmapScalingMode.HighQuality);
+        _activityMarker.SetResourceReference(Shape.FillProperty, "AccentTextBrush");
+        _activityMarker.SetResourceReference(Shape.StrokeProperty, "AccentBrush");
         Children.Add(_image);
+        Children.Add(_activityMarker);
         _gate = new MotionGate(this, Sync);
         Loaded += (_, _) => Sync();
     }
 
     public UpdatesIconActivity Activity { get => (UpdatesIconActivity)GetValue(ActivityProperty); set => SetValue(ActivityProperty, value); }
+    public bool ShowStaticActivity { get => (bool)GetValue(ShowStaticActivityProperty); set => SetValue(ShowStaticActivityProperty, value); }
 
     internal MotionLoopState LoopState => _loop.State;
+    internal bool ActivityMarkerVisible => _activityMarker.Visibility == Visibility.Visible;
 
     private bool Spinning => Activity is UpdatesIconActivity.Checking or UpdatesIconActivity.Working;
 
@@ -305,6 +322,7 @@ public sealed class UpdatesSpinner : Grid
             if (!Spinning) Rest(0);
         }
         else if (Spinning) _loop.Run(Turn);
+        UpdateActivityMarker();
     }
 
     private void OnActivityChanged(UpdatesIconActivity activity)
@@ -315,6 +333,7 @@ public sealed class UpdatesSpinner : Grid
         if (!_gate.Allowed)
         {
             Rest(0);
+            UpdateActivityMarker();
             return;
         }
         switch (activity)
@@ -332,7 +351,11 @@ public sealed class UpdatesSpinner : Grid
                 Rest(0);
                 break;
         }
+        UpdateActivityMarker();
     }
+
+    private void UpdateActivityMarker() =>
+        _activityMarker.Visibility = ShowStaticActivity && Spinning && !_gate.Allowed ? Visibility.Visible : Visibility.Collapsed;
 
     private void Rest(double angle)
     {

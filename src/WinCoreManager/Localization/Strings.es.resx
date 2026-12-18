@@ -1945,9 +1945,6 @@ Tamaño estimado: {1}. Compruebe si hay archivos que quiera restaurar.</value>
   <data name="Message.ShowWindowContentsWhileDragging" xml:space="preserve">
     <value>Mostrar el contenido de la ventana al arrastrarla</value>
   </data>
-  <data name="Message.SimulatedUninstallNoProcessWasStarted" xml:space="preserve">
-    <value>Desinstalación simulada. No se inició ningún proceso.</value>
-  </data>
   <data name="Message.SizeUnavailable" xml:space="preserve">
     <value>Tamaño no disponible</value>
   </data>
@@ -3526,9 +3523,6 @@ Versión instalada: {0}. El paquete y los manifiestos se verificarán con SHA-25
   </data>
   <data name="UI.Sensors" xml:space="preserve">
     <value>Sensores</value>
-  </data>
-  <data name="UI.SensorsWinCoreManager" xml:space="preserve">
-    <value>Sensores · WinCore Manager</value>
   </data>
   <data name="UI.Size" xml:space="preserve">
     <value>Tamaño</value>
@@ -5912,9 +5906,6 @@ Carpeta sugerida
   <data name="Optional.Empty" xml:space="preserve">
     <value>Ninguna aplicación coincide con los filtros.</value>
   </data>
-  <data name="Optional.Partial" xml:space="preserve">
-    <value>No se pudo verificar parte del inventario.</value>
-  </data>
   <data name="Optional.State.Available" xml:space="preserve">
     <value>Apta</value>
   </data>
@@ -5933,15 +5924,6 @@ Carpeta sugerida
   <data name="Optional.Appx" xml:space="preserve">
     <value>APPX/MSIX</value>
   </data>
-  <data name="Optional.Win32" xml:space="preserve">
-    <value>Win32</value>
-  </data>
-  <data name="Optional.AppxMethod" xml:space="preserve">
-    <value>Usuario actual · Eliminación del paquete oficial</value>
-  </data>
-  <data name="Optional.Win32Method" xml:space="preserve">
-    <value>Desinstalador oficial registrado de la aplicación</value>
-  </data>
   <data name="Optional.LowImpact" xml:space="preserve">
     <value>Impacto específico de la aplicación</value>
   </data>
@@ -5956,12 +5938,6 @@ Carpeta sugerida
   </data>
   <data name="Optional.Summary" xml:space="preserve">
     <value>Completadas: {0} · Con error: {1} · Canceladas: {2} · Bloqueadas: {3}</value>
-  </data>
-  <data name="Optional.Stop" xml:space="preserve">
-    <value>La cola se detiene después de la operación actual.</value>
-  </data>
-  <data name="Optional.OperationError" xml:space="preserve">
-    <value>Se produjo un error al realizar el seguimiento de la eliminación.</value>
   </data>
   <data name="Optional.LinkError" xml:space="preserve">
     <value>No se pudo abrir la página oficial.</value>
@@ -6574,9 +6550,6 @@ Carpeta sugerida
   <data name="Common.Control" xml:space="preserve">
     <value>Control</value>
   </data>
-  <data name="AppHub.Title" xml:space="preserve">
-    <value>Central de Apps</value>
-  </data>
   <data name="AppHub.Check" xml:space="preserve">
     <value>Comprobar instaladas</value>
   </data>
@@ -6663,9 +6636,6 @@ Carpeta sugerida
   </data>
   <data name="AppHub.DeleteKit" xml:space="preserve">
     <value>Eliminar kit</value>
-  </data>
-  <data name="AppHub.Loading" xml:space="preserve">
-    <value>Comprobando qué está ya instalado…</value>
   </data>
   <data name="AppHub.EmptyTitle" xml:space="preserve">
     <value>No se encontraron aplicaciones</value>
@@ -7456,53 +7426,14 @@ Carpeta sugerida
   <data name="Advanced.LimitedDetails" xml:space="preserve">
     <value>En modo limitado, algunas temperaturas y operaciones administrativas pueden no estar disponibles. Puede cambiar su elección en Configuración.</value>
   </data>
-  <data name="Advanced.DisableDetails" xml:space="preserve">
-    <value>Esta cuenta cambiará al modo limitado. Windows solicitará consentimiento para detener y quitar SensorHost. PawnIO es compartido y permanece instalado.</value>
-  </data>
   <data name="Advanced.Title" xml:space="preserve">
     <value>Características avanzadas</value>
-  </data>
-  <data name="Advanced.Switch" xml:space="preserve">
-    <value>Usar características avanzadas</value>
   </data>
   <data name="Advanced.Activate" xml:space="preserve">
     <value>Habilitar características avanzadas</value>
   </data>
   <data name="Advanced.ContinueLimited" xml:space="preserve">
     <value>Continuar con limitaciones</value>
-  </data>
-  <data name="Advanced.Check" xml:space="preserve">
-    <value>Comprobar componentes</value>
-  </data>
-  <data name="Advanced.Repair" xml:space="preserve">
-    <value>Reparar configuración</value>
-  </data>
-  <data name="Advanced.Disable" xml:space="preserve">
-    <value>Desactivar y quitar SensorHost</value>
-  </data>
-  <data name="Advanced.RestoreLimited" xml:space="preserve">
-    <value>Restaurar el modo limitado</value>
-  </data>
-  <data name="Advanced.SettingsIntro" xml:space="preserve">
-    <value>Compruebe los componentes de supervisión y cambie su elección para este perfil.</value>
-  </data>
-  <data name="Advanced.SetupLabel" xml:space="preserve">
-    <value>Configuración</value>
-  </data>
-  <data name="Advanced.AvailableLabel" xml:space="preserve">
-    <value>Características disponibles</value>
-  </data>
-  <data name="Advanced.ErrorLabel" xml:space="preserve">
-    <value>Último error</value>
-  </data>
-  <data name="Advanced.IntervalLabel" xml:space="preserve">
-    <value>Intervalo de lectura</value>
-  </data>
-  <data name="Advanced.Seconds" xml:space="preserve">
-    <value>{0} s</value>
-  </data>
-  <data name="Advanced.Version" xml:space="preserve">
-    <value>versión {0}</value>
   </data>
   <data name="Advanced.Checking" xml:space="preserve">
     <value>Comprobando…</value>
@@ -7573,15 +7504,6 @@ Carpeta sugerida
   <data name="Advanced.PawnUnavailable" xml:space="preserve">
     <value>Dispositivo PawnIO no disponible</value>
   </data>
-  <data name="Advanced.PawnManual" xml:space="preserve">
-    <value>Visite el sitio del fabricante para instalar o actualizar PawnIO manualmente.</value>
-  </data>
-  <data name="Advanced.PawnSite" xml:space="preserve">
-    <value>Sitio web oficial de PawnIO</value>
-  </data>
-  <data name="Advanced.PawnLinkFailed" xml:space="preserve">
-    <value>No se pudo abrir el sitio web oficial de PawnIO.</value>
-  </data>
   <data name="Advanced.PreferenceReadFailed" xml:space="preserve">
     <value>No se pudo leer la preferencia de su perfil.</value>
   </data>
@@ -7630,15 +7552,6 @@ Carpeta sugerida
   <data name="Advanced.HostStopped" xml:space="preserve">
     <value>SensorHost verificado, actualmente detenido</value>
   </data>
-  <data name="Advanced.SensorHostLabel" xml:space="preserve">
-    <value>SensorHost</value>
-  </data>
-  <data name="Advanced.PawnIoLabel" xml:space="preserve">
-    <value>PawnIO</value>
-  </data>
-  <data name="Advanced.DisableCandidate" xml:space="preserve">
-    <value>Esta cuenta cambiará al modo limitado. La eliminación administrativa de SensorHost está bloqueada en este candidato.</value>
-  </data>
   <data name="Advanced.NoSensorReadings" xml:space="preserve">
     <value>SensorHost respondió, pero aún no ha proporcionado una lectura válida.</value>
   </data>
@@ -7653,9 +7566,6 @@ Carpeta sugerida
   </data>
   <data name="Advanced.ActivatingDetails" xml:space="preserve">
     <value>Activación en curso. Puede cerrar esta ventana: la comprobación sigue ejecutándose en segundo plano, tiene un límite de tiempo y el resultado aparece en Configuración › Características avanzadas.</value>
-  </data>
-  <data name="Advanced.DisableLimitedOnly" xml:space="preserve">
-    <value>Desactivar SensorHost (eliminación bloqueada)</value>
   </data>
   <data name="AppHub.Recommended" xml:space="preserve">
     <value>Recomendado</value>
@@ -7896,9 +7806,6 @@ Carpeta sugerida
   </data>
   <data name="Uninstaller.MsiContextUnverified" xml:space="preserve">
     <value>No se pudo verificar que el producto MSI pertenezca al usuario o al equipo. La desinstalación no se inició.</value>
-  </data>
-  <data name="Sensors.Simple.SetupGuide" xml:space="preserve">
-    <value>Configurar la supervisión</value>
   </data>
   <data name="Administrator.DashboardStandard" xml:space="preserve">
     <value>Modo estándar: algunas características requieren autorización.</value>
@@ -9507,18 +9414,6 @@ Carpeta sugerida
   <data name="Benchmark.Phase.Gpu.asteroids" xml:space="preserve">
     <value>Campo de asteroides: geometría</value>
   </data>
-  <data name="Benchmark.Phase.Network.connect" xml:space="preserve">
-    <value>Conectando con el servidor de prueba…</value>
-  </data>
-  <data name="Benchmark.Phase.Network.latency" xml:space="preserve">
-    <value>Midiendo la latencia…</value>
-  </data>
-  <data name="Benchmark.Phase.Network.down" xml:space="preserve">
-    <value>Midiendo la descarga…</value>
-  </data>
-  <data name="Benchmark.Phase.Network.up" xml:space="preserve">
-    <value>Midiendo la carga…</value>
-  </data>
   <data name="Benchmark.Telemetry.None" xml:space="preserve">
     <value>No hay ninguna lectura de sensor en este momento.</value>
   </data>
@@ -9765,47 +9660,11 @@ Carpeta sugerida
   <data name="Benchmark.Disk.WrittenNote" xml:space="preserve">
     <value>Total escrito en el archivo temporal, ya eliminado</value>
   </data>
-  <data name="Benchmark.Network.Title" xml:space="preserve">
-    <value>Prueba de Internet</value>
-  </data>
-  <data name="Benchmark.Network.Warning" xml:space="preserve">
-    <value>Esta prueba descarga y carga datos reales: hasta 200 MB en cada dirección, unos 400 MB en total. En conexiones de datos móviles o con límite, consume su franquicia de datos.</value>
-  </data>
-  <data name="Benchmark.Network.Privacy" xml:space="preserve">
-    <value>Solo se conecta al servidor de prueba de Cloudflare (speed.cloudflare.com). La carga contiene solo ceros; ningún dato de hardware, inventario o historial sale del equipo.</value>
-  </data>
-  <data name="Benchmark.Network.Intro" xml:space="preserve">
-    <value>Mide la latencia y la variación abriendo conexiones TCP, y después la descarga y la carga con 4 conexiones paralelas, descartando el primer segundo.</value>
-  </data>
-  <data name="Benchmark.Network.NotScored" xml:space="preserve">
-    <value>Internet depende del proveedor, no del PC, por lo que no forma parte de WinCore Score.</value>
-  </data>
-  <data name="Benchmark.Network.Run" xml:space="preserve">
-    <value>Probar Internet</value>
-  </data>
-  <data name="Benchmark.Network.Confirm" xml:space="preserve">
-    <value>La prueba se conectará a {0} y podría transferir hasta {1} MB en total. ¿Continuar?</value>
-  </data>
-  <data name="Benchmark.Network.Empty" xml:space="preserve">
-    <value>Internet aún no se ha probado. Solo se prueba cuando usted lo solicita.</value>
-  </data>
   <data name="Benchmark.Network.Down" xml:space="preserve">
     <value>Descarga</value>
   </data>
   <data name="Benchmark.Network.Up" xml:space="preserve">
     <value>Carga</value>
-  </data>
-  <data name="Benchmark.Network.Latency" xml:space="preserve">
-    <value>Latencia</value>
-  </data>
-  <data name="Benchmark.Network.Jitter" xml:space="preserve">
-    <value>Variación entre muestras: {0} ms</value>
-  </data>
-  <data name="Benchmark.Network.Endpoint" xml:space="preserve">
-    <value>Servidor</value>
-  </data>
-  <data name="Benchmark.Network.Data" xml:space="preserve">
-    <value>Datos transferidos</value>
   </data>
   <data name="Benchmark.Stress.Intro" xml:space="preserve">
     <value>Carga las partes elegidas y sigue la temperatura, la frecuencia, la carga y la potencia en tiempo real. El motor se detiene por sí solo ante temperatura excesiva, pérdida de sensores, error de cálculo, fallo gráfico o tiempo máximo.</value>
@@ -10146,9 +10005,6 @@ Carpeta sugerida
   <data name="Benchmark.Error.DiskTimeout" xml:space="preserve">
     <value>El disco dejó de responder durante la prueba.</value>
   </data>
-  <data name="Benchmark.Error.NetworkUnreachable" xml:space="preserve">
-    <value>No se pudo acceder a {0}. Compruebe la conexión.</value>
-  </data>
   <data name="Benchmark.Provisional.Short" xml:space="preserve">
     <value>puntuación provisional</value>
   </data>
@@ -10241,21 +10097,6 @@ Carpeta sugerida
   </data>
   <data name="Benchmark.Disk.Free" xml:space="preserve">
     <value>libre</value>
-  </data>
-  <data name="Benchmark.Network.Cap" xml:space="preserve">
-    <value>Hasta {0} MB en total, solo después de su confirmación.</value>
-  </data>
-  <data name="Benchmark.Network.EndpointTitle" xml:space="preserve">
-    <value>Servidor de prueba</value>
-  </data>
-  <data name="Benchmark.Network.Consumption" xml:space="preserve">
-    <value>Última medición</value>
-  </data>
-  <data name="Benchmark.Network.Downloaded" xml:space="preserve">
-    <value>Datos recibidos</value>
-  </data>
-  <data name="Benchmark.Network.Uploaded" xml:space="preserve">
-    <value>Datos enviados</value>
   </data>
   <data name="Benchmark.Stress.Conditions" xml:space="preserve">
     <value>Condiciones de seguridad</value>
@@ -16173,18 +16014,6 @@ Reduce el tiempo de espera de los submenús compatibles. No aumenta el rendimien
   <data name="Network.Dns.Recommended.CompareNote" xml:space="preserve"><value>La mejor opción se destaca solo dentro de la misma política de filtrado; las políticas diferentes no se tratan como equivalentes.</value></data>
   <data name="Network.Dns.Recommended.Fewer" xml:space="preserve"><value>Mostrando {0} de hasta 5 alternativas: los demás proveedores no tenían un par oficial con ambas direcciones aprobadas en esta prueba.</value></data>
   <data name="Network.Dns.Recommended.Capped" xml:space="preserve"><value>Mostrando las 5 mejores alternativas entre {0} proveedores elegibles.</value></data>
-  <data name="Network.Diagnostics.InternetTest.SharedNote" xml:space="preserve"><value>Usa el mismo motor de Benchmark → Red → Probar Internet y comparte el historial y la última medición.</value></data>
-  <data name="Network.Diagnostics.InternetTest.AuthorizationPending" xml:space="preserve"><value>La ejecución de esta prueba sigue condicionada a la decisión del propietario sobre la autorización de uso de la infraestructura pública de Cloudflare. No se realiza ninguna conexión hasta que se registre esa decisión.</value></data>
-  <data name="Network.Diagnostics.InternetTest.Action.Start" xml:space="preserve"><value>Probar velocidad</value></data>
-  <data name="Network.Diagnostics.InternetTest.Download" xml:space="preserve"><value>Descarga</value></data>
-  <data name="Network.Diagnostics.InternetTest.Upload" xml:space="preserve"><value>Carga</value></data>
-  <data name="Network.Diagnostics.InternetTest.Latency" xml:space="preserve"><value>Latencia</value></data>
-  <data name="Network.Diagnostics.InternetTest.Server" xml:space="preserve"><value>Servidor utilizado</value></data>
-  <data name="Network.Diagnostics.InternetTest.Transferred" xml:space="preserve"><value>Datos transferidos</value></data>
-  <data name="Network.Diagnostics.InternetTest.TransferredValue" xml:space="preserve"><value>{0} MB en total (descarga {1} MB · carga {2} MB)</value></data>
-  <data name="Network.Diagnostics.InternetTest.MeasuredAt" xml:space="preserve"><value>Última medición: {0}</value></data>
-  <data name="Network.Diagnostics.InternetTest.NoMeasurement" xml:space="preserve"><value>No hay ninguna medición de velocidad compatible en el historial compartido.</value></data>
-  <data name="Network.Diagnostics.InternetTest.HistoryFailed" xml:space="preserve"><value>La medición se mostró, pero no se pudo guardar en el historial compartido.</value></data>
   <data name="Network.Scanner.Description" xml:space="preserve"><value>Descubra los dispositivos conectados a su red local. El escáner busca direcciones IP activas y, cuando es posible, identifica computadoras, teléfonos, routers, impresoras y otros equipos, mostrando sus nombres, fabricantes y direcciones MAC. La identificación depende de la respuesta de cada dispositivo, por lo que no todos pueden reconocerse.</value></data>
   <data name="Network.Dns.Simple.Description" xml:space="preserve"><value>El DNS ayuda a su equipo a encontrar los sitios web que visita. Esta prueba compara el rendimiento y la fiabilidad de distintos servidores DNS en su conexión e indica opciones que puede configurar manualmente en Windows. La prueba es solo informativa y no cambia la configuración.</value></data>
   <data name="Network.Dns.AllProviders.Open" xml:space="preserve"><value>Ver todos</value></data>
@@ -16235,7 +16064,6 @@ Reduce el tiempo de espera de los submenús compatibles. No aumenta el rendimien
   <data name="Network.Dns.AllProviders.Reason.AlternateNotMeasured" xml:space="preserve"><value>Dirección alternativa no medida en esta ejecución.</value></data>
   <data name="Network.Dns.AllProviders.Reason.AlternateNotEligible" xml:space="preserve"><value>Dirección alternativa no elegible: {0}</value></data>
   <data name="Network.Dns.AllProviders.Reason.PairNotRecommended" xml:space="preserve"><value>El par oficial no cumple los criterios de recomendación.</value></data>
-  <data name="Benchmark.Network.UseExternal" xml:space="preserve"><value>La prueba de internet integrada no está disponible en esta versión. Para medir la velocidad de la conexión, use los servicios externos en Red e Internet → Diagnóstico de Red.</value></data>
   <data name="DriverInfo.Filter.All" xml:space="preserve"><value>Dispositivos</value></data>
   <data name="DriverInfo.Filter.AllHint" xml:space="preserve"><value>Mostrar todos los dispositivos y borrar búsqueda, categoría y estado.</value></data>
   <data name="DriverInfo.Filter.ProblemsHint" xml:space="preserve"><value>Mostrar solo dispositivos presentes con un problema distinto de deshabilitado.</value></data>

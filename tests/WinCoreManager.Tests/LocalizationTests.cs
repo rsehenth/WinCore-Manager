@@ -466,7 +466,7 @@ public class LocalizationTests
         loc.Apply("pt-BR");
         var scheduler = new CountingScheduler();
         var panel = new SensorPanelViewModel(scheduler);
-        var sensors = new SensorWindow(panel) { ShowInTaskbar = false, ShowActivated = false };
+        var sensors = new Window { Content = new SensorPanel { DataContext = panel }, ShowInTaskbar = false, ShowActivated = false };
         const string command = @"C:\Windows\System32\sfc.exe /verifyonly";
         var confirmation = new MaintenanceConfirmDialog(new MaintenanceConfirmationRequest
         {
@@ -479,10 +479,9 @@ public class LocalizationTests
             panel.SetActive(true);
             await Task.Yield();
             Assert.Equal(1, scheduler.Starts);
-            Assert.Contains("Sensores", sensors.Title);
+            Assert.Contains(Descendants<Button>(sensors), button => Equals("Pausar", button.Content));
             loc.Apply("en-US");
             await Task.Yield();
-            Assert.Contains("Sensors", sensors.Title);
             Assert.Contains(Descendants<Button>(sensors), button => Equals("Pause", button.Content));
             Assert.Contains(Descendants<Button>(confirmation), button => Equals("Cancel", button.Content));
             Assert.Contains(Descendants<TextBlock>(confirmation), block => block.Text == command);

@@ -217,20 +217,6 @@ public class UninstallBatchRunnerTests : IDisposable
     }
 
     [Fact]
-    public async Task ExecutorSimuladoNuncaIniciaProcesso()
-    {
-        var program = CreateProgram("A");
-        var simulated = new SimulatedUninstallExecutor();
-        var history = new FakeHistoryService();
-        var runner = new UninstallBatchRunner(new UninstallPlanner(), simulated, history);
-
-        var report = await runner.RunAsync([program]);
-
-        Assert.Equal(1, report.SuccessCount);
-        Assert.Contains("simulada", report.Results[0].Message, StringComparison.OrdinalIgnoreCase);
-    }
-
-    [Fact]
     public async Task CancelamentoAntesDoInicioMarcaTudoComoCancelado()
     {
         var programs = new[] { CreateProgram("A"), CreateProgram("B") };

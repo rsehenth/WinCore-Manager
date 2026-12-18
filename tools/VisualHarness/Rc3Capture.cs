@@ -128,15 +128,14 @@ internal static partial class Program
         model.NavItems.Single(item => item.ViewModel is UninstallersViewModel).IsSelected = true;
         await Settle(260);
         Save((FrameworkElement)owner.Content, "04-uninstaller");
-        var catalog = OptionalWindowsApps.Classify(
+        var apps = new WindowsAppsViewModel(model.Uninstallers, _ => Task.FromResult<IReadOnlyList<OptionalPackage>?>(
         [
             Package("Microsoft.GetHelp"),
             Package("Microsoft.WindowsFeedbackHub"),
             Package("Microsoft.Windows.Photos"),
             Package("Microsoft.MicrosoftStickyNotes", false),
-        ], [], new UninstallPlanner());
-        var optional = new OptionalWindowsAppsWindow(_ => Task.FromResult(catalog), model.Uninstallers)
-        { Owner = owner, Width = width, Height = 570 };
+        ]));
+        var optional = new WindowsAppsWindow(owner, apps) { Width = width, Height = 570 };
         optional.Show();
         await Settle(240);
         SaveDialog(optional, "05-optional");

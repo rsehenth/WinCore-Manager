@@ -87,6 +87,5 @@ tests remain the source of truth for the current behavior.
   recorded in `LICENSING.md` and `THIRD-PARTY-NOTICES.md`. The public Network Diagnostics interface exposes only four fixed external links (Cloudflare, LibreSpeed,
   Fast.com and Speedtest by Ookla, with the `/pt` path in the Portuguese locale), opened exclusively by explicit action in the default browser. Validation accepts
   only HTTPS, the default port, no credentials, query or fragment, with exact hosts and paths.
-- The integrated Diagnostics route that would reuse `NetworkBenchmark`, the history and the gate remains conditional on the owner's authorization to use Cloudflare's
-  public infrastructure, and is not exposed by default. The Benchmark module keeps its own network test separately for `https://speed.cloudflare.com/`, with a
-  generic User-Agent, zero-filled upload, an initial ramp and a 200 MB limit per direction; its availability and authorization are handled within the Benchmark itself.
+- The built-in speed test engine (`NetworkBenchmark`) was retired in 1.1.4; neither Network Diagnostics nor Benchmark starts integrated speed traffic.
+  Network results already stored in the Benchmark history stay readable, comparable and exportable.

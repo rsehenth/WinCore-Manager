@@ -27,10 +27,6 @@ public partial class ResidueScanViewModelTests
             var model = new UninstallersViewModel(new FakeProgramInventory(), planner,
                 new UninstallBatchRunner(planner, new FakeUninstallExecutor(), new FakeHistoryService()),
                 new FakeResidueAnalysisService());
-            var apps = OptionalWindowsApps.Classify([Rc3FunctionalTests.Package("Microsoft.GetHelp"),
-                Rc3FunctionalTests.Package("Microsoft.WindowsFeedbackHub", false),
-                Rc3FunctionalTests.Package("Microsoft.Windows.Photos")], [], planner);
-            var optional = new OptionalWindowsAppsWindow(_ => Task.FromResult(apps), model) { Width = width };
             var program = new InstalledProgram { Name = "Fixture app" };
             var source = new FakeResidueAnalysisService
             {
@@ -59,23 +55,6 @@ public partial class ResidueScanViewModelTests
                 Assert.Contains("94%", DialogGet<TextBlock>(details, "Overview").Text);
                 Assert.True(DialogGet<ItemsControl>(details, "Metrics").Items.Count > 3);
 
-                optional.Show();
-                await DialogUntil(() => DialogGet<ItemsControl>(optional, "Suggested").Items.Count == 2);
-                var suggested = DialogGet<ItemsControl>(optional, "Suggested").Items.Cast<OptionalAppRow>().ToArray();
-                var other = Assert.IsType<OptionalAppRow>(DialogGet<ItemsControl>(optional, "Others").Items[0]);
-                Assert.All(suggested, item => Assert.False(item.IsSelected));
-                Assert.False(other.IsSelected);
-                Assert.False(Assert.Single(suggested, row => row.App.State == OptionalAppState.Protected).Eligible);
-                Assert.False(DialogGet<Button>(optional, "Remove").IsEnabled);
-                other.IsSelected = true;
-                Assert.True(DialogGet<Button>(optional, "Remove").IsEnabled);
-                DialogGet<TextBox>(optional, "Search").Text = "No matching fixture";
-                Assert.Empty(DialogGet<ItemsControl>(optional, "Suggested").Items);
-                Assert.True(other.IsSelected);
-                DialogGet<CheckBox>(optional, "ShowAbsent").IsChecked = true;
-                DialogGet<TextBox>(optional, "Search").Text = "Microsoft.Todos";
-                Assert.Single(DialogGet<ItemsControl>(optional, "Suggested").Items);
-
                 residue.Show();
                 await DialogUntil(() => residueModel.Rows.Count == 3);
                 var resultTabs = DialogGet<TabControl>(residue, "ResultTabs");
@@ -96,12 +75,10 @@ public partial class ResidueScanViewModelTests
                 residueModel.SelectEligible(true);
                 Assert.Equal(2, residueModel.SelectedCount);
                 Assert.Empty(writer.Operations);
-                Assert.Equal(language == "en-US" ? "Optional Windows apps" : "Aplicativos opcionais do Windows", optional.Title);
             }
             finally
             {
                 residue.Close();
-                optional.Close();
                 details.Close();
                 ThemeResources.Install(Application.Current.Resources, previousTheme);
                 LocalizationService.Current.Apply(previousLanguage);

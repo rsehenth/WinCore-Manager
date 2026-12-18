@@ -61,7 +61,7 @@ public sealed partial class HardwareSensorTests
             var placeholder = new TestSettings();
             var settings = new SettingsViewModel(placeholder, new FakeHistoryService(),
                 new StartupPresentationTests.OfflineWinGet(), theme: null,
-                advanced: new AdvancedSensorsViewModel(advanced, new SensorNoNavigation()),
+                advanced: new AdvancedSensorsViewModel(advanced),
                 selfUpdate: new SelfUpdateViewModel(placeholder, StartupPresentationTests.NoReleaseChecks,
                     GitHubReleases.InstalledVersion, placeholder.DataDirectory));
             var main = StartupPresentationTests.CreateFixtureMain(settings);
@@ -78,7 +78,6 @@ public sealed partial class HardwareSensorTests
                 // A infraestrutura interna de diagnóstico continua ligada ao modelo, agora sem bloco visual.
                 Assert.NotNull(main.Sensors.Advanced);
                 Assert.Same(settings.Advanced, main.Sensors.Advanced);
-                Assert.Empty(PostRc22Etapa1.Visuals<AdvancedSensorsSettings>(panel));
                 // A aquisição de temperatura da CPU continua usando o SensorHost fora de uma sessão elevada.
                 Assert.IsType<HostTemperatures>(WindowsSensorFactory.CpuTemperature(advanced, elevated: false));
 
@@ -142,12 +141,6 @@ public sealed partial class HardwareSensorTests
             catch (IOException) { }
             catch (UnauthorizedAccessException) { }
         }
-    }
-
-    private sealed class SensorNoNavigation : IExternalNavigation
-    {
-        public bool OpenWeb(Uri uri) => false;
-        public bool OpenFileLocation(string path) => false;
     }
 
     private sealed class SensorOfflineEndpoint : IAdvancedSensorEndpoint

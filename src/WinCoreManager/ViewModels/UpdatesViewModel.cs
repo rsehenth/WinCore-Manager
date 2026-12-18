@@ -494,11 +494,6 @@ public partial class UpdatesViewModel : ViewModelBase
     [NotifyCanExecuteChangedFor(nameof(CancelUpdateCommand))]
     private bool _isCancelRequested;
 
-    partial void OnIsCancelRequestedChanged(bool value)
-    {
-        if (value) IconActivity = UpdatesIconActivity.Stopped;
-    }
-
     [RelayCommand(CanExecute = nameof(CanCancelUpdate))]
     private void CancelUpdate()
     {

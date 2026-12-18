@@ -78,7 +78,7 @@ The format is chosen by the bytes' signature (the URL may use another extension)
 | Microsoft Visual C++ Redistributable | `vc-redist` | — | No confirmed product logo | No | Corporate brand removed from the remote source |
 | Visual C++ Redistributable All-in-One | `vc-aio` | — | No confirmed product logo | No | Publisher favicon removed from the remote source |
 | DirectX End-User Runtime Web Installer | `directx` | Embedded — AppLogos/directx.png | Rights holder's mark, used for identification | Yes | — |
-| .NET Framework 3.5 | `framework35` | Embedded — dotnet_framework_35.png | Microsoft's .NET mark | Yes | — |
+| .NET Framework 3.5 | `framework35` | Embedded — AppLogos/framework35.png | Microsoft's .NET mark | Yes | — |
 | .NET Desktop Runtime 8 | `desktop8` | Remote — dotnet.microsoft.com | Microsoft's .NET mark | After Update | — |
 | .NET Desktop Runtime 10 | `desktop10` | Remote — dotnet.microsoft.com | Microsoft's .NET mark | After Update | — |
 | .NET Desktop Runtime 11 | `desktop11` | Remote — dotnet.microsoft.com | Microsoft's .NET mark | After Update | — |

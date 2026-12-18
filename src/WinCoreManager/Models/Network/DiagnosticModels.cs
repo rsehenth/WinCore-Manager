@@ -42,14 +42,6 @@ public enum DiagnosticRunState
     Busy,
 }
 
-public enum DiagnosticCheckStatus
-{
-    Passed,
-    Warning,
-    Failed,
-    Skipped,
-}
-
 public sealed record DiagnosticCheck(
     DiagnosticCheckKind Kind,
     DiagnosticCheckState State,

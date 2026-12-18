@@ -300,6 +300,7 @@ public sealed partial class StartupPresentationTests
     private sealed class IconWinGet : IWinGetService
     {
         public bool Available = true;
+        public bool IgnoreCancellation;
         public Func<Task<ProcessRunResult>> Upgrade = () => Task.FromResult(new ProcessRunResult { ExitCode = 0 });
         public TaskCompletionSource? ScanGate;
         public string? ExecutablePath => null;
@@ -307,7 +308,11 @@ public sealed partial class StartupPresentationTests
         public Task<WinGetAvailability> DetectAsync(CancellationToken cancellationToken = default) => Task.FromResult(LastDetection!);
         public async Task<WinGetScanResult> ListUpdatesAsync(CancellationToken cancellationToken = default)
         {
-            if (ScanGate is { } gate) await gate.Task.WaitAsync(cancellationToken);
+            if (ScanGate is { } gate)
+            {
+                if (IgnoreCancellation) await gate.Task;
+                else await gate.Task.WaitAsync(cancellationToken);
+            }
             return new() { Packages = [new WinGetPackage { Name = "Um", Id = "Test.One", InstalledVersion = "1.0", AvailableVersion = "2.0" }] };
         }
         public Task<ProcessRunResult> UpgradePackageAsync(WinGetPackage package, Action<string>? onOutputLine, CancellationToken cancellationToken) => Upgrade();
@@ -330,12 +335,127 @@ public sealed partial class StartupPresentationTests
         Assert.Equal(UpdatesIconActivity.Stopped, vm.IconActivity);
 
         winget.Available = true;
+        winget.IgnoreCancellation = true;
         winget.ScanGate = new();
         scan = vm.RefreshCommand.ExecuteAsync(null);
         vm.CancelUpdateCommand.Execute(null);
-        Assert.Equal(UpdatesIconActivity.Stopped, vm.IconActivity);
+        Assert.Equal(UpdatesIconActivity.Checking, vm.IconActivity);
+        winget.ScanGate.SetResult();
         await scan;
         Assert.Equal(UpdatesIconActivity.Stopped, vm.IconActivity);
+    });
+
+    [Fact]
+    public Task Visual03D_sidebar_updates_icon_tracks_shared_activity_while_away_and_motion_suspension() => WpfTestThread.Run(async () =>
+    {
+        var system = Motion.SystemAllows;
+        var active = Motion.IsWindowActive;
+        Motion.SystemAllows = () => true;
+        Motion.IsWindowActive = _ => true;
+        ThemeResources.Install(Application.Current.Resources, AppTheme.Dark);
+        var winget = new IconWinGet { IgnoreCancellation = true };
+        var vm = new ScreenFixture().CreateMain(winget);
+        await vm.Updates.LoadCommand.ExecuteAsync(null);
+        var window = SidebarWindow(vm);
+        try
+        {
+            var panel = Assert.IsType<Border>(window.FindName("SidebarPanel"));
+            var updates = vm.NavItems.Single(item => ReferenceEquals(item.ViewModel, vm.Updates));
+            var dashboard = vm.NavItems.Single(item => ReferenceEquals(item.ViewModel, vm.Dashboard));
+            await WaitUntilAsync(() =>
+            {
+                window.UpdateLayout();
+                return Descendants<RadioButton>(panel).Any(button => ReferenceEquals(button.DataContext, updates));
+            });
+            var button = Descendants<RadioButton>(panel).Single(candidate => ReferenceEquals(candidate.DataContext, updates));
+            var spinner = Assert.Single(Descendants<UpdatesSpinner>(button));
+            Assert.Equal(24, spinner.ActualWidth);
+            Assert.Equal(24, spinner.ActualHeight);
+            Assert.Equal(UpdatesIconActivity.Completed, spinner.Activity);
+            Assert.Equal(MotionLoopState.Stopped, spinner.LoopState);
+            Assert.False(spinner.ActivityMarkerVisible);
+
+            updates.IsSelected = true;
+            await WaitUntilAsync(() => ReferenceEquals(vm.CurrentViewModel, vm.Updates));
+            Assert.Equal(MotionLoopState.Stopped, spinner.LoopState);
+
+            winget.ScanGate = new();
+            var scan = vm.Updates.RefreshCommand.ExecuteAsync(null);
+            await WaitUntilAsync(() => spinner.Activity == UpdatesIconActivity.Checking);
+            Assert.Equal(MotionLoopState.Running, spinner.LoopState);
+            Assert.False(spinner.ActivityMarkerVisible);
+            Assert.Equal(LocalizationService.Current["UpdateOperation.Progress.QueryingSources"], button.ToolTip);
+            Assert.Equal(LocalizationService.Current["UpdateOperation.Progress.QueryingSources"],
+                System.Windows.Automation.AutomationProperties.GetHelpText(button));
+
+            dashboard.IsSelected = true;
+            await WaitUntilAsync(() => ReferenceEquals(vm.CurrentViewModel, vm.Dashboard));
+            Assert.Equal(UpdatesIconActivity.Checking, spinner.Activity);
+            Assert.Equal(MotionLoopState.Running, spinner.LoopState);
+            Assert.DoesNotContain(Descendants<UpdatesPage>(window), page => page.IsVisible);
+
+            vm.IsSidebarCollapsed = true;
+            await SettleSidebarAsync(window, MainWindow.CollapsedSidebarWidth);
+            Assert.Equal(24, spinner.ActualWidth);
+            Assert.Equal(24, spinner.ActualHeight);
+            Assert.Equal(LocalizationService.Current["UpdateOperation.Progress.QueryingSources"], button.ToolTip);
+
+            var surface = (FrameworkElement)window.Content;
+            Motion.SetSuspended(surface, true);
+            await WaitUntilAsync(() => spinner.LoopState == MotionLoopState.Paused);
+            Assert.Equal(MotionLoopState.Paused, spinner.LoopState);
+            Assert.True(spinner.ActivityMarkerVisible);
+            Motion.SetSuspended(surface, false);
+            await WaitUntilAsync(() => spinner.LoopState == MotionLoopState.Running);
+            Assert.Equal(MotionLoopState.Running, spinner.LoopState);
+            Assert.False(spinner.ActivityMarkerVisible);
+
+            vm.Updates.CancelUpdateCommand.Execute(null);
+            Assert.Equal(UpdatesIconActivity.Checking, spinner.Activity);
+            Assert.Equal(MotionLoopState.Running, spinner.LoopState);
+            winget.ScanGate.SetResult();
+            await scan.WaitAsync(TimeSpan.FromSeconds(5));
+            await WaitUntilAsync(() => spinner.Activity == UpdatesIconActivity.Stopped);
+            Assert.Equal(MotionLoopState.Stopped, spinner.LoopState);
+            Assert.False(spinner.ActivityMarkerVisible);
+            Assert.Equal(button.Content, button.ToolTip);
+
+            var run = new TaskCompletionSource<ProcessRunResult>();
+            winget.Upgrade = () => run.Task;
+            vm.Updates.AllSelected = true;
+            var batch = vm.Updates.UpdateSelectedCommand.ExecuteAsync(null);
+            await WaitUntilAsync(() => spinner.Activity == UpdatesIconActivity.Working);
+            Assert.Equal(UpdatesIconActivity.Working, spinner.Activity);
+            Assert.Equal(MotionLoopState.Running, spinner.LoopState);
+            Assert.Equal(LocalizationService.Current["Message.Updating"], button.ToolTip);
+            Assert.Same(vm.Dashboard, vm.CurrentViewModel);
+            run.SetResult(new ProcessRunResult { ExitCode = 0 });
+            await batch.WaitAsync(TimeSpan.FromSeconds(5));
+            await WaitUntilAsync(() => spinner.Activity == UpdatesIconActivity.Completed);
+            Assert.Equal(MotionLoopState.Stopped, spinner.LoopState);
+            Assert.False(spinner.ActivityMarkerVisible);
+            Assert.Equal(button.Content, button.ToolTip);
+
+            ThemeResources.Install(Application.Current.Resources, AppTheme.FullBlack);
+            winget.ScanGate = new();
+            scan = vm.Updates.RefreshCommand.ExecuteAsync(null);
+            await WaitUntilAsync(() => spinner.Activity == UpdatesIconActivity.Checking);
+            Assert.Equal(MotionLoopState.Stopped, spinner.LoopState);
+            Assert.True(spinner.ActivityMarkerVisible);
+            Assert.Equal(LocalizationService.Current["UpdateOperation.Progress.QueryingSources"], button.ToolTip);
+            winget.ScanGate.SetResult();
+            await scan.WaitAsync(TimeSpan.FromSeconds(5));
+            await WaitUntilAsync(() => spinner.Activity == UpdatesIconActivity.Completed);
+            Assert.Equal(MotionLoopState.Stopped, spinner.LoopState);
+            Assert.False(spinner.ActivityMarkerVisible);
+        }
+        finally
+        {
+            window.Close();
+            Motion.SystemAllows = system;
+            Motion.IsWindowActive = active;
+            ThemeResources.Install(Application.Current.Resources, AppTheme.Dark);
+        }
     });
 
     [Theory]

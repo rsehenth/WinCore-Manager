@@ -48,8 +48,8 @@ reference for each subject remains in the specialized documents listed at the en
   See [Network and Internet](NETWORK-DIAGNOSTICS.md).
 - **App Center and WinGet:** a curated catalog with WinGet/Store/official-page sources, local kits, queue and history; publication to the
   WinGet catalog keeps its own manifest and does not change the app's P-256 updater. See [WinGet and publication](../security/WINGET-PUBLICATION.md).
-- **Interface contracts:** [Functional UI Contracts](../integration/FUNCTIONAL-UI-CONTRACTS.md),
-  [Nebula Feature UI Spec](../integration/NEBULA-FEATURE-UI-SPEC.md) and [Nebula Design System](../design/NEBULA-DESIGN-SYSTEM.md).
+- **Interface contracts:** [Functional UI Contracts](../integration/FUNCTIONAL-UI-CONTRACTS.md)
+  and [Nebula Design System](../design/NEBULA-DESIGN-SYSTEM.md).
 - **Licensing and provenance:** the GPL-3.0 license of the combined application, notices in `distribution/licenses/`,
   [LICENSING.md](../LICENSING.md), [THIRD-PARTY-NOTICES.md](../../THIRD-PARTY-NOTICES.md),
   [APP-CENTER-LOCAL-ICONS.md](../APP-CENTER-LOCAL-ICONS.md) and [NOTICE-IEEE-OUI.md](../../distribution/licenses/NOTICE-IEEE-OUI.md).

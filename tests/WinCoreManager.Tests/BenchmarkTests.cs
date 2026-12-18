@@ -399,125 +399,6 @@ public sealed partial class BenchmarkScoringTests : IDisposable
     }
 }
 
-public sealed partial class BenchmarkScoringTests
-{
-    [Fact]
-    public async Task Unreachable_endpoint_fails_quickly_with_a_clear_reason()
-    {
-        var network = new NetworkBenchmark(new Uri("http://127.0.0.1:9/"), connectTimeout: TimeSpan.FromMilliseconds(250));
-        var clock = Stopwatch.StartNew();
-        var e = await Assert.ThrowsAsync<BenchmarkUnavailableException>(() => network.RunAsync(null, CancellationToken.None, 0.1));
-        Assert.Equal("Benchmark.Error.NetworkUnreachable", e.Key);
-        Assert.True(clock.Elapsed < TimeSpan.FromSeconds(10));
-    }
-
-    [Fact]
-    public async Task Cancellation_is_honoured()
-    {
-        using var cancel = new CancellationTokenSource();
-        cancel.Cancel();
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => new NetworkBenchmark(new Uri("http://127.0.0.1:9/")).RunAsync(null, cancel.Token));
-    }
-
-    [Fact]
-    public void Latency_uses_median_without_the_cold_first_sample_and_reports_jitter()
-    {
-        var (latency, jitter) = NetworkBenchmark.Summarize([90, 10, 12, 11, 13, 10]);
-        Assert.Equal(11, latency);
-        Assert.Equal(Math.Round((2 + 1 + 2 + 3) / 4d, 1), jitter);
-        Assert.Equal("GRU", NetworkBenchmark.RayColo("8f1c2a3b4c5d6e7f-GRU"));
-        Assert.Null(NetworkBenchmark.RayColo("abc"));
-        Assert.Equal(200_000_000, NetworkBenchmark.DefaultCapBytes);
-    }
-
-    [Fact]
-    public async Task Redirects_are_rejected_and_transfer_cap_is_strictly_enforced()
-    {
-        static int FreePort()
-        {
-            using var l = new TcpListener(IPAddress.Loopback, 0);
-            l.Start();
-            return ((IPEndPoint)l.LocalEndpoint).Port;
-        }
-
-        // 1) Redirecionamento HTTP (302) deve ser rejeitado (AllowAutoRedirect = false)
-        var redirectPort = FreePort();
-        using (var server = new HttpListener())
-        {
-            server.Prefixes.Add($"http://127.0.0.1:{redirectPort}/");
-            server.Start();
-            var loop = Task.Run(async () =>
-            {
-                try
-                {
-                    var ctx = await server.GetContextAsync();
-                    ctx.Response.StatusCode = 302;
-                    ctx.Response.RedirectLocation = "http://127.0.0.1:9/evil";
-                    ctx.Response.Close();
-                }
-                catch (HttpListenerException) { }
-            });
-            var net = new NetworkBenchmark(new Uri($"http://127.0.0.1:{redirectPort}/"), capBytes: 128 * 1024, connectTimeout: TimeSpan.FromSeconds(2));
-            var err = await Assert.ThrowsAsync<BenchmarkUnavailableException>(() => net.RunAsync(null, CancellationToken.None, 0.05));
-            Assert.Equal("Benchmark.Error.NetworkUnreachable", err.Key);
-            server.Stop();
-            await loop;
-        }
-
-        // 2) Teto de bytes por direção é respeitado mesmo com 4 conexões concorrentes
-        var capPort = FreePort();
-        const long cap = 256 * 1024;
-        var payload = new byte[64 * 1024];
-        using (var server = new HttpListener())
-        {
-            server.Prefixes.Add($"http://127.0.0.1:{capPort}/");
-            server.Start();
-            using var stop = new CancellationTokenSource();
-            var serve = Task.Run(async () =>
-            {
-                while (!stop.IsCancellationRequested)
-                {
-                    HttpListenerContext ctx;
-                    try { ctx = await server.GetContextAsync(); }
-                    catch { break; }
-                    _ = Task.Run(async () =>
-                    {
-                        try
-                        {
-                            if (ctx.Request.Url!.AbsolutePath == "/__up")
-                            {
-                                await ctx.Request.InputStream.CopyToAsync(Stream.Null);
-                                ctx.Response.StatusCode = 200;
-                            }
-                            else if (ctx.Request.Url.Query.Contains("bytes=0", StringComparison.Ordinal))
-                            {
-                                ctx.Response.Headers["cf-meta-colo"] = "TST";
-                                ctx.Response.StatusCode = 200;
-                            }
-                            else
-                            {
-                                ctx.Response.StatusCode = 200;
-                                await ctx.Response.OutputStream.WriteAsync(payload);
-                            }
-                            ctx.Response.Close();
-                        }
-                        catch { try { ctx.Response.Abort(); } catch { } }
-                    });
-                }
-            });
-            var net = new NetworkBenchmark(new Uri($"http://127.0.0.1:{capPort}/"), capBytes: cap, connectTimeout: TimeSpan.FromSeconds(3));
-            var result = await net.RunAsync(null, CancellationToken.None, 0.1);
-            stop.Cancel();
-            server.Stop();
-            await serve;
-            Assert.Equal("TST", result.Colo);
-            Assert.InRange(result.DownBytes, 1, cap);
-            Assert.InRange(result.UpBytes, 1, cap);
-            Assert.InRange(result.DownBytes + result.UpBytes, 1, cap * 2);
-        }
-    }
-}
-
 internal sealed class FakeTelemetry(Func<TelemetrySample?> read) : IBenchmarkTelemetry
 {
     public int Holds;
@@ -765,60 +646,13 @@ public sealed class BenchmarkViewModelTests : IDisposable
     };
 
     [Fact]
-    public async Task Network_benchmark_respects_shared_gate_and_releases_it_after_failure()
-    {
-        var gate = new NetworkOperationGate();
-        var vm = new BenchmarkViewModel(new BenchmarkHistory(Path.Combine(_dir, "benchmarks.json")))
-        {
-            NetworkOperations = gate,
-            NetworkTestAuthorized = true,
-            Confirm = (_, _, _) => true,
-        };
-        vm.NetworkFactory = () => throw new ApplicationException("boom");
-        using (gate.TryAcquire("scanner"))
-        {
-            await vm.Run(BenchmarkKind.Network);
-            Assert.Equal(BenchmarkViewModel.L("Network.Error.Busy"), vm.Message);
-            Assert.Empty(vm.Runs);
-            await vm.Run(BenchmarkKind.Gpu);
-            Assert.Equal(BenchmarkViewModel.L("Benchmark.Gpu.HostUnavailable"), vm.Error);
-        }
-
-        await Assert.ThrowsAsync<ApplicationException>(() => vm.Run(BenchmarkKind.Network));
-        using var lease = gate.TryAcquire("dns");
-        Assert.NotNull(lease);
-    }
-
-    [Theory]
-    [InlineData(false, true)]
-    [InlineData(true, false)]
-    public async Task Network_benchmark_needs_provider_authorization_and_an_explicit_yes(bool authorized, bool hasConfirm)
-    {
-        var started = 0;
-        var asked = 0;
-        var vm = new BenchmarkViewModel(new BenchmarkHistory(Path.Combine(_dir, "benchmarks.json")))
-        {
-            NetworkTestAuthorized = authorized,
-            Confirm = hasConfirm ? (_, _, _) => { asked++; return true; } : null,
-        };
-        vm.NetworkFactory = () => { started++; throw new ApplicationException("The engine must stay unreachable."); };
-
-        await vm.Run(BenchmarkKind.Network);
-        vm.RunNetworkCommand.Execute(null);
-
-        Assert.Equal(0, started);
-        Assert.Equal(0, asked);
-        Assert.Empty(vm.Runs);
-        Assert.False(vm.IsBusy);
-        Assert.Equal(authorized, vm.IsNetworkTestAvailable);
-    }
-
-    [Fact]
-    public void Default_build_keeps_the_built_in_speed_test_unavailable_and_points_to_external_services()
+    public async Task Retired_built_in_speed_test_never_starts_from_the_benchmark()
     {
         var vm = Create();
-        Assert.False(vm.IsNetworkTestAvailable);
-        Assert.Equal(BenchmarkViewModel.L("Benchmark.Network.UseExternal"), vm.NetworkEmpty);
+        await vm.Run(BenchmarkKind.Network);
+        Assert.Empty(vm.Runs);
+        Assert.False(vm.IsBusy);
+        Assert.Equal("", vm.Error);
     }
 
     [Fact]
@@ -869,11 +703,12 @@ public sealed class BenchmarkViewModelTests : IDisposable
         {
             DurationScale = 0.02,
             Telemetry = new FakeTelemetry(() => null),
-            NetworkTestAuthorized = true,
-            Confirm = (_, _, _) => true,
         };
-        vm.NetworkFactory = () => throw new ApplicationException("boom");
-        await Assert.ThrowsAsync<ApplicationException>(() => vm.Run(BenchmarkKind.Network));
+        var gpu = new BenchmarkPresentationTests.ControlledGpu();
+        gpu.Result.SetException(new ApplicationException("boom"));
+        vm.GpuHost = gpu;
+        await Assert.ThrowsAsync<ApplicationException>(() => vm.Run(BenchmarkKind.Gpu));
+        vm.GpuHost = null;
         Assert.False(vm.IsBusy);
         // o semáforo foi liberado: uma nova execução funciona normalmente
         await vm.Run(BenchmarkKind.Gpu);

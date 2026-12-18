@@ -19,7 +19,6 @@ public sealed partial class BenchmarkPresentationTests
     {
         ReadHardwareSnapshot = () => new(Hardware, [], Hardware.Gpu, Memory),
         ReadDriveSnapshot = () => [Drive],
-        NetworkFactory = () => throw new InvalidOperationException("The overview must work offline."),
     };
 
     [Theory]

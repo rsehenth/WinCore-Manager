@@ -40,15 +40,13 @@ public sealed class HomologacaoTests
     {
         // Screen readers use the UI Automation Toggle pattern, not a mouse click.
         var runs = 0;
-        var view = new AdvancedSensorsSettings
-        {
-            DataContext = new { ToggleCommand = new RelayCommand(() => runs++), CanInteract = true, PrefersAdvanced = false }
-        };
-        var window = new Window { Content = view, Width = 700, Height = 600, ShowInTaskbar = false, Left = -4000 };
+        var toggle = new CommandSwitch { Command = new RelayCommand(() => runs++) };
+        toggle.SetResourceReference(FrameworkElement.StyleProperty, "ToggleSwitch");
+        var window = new Window { Content = toggle, Width = 300, Height = 200, ShowInTaskbar = false, Left = -4000 };
         window.Show();
         try
         {
-            var peer = UIElementAutomationPeer.CreatePeerForElement((CheckBox)view.FindName("AdvancedSwitch")!);
+            var peer = UIElementAutomationPeer.CreatePeerForElement(toggle);
             ((IToggleProvider)peer.GetPattern(PatternInterface.Toggle)).Toggle();
             // The action may open a modal dialog, so the automation call must return before it runs.
             Assert.Equal(0, runs);
@@ -94,7 +92,7 @@ public sealed class HomologacaoTests
             "Models.HistoryRecord", "ViewModels.StartupStatusOption", "ViewModels.AppHubKit",
             "ViewModels.AppHubCard", "ViewModels.AppHubQueueRow", "ViewModels.AppHubHistoryRow", "Services.Hardware.DriverInformationDevice",
             "ViewModels.PrivacySettingGroup", "ViewModels.PrivacyHistoryRow", "ViewModels.TweakRow", "ViewModels.ResidueItemRow",
-            "ViewModels.QuarantineEntryRow", "Services.Uninstaller.WindowsAppRow", "Views.OptionalAppRow"
+            "ViewModels.QuarantineEntryRow", "Services.Uninstaller.WindowsAppRow"
         ];
         Assert.All(names, name =>
         {

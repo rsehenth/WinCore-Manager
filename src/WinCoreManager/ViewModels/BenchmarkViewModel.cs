@@ -60,12 +60,6 @@ public sealed partial class BenchmarkViewModel : ViewModelBase
     internal Func<bool>? ConfirmFull { get; set; }
     /// <summary>Escolha do arquivo de exportação (nome sugerido, filtro). Definida pela página.</summary>
     internal Func<string, string, string?>? PickSavePath { get; set; }
-    /// <summary>Teste de rede injetável (endpoint de produção por padrão).</summary>
-    internal Func<NetworkBenchmark> NetworkFactory { get; set; } = () => new NetworkBenchmark();
-    // The built-in speed test stays unreachable until the provider's authorization is documented.
-    internal bool NetworkTestAuthorized { get; init; } = InternetTestAuthorization.ProviderUseAuthorized;
-    public bool IsNetworkTestAvailable => NetworkTestAuthorized;
-    internal INetworkOperationGate? NetworkOperations { get; init; }
     /// <summary>Escala de duração dos testes (1 = metodologia WCS-1). Menor só nos testes automatizados.</summary>
     internal double DurationScale { get; set; } = 1;
     internal StressLimits Limits { get; set; } = StressLimits.Default;
@@ -156,9 +150,6 @@ public sealed partial class BenchmarkViewModel : ViewModelBase
     [ObservableProperty] private string _memorySetup = "";
     [ObservableProperty] private IReadOnlyList<BenchmarkDiskRow> _diskRows = [];
     [ObservableProperty] private IReadOnlyList<BenchmarkTile> _diskTiles = [];
-    [ObservableProperty] private IReadOnlyList<BenchmarkTile> _networkTiles = [];
-    [ObservableProperty] private IReadOnlyList<BenchmarkValueRow> _networkRows = [];
-    [ObservableProperty] private string _networkCap = "";
     [ObservableProperty] private IReadOnlyList<double?> _cpuTrend = [];
     [ObservableProperty] private IReadOnlyList<double?> _gpuTrend = [];
     [ObservableProperty] private IReadOnlyList<double?> _memoryTrend = [];
@@ -167,8 +158,6 @@ public sealed partial class BenchmarkViewModel : ViewModelBase
     [ObservableProperty] private string _gpuEmpty = "";
     [ObservableProperty] private string _memoryEmpty = "";
     [ObservableProperty] private string _diskEmpty = "";
-    [ObservableProperty] private string _networkEmpty = "";
-    public string NetworkHost => NetworkBenchmark.DefaultEndpoint.Host;
 
     public ObservableCollection<DiskTarget> Drives { get; }
     [ObservableProperty] private DiskTarget? _selectedDrive;
@@ -300,7 +289,6 @@ public sealed partial class BenchmarkViewModel : ViewModelBase
     [RelayCommand] private Task RunGpuAsync() => Run(BenchmarkKind.Gpu);
     [RelayCommand] private Task RunMemoryAsync() => Run(BenchmarkKind.Memory);
     [RelayCommand] private Task RunDiskAsync() => Run(BenchmarkKind.Disk);
-    [RelayCommand] private Task RunNetworkAsync() => Run(BenchmarkKind.Network);
 
     [RelayCommand]
     private Task RunComponentAsync(string? id) => id switch
@@ -318,7 +306,6 @@ public sealed partial class BenchmarkViewModel : ViewModelBase
         BenchmarkKind.Memory => TimeSpan.FromMinutes(3),
         BenchmarkKind.Disk => TimeSpan.FromMinutes(15),
         BenchmarkKind.Gpu => TimeSpan.FromMinutes(2),
-        BenchmarkKind.Network => TimeSpan.FromMinutes(2),
         BenchmarkKind.Full => TimeSpan.FromMinutes(25),
         _ => TimeSpan.FromMinutes(25),
     };
@@ -326,7 +313,8 @@ public sealed partial class BenchmarkViewModel : ViewModelBase
     /// <summary>Executa um teste com exclusão mútua, cancelamento e tempo máximo; salva o resultado (inclusive falha e cancelamento).</summary>
     internal async Task Run(BenchmarkKind kind)
     {
-        if (IsLoading || kind == BenchmarkKind.Network && !NetworkTestAuthorized) return;
+        // Network stays a readable history kind only; the built-in speed test engine was retired.
+        if (IsLoading || kind == BenchmarkKind.Network) return;
         if (!await _gate.WaitAsync(0))
         {
             Message = L("Benchmark.Busy");
@@ -335,19 +323,9 @@ public sealed partial class BenchmarkViewModel : ViewModelBase
         Error = "";
         Message = "";
         // dentro do semáforo: um segundo pedido com a janela aberta é recusado como "teste em andamento"
-        var declined = (kind == BenchmarkKind.Full && ConfirmFull?.Invoke() != true) ||
-            (kind == BenchmarkKind.Network && Confirm?.Invoke(L("Benchmark.Network.Title"),
-                L("Benchmark.Network.Confirm", NetworkBenchmark.DefaultEndpoint.Host, N(NetworkBenchmark.DefaultCapBytes * 2 / 1e6)),
-                "Benchmark.Network.Run") != true);
+        var declined = kind == BenchmarkKind.Full && ConfirmFull?.Invoke() != true;
         if (declined)
         {
-            _gate.Release();
-            return;
-        }
-        using var networkLease = kind == BenchmarkKind.Network ? NetworkOperations?.TryAcquire("benchmark") : null;
-        if (kind == BenchmarkKind.Network && NetworkOperations is not null && networkLease is null)
-        {
-            Message = L("Network.Error.Busy");
             _gate.Release();
             return;
         }
@@ -465,9 +443,6 @@ public sealed partial class BenchmarkViewModel : ViewModelBase
             case BenchmarkKind.Gpu:
                 var gpu = await RunGpu(progress, token);
                 return run with { Gpu = gpu, Outcome = BenchmarkOutcome.Completed, Score = gpu.Score };
-            case BenchmarkKind.Network:
-                var network = await NetworkFactory().RunAsync(progress, token, scale);
-                return run with { Network = network, Outcome = BenchmarkOutcome.Completed };
             case BenchmarkKind.Full:
                 return await RunFull(run, progress, token, scale);
             default:
@@ -607,7 +582,6 @@ public sealed partial class BenchmarkViewModel : ViewModelBase
             ["disk", "prepare"] => L("Benchmark.Phase.DiskPrepare"),
             ["disk", var t, var rw] => L("Benchmark.Phase.Disk", DiskTestName(t), L("Benchmark.Disk." + rw)),
             ["gpu", var scene] => L("Benchmark.Phase.Gpu." + scene),
-            ["network", var n] => L("Benchmark.Phase.Network." + n),
             _ => phase,
         };
     }
@@ -626,7 +600,6 @@ public sealed partial class BenchmarkViewModel : ViewModelBase
         RenderGpu();
         RenderMemory();
         RenderDisk();
-        RenderNetwork();
         RenderStress();
         RenderHistory();
         RenderDiskNote();
@@ -909,28 +882,6 @@ public sealed partial class BenchmarkViewModel : ViewModelBase
             new(L("Benchmark.Disk.Drive"), d.Drive, "", L("Benchmark.Disk.FileSize", StorageSize.Format((long)d.SizeMb * StorageSize.Mebibyte, Culture)) + ". " +
                 L("Benchmark.Component.Measured", Date(run.At))),
             new(L("Benchmark.Disk.Written"), StorageSize.Megabytes(d.BytesWritten).ToString("N1", Culture), "MB", L("Benchmark.Disk.WrittenNote")),
-        ];
-    }
-
-    private void RenderNetwork()
-    {
-        var run = InternetTestResults.LatestCompatible(_runs);
-        NetworkEmpty = run is not null ? "" : L(NetworkTestAuthorized ? "Benchmark.Network.Empty" : "Benchmark.Network.UseExternal");
-        NetworkCap = L("Benchmark.Network.Cap", N(NetworkBenchmark.DefaultCapBytes * 2 / 1e6));
-        var n = run?.Network;
-        NetworkTiles =
-        [
-            new(L("Benchmark.Network.Down"), R(n?.Down), "Mbps"),
-            new(L("Benchmark.Network.Up"), R(n?.Up), "Mbps"),
-            new(L("Benchmark.Network.Latency"), N(n?.Latency, 1), "ms", n is null ? "" : L("Benchmark.Network.Jitter", N(n.Jitter, 1))),
-        ];
-        if (n is null) { NetworkRows = []; return; }
-        NetworkRows =
-        [
-            new(L("Benchmark.Network.Endpoint"), n.Colo is null ? n.Host : $"{n.Host} ({n.Colo})", L("Benchmark.Component.Measured", Date(run!.At))),
-            new(L("Benchmark.Network.Downloaded"), $"{N(n.DownBytes / 1e6)} MB"),
-            new(L("Benchmark.Network.Uploaded"), $"{N(n.UpBytes / 1e6)} MB"),
-            new(L("Benchmark.Network.Data"), $"{N((n.DownBytes + n.UpBytes) / 1e6)} MB"),
         ];
     }
 

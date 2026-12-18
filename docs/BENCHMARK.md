@@ -202,7 +202,7 @@ outside the machine.
 | `Services/Benchmark/CpuBenchmark.cs` | `benchmark.py`: `_WORDS`, `KERNELS`, `_cpu_data`, `_run_kernel`, `cpu` | Port; .NET kernels |
 | `Services/Benchmark/MemoryBenchmark.cs` | `benchmark.py`: `_par`, `_chase_build`, `_chase`, `memory` | Port with native memory |
 | `Services/Benchmark/DiskBenchmark.cs` | `benchmark.py`: `DISK_TESTS`, `_tmp_dir`, `_sweep`, `drives`, `_qd_run`, `_drain`, `_remove`, `disk` | Port; additional safeguards (CREATE_NEW, final path, reparse points, write budget, PID-based sweep) |
-| `Services/Benchmark/NetworkBenchmark.cs` | `benchmark.py`: `NET_HOST`, `_transfer`, `network` | Port with HttpClient; limit reduced to 200 MB per direction |
+| `Services/Benchmark/NetworkBenchmark.cs` (removed in 1.1.4) | `benchmark.py`: `NET_HOST`, `_transfer`, `network` | Historical port with HttpClient; limit reduced to 200 MB per direction. The engine was retired in 1.1.4; stored network records remain readable, listed and exportable |
 | `Services/Benchmark/StressTest.cs` | `benchmark.py`: `stress_cpu`; `benchmark.js`: `throttleCheck`, `runStress` summary | Port of the verified load and throttling detection; thermal protection rewritten |
 | `Services/Benchmark/BenchmarkHistory.cs` | `benchmark.py`: `_read_history`, `_write_history`, `save_run`, `delete_run`, `clear_history` | Port; new JSON/CSV export |
 | `Services/Benchmark/GpuBenchmark.cs` | `benchmark.js`: ANGLE name cleanup, software detection, `scoreGpu` | Port |
