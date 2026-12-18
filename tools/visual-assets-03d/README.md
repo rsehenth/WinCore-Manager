@@ -1,41 +1,41 @@
-# Modelos dos recursos visuais 3D (1.1.1)
+# 3D visual asset models (1.1.1)
 
-Fontes dos PNGs em `src/WinCoreManager/Assets/Visual/`. Nada desta pasta entra na distribuição: o aplicativo
-incorpora só os PNGs.
+Sources of the PNGs in `src/WinCoreManager/Assets/Visual/`. Nothing in this folder ships with the distribution: the application
+embeds only the PNGs.
 
-## Procedência
+## Provenance
 
-| Recurso | Origem |
+| Asset | Source |
 |---|---|
-| `bezel-dark.png`, `bezel-light.png` | `bezel.sculta` (aro do medidor), sombreado por `shade.py` |
-| `needle-dark.png`, `needle-light.png` | `needle.sculta` (ponteiro), sombreado por `shade.py` |
-| `gear.png` | `gear.sculta` (engrenagem da Splash), sombreado por `shade.py` |
-| `updates-arrows.png` | `arrows.sculta` (setas de Atualizações), sombreado por `shade.py` |
-| `logo-plate.png`, `logo-core.png` | derivados do `Assets/logo.png` do projeto por `logo.py`; o original não é alterado |
-| `bar-rim-dark.png`, `bar-rim-light.png`, `bar-glass.png` | `bar.py` (moldura e vidro das barras de resultado do Benchmark, Etapa 03F), sombreados por `shade.py` |
+| `bezel-dark.png`, `bezel-light.png` | `bezel.sculta` (gauge bezel), shaded by `shade.py` |
+| `needle-dark.png`, `needle-light.png` | `needle.sculta` (gauge needle), shaded by `shade.py` |
+| `gear.png` | `gear.sculta` (Splash gear), shaded by `shade.py` |
+| `updates-arrows.png` | `arrows.sculta` (Updates arrows), shaded by `shade.py` |
+| `logo-plate.png`, `logo-core.png` | derived from the project's `Assets/logo.png` by `logo.py`; the original is not modified |
+| `bar-rim-dark.png`, `bar-rim-light.png`, `bar-glass.png` | `bar.py` (frame and glass for the Benchmark result bars, Step 03F), shaded by `shade.py` |
 
-Os modelos são originais deste projeto. Não há imagem de terceiros nem imagem gerada por IA.
+The models are original to this project. There is no third-party image and no AI-generated image.
 
-## Ferramenta
+## Tool
 
-- Sculta (ex-Forma): https://github.com/wrong-nebula/sculta, licença GPL-3.0-or-later.
-- Versão fixada: pacote npm `sculta-3d@0.4.7`.
-- Integridade: `sha512-oeWFnEh7Hopje/6h5GTnkAQCjExSiFHFs/9YKz3mlsMg93T00QEtr/w9lucLIJvlmY+zWeDGt5iK+vtElJ0lOg==`
-- SHA-256 do `.tgz`: `744818BC9810506E7C927C5AD13334487F1E2126FEB632444087BD514CA38CE7`
-- Uso restrito ao desenvolvimento, para gerar geometria. Nenhum código, binário ou WASM do Sculta está neste
-  repositório ou no aplicativo.
+- Sculta (formerly Forma): https://github.com/wrong-nebula/sculta, license GPL-3.0-or-later.
+- Pinned version: npm package `sculta-3d@0.4.7`.
+- Integrity: `sha512-oeWFnEh7Hopje/6h5GTnkAQCjExSiFHFs/9YKz3mlsMg93T00QEtr/w9lucLIJvlmY+zWeDGt5iK+vtElJ0lOg==`
+- SHA-256 of the `.tgz`: `744818BC9810506E7C927C5AD13334487F1E2126FEB632444087BD514CA38CE7`
+- Use is restricted to development, to generate geometry. No Sculta code, binary or WASM is in this
+  repository or in the application.
 
-## Como regenerar
+## How to regenerate
 
-Em uma cópia desta pasta, com Node 22+ e Python com `numpy` e `opencv-python`:
+In a copy of this folder, with Node 22+ and Python with `numpy` and `opencv-python`:
 
-1. `npm pack sculta-3d@0.4.7 --ignore-scripts`, conferir o hash e extrair em `../dl/package`.
-2. `python models.py` gera os `.sculta`.
-3. `node --permission --allow-fs-read=<pasta> --allow-fs-write=<pasta> render.mjs gear.sculta gear` gera `gear.obj`
-   (idem para `bezel`, `needle` e `arrows`).
-4. `python shade.py <modelo>.obj <saida>.png <px> <raio> <fixed|axial> <R,G,B>` com:
+1. `npm pack sculta-3d@0.4.7 --ignore-scripts`, check the hash and extract into `../dl/package`.
+2. `python models.py` generates the `.sculta` files.
+3. `node --permission --allow-fs-read=<folder> --allow-fs-write=<folder> render.mjs gear.sculta gear` generates `gear.obj`
+   (same for `bezel`, `needle` and `arrows`).
+4. `python shade.py <model>.obj <output>.png <px> <radius> <fixed|axial> <R,G,B>` with:
 
-   | Saída | px | raio | luz | tinta |
+   | Output | px | radius | light | tint |
    |---|---|---|---|---|
    | `bezel-dark.png` | 320 | 1.0 | fixed | 0.50,0.60,0.75 |
    | `bezel-light.png` | 320 | 1.0 | fixed | 0.80,0.85,0.92 |
@@ -44,6 +44,6 @@ Em uma cópia desta pasta, com Node 22+ e Python com `numpy` e `opencv-python`:
    | `gear.png` | 192 | 1.02 | axial | 0.80,0.92,1.0 |
    | `updates-arrows.png` | 192 | 1.20 | axial | 0.10,0.66,0.98 |
 
-5. `python logo.py`, a partir desta pasta no repositório, gera as duas camadas do logo.
-6. Barras do Benchmark: `python bar.py models`, `render.mjs` para `bar-rim` e `bar-glass` (como no passo 3) e
-   `python bar.py pngs <saida>` gera os três PNGs.
+5. `python logo.py`, run from this folder in the repository, generates the two logo layers.
+6. Benchmark bars: `python bar.py models`, `render.mjs` for `bar-rim` and `bar-glass` (as in step 3), and
+   `python bar.py pngs <output>` generates the three PNGs.

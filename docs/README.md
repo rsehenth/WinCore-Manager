@@ -17,8 +17,8 @@ This index organizes the active user guides, security and verification reference
 
 - [Security Policy](../SECURITY.md) — Responsible disclosure and GitHub private vulnerability reporting.
 - [Verify a Release](../CODE_SIGNING.md) — Public instructions for checking SHA-256, release signatures, and build provenance.
-- [Code Signing & SmartScreen](SIGNING.md) — SmartScreen reputation warning and the Authenticode signing pipeline (Portuguese).
-- [Updater P-256 Verification](UPDATER-P256.md) — ECDSA P-256 package/manifest signing and custody workflow (Portuguese).
+- [Code Signing & SmartScreen](SIGNING.md) — SmartScreen reputation warning and the Authenticode signing pipeline.
+- [Updater P-256 Verification](UPDATER-P256.md) — ECDSA P-256 package/manifest signing and custody workflow.
 - [Privacy and Services](security/PRIVACY-SERVICES.md) — Privacy policy controls, Windows service handling, backups, limits, and mandatory homologation matrix.
 - [WinGet and Publication Controls](security/WINGET-PUBLICATION.md) — WinGet manifest contract, ARP/update separation, publication gates, and pending validation.
 

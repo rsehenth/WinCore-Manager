@@ -1,34 +1,80 @@
-# Automação oficial de releases
+# Official release automation
 
-## Padrão editorial obrigatório
+## Mandatory editorial standard
 
-Desde a 1.1.1, inclusive nos pré-lançamentos a partir dessa versão, escreva cada entrada nova de `CHANGELOG.md` e as notas publicadas no GitHub em dois blocos. Use `English (EN-US)` primeiro e `Português Brasil (PT-BR)` em segundo. O aplicativo, o site oficial e a documentação existente continuam com suporte trilíngue. Não reescreva o changelog histórico nem edite a release pública 1.1.0.
+Since 1.1.1, including pre-releases from that version onward, write each new `CHANGELOG.md` entry and each published GitHub
+release note in two blocks. Use `English (EN-US)` first and `Português Brasil (PT-BR)` second. The application, the official
+website and the existing documentation keep their trilingual support. Do not rewrite the historical changelog or edit the public
+1.1.0 release.
 
-Copie [o template de release](releases/RELEASE-TEMPLATE.md) para `docs/releases/v<versão>.md`. Use os idiomas como títulos de nível 2 e as categorias como títulos de nível 3 nas notas. No changelog, use o número da versão no nível 2, os idiomas no nível 3 e as categorias no nível 4. Preencha as mesmas categorias aplicáveis nos dois idiomas. A ordem em EN-US é `What's New`, `Improvements`, `Bug Fixes`, `Security` e `Downloads`. Em PT-BR, use `Novidades`, `Melhorias`, `Correções`, `Segurança` e `Downloads`. Omita as seções vazias. Não use uma seção `Limitations`, `Known Limitations` ou equivalente nas notas.
+Copy [the release template](releases/RELEASE-TEMPLATE.md) to `docs/releases/v<version>.md`. Use the languages as level-2 headings
+and the categories as level-3 headings in the notes. In the changelog, use the version number as level 2, the languages as level 3
+and the categories as level 4. Fill in the same applicable categories in both languages. The EN-US order is `What's New`,
+`Improvements`, `Bug Fixes`, `Security` and `Downloads`. In PT-BR, use `Novidades`, `Melhorias`, `Correções`, `Segurança` and
+`Downloads`. Omit empty sections. Do not use a `Limitations`, `Known Limitations` or equivalent section in the notes.
 
-Antes de aprovar o commit, confirme que o texto é profissional, claro, acessível e objetivo, sem repetição, promoção exagerada ou detalhes técnicos excessivos. Confira cada afirmação e anuncie apenas recursos disponíveis. Mantenha informações permanentes sobre compatibilidade, requisitos, assinatura digital, permissões e funcionamento dos Sensores Avançados na documentação técnica e no FAQ. Preserve nas notas os avisos de segurança, incompatibilidades relevantes e instruções essenciais de migração necessários para uma instalação ou atualização segura.
+Before approving the commit, confirm that the text is professional, clear, accessible and objective, without repetition, excessive
+promotion or excessive technical detail. Check each statement and announce only available features. Keep permanent information about
+compatibility, requirements, digital signing, permissions and how the Advanced Sensors work in the technical documentation and the
+FAQ. In the notes, keep the security warnings, relevant incompatibilities and essential migration instructions required for a safe
+installation or update.
 
-O menu publica o arquivo de notas do commit aprovado. Desde a 1.1.1, a execução direta de `tools/Publish-GitHubRelease.ps1` exige `-NotesFile` com o conteúdo das notas revisadas do commit aprovado. O gate valida os títulos, a ordem dos idiomas e as categorias nas notas e na entrada correspondente do changelog. A revisão humana confirma os idiomas, a equivalência da tradução, a clareza e a exatidão do texto.
+The menu publishes the notes file of the approved commit. Since 1.1.1, running `tools/Publish-GitHubRelease.ps1` directly requires
+`-NotesFile` with the content of the reviewed notes of the approved commit. The gate validates the titles, the language order and
+the categories in the notes and in the matching changelog entry. Human review confirms the languages, the equivalence of the
+translation, and the clarity and accuracy of the text.
 
-Abra `Release-WinCore.cmd` com duplo clique, em uma sessão do Windows sem elevação. Use um checkout dedicado, limpo e na branch `main`. O commit deve trazer a nova versão em `Directory.Build.props` e ter CI aprovado. Antes de assinar, inclua as notas oficiais em `docs/releases/v<versão>.md` no mesmo commit. O título deve ser exatamente `# WinCore Manager v<versão>`. Escreva o conteúdo em Markdown e UTF-8 válido. Preencha pelo menos uma categoria correspondente nos dois idiomas.
+Double-click `Release-WinCore.cmd` in a non-elevated Windows session. Use a dedicated, clean checkout on the `main` branch. The
+commit must contain the new version in `Directory.Build.props` and have approved CI. Before signing, include the official notes in
+`docs/releases/v<version>.md` in the same commit. The title must be exactly `# WinCore Manager v<version>`. Write the content in
+Markdown and valid UTF-8. Fill in at least one matching category in both languages.
 
-1. Escolha **Preparar release** e informe uma pasta nova. O padrão é `artifacts/release-<versão>` no checkout. Antes de pedir a pasta, o menu valida o repositório, a origem oficial, a branch `main`, o working tree e o commit disponível. Se o checkout estiver atrasado em relação ao `main` oficial, ele mostra o commit atual e o commit oficial e pede que você digite `ATUALIZAR`. A atualização usa apenas `git fetch` e fast-forward, nunca reset, clean, rebase, force push ou troca de origem. Um checkout divergente, sujo, em outra branch ou com origem incompatível é interrompido com instruções. Se a atualização alterar os scripts do próprio Release Automation, feche a janela e abra `Release-WinCore.cmd` novamente antes de continuar. Depois da validação do checkout, o menu confere o CI do commit exato e as notas oficiais lidas do commit aprovado. Notas ausentes, vazias, com título ou codificação inválidos ou fora da estrutura editorial aplicável interrompem a preparação antes da compilação e da assinatura. Em seguida, informe o arquivo SPKI público, o SHA-256 confirmado pelo registro de custódia e o executável P-256 provisionado. O menu verifica o SDK de `global.json`, o runtime do SensorHost, os componentes C++ e o Windows SDK; o empacotador restaura as dependências dos projetos.
-2. Digite o caminho absoluto da chave PKCS#8 criptografada quando o menu pedir. A entrada fica oculta. Mantenha a chave fora do checkout e do staging. Digite a frase secreta diretamente no assinador a cada solicitação.
-3. Confira a versão, a tag, o SHA do commit, os oito hashes e a pasta exibida. O conjunto inclui o instalador EXE, o ZIP portátil, o ZIP do código-fonte, o manifesto de distribuição, `SHA256SUMS.txt` e as três assinaturas ECDSA P-256. O empacotador recompila o EXE usando a extração do ZIP e exige SHA-256 idêntico. Use Inno Setup 7.1.1 x64 fixado em `WINCORE_INNO_COMPILER`. O menu verifica assinaturas, procedência, integridade e recuperação e executa o smoke da cópia extraída.
-4. Escolha **Publicar release** após a validação. A opção 2 exige o mesmo commit aprovado e os mesmos artefatos. A tag `v<versão>` deve existir localmente e no GitHub e apontar para o commit aprovado. O publicador repete a verificação da paridade e pede a tag e o SHA completos. Os oito arquivos e as notas aprovadas são enviados para um rascunho privado. Antes de torná-lo público, o publicador verifica quantidade, nomes, tamanhos, SHA-256 remoto, CI e identidade da tag. **Sair** fecha o menu.
+1. Choose **Preparar release** (option 1, "Prepare release") and enter a new folder. The default is `artifacts/release-<version>` in the checkout. Before asking for
+   the folder, the menu validates the repository, the official origin, the `main` branch, the working tree and the available commit.
+   If the checkout is behind the official `main`, it shows the current commit and the official commit and asks you to type
+   `ATUALIZAR` (UPDATE). The update uses only `git fetch` and fast-forward — never reset, clean, rebase, force push or origin
+   change. A diverged, dirty checkout, one on another branch, or one with an incompatible origin is stopped with instructions. If
+   the update changes the scripts of the Release Automation itself, close the window and open `Release-WinCore.cmd` again before
+   continuing. After the checkout validation, the menu checks the CI of the exact commit and the official notes read from the
+   approved commit. Missing or empty notes, notes with an invalid title or encoding, or notes outside the applicable editorial
+   structure stop the preparation before the build and the signing. Then enter the public SPKI file, the SHA-256 confirmed by the
+   custody record, and the provisioned P-256 executable. The menu checks the SDK in `global.json`, the SensorHost runtime, the C++
+   components and the Windows SDK; the packager restores the project dependencies.
+2. When the menu asks, type the absolute path of the encrypted PKCS#8 key. The entry is hidden. Keep the key outside the checkout and
+   the staging folder. Type the passphrase directly into the signer at each request.
+3. Check the version, the tag, the commit SHA, the eight hashes and the folder shown. The set includes the EXE installer, the
+   portable ZIP, the source ZIP, the distribution manifest, `SHA256SUMS.txt` and the three ECDSA P-256 signatures. The packager
+   rebuilds the EXE from the extracted ZIP and requires an identical SHA-256. Use Inno Setup 7.1.1 x64 pinned in
+   `WINCORE_INNO_COMPILER`. The menu verifies signatures, provenance, integrity and recovery, and runs the smoke test of the
+   extracted copy.
+4. Choose **Publicar release** (option 2, "Publish release") after validation. Option 2 requires the same approved commit and the same artifacts. The tag
+   `v<version>` must exist locally and on GitHub and point to the approved commit. The publisher repeats the parity check and asks
+   for the full tag and SHA. The eight files and the approved notes are sent to a private draft. Before making it public, the
+   publisher verifies the count, names, sizes, the remote SHA-256, CI and the tag identity. **Sair** (option 3, "Exit") closes the menu.
 
-Use caminhos absolutos em disco local. Se escolher staging dentro do checkout, use uma pasta ignorada pelo Git. Para retomar, escolha **Preparar release**, indique a pasta existente e digite `VALIDAR`. Os oito artefatos passam pela verificação de assinaturas, hashes e procedência, além do smoke. O menu retoma sem solicitar o caminho da chave privada. Se a pasta estiver incompleta, preserve-a e use outra para reconstruir. Em caso de falha no smoke, o menu exibe o caminho da cópia de inspeção.
+Use absolute paths on a local disk. If you choose a staging folder inside the checkout, use a folder ignored by Git. To resume, choose
+**Preparar release**, enter the existing folder and type `VALIDAR` (VALIDATE). The eight artifacts go through signature, hash and
+provenance verification, plus the smoke test. The menu resumes without asking for the private key path. If the folder is incomplete,
+preserve it and use another one to rebuild. If the smoke test fails, the menu shows the path of the inspection copy.
 
-Se as notas estiverem ausentes ou incompatíveis, a preparação de uma pasta nova é interrompida antes da assinatura, e a opção 2 recusa a publicação preservando os artefatos. Corrigir as notas cria outro SHA. Inclua a correção em um novo commit oficial, aguarde o CI e prepare os artefatos em outra pasta.
+If the notes are missing or incompatible, preparing a new folder stops before signing, and option 2 refuses publication while
+preserving the artifacts. Correcting the notes creates another SHA. Include the fix in a new official commit, wait for CI, and prepare
+the artifacts in another folder.
 
-O publicador oficial aceita em `-NotesFile` uma cópia em UTF-8 das notas aprovadas. A publicação continua sujeita ao Release Gate, à identidade da tag e dos artefatos, à verificação criptográfica e à aprovação final do proprietário.
+The official publisher accepts in `-NotesFile` a UTF-8 copy of the approved notes. Publication remains subject to the Release Gate,
+the identity of the tag and the artifacts, cryptographic verification and the owner's final approval.
 
-As consultas de estado ao GitHub têm até três tentativas em falhas transitórias selecionadas. Criação, upload e promoção são tentados uma vez. Uma release ou um rascunho preexistente para a mesma tag impede nova criação. Se a tentativa falhar, confira a tag, os arquivos e o estado remoto antes de tentar de novo. Mantenha privado qualquer rascunho incompleto.
+Queries of GitHub state have up to three attempts on selected transient failures. Creation, upload and promotion are attempted once.
+An existing release or draft for the same tag prevents a new creation. If an attempt fails, check the tag, the files and the remote
+state before trying again. Keep any incomplete draft private.
 
-[Procedimento de custódia e publicação](UPDATER-P256.md)
+[Custody and publication procedure](UPDATER-P256.md)
 
-## Verificações da release de segurança 1.0.2
+## Security release 1.0.2 checks
 
-A preparação verifica o runtime e as dependências dos artefatos finais, incluindo a consulta aos avisos de segurança. A publicação oficial repete o gate no conjunto assinado, antes de criar um rascunho no GitHub.
+Preparation verifies the runtime and dependencies of the final artifacts, including the lookup of security advisories. The official
+publication repeats the gate on the signed set before creating a draft on GitHub.
 
-Antes de publicar, confirme a verificação das assinaturas de produção e o resultado do gate. Analise no VirusTotal os hashes do instalador e dos binários oficiais assinados. Para a divulgação, use as instruções da [release 1.0.2](releases/v1.0.2.md) sobre a migração portátil obrigatória para uma pasta nova e o runtime compartilhado x64 do SensorHost.
+Before publishing, confirm the production signature checks and the gate result. Analyze the hashes of the installer and of the signed
+official binaries on VirusTotal. For the announcement, use the instructions in the [1.0.2 release](releases/v1.0.2.md) about the
+mandatory portable migration into a new folder and the shared x64 runtime of SensorHost.

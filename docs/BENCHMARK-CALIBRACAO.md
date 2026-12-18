@@ -1,200 +1,198 @@
-# Calibração do WinCore Score — metodologia WCS-2
+# WinCore Score calibration — WCS-2 methodology
 
-Este documento define **como** as referências do WinCore Score são calibradas com o próprio motor do WinCore e **quando** a
-metodologia WCS-2 pode entrar em vigor. O estado atual está registrado em [BENCHMARK.md](BENCHMARK.md) (seção 3) e no catálogo
-de referências (`BenchmarkMethodology`). A WCS-1 segue ativa. Os 19 slots experimentais da WCS-2 têm estado
-`Preliminary` após a primeira coleta e aguardam a calibração em toda a matriz da seção 3.
+This document defines **how** the WinCore Score references are calibrated with WinCore's own engine and **when** the WCS-2
+methodology can take effect. The current state is recorded in [BENCHMARK.md](BENCHMARK.md) (section 3) and in the reference
+catalog (`BenchmarkMethodology`). WCS-1 remains active. The 19 experimental WCS-2 slots have the `Preliminary` state after the
+first collection and await calibration across the full matrix in section 3.
 
-## 1. Princípios
+## 1. Principles
 
-1. **O motor calibra o motor.** A WCS-2 só aceita referências medidas pelos kernels e cenas do próprio WinCore (SHA-256 CNG,
-   BLAKE2b gerenciado, zlib-ng, cópia/comparação nativa, E/S Win32 sem buffer com IOCP, cenas WebGL2 no WebView2/ANGLE).
-   Resultados de outros benchmarks (CPUs passmark, taxas do CrystalDiskMark, notas do StellarHub) **não são equivalentes
-   diretos** e não entram sem validação metodológica completa — que, por definição, é o trabalho da WCS-2 em hardware próprio.
-2. **Nada é inventado.** Um slot da WCS-2 só recebe valor medido, com os dados brutos anexados e verificáveis. Sem dados
-   empíricos suficientes, a WCS-1 permanece provisória e ativa.
-3. **O computador do proprietário não é referência por autoridade.** Uma máquina só entra no conjunto de referência como
-   “intermediária” com evidência documentada: especificação comparada a uma distribuição de mercado da época (seção 3).
-4. **Comparações só dentro da metodologia.** Registros `WCS-1` nunca são comparados a `WCS-2` (a interface e as exportações
-   filtram por metodologia), e registros antigos nunca são recalculados silenciosamente.
-5. **Toda referência tem registro verificável.** Identificador e versão, unidade de medida, hardware utilizado, condições de
-   execução, resultado medido, origem verificável e estado de validação — estruturados em `BenchmarkReferenceSlot`.
+1. **The engine calibrates the engine.** WCS-2 only accepts references measured by WinCore's own kernels and scenes (SHA-256
+   CNG, managed BLAKE2b, zlib-ng, native copy/compare, unbuffered Win32 I/O with IOCP, WebGL2 scenes in WebView2/ANGLE).
+   Results from other benchmarks (PassMark CPU scores, CrystalDiskMark rates, StellarHub scores) **are not direct
+   equivalents** and are not accepted without a full methodological validation — which, by definition, is the work of WCS-2
+   on its own hardware.
+2. **Nothing is invented.** A WCS-2 slot only receives a measured value, with the raw data attached and verifiable. Without
+   enough empirical data, WCS-1 remains provisional and active.
+3. **The owner's computer is not a reference by authority.** A machine only enters the reference set as "mid-range" with
+   documented evidence: its specification compared with a market distribution of the period (section 3).
+4. **Comparisons only within a methodology.** `WCS-1` records are never compared with `WCS-2` (the interface and exports
+   filter by methodology), and old records are never silently recalculated.
+5. **Every reference has a verifiable record.** Identifier and version, unit of measurement, hardware used, execution
+   conditions, measured result, verifiable source and validation state — structured in `BenchmarkReferenceSlot`.
 
-## 2. Estados de validação (`ReferenceState`)
+## 2. Validation states (`ReferenceState`)
 
-| Estado | Significado | Onde está hoje |
+| State | Meaning | Where it stands today |
 | --- | --- | --- |
-| `AwaitingCalibration` | Slot definido, aguardando medição com o próprio motor | Nenhum slot da WCS-2 (todos medidos na primeira referência) |
-| `Inherited` | Herdada do StellarHub 3.0.0 com método idêntico (mesma cena no mesmo WebView2; mesma E/S IOCP; cópia nativa) | GPU, memória e disco da WCS-1 |
-| `Provisional` | Os kernels desta implementação diferem dos do motor de origem | Processador da WCS-1 (BLAKE2b gerenciado e zlib-ng contra os C do CPython; SHA-256 CNG contra o `hashlib`) |
-| `Preliminary` | Medida com o próprio motor em uma única máquina real; amostra insuficiente para a calibração completa | Todos os 19 slots da WCS-2 (primeira referência empírica, seção 7) |
-| `Calibrated` | Medida com o próprio WinCore em hardware de referência documentado | Nenhuma — é o objetivo da calibração completa |
+| `AwaitingCalibration` | Slot defined, awaiting measurement with the engine itself | No WCS-2 slot (all measured in the first reference) |
+| `Inherited` | Inherited from StellarHub 3.0.0 with an identical method (same scene in the same WebView2; same IOCP I/O; native copy) | WCS-1 GPU, memory and disk |
+| `Provisional` | The kernels of this implementation differ from those of the source engine | WCS-1 processor (managed BLAKE2b and zlib-ng against CPython's C code; SHA-256 CNG against `hashlib`) |
+| `Preliminary` | Measured with the engine itself on a single real machine; sample insufficient for full calibration | All 19 WCS-2 slots (first empirical reference, section 7) |
+| `Calibrated` | Measured with WinCore itself on documented reference hardware | None — this is the goal of full calibration |
 
-As referências `Inherited` (GPU, memória, disco) são reutilizáveis porque **o método é o mesmo** nos dois motores; mesmo
-assim, a WCS-2 as substitui por valores medidos no WinCore, eliminando a dependência de uma máquina estimada não verificada.
+`Inherited` references (GPU, memory, disk) are reusable because **the method is the same** in both engines. Even so, WCS-2
+replaces them with values measured in WinCore, removing the dependency on an unverified estimated machine.
 
-## 3. Máquinas de referência
+## 3. Reference machines
 
-- **Matriz mínima:** três máquinas de classes distintas — entrada, intermediária e alta —, sendo **pelo menos uma com
-  processador híbrido** (P/E cores) e **pelo menos uma com GPU dedicada** e uma só com integrada. Máquinas com a mesma
-  especificação contam uma vez.
-- **Registro por máquina (obrigatório):** modelo do processador (arquitetura, geração, núcleos/threads, híbrido), memória
-  (tipo, frequência, canais), armazenamento (modelo, interface, capacidade), GPU (modelo, driver com data), Windows (versão e
-  build), plano de energia e temperatura ambiente aproximada.
-- **Classificação “intermediária” com evidência:** anexar a especificação e compará-la com a distribuição de mercado da
-  geração (por exemplo, posição da contagem de núcleos, da RAM e do armazenamento entre as vendas de desktops do período).
-  A classificação da máquina é justificada no material de calibração, não assumida.
-- **Verificação de sanidade:** o perfil das máquinas deve ser coerente entre si (single-thread da entrada abaixo da
-  intermediária, que fica abaixo da alta, em todos os kernels); inconsistências invalidam a rodada e pedem nova coleta.
+- **Minimum matrix:** three machines of distinct classes — entry, mid-range and high-end — with **at least one hybrid
+  processor** (P/E cores) and **at least one with a dedicated GPU**, and one with integrated graphics only. Machines with the
+  same specification count once.
+- **Record per machine (mandatory):** processor model (architecture, generation, cores/threads, hybrid), memory (type,
+  frequency, channels), storage (model, interface, capacity), GPU (model, driver with date), Windows (version and build),
+  power plan and approximate ambient temperature.
+- **"Mid-range" classification with evidence:** attach the specification and compare it with the market distribution of the
+  generation (for example, the position of the core count, RAM and storage among desktop sales of the period). The machine's
+  classification is justified in the calibration material, not assumed.
+- **Sanity check:** the profiles of the machines must be consistent with each other (single-thread of the entry machine below
+  the mid-range, which is below the high-end, in every kernel); inconsistencies invalidate the round and require a new
+  collection.
 
-## 4. Protocolo de execução (por máquina)
+## 4. Execution protocol (per machine)
 
-- **Ambiente:** notebook apenas na tomada (ou desktop), plano de energia de alto desempenho, sessão **elevada** (sensores
-  PawnIO), nenhuma outra carga perceptível (verificar no Painel de sensores), máquina fria antes da primeira execução,
-  execução em primeiro plano com a janela visível (a cena gráfica precisa de quadros).
-- **Execuções:** no mínimo **5 execuções completas** (CPU + GPU + memória + disco), escala 1, **descartando a primeira**
-  (aquecimento de arquivos e caches). O intervalo interquartil relativo (IQR/mediana) de cada métrica por máquina precisa
-  ficar dentro dos limites da seção 5; fora disso, investigar (têrmica, antivírus, atualização em segundo plano) e repetir.
-- **Processador:** sem overclock; registradores de clock e temperatura anotados antes e depois (o resumo do teste já mostra
-  o escalonamento por núcleo e a razão multi/single — divergências grandes entre execuções invalidam a rodada).
-  - *Híbridos:* o teste multi roda uma thread por processador lógico com afinidade por grupo; a referência multi da WCS-2
-    reflete o escalonamento híbrido da máquina (P+E). As máquinas híbridas entram no conjunto como qualquer outra; o
-    relatório registra o `scaling` por classe de eficiência para auditoria.
-  - *Diferenças criptográficas:* os quatro kernels são calibrados separadamente, e o perfil relativo entre eles
-    (SHA-NI/AVX do CNG, BLAKE2b gerenciado, zlib-ng com SIMD) é parte do comportamento do motor — não se “corrige” para
-    bater com outra implementação.
-  - *Cache e aceleração por hardware:* nada é desativado (instruções SHA, AVX2/AVX-512, SIMD do zlib-ng fazem parte do
-    motor); o hardware de referência registra as extensões suportadas para reprodução.
-- **Memória:** buffers de 256 MB (conforme a RAM disponível do teste), latência por percurso aleatório dependente em 64 MB.
-  Limitação conhecida: L3 ≥ 96 MB (X3D) pode reter parte do buffer e reduzir a latência medida — registrar nesses casos.
-  Precisão: GB/s com duas casas, latência em ns com uma.
-- **Armazenamento:** volume alvo documentado (modelo, interface, NVMe/SATA), antivírus registrado (o teste em `%TEMP%` passa
-  pelos filtros do sistema de arquivos), sem TRIM manual no meio da rodada, volume com folga de espaço (o teste exige
-  arquivo + o maior entre 1 GiB e 5%). Um SSD saturado termicamente distorce a rodada — respeitar intervalo entre execuções.
-- **Gráficos:** 1920 × 1080 fixo em framebuffer próprio, WebView2/ANGLE, janela visível, adaptador correto (conferir o
-  renderizador ANGLE e o aviso de notebook híbrido), medição por fences com aquecimento descartado. Renderização por
-  software nunca entra como referência.
+- **Environment:** notebook plugged in (or desktop), high-performance power plan, **elevated** session (PawnIO sensors), no
+  noticeable other load (check on the Sensors panel), machine cool before the first run, run in the foreground with the window
+  visible (the graphics scene needs frames).
+- **Runs:** at least **5 complete runs** (CPU + GPU + memory + disk), scale 1, **discarding the first** (file and cache
+  warm-up). The relative interquartile range (IQR/median) of each metric per machine must stay within the limits in section 5;
+  otherwise, investigate (thermal, antivirus, background update) and repeat.
+- **Processor:** no overclock; clock and temperature registers noted before and after (the test summary already shows the
+  per-core scaling and the multi/single ratio — large divergences between runs invalidate the round).
+  - *Hybrids:* the multi test runs one thread per logical processor with group affinity; the WCS-2 multi reference reflects the
+    machine's hybrid scaling (P+E). Hybrid machines enter the set like any other; the report records the `scaling` per
+    efficiency class for audit.
+  - *Cryptographic differences:* the four kernels are calibrated separately, and the relative profile between them (CNG's
+    SHA-NI/AVX, managed BLAKE2b, zlib-ng with SIMD) is part of the engine's behavior — it is not "corrected" to match another
+    implementation.
+  - *Cache and hardware acceleration:* nothing is disabled (SHA instructions, AVX2/AVX-512 and zlib-ng SIMD are part of the
+    engine); the reference hardware records the supported extensions for reproduction.
+- **Memory:** 256 MB buffers (depending on the RAM available to the test), latency by dependent random chase over 64 MB.
+  Known limitation: L3 ≥ 96 MB (X3D) can retain part of the buffer and reduce the measured latency — record these cases.
+  Precision: GB/s to two decimal places, latency in ns to one.
+- **Storage:** documented target volume (model, interface, NVMe/SATA), antivirus recorded (the `%TEMP%` test goes through the
+  file system filters), no manual TRIM in the middle of the round, volume with free space (the test requires file size + the
+  larger of 1 GiB and 5%). A thermally saturated SSD distorts the round — respect the interval between runs.
+- **Graphics:** fixed 1920 × 1080 in a dedicated framebuffer, WebView2/ANGLE, visible window, correct adapter (check the ANGLE
+  renderer and the hybrid notebook warning), measurement by fences with discarded warm-up. Software rendering is never used as
+  a reference.
 
-## 5. Agregação
+## 5. Aggregation
 
-Para cada métrica (os 19 slots da seção 2):
+For each metric (the 19 slots in section 2):
 
-1. **Por máquina:** mediana das execuções válidas (≥ 4 após descarte).
-2. **Dispersão aceitável por máquina:** IQR/mediana ≤ 10 % (CPU, memória, disco) e ≤ 15 % (GPU). Acima disso, a métrica é
-   marcada e a rodada da máquina não entra até nova coleta.
-3. **Entre máquinas:** média geométrica das medianas das máquinas — coerente com a normalização geométrica da pontuação.
-   O relatório registra também a mediana de cada máquina, para que a escolha de uma âncora única (se houver) seja explícita
-   e justificada.
-4. **Saída:** `tools/New-Wcs2Reference.ps1` recebe as exportações JSON, aplica as regras acima e emite a proposta de
-   `BenchmarkReferenceSet` (valores arredondados a 3 algarismos significativos) com o resumo de dispersão. A ferramenta
-   agrega; **não adota**: a adoção é um commit revisado com os dados anexados.
+1. **Per machine:** median of the valid runs (≥ 4 after discarding).
+2. **Acceptable dispersion per machine:** IQR/median ≤ 10% (CPU, memory, disk) and ≤ 15% (GPU). Above that, the metric is
+   flagged and the machine's round does not enter until a new collection.
+3. **Across machines:** geometric mean of the machines' medians — consistent with the geometric normalization of the score.
+   The report also records each machine's median, so the choice of a single anchor (if any) is explicit and justified.
+4. **Output:** `tools/New-Wcs2Reference.ps1` takes the JSON exports, applies the rules above and emits the proposed
+   `BenchmarkReferenceSet` (values rounded to 3 significant figures) with the dispersion summary. The tool aggregates; it
+   **does not adopt**: adoption is a reviewed commit with the data attached.
 
-## 6. Adoção da WCS-2
+## 6. Adopting WCS-2
 
-1. Acrescentar em `BenchmarkMethodology` a nova instância de `BenchmarkReferenceSet` (`"WCS-2"`, `CpuProvisional: false`) e
-   trocar o conjunto `Active`; atualizar os slots da WCS-2 para `Calibrated` com origem = commit/dados da coleta.
-2. Atualizar `docs/BENCHMARK.md` (tabela de referências, marcações provisórias) e este documento com o material da rodada.
-3. O histórico preserva os registros `WCS-1` como estão; a interface, os gráficos de evolução e as comparações passam a usar
-   apenas registros `WCS-2`. Nenhum valor antigo é reescrito.
-4. Revisar os cortes da classificação de desempenho (`BenchmarkScoring.Tier`) contra a nova âncora e registrar a decisão.
+1. Add to `BenchmarkMethodology` the new `BenchmarkReferenceSet` instance (`"WCS-2"`, `CpuProvisional: false`) and switch the
+   `Active` set; update the WCS-2 slots to `Calibrated` with the origin = collection commit/data.
+2. Update `docs/BENCHMARK.md` (reference table, provisional markings) and this document with the round's material.
+3. The history keeps the `WCS-1` records as they are; the interface, evolution charts and comparisons start using only `WCS-2`
+   records. No old value is rewritten.
+4. Review the performance class cut-offs (`BenchmarkScoring.Tier`) against the new anchor and record the decision.
 
-Enquanto os passos acima não existirem com dados reais, **a WCS-1 segue provisória e ativa** — e a pontuação do processador
-continua marcada como tal na interface, no histórico e nas exportações.
+Until the steps above exist with real data, **WCS-1 remains provisional and active** — and the processor score remains marked
+as such in the interface, in history and in the exports.
 
-## 7. Primeira referência empírica (2026-12-03) — WCS-2 experimental
+## 7. First empirical reference (2026-12-03) — experimental WCS-2
 
-Primeira rodada de coleta com o motor real do WinCore, em **uma única máquina**. Ela **não satisfaz** os critérios da
-calibração completa (matriz de ao menos três máquinas da seção 3): os 19 slots da WCS-2 ficam em
-`ReferenceState.Preliminary`, o conjunto `BenchmarkMethodology.Experimental` existe como candidato **sem entrar em vigor**
-(`Resolve("WCS-2")` continua nulo e a pontuação segue na WCS-1), e esta seção registra tudo o que o protocolo exige.
+First collection round with WinCore's real engine, on **a single machine**. It **does not meet** the criteria of full
+calibration (the matrix of at least three machines in section 3): the 19 WCS-2 slots stay in `ReferenceState.Preliminary`, the
+`BenchmarkMethodology.Experimental` set exists as a candidate **without taking effect** (`Resolve("WCS-2")` remains null and
+scoring stays on WCS-1), and this section records everything the protocol requires.
 
-### 7.1 Máquina e condições
+### 7.1 Machine and conditions
 
-- Intel Core i7-12700KF (12 núcleos / 20 threads, híbrido P+E), NVIDIA GeForce RTX 3080 Ti 12 GB, 32 GB DDR4,
-  Corsair MP600 PRO XT 1 TB (volume do sistema, 186 GB livres), Windows 11 Enterprise 26H2 (build 26300).
-- Sessão elevada (UAC) para a leitura térmica da CPU via PawnIO/LibreHardwareMonitor; porte térmico independente no
-  harness de coleta: CPU ≥ 95 °C, GPU ≥ 85 °C ou NVMe ≥ 75 °C cancelam a execução em andamento; leitura térmica que
-  desaparece por mais de 10 s também.
-- Amostragem térmica a cada 2 s registrada em log; resfriamento entre execuções até CPU ≤ 55 °C e GPU ≤ repouso + 2 °C.
-- Arquivo de disco de 1 GB; sem teste de rede; sem estresse; nenhuma configuração do Windows alterada.
-- Carga de fundo: uma instância do WinCore Manager do proprietário permaneceu em execução (sensor polling leve) e o
-  navegador foi fechado durante as execuções completas.
+- Intel Core i7-12700KF (12 cores / 20 threads, hybrid P+E), NVIDIA GeForce RTX 3080 Ti 12 GB, 32 GB DDR4, Corsair MP600 PRO XT
+  1 TB (system volume, 186 GB free), Windows 11 Enterprise 26H2 (build 26300).
+- Elevated session (UAC) for CPU thermal reading via PawnIO/LibreHardwareMonitor; an independent thermal guard in the collection
+  harness: CPU ≥ 95 °C, GPU ≥ 85 °C or NVMe ≥ 75 °C cancel the run in progress; a thermal reading that disappears for more than
+  10 s does too.
+- Thermal sampling every 2 s recorded in a log; cooling between runs until CPU ≤ 55 °C and GPU ≤ rest + 2 °C.
+- 1 GB disk file; no network test; no stress test; no Windows setting changed.
+- Background load: one instance of the owner's WinCore Manager stayed running (light sensor polling) and the browser was closed
+  during the complete runs.
 
-### 7.2 O que foi executado
+### 7.2 What was executed
 
-| Rodada | Execuções | Motor | Observação |
+| Round | Runs | Engine | Note |
 | --- | --- | --- | --- |
-| Completas (lote 1) | 3 parciais | pré-correções | sem GPU pelo bug P1 do host gráfico (7.3); disco, memória e processador válidos e usados |
-| Completas (lote 2) | 2 completas + 1 cancelada | guardião de navegação corrigido | a cancelada parou no porte térmico (CPU 95 °C) — mecânica validada; sem gravação de disco |
-| Completas (lote 3) | 3 completas | binário desatualizado do harness | destinadas a medir só o processador; dados válidos de disco/memória/gráficos, processador com o tier inicial |
-| Só processador (tentativa) | 1 | aquecimento fixo de 500 ms — insuficiente | confirmou que o tier estável exige aquecimento adaptativo (7.3) |
-| Só processador | 3 | pós-correção do aquecimento (7.3) | base das 8 métricas de CPU |
-| Só memória | 3 | pós-correções | investigação da dispersão da latência; fora da referência (condição de execução diferente) |
+| Complete (batch 1) | 3 partial | before fixes | no GPU because of bug P1 in the graphics host (7.3); disk, memory and processor valid and used |
+| Complete (batch 2) | 2 complete + 1 canceled | navigation guard fixed | the canceled run stopped at the thermal guard (CPU 95 °C) — mechanism validated; no disk write |
+| Complete (batch 3) | 3 complete | outdated harness binary | intended to measure only the processor; valid disk/memory/graphics data, processor with the initial tier |
+| Processor only (attempt) | 1 | fixed 500 ms warm-up — insufficient | confirmed that a stable tier requires adaptive warm-up (7.3) |
+| Processor only | 3 | after the warm-up fix (7.3) | basis of the 8 CPU metrics |
+| Memory only | 3 | after the fixes | investigation of latency dispersion; excluded from the reference (different run condition) |
 
-- **Gravação em disco:** 8 execuções com teste de disco completo ≈ **40 GB** (5 GB por execução: preparação + 4 testes de
-  escrita de 1 GB) — **acima do orçamento combinado de ~15 GB**, por causa das rodadas reiniciadas (7.3). Desgaste real
-  desprezível para o SSD, mas o estouro fica registrado. Execuções só de processador/memória não gravam disco.
-- A execução cancelada por temperatura não gera registro utilizável e não entrou na agregação.
+- **Disk writes:** 8 runs with the full disk test ≈ **40 GB** (5 GB per run: preparation + 4 write tests of 1 GB) — **above the
+  combined budget of ~15 GB**, because of the restarted rounds (7.3). Real wear on the SSD is negligible, but the overrun is
+  recorded. Processor-only and memory-only runs do not write to disk.
+- The run canceled by temperature did not produce a usable record and was not included in the aggregation.
 
-### 7.3 Correções de motor exigidas pela coleta
+### 7.3 Engine corrections required by the collection
 
-1. **Host gráfico (P1):** o guardião de navegação do `GpuBenchHost` cancelava a **própria** navegação do
-   `NavigateToString` — a URI interna dele não é estável entre versões do WebView2 (`about:blank` em umas,
-   `data:text/html;base64,...` em outras). O teste gráfico nunca produzia nota (`Benchmark.Gpu.HostUnavailable`) e toda
-   execução completa saía parcial sem GPU. Correção: a primeira navegação é aceita (é o conteúdo embutido) e qualquer
-   navegação posterior continua bloqueada. Foi a primeira validação real do host gráfico (a auditoria a listava como
-   pendência) e só foi possível graças à coleta.
-2. **Aquecimento dos kernels de processador:** o BLAKE2b gerenciado media **93–94 MB/s** em processos recém-iniciados e
-   **245,9 MB/s** no segundo teste do mesmo processo (dispersão de 81% entre execuções) — o JIT em camadas do .NET só
-   promove o kernel ao tier otimizado (PGO + inlining) depois de milhares de chamadas, e o aquecimento de uma chamada
-   media o tier inicial. Correção: aquecimento adaptativo (o kernel roda até a vazão estabilizar, teto de 3 s). Pós-
-   correção: 203 / 245,3 / 247,8 MB/s (dispersão 9,1%). Os kernels nativos (SHA-256 CNG, zlib-ng) não eram afetados.
+1. **Graphics host (P1):** the navigation guard of `GpuBenchHost` canceled the **own** navigation of `NavigateToString` — its
+   internal URI is not stable across WebView2 versions (`about:blank` in some, `data:text/html;base64,...` in others). The
+   graphics test never produced a score (`Benchmark.Gpu.HostUnavailable`), and every complete run came out partial without GPU.
+   Fix: the first navigation is accepted (it is the embedded content), and any later navigation remains blocked. This was the
+   first real validation of the graphics host (the audit listed it as pending) and was only possible thanks to the collection.
+2. **Processor kernel warm-up:** managed BLAKE2b measured **93–94 MB/s** in freshly started processes and **245.9 MB/s** in the
+   second test of the same process (81% dispersion between runs) — .NET's tiered JIT only promotes the kernel to the optimized
+   tier (PGO + inlining) after thousands of calls, and a one-call warm-up measures the initial tier. Fix: adaptive warm-up (the
+   kernel runs until throughput stabilizes, 3 s ceiling). After the fix: 203 / 245.3 / 247.8 MB/s (9.1% dispersion). The native
+   kernels (SHA-256 CNG, zlib-ng) were not affected.
 
-### 7.4 Resultados — medianas por métrica (base dos 19 slots `Preliminary`)
+### 7.4 Results — medians per metric (basis of the 19 `Preliminary` slots)
 
-| Métrica | Mediana | Dispersão | Execuções | Estado |
+| Metric | Median | Dispersion | Runs | State |
 | --- | --- | --- | --- | --- |
-| cpu.single.sha256 | 2160 MB/s | 0,1% | 3 | estável |
-| cpu.single.blake2b | 245 MB/s | 9,1% | 3 | estável (pós-correção 7.3; era 81%) |
-| cpu.single.zlib_c | 34,4 MB/s | 1,2% | 3 | estável |
-| cpu.single.zlib_d | 737 MB/s | 0,8% | 3 | estável |
-| cpu.multi.sha256 | 28 800 MB/s | 1,6% | 3 | estável |
-| cpu.multi.blake2b | 2890 MB/s | 0,6% | 3 | estável |
-| cpu.multi.zlib_c | 473 MB/s | 1,2% | 3 | estável |
-| cpu.multi.zlib_d | 10 200 MB/s | 2,1% | 3 | estável |
-| memory.copy | 18,6 GB/s | 2,8% | 6 | estável |
-| memory.read | 38,8 GB/s | 2,1% | 6 | estável |
-| memory.write | 22,1 GB/s | 4,8% | 6 | estável |
-| memory.latency | 90,4 ns | 10,5% | 6 | **ressalva** |
-| disk.seq_q8_read | 6950 MB/s | 0,6% | 6 | estável |
-| disk.seq_q8_write | 5760 MB/s | 3,1% | 6 | estável |
-| disk.rnd_q32_read | 784 MB/s | 8,1% | 6 | estável |
-| disk.rnd_q1_read | 46,3 MB/s | 23,4% | 6 | **ressalva** |
-| disk.rnd_q1_write | 213 MB/s | 13,2% | 6 | **ressalva** |
-| gpu.fill | 358 cenas/s | 1,0% | 3 | estável |
-| gpu.geometry | 869 cenas/s | 1,2% | 3 | estável |
+| cpu.single.sha256 | 2160 MB/s | 0.1% | 3 | stable |
+| cpu.single.blake2b | 245 MB/s | 9.1% | 3 | stable (after the 7.3 fix; was 81%) |
+| cpu.single.zlib_c | 34.4 MB/s | 1.2% | 3 | stable |
+| cpu.single.zlib_d | 737 MB/s | 0.8% | 3 | stable |
+| cpu.multi.sha256 | 28,800 MB/s | 1.6% | 3 | stable |
+| cpu.multi.blake2b | 2890 MB/s | 0.6% | 3 | stable |
+| cpu.multi.zlib_c | 473 MB/s | 1.2% | 3 | stable |
+| cpu.multi.zlib_d | 10,200 MB/s | 2.1% | 3 | stable |
+| memory.copy | 18.6 GB/s | 2.8% | 6 | stable |
+| memory.read | 38.8 GB/s | 2.1% | 6 | stable |
+| memory.write | 22.1 GB/s | 4.8% | 6 | stable |
+| memory.latency | 90.4 ns | 10.5% | 6 | **caveat** |
+| disk.seq_q8_read | 6950 MB/s | 0.6% | 6 | stable |
+| disk.seq_q8_write | 5760 MB/s | 3.1% | 6 | stable |
+| disk.rnd_q32_read | 784 MB/s | 8.1% | 6 | stable |
+| disk.rnd_q1_read | 46.3 MB/s | 23.4% | 6 | **caveat** |
+| disk.rnd_q1_write | 213 MB/s | 13.2% | 6 | **caveat** |
+| gpu.fill | 358 scenes/s | 1.0% | 3 | stable |
+| gpu.geometry | 869 scenes/s | 1.2% | 3 | stable |
 
-Investigação das métricas com ressalva (limiar do protocolo: 10% de IQR/mediana):
+Investigation of the metrics with caveats (protocol threshold: 10% IQR/median):
 
-- **disk.rnd_q1 (leitura/escrita):** latência de profundidade 1 é intrinsecamente sensível a E/S de fundo (filtros do
-  sistema de arquivos, polling de sensores da instância em execução); com n = 6 o IQR ainda é dominado por esses
-  eventos. Coletar mais amostras excederia o orçamento de gravação da sessão — aceitas com ressalva e a revalidar na
-  calibração completa.
-- **memory.latency:** 10,5% — 0,5 ponto acima do limiar. A recoleta só de memória (condição fria, 92,2–97,6 ns) confirmou
-  que a variação é real e não um artefato de mistura de condições; aceita com ressalva.
-- **cpu.single.blake2b:** resolvida pela correção do aquecimento (7.3); a variação restante (203–248) está dentro do
-  limiar.
+- **disk.rnd_q1 (read/write):** queue-depth-1 latency is inherently sensitive to background I/O (file system filters, sensor
+  polling of the running instance); with n = 6 the IQR is still dominated by these events. Collecting more samples would exceed
+  the session's write budget — accepted with a caveat and to be revalidated in full calibration.
+- **memory.latency:** 10.5% — 0.5 points above the threshold. The memory-only re-collection (cool condition, 92.2–97.6 ns)
+  confirmed that the variation is real and not an artifact of mixed conditions; accepted with a caveat.
+- **cpu.single.blake2b:** resolved by the warm-up fix (7.3); the remaining variation (203–248) is within the threshold.
 
-### 7.5 Estado da WCS-2
+### 7.5 WCS-2 status
 
-- **Experimental.** Os 19 slots estão `Preliminary`; o conjunto `BenchmarkMethodology.Experimental` existe como candidato
-  e a pontuação continua na WCS-1 provisória. Comparações continuam restritas à metodologia de cada registro e nenhum
-  histórico foi recalculado.
-- **O que falta para `Calibrated`:** matriz de ao menos três máquinas de classes distintas (seção 3, incluindo uma
-  híbrida), mediana por máquina e agregação geométrica entre máquinas com dispersão dentro dos limiares, dados brutos
-  anexados e adoção revisada (seção 6). Esta máquina sozinha não define a âncora "intermediário" — é um perfil de classe
-  alta em gráficos (RTX 3080 Ti ≈ 2,5× a referência WCS-1) com memória DDR4 abaixo dela.
-- Dados brutos e relatórios de agregação da coleta original foram arquivados fora da árvore pública na limpeza documental
-  da 1.1.3 (tag de origem `v1.1.2`, commit `dca7cd9195fa9ff6cf41db491c6cd8ecaab3d0b1`). Os SHA-256 dos 22 arquivos
-  permanecem em [`benchmark/wcs2/CHECKSUMS.sha256`](benchmark/wcs2/CHECKSUMS.sha256) para rastreabilidade e verificação
-  na restauração.
+- **Experimental.** The 19 slots are `Preliminary`; the `BenchmarkMethodology.Experimental` set exists as a candidate, and
+  scoring remains on the provisional WCS-1. Comparisons remain restricted to each record's methodology, and no history was
+  recalculated.
+- **What is still missing for `Calibrated`:** a matrix of at least three machines of distinct classes (section 3, including one
+  hybrid), median per machine and geometric aggregation across machines with dispersion within the thresholds, raw data
+  attached, and a reviewed adoption (section 6). This machine alone does not define the "mid-range" anchor — it is a high-end
+  graphics profile (RTX 3080 Ti ≈ 2.5× the WCS-1 reference) with DDR4 memory below it.
+- The raw data and aggregation reports of the original collection were archived outside the public tree during the 1.1.3
+  documentation cleanup (source tag `v1.1.2`, commit `dca7cd9195fa9ff6cf41db491c6cd8ecaab3d0b1`). The SHA-256 hashes of the 22
+  files remain in [`benchmark/wcs2/CHECKSUMS.sha256`](benchmark/wcs2/CHECKSUMS.sha256) for traceability and verification on
+  restoration.

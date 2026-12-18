@@ -1,69 +1,61 @@
-# Assinatura de código e o aviso do SmartScreen
+# Code signing and the SmartScreen warning
 
-## O que é exatamente o aviso
+## What the warning is
 
-Quando o executável do WinCore Manager é aberto pela primeira vez depois de baixado, o Windows
-pode mostrar **"O Windows protegeu o computador"** — o **Microsoft Defender SmartScreen** impede
-o início de um aplicativo "não reconhecido". Isso é o aviso de **reputação** do SmartScreen:
+When the WinCore Manager executable is opened for the first time after being downloaded, Windows may show **"Windows protected
+your PC"** — **Microsoft Defender SmartScreen** blocks the start of an "unrecognized" application. This is the SmartScreen
+**reputation** warning:
 
-- Ele aparece para binários **sem assinatura Authenticode** que chegam com a marca da web
-  (Mark of the Web) e que ainda não têm histórico de instalações conhecido pelo serviço de
-  reputação da Microsoft.
-- **Não é uma detecção de malware** e não indica que algo foi encontrado no arquivo.
-- Enquanto os binários não forem assinados, esse aviso é o comportamento esperado do Windows.
-- **Nenhuma alteração no aplicativo esconde ou contorna esse aviso** — e nenhuma será feita.
-  A única solução legítima é assinar o código e construir reputação de download.
+- It appears for binaries **without an Authenticode signature** that arrive with the Mark of the Web and that do not yet have an
+  installation history known to Microsoft's reputation service.
+- **It is not malware detection** and does not indicate that anything was found in the file.
+- While the binaries are unsigned, this warning is the expected Windows behavior.
+- **No change to the application hides or bypasses this warning — and none will be made.** The only legitimate solution is to sign
+  the code and build download reputation.
 
-## Caminho legítimo para eliminar o aviso
+## Legitimate path to remove the warning
 
-1. **Certificado de assinatura de código (Authenticode)**:
-   - **SignPath Foundation** — gratuito para projetos de código aberto (mesmo caminho de
-     projetos semelhantes). Requer aplicação e aprovação; a assinatura acontece na infraestrutura
-     do SignPath a partir de builds do CI.
-   - **Certificado OV** (Organizational Validation) de uma CA comercial — a reputação do
-     SmartScreen **acumula com o tempo e o número de downloads**.
-   - **Certificado EV** (Extended Validation) — **não garante mais reputação imediata**: a
-     Microsoft mudou o comportamento do SmartScreen e hoje mesmo binários EV passam por um
-     período de construção de reputação. Assinar com EV reduz a fricção e melhora a
-     identificação do editor, mas **não elimina o aviso automaticamente** na primeira versão.
-2. **Assinatura de todos os binários publicados**: o script de release já assina e já verifica
-   `WinCoreManager.exe`, `WinCoreManager.dll`, `WinCoreManager.Update.exe`, `WinCore.SensorSetup.exe`
-   e `WinCore.SensorHost.exe` (`signtool sign /fd SHA256` + carimbo de tempo HTTPS +
-   `signtool verify /pa /all /tw`), desde que os parâmetros de assinatura sejam informados.
-   Sem certificado, o release segue não assinado — e honesto quanto a isso.
-3. **Reputação**: assinatura constante + downloads crescentes constroem a reputação; o aviso
-   diminui e desaparece com o tempo. **Não há promessa de eliminação imediata do aviso.**
+1. **Code-signing certificate (Authenticode)**:
+   - **SignPath Foundation** — free for open-source projects (the same path used by similar projects). Requires an application and
+     approval; signing happens in SignPath's infrastructure from CI builds.
+   - **OV certificate** (Organization Validation) from a commercial CA — SmartScreen reputation **accumulates over time and with the
+     number of downloads**.
+   - **EV certificate** (Extended Validation) — **does not guarantee immediate reputation**: Microsoft changed SmartScreen's behavior,
+     and today even EV-signed binaries go through a period of building reputation. EV signing reduces friction and improves publisher
+     identification, but **does not automatically remove the warning** on the first version.
+2. **Signing of all published binaries**: the release script already signs and verifies `WinCoreManager.exe`,
+   `WinCoreManager.dll`, `WinCoreManager.Update.exe`, `WinCore.SensorSetup.exe` and `WinCore.SensorHost.exe` (`signtool sign /fd
+   SHA256` + HTTPS timestamp + `signtool verify /pa /all /tw`), provided the signing parameters are supplied. Without a certificate,
+   the release remains unsigned — and says so.
+3. **Reputation**: consistent signing plus growing downloads build reputation; the warning decreases and eventually disappears over
+   time. **There is no promise that the warning will be removed immediately.**
 
-## Como rodar o release assinado
+## How to run a signed release
 
-No ambiente do publicador (certificado em `Cert:\CurrentUser\My`, com chave privada e EKU de
-Code Signing), confirmado pelo SHA-256 independente do certificado:
+On the publisher's environment (certificate in `Cert:\CurrentUser\My`, with a private key and the Code Signing EKU), confirmed by the
+certificate's SHA-256 fingerprint:
 
 ```powershell
 tools\New-PortableRelease.ps1 `
   -SignTool "C:\Program Files (x86)\Windows Kits\10\bin\10.0.26100.0\x64\signtool.exe" `
   -CodeSigningThumbprint <thumbprint-sha1> `
-  -PublisherCertificateSha256 <sha256-do-certificado> `
+  -PublisherCertificateSha256 <sha256-of-the-certificate> `
   -TimestampUrl https://timestamp.digicert.com `
   -PublishedBuild
 ```
 
-O script **falha o release** se a assinatura estiver configurada e qualquer binário sair sem
-assinatura válida ou com assinante/carimbo inesperados (`Confirm-ProductionSignature`).
+The script **fails the release** if signing is configured and any binary comes out without a valid signature or with an unexpected
+signer or timestamp (`Confirm-ProductionSignature`).
 
-## Como qualquer pessoa pode verificar um download
+## Verifying a download
 
-Mesmo sem reputação do SmartScreen, a integridade é verificável por quem baixa:
+Verification steps for users — checksums, the ECDSA P-256 release signatures and the verifier command — are documented in
+[CODE_SIGNING.md](../CODE_SIGNING.md). This page covers only the SmartScreen background and the publisher's signing path. For an
+Authenticode-signed release, the **Digital Signatures** tab in the file's Properties shows the signature.
 
-- **SHA-256**: `SHA256SUMS.txt` publicado junto do release
-  (`Get-FileHash .\WinCoreManager-<versão>-portable.zip -Algorithm SHA256`).
-- **Assinatura P-256 do release** (`.zip.sig`), verificável com a chave pública embutida no
-  aplicativo — ver `docs/UPDATER-P256.md`.
-- **Propriedades do arquivo** → Assinaturas digitais (quando o release for assinado).
+## References
 
-## Referências
-
-- Documentação da Microsoft sobre o SmartScreen e reputação de aplicativos.
-- `tools/New-PortableRelease.ps1` — pipeline de assinatura e verificação.
-- `docs/UPDATER-P256.md` — assinatura das atualizações (canal próprio do WinCore).
-- Política de assinatura do projeto: ver `SECURITY.md`.
+- Microsoft documentation on SmartScreen and application reputation.
+- `tools/New-PortableRelease.ps1` — signing and verification pipeline.
+- [Updater P-256](UPDATER-P256.md) — update signing (WinCore's own channel).
+- The project's signing policy: see `SECURITY.md`.

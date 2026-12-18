@@ -1,39 +1,71 @@
-# Arquitetura e contratos técnicos
+# Architecture and technical contracts
 
-Este documento consolida a visão durável da arquitetura e os caminhos que funcionam como contratos operacionais. As referências canônicas de cada assunto continuam nos documentos especializados listados ao final.
+This document consolidates the durable view of the architecture and the paths that act as operational contracts. The canonical
+reference for each subject remains in the specialized documents listed at the end.
 
-## Aplicativo e distribuição
+## Application and distribution
 
-- Aplicativo WPF em .NET 10 fixado por `global.json`, para Windows 10 e 11 x64, com interface PT-BR, EN-US e ES-ES.
-- A edição portátil é autocontida e não exige instalação do .NET. O `SensorHost` é um bundle framework-dependent; o `SensorSetup` é um binário Native AOT; `WinCoreManager.Update` e o recuperador portátil são bundles self-contained no ZIP.
-- WebView2 Runtime, driver PawnIO, NVML do Windows e WinGet são fornecidos pelo Windows ou obtidos sob demanda; não integram o pacote como binários redistribuídos.
-- A distribuição dupla usa a mesma carga principal: instalador `setup.exe` (Inno Setup 7.1.1 x64 fixado, instalação offline, padrão `%ProgramFiles%\WinCore Manager`, elevação UAC, validação de destino, recusa de redirecionamentos, dispositivos e pastas de terceiros, bloqueio de downgrade) e ZIP portátil extraído para pasta gravável pelo usuário.
-- O instalador registra o produto em Aplicativos Instalados e usa marcadores de implantação (`WinCoreManager.installed` e `WinCoreManager.installing`) para reparo, atualização, desinstalação e recuperação de remoção interrompida. Dados vinculados ao perfil da edição instalada ficam em `%LOCALAPPDATA%\WinCoreManager\Installed`; a edição portátil mantém `settings.json` e `Data\` ao lado do executável.
-- A atualização instalada eleva diretamente o EXE autenticado e fixado por ECDSA P-256, digest e manifesto, com `/WINCOREUPDATE /NORESTART /LANG=...`, sem reabertura automática após a entrega ao Setup. A recusa de UAC mantém aplicativo e dados. A edição portátil verifica tamanho, SHA-256, assinatura ECDSA P-256, manifesto, versão e canal antes de aplicar a atualização, com backup, rollback e recuperador em `Recovery\`.
-- Cópias portáteis vindas da 1.0.1 ou anterior devem migrar por extração em pasta nova e seguir `MIGRACAO-PORTATIL.md` incluído no ZIP, para preservar `Data` e `settings.json` e substituir o recuperador antigo.
-- Cada release oficial mantém o contrato de oito artefatos: instalador EXE, ZIP portátil, ZIP de código-fonte correspondente, manifesto de distribuição, `SHA256SUMS.txt` e três assinaturas ECDSA P-256. O SBOM não é um nono asset sem decisão do proprietário.
+- WPF application on .NET 10, pinned by `global.json`, for Windows 10 and 11 x64, with PT-BR, EN-US and ES-ES interfaces.
+- The portable edition is self-contained and does not require a .NET installation. `SensorHost` is a framework-dependent bundle;
+  `SensorSetup` is a Native AOT binary; `WinCoreManager.Update` and the portable recoverer are self-contained bundles in the ZIP.
+- WebView2 Runtime, the PawnIO driver, Windows NVML and WinGet are provided by Windows or obtained on demand; they are not part of the
+  package as redistributed binaries.
+- The dual distribution uses the same main payload: the `setup.exe` installer (pinned Inno Setup 7.1.1 x64, offline installation,
+  default `%ProgramFiles%\WinCore Manager`, UAC elevation, destination validation, refusal of redirections, devices and third-party
+  folders, downgrade blocking) and the portable ZIP extracted to a folder writable by the user.
+- The installer registers the product in Installed Apps and uses deployment markers (`WinCoreManager.installed` and
+  `WinCoreManager.installing`) for repair, update, uninstall and recovery of an interrupted removal. Data linked to the profile of the
+  installed edition is kept in `%LOCALAPPDATA%\WinCoreManager\Installed`; the portable edition keeps `settings.json` and `Data\` next to
+  the executable.
+- The installed update elevates directly the authenticated EXE, pinned by ECDSA P-256, digest and manifest, with
+  `/WINCOREUPDATE /NORESTART /LANG=...`, with no automatic reopening after the handoff to Setup. A UAC refusal keeps the app and the
+  data. The portable edition verifies size, SHA-256, the ECDSA P-256 signature, the manifest, version and channel before applying an
+  update, with backup, rollback and the recoverer in `Recovery\`.
+- Portable copies from 1.0.1 or earlier must migrate by extraction into a new folder and follow `MIGRACAO-PORTATIL.md` included in the
+  ZIP, to preserve `Data` and `settings.json` and to replace the old recoverer.
+- Each official release keeps the eight-artifact contract: EXE installer, portable ZIP, matching source ZIP, distribution manifest,
+  `SHA256SUMS.txt` and three ECDSA P-256 signatures. The SBOM is not a ninth asset without the owner's decision.
 
-## Dados, segurança e recuperação
+## Data, security and recovery
 
-- Configurações, histórico SQLite, backups e quarentena ficam na pasta de dados da edição. O Histórico registra operações, recibos, estados e resultados de recuperação.
-- Políticas de privacidade e serviços usam backup antes da escrita, releitura, restauração condicional e histórico, conforme [Privacidade e serviços](../security/PRIVACY-SERVICES.md).
-- O Desinstalador Avançado usa quarentena e recibos recuperáveis; operações de máquina exigem instância elevada, atestado protegido e armazenamento de máquina. KTM, ACL de ProgramData, limites de registro, recuperação entre volumes e pendências nativas estão em [Resíduos, quarentena e recuperação](RESIDUE-RECOVERY.md).
-- O atualizador P-256, a custódia da chave e o modelo de publicação estão em [Updater P-256](../UPDATER-P256.md), [Verify a Release](../../CODE_SIGNING.md), [Assinatura e SmartScreen](../SIGNING.md) e [Release Menu](../RELEASE-MENU.md).
+- Settings, SQLite history, backups and quarantine are kept in the data folder of the edition. The History records operations,
+  receipts, states and recovery results.
+- Privacy and services policies use a backup before writing, re-reading, conditional restoration and history, as described in
+  [Privacy and services](../security/PRIVACY-SERVICES.md).
+- The Advanced Uninstaller uses quarantine and recoverable receipts; machine-level operations require an elevated instance, a
+  protected attestation and machine storage. KTM, ProgramData ACLs, registry limits, cross-volume recovery and native open items are
+  described in [Residues, quarantine and recovery](RESIDUE-RECOVERY.md).
+- The P-256 updater, the custody of the key and the publication model are described in [Updater P-256](../UPDATER-P256.md),
+  [Verify a Release](../../CODE_SIGNING.md), [Code signing and SmartScreen](../SIGNING.md) and [Release Menu](../RELEASE-MENU.md).
 
-## Subsistemas e contratos
+## Subsystems and contracts
 
-- **Benchmark:** WCS-1 é a metodologia ativa; WCS-2 permanece experimental com 19 slots `Preliminary` e candidato em máquina única. O histórico é filtrado por metodologia e hardware. Ver [BENCHMARK.md](../BENCHMARK.md), [BENCHMARK-CALIBRACAO.md](../BENCHMARK-CALIBRACAO.md) e [índice de hardware](../BENCHMARK-ESTIMATIVA.md).
-- **Rede e Internet:** Scanner, Benchmark DNS, Diagnóstico de Rede e Informações de Drivers compartilham exclusão mútua por `NetworkOperationGate`, sem operação automática, telemetria própria, captura de pacotes ou alteração de DNS/DHCP/adaptadores/rotas/firewall. Ver [Rede e Internet](NETWORK-DIAGNOSTICS.md).
-- **Central de Apps e WinGet:** catálogo curado com fontes WinGet/Store/páginas oficiais, kits locais, fila e histórico; a publicação no catálogo WinGet mantém manifesto próprio e não altera o atualizador P-256 do aplicativo. Ver [WinGet e publicação](../security/WINGET-PUBLICATION.md).
-- **Contratos de interface:** [Functional UI Contracts](../integration/FUNCTIONAL-UI-CONTRACTS.md), [Nebula Feature UI Spec](../integration/NEBULA-FEATURE-UI-SPEC.md) e [Nebula Design System](../design/NEBULA-DESIGN-SYSTEM.md).
-- **Licenciamento e procedência:** licença GPL-3.0 do aplicativo combinado, avisos em `distribution/Licencas/`, [LICENSING.md](../LICENSING.md), [THIRD-PARTY-NOTICES.md](../../THIRD-PARTY-NOTICES.md), [APPCENTER-ICONES-LOCAIS.md](../APPCENTER-ICONES-LOCAIS.md) e [NOTICE-IEEE-OUI.md](../../distribution/Licencas/NOTICE-IEEE-OUI.md).
+- **Benchmark:** WCS-1 is the active methodology; WCS-2 remains experimental, with 19 `Preliminary` slots and a single-machine
+  candidate. The history is filtered by methodology and hardware. See [BENCHMARK.md](../BENCHMARK.md),
+  [BENCHMARK-CALIBRACAO.md](../BENCHMARK-CALIBRACAO.md) and the [hardware index](../BENCHMARK-ESTIMATIVA.md).
+- **Network and Internet:** Scanner, DNS Benchmark, Network Diagnostics and Driver Information share mutual exclusion through
+  `NetworkOperationGate`, with no automatic operation, own telemetry, packet capture, or changes to DNS/DHCP/adapters/routes/firewall.
+  See [Network and Internet](NETWORK-DIAGNOSTICS.md).
+- **App Center and WinGet:** a curated catalog with WinGet/Store/official-page sources, local kits, queue and history; publication to the
+  WinGet catalog keeps its own manifest and does not change the app's P-256 updater. See [WinGet and publication](../security/WINGET-PUBLICATION.md).
+- **Interface contracts:** [Functional UI Contracts](../integration/FUNCTIONAL-UI-CONTRACTS.md),
+  [Nebula Feature UI Spec](../integration/NEBULA-FEATURE-UI-SPEC.md) and [Nebula Design System](../design/NEBULA-DESIGN-SYSTEM.md).
+- **Licensing and provenance:** the GPL-3.0 license of the combined application, notices in `distribution/Licencas/`,
+  [LICENSING.md](../LICENSING.md), [THIRD-PARTY-NOTICES.md](../../THIRD-PARTY-NOTICES.md),
+  [APPCENTER-ICONES-LOCAIS.md](../APPCENTER-ICONES-LOCAIS.md) and [NOTICE-IEEE-OUI.md](../../distribution/Licencas/NOTICE-IEEE-OUI.md).
 
-## Caminhos que são contratos operacionais
+## Paths that are operational contracts
 
-Os caminhos abaixo são consumidos por scripts, empacotamento, aplicação, testes, notas históricas ou site e devem permanecer estáveis até existir uma migração validada em conjunto:
+The paths below are consumed by scripts, packaging, the application, tests, historical notes or the website, and must remain stable
+until a validated migration exists:
 
-- `docs/releases/v<version>.md` — notas oficiais lidas pelo Release Menu, `Get-ReleaseNotes.ps1`, `Test-ReleaseNotes.ps1` e `Test-ReleaseMenu.ps1`.
-- `docs/README.pt-BR.md`, `docs/LICENSING.md`, `docs/UPDATER-P256.md`, `docs/MIGRACAO-PORTATIL.md`, `tasks/RECUPERACAO-RECOVERY.md` e `docs/assets/` — incluídos no pacote portátil por `New-PortableRelease.ps1`; `docs/LICENSING.md` também é copiado pelo `.csproj` e usado por `New-PortableCandidate.ps1`.
-- `docs/BENCHMARK.md`, `docs/BENCHMARK-CALIBRACAO.md` e `docs/BENCHMARK-ESTIMATIVA.md` — referenciados pelo aplicativo, testes, scripts, avisos e comentários de código.
-- `docs/design/`, `docs/integration/` e `docs/RELEASE-MENU.md` — referenciados por XAML, harness, testes de contrato e scripts de release.
-- `docs/SIGNING.md`, `docs/LICENSING.md`, `docs/UPDATER-P256.md`, `docs/README.pt-BR.md` e `docs/assets/screenshots/en/` — consumidos pelo site oficial e por notas de release históricas.
+- `docs/releases/v<version>.md` — official notes read by the Release Menu, `Get-ReleaseNotes.ps1`, `Test-ReleaseNotes.ps1` and
+  `Test-ReleaseMenu.ps1`.
+- `docs/README.pt-BR.md`, `docs/LICENSING.md`, `docs/UPDATER-P256.md`, `docs/MIGRACAO-PORTATIL.md`, `tasks/RECUPERACAO-RECOVERY.md` and
+  `docs/assets/` — included in the portable package by `New-PortableRelease.ps1`; `docs/LICENSING.md` is also copied by the `.csproj`
+  and used by `New-PortableCandidate.ps1`.
+- `docs/BENCHMARK.md`, `docs/BENCHMARK-CALIBRACAO.md` and `docs/BENCHMARK-ESTIMATIVA.md` — referenced by the application, tests,
+  scripts, notices and code comments.
+- `docs/design/`, `docs/integration/` and `docs/RELEASE-MENU.md` — referenced by XAML, the harness, contract tests and release scripts.
+- `docs/SIGNING.md`, `docs/LICENSING.md`, `docs/UPDATER-P256.md`, `docs/README.pt-BR.md` and `docs/assets/screenshots/en/` — consumed by the
+  official website and by historical release notes.

@@ -1,91 +1,113 @@
-# Contratos funcionais da RC4
+# RC4 functional contracts
 
-A composição da aplicação expõe `MainViewModel.Essentials`, `Startup`, `Privacy`, `WindowsApps` e `Drivers`. Os três últimos são registrados na aplicação e podem ser nulos em composições de teste legadas. A integração Nebula adiciona os vínculos, a navegação e os diálogos nas superfícies existentes. Cada comando de alteração exige os callbacks de confirmação descritos abaixo. Um callback ausente ou recusado impede a alteração.
+The application composition exposes `MainViewModel.Essentials`, `Startup`, `Privacy`, `WindowsApps` and `Drivers`. The last three are
+registered in the application and may be null in legacy test compositions. The Nebula integration adds the bindings, navigation and dialogs
+to the existing surfaces. Each change command requires the confirmation callbacks described below. A missing or refused callback prevents
+the change.
 
-Use [FUNCTIONAL-UI-FIXTURES.json](FUNCTIONAL-UI-FIXTURES.json) para simular os estados de interface. O JSON é ilustrativo, com enums por nome e dados fictícios. Os testes no projeto `WinCoreManager.Tests` exercitam os serviços com provedores simulados.
+Use [FUNCTIONAL-UI-FIXTURES.json](FUNCTIONAL-UI-FIXTURES.json) to simulate interface states. The JSON is illustrative, with enums by name and
+fictitious data. The tests in the `WinCoreManager.Tests` project exercise the services with simulated providers.
 
-## Central de Apps
+## App Center
 
-`EssentialsViewModel` mantém `Results`, `SearchText`, `Category`, `OpenPageCommand` e `RefreshCommand` existentes.
+`EssentialsViewModel` keeps the existing `Results`, `SearchText`, `Category`, `OpenPageCommand` and `RefreshCommand`.
 
-| Contrato | Comportamento |
+| Contract | Behavior |
 | --- | --- |
-| `CanUseAppCenter`, `EssentialAppCard.CanInstall` e `Detection` | Marcam as entradas com um ID exato do catálogo WinGet. A detecção é `Installed`, `NotInstalled` ou `NotVerified`. Os registros restantes podem abrir o site oficial pelo comando existente. |
-| `SelectedAppIds`, `IsAppSelected(id)`, `SetAppSelected(id, bool)` | A seleção persiste entre os filtros. A confirmação e a fila usam a ordem selecionada. |
-| `ConfirmInstallation(packages)` | Liste nome e ID WinGet. Peça consentimento para instaladores interativos, possíveis prompts de UAC e aceitação das condições dos pacotes/fontes. Retorne `true` somente após confirmação. |
-| `InstallSelectedAppsCommand`, `InstallSelectedAppsCancelCommand` | Um instalador por vez com a reserva comum de pacotes. Cancelar para a fila. Se a execução ativa ficar incerta ou exigir reinicialização, a reserva fica registrada para a revisão de interrupção já existente em Atualizações. |
-| `InstallationProgress`, `LastInstallReport` | `Stage` pode trazer uma chave `UpdateOperation.*` ou um identificador de erro. `Percent` só acompanha download com dados do WinGet. Trate `Waiting` com `QueueBlocked` como fila suspensa. `HistoryIncomplete` indica falha de registro independente do resultado da instalação. |
-| `RefreshAppCenterCommand`, `RefreshAppCenterCancelCommand` | Consultam histórico, kits e identidade instalada no catálogo em segundo plano. A detecção RC4 anterior continua disponível em `RefreshCommand`. |
-| `LoadAppIconAsync(id, token)` | Carrega um ícone do fornecedor quando houver fonte cadastrada e válida. Retorna um `BitmapSource` congelado ou `null`. Solicite apenas para cartões visíveis e use o fallback Nebula. |
-| `AppKits`, `SaveAppKitCommand(name)`, `DeleteAppKitCommand(name)`, `SelectAppKit(kit)` | Kits locais reutilizáveis, com nome de até 64 caracteres e no máximo 32 kits. Selecionar um kit preenche a seleção para revisão. |
-| `AppInstallationHistory`, `AppCenterError` | Histórico também aparece no filtro de tipo `AppInstall`. Identificadores de erro da superfície incluem `RefreshFailed`, `InstallationFailed`, `KitSaveFailed` e `KitDeleteFailed`. |
+| `CanUseAppCenter`, `EssentialAppCard.CanInstall` and `Detection` | Mark the entries with an exact WinGet catalog ID. Detection is `Installed`, `NotInstalled` or `NotVerified`. The remaining records can open the official site through the existing command. |
+| `SelectedAppIds`, `IsAppSelected(id)`, `SetAppSelected(id, bool)` | The selection persists across filters. The confirmation and the queue use the selected order. |
+| `ConfirmInstallation(packages)` | List the name and WinGet ID. Ask for consent for interactive installers, possible UAC prompts, and acceptance of the package/source terms. Return `true` only after confirmation. |
+| `InstallSelectedAppsCommand`, `InstallSelectedAppsCancelCommand` | One installer at a time, with the common package reservation. Cancel returns to the queue. If the active run becomes uncertain or requires a restart, the reservation is recorded for the existing interruption review in Updates. |
+| `InstallationProgress`, `LastInstallReport` | `Stage` can carry a `UpdateOperation.*` key or an error identifier. `Percent` only accompanies a download with WinGet data. Treat `Waiting` with `QueueBlocked` as a suspended queue. `HistoryIncomplete` indicates a recording failure independent of the installation result. |
+| `RefreshAppCenterCommand`, `RefreshAppCenterCancelCommand` | Query history, kits and the installed identity in the catalog in the background. The earlier RC4 detection remains available in `RefreshCommand`. |
+| `LoadAppIconAsync(id, token)` | Loads a vendor icon when a valid source is registered. Returns a frozen `BitmapSource` or `null`. Request it only for visible cards and use the Nebula fallback. |
+| `AppKits`, `SaveAppKitCommand(name)`, `DeleteAppKitCommand(name)`, `SelectAppKit(kit)` | Reusable local kits, with names of up to 64 characters and at most 32 kits. Selecting a kit fills the selection for review. |
+| `AppInstallationHistory`, `AppCenterError` | History also appears in the `AppInstall` type filter. Error identifiers of the surface include `RefreshFailed`, `InstallationFailed`, `KitSaveFailed` and `KitDeleteFailed`. |
 
-Estados da operação por app em `AppInstallState`: `Waiting`, `Installing`, `AlreadyInstalled`, `Installed`, `Failed`, `Cancelled`, `Interrupted`, `RestartRequired`. Mostre o código retornado pelo instalador quando disponível. Um resultado final `Installed` requer exit code zero e nova consulta do pacote instalado.
+Per-app operation states in `AppInstallState`: `Waiting`, `Installing`, `AlreadyInstalled`, `Installed`, `Failed`, `Cancelled`,
+`Interrupted`, `RestartRequired`. Show the exit code returned by the installer when available. A final `Installed` result requires exit
+code zero and a new query of the installed package.
 
-## Inicializar
+## Startup
 
-Use `StartupViewModel.Rows`, `ChangeCommand(StartupRow)`, `CancelCommand` e `OpenNativeCommand(StartupRow)`. O mesmo botão alterna o estado de uma tarefa que passou pela política. Na direção inversa, ele restaura o estado anterior quando há backup correspondente. Use `StartupRow.Entry.CanChange`, `StartupRow.Entry.Stored`, `StartupRow.CanManageInWindows`, `Details` e `Warning` para determinar ações e mensagens.
+Use `StartupViewModel.Rows`, `ChangeCommand(StartupRow)`, `CancelCommand` and `OpenNativeCommand(StartupRow)`. The same button toggles the
+state of a task that has passed the policy. In the reverse direction, it restores the previous state when a matching backup exists. Use
+`StartupRow.Entry.CanChange`, `StartupRow.Entry.Stored`, `StartupRow.CanManageInWindows`, `Details` and `Warning` to determine actions and
+messages.
 
-| Fonte | Contrato de operação |
+| Source | Operation contract |
 | --- | --- |
-| HKCU Run e atalhos da pasta pessoal | Fluxo RC4 com estado StartupApproved, backup persistente e verificação. A visão HKCU Run é compartilhada pelo WOW64. |
-| HKLM Run em 32 e 64 bits | Fluxo RC4, com elevação e política de proteção. |
-| `ScheduledTask` | A ação exige sessão sem elevação, tarefa de logon exclusiva ao SID atual, token interativo, menor privilégio e executável local assinado. A tarefa deve ter uma ação direta, sem argumentos. Tarefas da Microsoft, de boot, privilegiadas ou protegidas seguem para o Agendador. |
-| `StoreTask` | A declaração vem do manifesto do pacote atual. O estado é `Unknown`. `OpenNativeCommand` abre a página nativa de apps de inicialização. |
-| Pasta comum | Inventário protegido. As alterações elegíveis de pasta ocorrem nos atalhos pessoais. |
+| HKCU Run and the personal folder shortcuts | RC4 flow with the StartupApproved state, persistent backup and verification. The HKCU Run view is shared by WOW64. |
+| HKLM Run in 32 and 64 bits | RC4 flow, with elevation and the protection policy. |
+| `ScheduledTask` | The action requires a non-elevated session, a logon task exclusive to the current SID, an interactive token, least privilege, and a signed local executable. The task must have a direct action, with no arguments. Microsoft, boot, privileged or protected tasks go to Task Scheduler. |
+| `StoreTask` | The declaration comes from the current package manifest. The state is `Unknown`. `OpenNativeCommand` opens the native startup apps page. |
+| Common folder | Protected inventory. Eligible folder changes occur in the personal shortcuts. |
 
-## Privacidade e Segurança
+## Privacy and Security
 
-Use `PrivacyViewModel.Options`, `Protections`, `LastChange`, `IsChanging` e `RefreshCommand`. Passe o ID ao `RestrictCommand` ou ao `UndoCommand` conforme `CanApply` e `CanUndo`. O callback `ConfirmChange(PrivacyOption, bool undo)` deve explicar o efeito e se a ação vale para o usuário ou para o dispositivo. Os comandos têm cancelamento antes da gravação. A confirmação de gravação representa a releitura do valor da política. O estado efetivo depende da edição, das políticas corporativas e do componente do Windows. Configurações prévias impedem substituição. A reversão com backup remove a política criada pelo WinCore.
+Use `PrivacyViewModel.Options`, `Protections`, `LastChange`, `IsChanging` and `RefreshCommand`. Pass the ID to `RestrictCommand` or
+`UndoCommand` according to `CanApply` and `CanUndo`. The `ConfirmChange(PrivacyOption, bool undo)` callback must explain the effect and whether
+the action applies to the user or to the device. The commands can be canceled before writing. The write confirmation represents the re-reading of
+the policy value. The effective state depends on the edition, corporate policies and the Windows component. Earlier settings prevent replacement.
+Undo with backup removes the policy created by WinCore.
 
-| ID | Efeito da política disponível |
+| ID | Effect of the available policy |
 | --- | --- |
-| `advertising-id` | Restringir o ID de publicidade. |
-| `optional-diagnostics` | Limitar o diagnóstico ao nível obrigatório. |
-| `tailored-experiences` | Restringir o uso de dados de diagnóstico em experiências personalizadas para o usuário atual. |
-| `activity-history` | Impedir novas publicações de atividades pela API Windows. |
-| `windows-tips` | Impedir dicas do Windows em edições compatíveis. |
-| `feedback-requests` | Impedir solicitações de feedback da Microsoft. |
-| `writing-personalization` | Restringir dados opcionais de escrita e digitação enviados para aprimorar reconhecimento na Microsoft. |
-| `clipboard-sync` | Restringir a sincronização da área de transferência entre dispositivos. |
+| `advertising-id` | Restrict the advertising ID. |
+| `optional-diagnostics` | Limit diagnostics to the required level. |
+| `tailored-experiences` | Restrict the use of diagnostic data in tailored experiences for the current user. |
+| `activity-history` | Prevent new activity publications through the Windows API. |
+| `windows-tips` | Prevent Windows tips in compatible editions. |
+| `feedback-requests` | Prevent Microsoft feedback requests. |
+| `writing-personalization` | Restrict optional writing and typing data sent to improve recognition at Microsoft. |
+| `clipboard-sync` | Restrict clipboard synchronization across devices. |
 
-`Protections` é somente leitura. Os IDs são `defender` (tempo real), `firewall-domain`, `firewall-private`, `firewall-public`, `smartscreen` (shell Explorer), `uac` e `memory-integrity` (HVCI em execução). Trate `Unknown` como leitura inconclusiva. Preserve `Evidence` para explicar a origem. O estado `Unconfirmed` de uma alteração indica que o backup foi preservado e a interface deve oferecer atualização do inventário.
+`Protections` is read-only. The IDs are `defender` (real-time), `firewall-domain`, `firewall-private`, `firewall-public`, `smartscreen`
+(Explorer shell), `uac` and `memory-integrity` (HVCI running). Treat `Unknown` as an inconclusive reading. Keep `Evidence` to explain the origin.
+The `Unconfirmed` state of a change indicates that the backup was preserved, and the interface should offer an inventory refresh.
 
-## Aplicativos do Windows
+## Windows apps
 
-Use `WindowsAppsViewModel.RefreshCommand`, `InventoryAvailable` e `Apps`. Uma falha de leitura é diferente de inventário vazio. Exiba `Name`, `Family`, `FullName`, `Publisher`, `Version`, `CanRemove` e `ProtectionReason`.
+Use `WindowsAppsViewModel.RefreshCommand`, `InventoryAvailable` and `Apps`. A read failure is different from an empty inventory. Display `Name`,
+`Family`, `FullName`, `Publisher`, `Version`, `CanRemove` and `ProtectionReason`.
 
-| Razão | Texto sugerido |
+| Reason | Suggested text |
 | --- | --- |
-| `Framework`, `Resource`, `Bundle`, `NonMain` | Pacote de suporte, recurso, bundle ou pacote complementar. |
-| `NonRemovable` | O Windows protege o pacote ou não confirmou que é removível. |
-| `Dependency` | Outro pacote depende deste. |
-| `Metadata`, `Identity` | Assinatura, estado ou identidade insuficiente para aprovar a remoção. |
-| `OutsideCatalog` | Pacote fora do catálogo de remoção supervisionada. |
-| `Ambiguous` | Mais de uma correspondência para o pacote. |
+| `Framework`, `Resource`, `Bundle`, `NonMain` | Support package, resource, bundle or companion package. |
+| `NonRemovable` | Windows protects the package or did not confirm that it is removable. |
+| `Dependency` | Another package depends on this one. |
+| `Metadata`, `Identity` | Signature, state or identity insufficient to approve removal. |
+| `OutsideCatalog` | Package outside the supervised removal catalog. |
+| `Ambiguous` | More than one match for the package. |
 
-Use `RemoveSelectedCommand(IReadOnlyList<string> fullNames)` só para linhas elegíveis e associe `ConfirmRemoval(UninstallConfirmationRequest)` ao diálogo supervisionado. `LatestResult`, `LastReport`, `IsRemoving` e `RemoveSelectedCancelCommand` expõem o progresso e o cancelamento. `Error` identifica `InventoryUnavailable`, `SelectionUnavailable`, `SelectionChanged` e `RemovalFailed`. A confirmação menciona possível perda de dados locais do app. O executor revalida identidade e elegibilidade imediatamente antes da remoção no perfil atual.
+Use `RemoveSelectedCommand(IReadOnlyList<string> fullNames)` only for eligible rows, and bind `ConfirmRemoval(UninstallConfirmationRequest)` to
+the supervised dialog. `LatestResult`, `LastReport`, `IsRemoving` and `RemoveSelectedCancelCommand` expose progress and cancellation. `Error`
+identifies `InventoryUnavailable`, `SelectionUnavailable`, `SelectionChanged` and `RemovalFailed`. The confirmation mentions possible loss of the
+app's local data. The executor revalidates the identity and eligibility immediately before removal in the current profile.
 
 ## Drivers
 
-| Contrato | Comportamento |
+| Contract | Behavior |
 | --- | --- |
-| `ReadInventoryCommand`, `Installed` | Fabricante, fornecedor, versão, INF, presença de assinatura e assinante reportados pelo Windows. |
-| `SearchUpdatesCommand`, `SearchUpdatesCancelCommand`, `Search` | WUA consulta explicitamente o Windows Update. Mostre `Partial`, `RestartPending` e `Candidates`. A versão pode ser inferida do título quando o WUA a inclui. A data é reportada pela API. `SignatureVerified=null` indica assinatura ainda desconhecida na pesquisa. |
-| `ReadHistoryCommand`, `History`, `HistoryComplete` | Combina histórico WUA e diário de tentativas supervisionadas. A conciliação requer identidade, revisão, cliente, origem e horário compatíveis. Preserve operação, resultado, HRESULT e reinicialização quando conhecida. |
-| `PrepareCommand(IReadOnlyList<DriverIdentity>)`, `Plan` | Prepare os pares GUID e revisão selecionados, com correspondências por hardware, INF elegíveis para exportação e efeito de reinicialização. `ImpactVerified` indica que as informações mínimas foram confirmadas. |
-| `ConfirmBackup(infNames)`, `BackupCommand`, `BackupCancelCommand`, `LastBackup` | Confirme os nomes publicados oem*.inf. O backup exige execução elevada e fica em `%ProgramFiles%\WinCoreManager.DriverBackups\<guid>`, com resultado por INF em `backup.json`. Trate divergências e cancelamento. |
-| `InstallationEnabled` e `Plan.ExecutorEnabled` | Ambos são falsos no candidato. A UI exibe o plano. O executor exige confirmação e revalida a revisão oficial em Windows, com as mutações bloqueadas até homologação. A recuperação direta fica indisponível. O atalho do painel abre o Gerenciador de Dispositivos. |
+| `ReadInventoryCommand`, `Installed` | Manufacturer, provider, version, INF, presence of a signature and the signer as reported by Windows. |
+| `SearchUpdatesCommand`, `SearchUpdatesCancelCommand`, `Search` | WUA explicitly queries Windows Update. Show `Partial`, `RestartPending` and `Candidates`. The version can be inferred from the title when WUA includes it. The date is reported by the API. `SignatureVerified=null` indicates that the signature is still unknown in the search. |
+| `ReadHistoryCommand`, `History`, `HistoryComplete` | Combines the WUA history and the journal of supervised attempts. Reconciliation requires compatible identity, revision, client, origin and time. Preserve the operation, result, HRESULT and restart when known. |
+| `PrepareCommand(IReadOnlyList<DriverIdentity>)`, `Plan` | Prepare the selected GUID and revision pairs, with hardware matches, INF entries eligible for export and the restart effect. `ImpactVerified` indicates that the minimum information was confirmed. |
+| `ConfirmBackup(infNames)`, `BackupCommand`, `BackupCancelCommand`, `LastBackup` | Confirm the published `oem*.inf` names. The backup requires an elevated run and is stored in `%ProgramFiles%\WinCoreManager.DriverBackups\<guid>`, with the result per INF in `backup.json`. Handle divergences and cancellation. |
+| `InstallationEnabled` and `Plan.ExecutorEnabled` | Both are false in the candidate. The UI shows the plan. The executor requires confirmation and revalidates the official revision in Windows, with mutations blocked until homologation. Direct recovery is unavailable. The panel shortcut opens Device Manager. |
 
-`DriversViewModel.Error` expõe `InventoryFailed`, `SearchFailed`, `HistoryFailed`, `BackupFailed` e `InvalidSelection`. `IsWorking` indica uma operação ativa.
+`DriversViewModel.Error` exposes `InventoryFailed`, `SearchFailed`, `HistoryFailed`, `BackupFailed` and `InvalidSelection`. `IsWorking`
+indicates an active operation.
 
-## Desinstalador
+## Uninstaller
 
-O scanner mantém registros HKCU e HKLM distintos mesmo quando metadados coincidem. `UninstallerItemRow.ReadIconAsync(token)` permite solicitar o ícone registrado em um caminho local verificável e retorna `null` nos demais casos. A integração pode manter a apresentação atual e acionar esse método quando houver espaço para ícones.
+The scanner keeps HKCU and HKLM records distinct even when the metadata matches. `UninstallerItemRow.ReadIconAsync(token)` lets you request the
+icon registered at a verifiable local path, and returns `null` in other cases. The integration can keep the current presentation and call this
+method when there is room for icons.
 
-## Referências técnicas
+## Technical references
 
-- [WinGet install](https://learn.microsoft.com/windows/package-manager/winget/install), [WinGet list](https://learn.microsoft.com/windows/package-manager/winget/list) e [catálogo WinGet](https://github.com/microsoft/winget-pkgs).
-- [Task Scheduler RegisteredTask.Enabled](https://learn.microsoft.com/windows/win32/taskschd/registeredtask-enabled), [StartupTask](https://learn.microsoft.com/uwp/api/windows.applicationmodel.startuptask), [Get-AppxPackageManifest](https://learn.microsoft.com/powershell/module/appx/get-appxpackagemanifest) e [WOW64](https://learn.microsoft.com/windows/win32/winprog64/shared-registry-keys).
-- [Privacy Policy CSP](https://learn.microsoft.com/windows/client-management/mdm/policy-csp-privacy), [System Policy CSP](https://learn.microsoft.com/windows/client-management/mdm/policy-csp-system), [Experience Policy CSP](https://learn.microsoft.com/windows/client-management/mdm/policy-csp-experience) e [TextInput Policy CSP](https://learn.microsoft.com/windows/client-management/mdm/policy-csp-textinput).
-- [Get-AppxPackage](https://learn.microsoft.com/powershell/module/appx/get-appxpackage), [Windows Update Agent](https://learn.microsoft.com/windows/win32/api/_wua/), [Win32_PnPSignedDriver](https://learn.microsoft.com/previous-versions/windows/desktop/whqlprov/win32-pnpsigneddriver) e [PnPUtil](https://learn.microsoft.com/windows-hardware/drivers/devtest/pnputil-command-syntax).
+- [WinGet install](https://learn.microsoft.com/windows/package-manager/winget/install), [WinGet list](https://learn.microsoft.com/windows/package-manager/winget/list) and the [WinGet catalog](https://github.com/microsoft/winget-pkgs).
+- [Task Scheduler RegisteredTask.Enabled](https://learn.microsoft.com/windows/win32/taskschd/registeredtask-enabled), [StartupTask](https://learn.microsoft.com/uwp/api/windows.applicationmodel.startuptask), [Get-AppxPackageManifest](https://learn.microsoft.com/powershell/module/appx/get-appxpackagemanifest) and [WOW64](https://learn.microsoft.com/windows/win32/winprog64/shared-registry-keys).
+- [Privacy Policy CSP](https://learn.microsoft.com/windows/client-management/mdm/policy-csp-privacy), [System Policy CSP](https://learn.microsoft.com/windows/client-management/mdm/policy-csp-system), [Experience Policy CSP](https://learn.microsoft.com/windows/client-management/mdm/policy-csp-experience) and [TextInput Policy CSP](https://learn.microsoft.com/windows/client-management/mdm/policy-csp-textinput).
+- [Get-AppxPackage](https://learn.microsoft.com/powershell/module/appx/get-appxpackage), [Windows Update Agent](https://learn.microsoft.com/windows/win32/api/_wua/), [Win32_PnPSignedDriver](https://learn.microsoft.com/previous-versions/windows/desktop/whqlprov/win32-pnpsigneddriver) and [PnPUtil](https://learn.microsoft.com/windows-hardware/drivers/devtest/pnputil-command-syntax).

@@ -1,7 +1,11 @@
-# Privacidade e serviços na RC.18
+# Privacy and services in RC.18
 
-Este registro histórico foi arquivado na limpeza documental da 1.1.3. O conteúdo integral foi preservado no arquivo histórico externo e o documento técnico vigente foi consolidado em [Privacidade e serviços](security/PRIVACY-SERVICES.md).
+This historical record was archived in the 1.1.3 documentation cleanup. The full content was preserved in the external historical archive, and the current
+technical document was consolidated into [Privacy and services](security/PRIVACY-SERVICES.md).
 
-## Homologação obrigatória antes da publicação
+<a id="homologação-obrigatória-antes-da-publicação"></a>
 
-Os requisitos de homologação, as restrições de política e os limites atuais estão registrados na seção [Homologação obrigatória antes da publicação](security/PRIVACY-SERVICES.md#homologação-obrigatória-antes-da-publicação) do documento vigente.
+## Mandatory validation before publication
+
+The homologation requirements, the policy restrictions and the current limits are recorded in the section
+[Mandatory validation before publication](security/PRIVACY-SERVICES.md#mandatory-validation-before-publication) of the current document.

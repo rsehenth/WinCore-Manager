@@ -1,40 +1,92 @@
-# Rede e Internet — contratos e decisões vigentes
+# Network and Internet — current contracts and decisions
 
-Decisões duráveis consolidadas a partir dos relatórios históricos do módulo Rede e Internet. O código, o catálogo versionado e os testes permanecem a fonte de verdade do comportamento atual.
+Durable decisions consolidated from the historical reports of the Network and Internet module. The code, the versioned catalog and the
+tests remain the source of truth for the current behavior.
 
-## Escopo e segurança
+## Scope and security
 
-- O módulo reúne Scanner de Rede, Benchmark DNS, Diagnóstico de Rede e Informações de Drivers. O catálogo DNS vigente está em `src/WinCoreManager/Assets/Network/dns-catalog.json`.
-- Scanner, Benchmark DNS, Diagnóstico de Rede e o benchmark de rede compartilham exclusão mútua por `NetworkOperationGate`. Operações não iniciam automaticamente; não há telemetria externa própria, captura de pacotes, reparo automático nem alteração de DNS, DHCP, adaptadores, rotas, firewall ou drivers.
-- O Diagnóstico de Rede é somente leitura e não executa ação de rede sem comando explícito do usuário. O encerramento do aplicativo cancela operações em andamento de forma cooperativa e aguarda o término seguro.
+- The module brings together the Network Scanner, DNS Benchmark, Network Diagnostics and Driver Information. The current DNS catalog is in
+  `src/WinCoreManager/Assets/Network/dns-catalog.json`.
+- The Scanner, DNS Benchmark, Network Diagnostics and the network benchmark share mutual exclusion through `NetworkOperationGate`. Operations do
+  not start automatically; there is no own external telemetry, packet capture, automatic repair, or change to DNS, DHCP, adapters, routes, firewall
+  or drivers.
+- Network Diagnostics is read-only and does not perform any network action without an explicit user command. Closing the application cancels
+  running operations cooperatively and waits for a safe finish.
 
-## Benchmark DNS
+## DNS Benchmark
 
-- O catálogo é deliberadamente curado com provedores públicos genéricos e links de endereço, transporte seguro e privacidade. Perfis NextDNS com identificador pessoal ficam no fluxo personalizado. Serviços históricos sem operação confirmada, feeds abertos e sondas ECS ficam fora. DNS.SB foi removido do catálogo de execução padrão por decisão preventiva: os termos oficiais destinam o serviço gratuito ao uso pessoal/não comercial e a adequação do uso automatizado permaneceu inconclusiva. A decisão não afirma violação prévia de termos.
-- O planejador calcula o plano sem abrir sockets, consultar DNS ou iniciar o motor; o motor revalida os tetos no plano e na execução. Limites: 100 candidatos após deduplicação, 5.500 consultas declaradas e concorrência de 1 a 24 operações simultâneas, subordinada ao gate compartilhado. O prazo por tentativa pode variar de 500 a 5.000 ms. Se o orçamento exigir redução, `SamplesAdjusted` informa as amostras antes da execução; exceder 100 candidatos rejeita o plano inteiro.
-- Candidatos são normalizados por IP, porta, protocolo e identidade TLS; IPv4 mapeado em IPv6 é normalizado e origens duplicadas são registradas no mesmo candidato. O DNS atual vem do inventário do adaptador e pode entrar como linha de base em UDP ou, quando o protocolo é selecionado, em TCP. A medição usa a tabela de rotas do Windows e não comprova a interface de saída nem o uso de DoH pelo sistema.
-- O motor não usa o DNS do Windows para bootstrap de candidatos. A URI ou o hostname fornece a identidade TLS e os IPs escolhidos são os destinos da conexão.
-- **Transportes:** UDP usa socket conectado com origem limitada ao IP e à porta escolhidos e marca truncamento; TCP usa framing de 16 bits, leitura exata, sessão persistente por candidato e reconexão em sonda posterior; DoT usa `SslStream`, SNI da identidade fornecida, validação de hostname, cadeia, revogação e TLS 1.2/1.3. DoH usa HTTP com validação de identidade e limites de mídia e tamanho. Não há cache interno, retry automático nem fallback de UDP para TCP.
-- `DnsWireCodec` valida tamanho, ID, QR, OPCODE, pergunta exata, QNAME, QTYPE, QCLASS, truncamento, contadores, RCODE e EDNS; limita a 256 registros, 255 octetos por nome e 16 saltos de compressão para rótulos anteriores; valida formatos interpretados e trata RDATA desconhecido como dados opacos limitados. A/AAAA e NS medidos pertencem ao nome consultado ou ao alvo de uma cadeia CNAME válida.
-- Os componentes de wire e handlers clássicos foram adaptados do DnsClient.NET 1.8.0 (o pacote seleciona o asset .NET 8 no build .NET 10, sem dependências transitivas novas); atribuições e commits de origem constam nos avisos de terceiros.
-- **Desempenho e ranking:** o modo Rápido mede um conjunto curado de provedores (incluindo Cloudflare, Google Public DNS e Quad9 Secure, ampliado no refinamento posterior); a interface e a exportação declaram quais provedores foram efetivamente medidos, pois o modo Rápido não avalia todo o catálogo. O catálogo verificado e o modo avançado priorizam grupos com par testado. As consultas de desempenho usam perguntas positivas aquecidas, nomes positivos variados e NS de `.com`, com a mesma pergunta por rodada para todos os candidatos; o cache remoto permanece desconhecido. NXDOMAIN esperado é sucesso diagnóstico; respostas negativas a consultas positivas ficam fora da latência de resolução bem-sucedida.
-- A recomendação exige série medida completa, evidência em todas as categorias, pelo menos oito amostras válidas, 70% do planejado quando maior, confiabilidade de pelo menos 90% e ausência de anomalia reprovada. A confiabilidade usa o mesmo denominador da taxa exibida, incluindo suspeitas de filtragem; uma taxa real de 70% fica inelegível. O ranking agrupa protocolo, família IP e categoria de política; compara confiabilidade, mediana, jitter, P95, diagnósticos e identidade como desempate. A classificação numérica é restrita ao grupo selecionado com política conhecida e pelo menos dois candidatos elegíveis. A comparação com o DNS atual usa o mesmo protocolo e família e só exibe delta com evidência suficiente nos dois; o secundário é endereço distinto de política conhecida, com preferência por outro provedor, e políticas equivalentes podem usar listas diferentes.
-- A seção de recomendação orienta configuração manual de pares IPv4/IPv6 com ambos os endereços elegíveis em UDP/53, considerando a pior confiabilidade e a mediana do preferencial; a política sem filtro tem prioridade para uso geral; parceiro oficial sem medição aparece como documentado e sem botão de copiar. Não existem botões de aplicar ou reverter DNS.
-- O histórico DNS é local, só é gravado por ação explícita, é sanitizado e limitado; a exportação CSV/TXT usa UTF-8 BOM, números invariantes e proteção contra formula injection.
+- The catalog is deliberately curated with generic public providers and links for addresses, secure transport and privacy. NextDNS profiles with a
+  personal identifier are kept in the custom flow. Historical services without confirmed operation, open feeds and ECS probes are left out. DNS.SB was
+  removed from the default execution catalog as a preventive decision: the official terms limit the free service to personal/non-commercial use, and
+  the suitability of automated use remained inconclusive. The decision does not claim a prior violation of the terms.
+- The planner computes the plan without opening sockets, querying DNS or starting the engine; the engine rechecks the limits in the plan and in
+  execution. Limits: 100 candidates after deduplication, 5,500 declared queries, and concurrency of 1 to 24 simultaneous operations, subject to the
+  shared gate. The per-attempt deadline can vary from 500 to 5,000 ms. If the budget requires a reduction, `SamplesAdjusted` reports the samples before
+  execution; exceeding 100 candidates rejects the entire plan.
+- Candidates are normalized by IP, port, protocol and TLS identity; IPv4 mapped to IPv6 is normalized, and duplicate origins are recorded on the same
+  candidate. The current DNS comes from the adapter inventory and may enter as a baseline over UDP or, when the protocol is selected, over TCP. The
+  measurement uses the Windows routing table and does not prove the output interface or the system's use of DoH.
+- The engine does not use the Windows DNS for candidate bootstrap. The URI or hostname provides the TLS identity, and the chosen IPs are the connection
+  targets.
+- **Transports:** UDP uses a connected socket with the source limited to the chosen IP and port, and flags truncation; TCP uses 16-bit framing, exact reads,
+  a persistent session per candidate and reconnection on a later probe; DoT uses `SslStream`, SNI from the supplied identity, hostname validation, chain
+  and revocation checks, and TLS 1.2/1.3. DoH uses HTTP with identity validation and media and size limits. There is no internal cache, no automatic retry,
+  and no UDP-to-TCP fallback.
+- `DnsWireCodec` validates size, ID, QR, OPCODE, the exact question, QNAME, QTYPE, QCLASS, truncation, counters, RCODE and EDNS; it limits the response to 256
+  records, 255 octets per name and 16 hops of compression for earlier labels; it validates interpreted formats and treats unknown RDATA as limited opaque data.
+  The measured A/AAAA and NS records belong to the queried name or to the target of a valid CNAME chain.
+- The wire components and classic handlers were adapted from DnsClient.NET 1.8.0 (the package selects the .NET 8 asset in the .NET 10 build, with no new
+  transitive dependencies); attributions and source commits are listed in the third-party notices.
+- **Performance and ranking:** Fast mode measures a curated set of providers (including Cloudflare, Google Public DNS and Quad9 Secure, expanded in a later
+  refinement); the interface and the export declare which providers were actually measured, because Fast mode does not evaluate the whole catalog. The
+  verified catalog and advanced mode prioritize groups with a tested pair. Performance queries use warmed positive questions, varied positive names and `.com`
+  NS records, with the same question per round for all candidates; remote caching remains unknown. An expected NXDOMAIN is a diagnostic success; negative
+  responses to positive queries are excluded from the successful resolution latency.
+- The recommendation requires a complete measured series, evidence in all categories, at least eight valid samples, 70% of the planned samples when that is
+  greater, reliability of at least 90%, and no failed anomaly. Reliability uses the same denominator as the displayed rate, including suspected filtering; a real
+  rate of 70% is ineligible. The ranking groups by protocol, IP family and policy category; it compares reliability, median, jitter, P95, diagnostics and identity
+  as a tie-breaker. The numeric classification is restricted to the selected group with a known policy and at least two eligible candidates. The comparison with
+  the current DNS uses the same protocol and family, and shows a delta only with sufficient evidence on both; the secondary is a distinct address with a known
+  policy, preferring another provider, and equivalent policies may use different lists.
+- The recommendation section guides manual configuration of IPv4/IPv6 pairs, with both eligible addresses on UDP/53, considering the worst reliability and the
+  median of the preferred one; the policy without filtering has priority for general use; an official partner without measurement appears as documented and has
+  no copy button. There are no buttons to apply or revert DNS.
+- The DNS history is local, is written only by explicit action, is sanitized and limited; the CSV/TXT export uses UTF-8 with BOM, invariant numbers and
+  protection against formula injection.
 
-## Scanner de Rede
+## Network Scanner
 
-- A visão inicial mostra dispositivos confirmados e vizinhos com evidência de cache; a quantidade de endereços testados aparece separada e os filtros dão acesso à lista completa e aos sem resposta.
-- A descoberta usa confirmação ARP/NDP nativa; a API legada só é usada quando a moderna está indisponível e com origem IPv4 explícita. Confirmação ICMP pode aproveitar MAC já presente na tabela inicial; endereço próprio usa o adaptador; entradas antigas, permanentes ou pendentes ficam inconclusivas sem confirmação atual.
-- A comparação IPv4 usa ordem de bytes de rede e o índice de interface é tratado por família; descoberta, cache e escopo link-local usam o índice da família. TCP usa origem do adaptador; ICMP gerenciado é aceito quando a rota consultada usa a origem selecionada e permanece sujeito à seleção de rota do Windows.
-- A resolução de nomes adiciona PTR no cache do Windows com `DNS_QUERY_NO_WIRE_QUERY` e mDNS IPv6 no adaptador; IPv4 mDNS e NetBIOS compartilham janela nominal de 250 ms. NetBIOS valida origem e transação aleatória; mDNS valida porta, IP e PTR; parsers têm ponteiros limitados a 16 saltos. O nome atribuído é observação local sujeita a registros obsoletos e nomes anunciados pelos dispositivos.
-- O cancelamento impede novas sondagens; chamadas ARP/NDP nativas já iniciadas podem ultrapassar a janela por serem síncronas. Isolamento de clientes Wi-Fi, firewall, cache indisponível e dispositivos que não divulgam nome limitam a identificação. IPv6 usa vizinhos conhecidos, endereços do adaptador, gateways e alvos locais individuais aprovados pelo planejador.
-- A base local IEEE OUI traz 52.480 prefixos em 549.883 bytes e aplica o prefixo mais longo (MA-S, MA-M, MA-L); MAC localmente administrado ou multicast fica sem fabricante; o resultado é a organização titular do prefixo e pode diferir da marca do equipamento. A procedência e a atribuição estão em `distribution/Licencas/NOTICE-IEEE-OUI.md`; não incorpora executáveis externos.
+- The initial view shows confirmed devices and neighbors with cache evidence; the number of addresses tested appears separately, and the filters give access
+  to the full list and to the ones without a response.
+- Discovery uses native ARP/NDP confirmation; the legacy API is used only when the modern one is unavailable and with an explicit IPv4 source. ICMP confirmation
+  may use a MAC address already present in the initial table; the local address uses the adapter; old, permanent or pending entries are inconclusive without
+  current confirmation.
+- The IPv4 comparison uses network byte order, and the interface index is handled per family; discovery, cache and link-local scope use the family's index. TCP
+  uses the adapter's source; managed ICMP is accepted when the queried route uses the selected source and remains subject to Windows route selection.
+- Name resolution adds PTR to the Windows cache with `DNS_QUERY_NO_WIRE_QUERY`, and IPv6 mDNS on the adapter; IPv4 mDNS and NetBIOS share a nominal 250 ms window.
+  NetBIOS validates the source and a random transaction; mDNS validates the port, IP and PTR; parsers limit pointers to 16 hops. The assigned name is a local
+  observation subject to stale records and names announced by the devices.
+- Cancellation prevents new probes; native ARP/NDP calls already started may exceed the window because they are synchronous. Wi-Fi client isolation, firewalls,
+  unavailable cache and devices that do not advertise a name limit identification. IPv6 uses known neighbors, adapter addresses, gateways and individual local
+  targets approved by the planner.
+- The local IEEE OUI base has 52,480 prefixes in 549,883 bytes and applies the longest prefix (MA-S, MA-M, MA-L); a locally administered or multicast MAC has no
+  manufacturer; the result is the organization that holds the prefix and may differ from the device's brand. The provenance and attribution are in
+  `distribution/Licencas/NOTICE-IEEE-OUI.md`; no external executables are embedded.
 
-## Diagnóstico de Rede e teste de velocidade
+## Network Diagnostics and speed test
 
-- Informações da conexão: nome, descrição, fabricante por leitura somente leitura do Registro, tipo, estado, IPv4/IPv6, gateway, DNS por família, DHCP/estático, velocidade negociada de recepção/transmissão, erros/descartes e dados Wi-Fi disponíveis. A velocidade negociada do link é distinta da velocidade medida na internet.
-- Conectividade: verificações independentes de adaptador, configuração IP, gateway, IPv4, IPv6, resolução DNS pela configuração atual e HTTPS externo (`https://www.google.com/generate_204`). Monitoramento temporário em janelas de 30 s, 60 s e 5 min; traceroute com TTL aproximado por relógio monotônico para roteadores identificados, valores antigos sem origem confiável indisponíveis e possibilidade de salto sem resposta antes do destino. A seção de resumo interpretativo foi retirada no refinamento 07B; permanecem as informações objetivas.
-- Histórico e exportação locais em CSV/TXT localizados, UTF-8 BOM, números invariantes, proteção contra formula injection e seções de conexão, conectividade, monitoramento, traceroute, velocidade e conclusões aplicáveis.
-- **Teste de velocidade:** os motores nativos Cloudflare e LibreSpeed foram removidos do produto distribuído na Etapa 06D e os avisos/licenças históricos permanecem registrados em `LICENSING.md` e `THIRD-PARTY-NOTICES.md`. A interface pública do Diagnóstico de Rede expõe apenas quatro links externos fixos (Cloudflare, LibreSpeed, Fast.com e Speedtest by Ookla, com caminho `/pt` no locale português), abertos exclusivamente por ação explícita no navegador padrão. A validação aceita somente HTTPS, porta padrão, sem credenciais, query ou fragmento, com hosts e caminhos exatos.
-- A rota integrada do Diagnóstico que reutilizaria `NetworkBenchmark`, histórico e gate permanece condicionada à autorização do proprietário para uso da infraestrutura pública da Cloudflare e não é exposta como padrão. O módulo Benchmark mantém separadamente seu teste de rede próprio para `https://speed.cloudflare.com/`, com User-Agent genérico, upload de zeros, rampa inicial e teto de 200 MB por direção; sua disponibilidade e autorização são tratadas no próprio Benchmark.
+- Connection information: name, description, manufacturer from a read-only Registry query, type, state, IPv4/IPv6, gateway, DNS per family, DHCP/static,
+  negotiated receive/transmit speed, errors/discards and the available Wi-Fi data. The negotiated link speed is distinct from the speed measured on the internet.
+- Connectivity: independent checks of the adapter, IP configuration, gateway, IPv4, IPv6, DNS resolution through the current configuration, and external HTTPS
+  (`https://www.google.com/generate_204`). Temporary monitoring in 30 s, 60 s and 5 min windows; traceroute with approximate TTL on a monotonic clock for
+  identified routers, old values without a trusted origin are unavailable, and there may be a hop without a response before the destination. The interpretive
+  summary section was removed in refinement 07B; the objective information remains.
+- Local history and export in localized CSV/TXT, UTF-8 with BOM, invariant numbers, protection against formula injection, and sections for connection,
+  connectivity, monitoring, traceroute, speed and applicable conclusions.
+- **Speed test:** the native Cloudflare and LibreSpeed engines were removed from the distributed product in Step 06D, and the historical notices and licenses remain
+  recorded in `LICENSING.md` and `THIRD-PARTY-NOTICES.md`. The public Network Diagnostics interface exposes only four fixed external links (Cloudflare, LibreSpeed,
+  Fast.com and Speedtest by Ookla, with the `/pt` path in the Portuguese locale), opened exclusively by explicit action in the default browser. Validation accepts
+  only HTTPS, the default port, no credentials, query or fragment, with exact hosts and paths.
+- The integrated Diagnostics route that would reuse `NetworkBenchmark`, the history and the gate remains conditional on the owner's authorization to use Cloudflare's
+  public infrastructure, and is not exposed by default. The Benchmark module keeps its own network test separately for `https://speed.cloudflare.com/`, with a
+  generic User-Agent, zero-filled upload, an initial ramp and a 200 MB limit per direction; its availability and authorization are handled within the Benchmark itself.
