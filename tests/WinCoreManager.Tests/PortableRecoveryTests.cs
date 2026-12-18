@@ -490,18 +490,47 @@ public sealed class PortableRecoveryTests
         public PortableUpdateTransaction Transaction { get; }
         public string PublicKey => Convert.ToBase64String(_key.ExportSubjectPublicKeyInfo());
 
-        public Fixture()
+        // Package files are built once per test process and never handed to the code under test. Each fixture copies
+        // them and signs them with its own key inside its own transaction directory, as a freshly built fixture would.
+        private static readonly Lazy<Fixture> Template = new(() =>
         {
-            RealParent = Directory.CreateDirectory(Path.Combine(Scratch, "real")).FullName;
-            Root = Directory.CreateDirectory(Path.Combine(RealParent, "portable")).FullName;
-            Work = Directory.CreateDirectory(Path.Combine(Root, PortablePackage.WorkDirectory, Guid.NewGuid().ToString("N"))).FullName;
+            var template = new Fixture(null);
+            AppDomain.CurrentDomain.ProcessExit += (_, _) => template.Dispose();
+            return template;
+        });
+
+        public Fixture() : this(Template.Value) { }
+
+        private Fixture(Fixture? template)
+        {
+            RealParent = Path.Combine(Scratch, "real");
+            Root = Path.Combine(RealParent, "portable");
+            Work = Path.Combine(Root, PortablePackage.WorkDirectory, Guid.NewGuid().ToString("N"));
             Transaction = new PortableUpdateTransaction(Root, Work);
-            WritePackage(Root, _previousNames, incoming: false);
-            _previousHashes = PortablePackage.ReadManifest(Root);
-            WritePackage(Transaction.Staging, _newNames, incoming: true);
             var zip = Path.Combine(Work, "release.zip");
-            ZipFile.CreateFromDirectory(Transaction.Staging, zip);
+            if (template is null)
+            {
+                Directory.CreateDirectory(Work);
+                WritePackage(Root, _previousNames, incoming: false);
+                WritePackage(Transaction.Staging, _newNames, incoming: true);
+                ZipFile.CreateFromDirectory(Transaction.Staging, zip);
+            }
+            else
+            {
+                CopyTree(template.RealParent, RealParent);
+                Directory.Move(Path.Combine(Root, PortablePackage.WorkDirectory, Path.GetFileName(template.Work)), Work);
+                foreach (var manifest in new[] { Path.Combine(Root, PortablePackage.Manifest), Path.Combine(Transaction.Staging, PortablePackage.Manifest) })
+                    Sign(manifest, manifest + ".sig");
+            }
+            _previousHashes = PortablePackage.ReadManifest(Root);
             Sign(zip, zip + ".sig");
+        }
+
+        private static void CopyTree(string source, string destination)
+        {
+            Directory.CreateDirectory(destination);
+            foreach (var file in Directory.GetFiles(source)) File.Copy(file, Path.Combine(destination, Path.GetFileName(file)));
+            foreach (var directory in Directory.GetDirectories(source)) CopyTree(directory, Path.Combine(destination, Path.GetFileName(directory)));
         }
 
         public void Interrupt(string point)

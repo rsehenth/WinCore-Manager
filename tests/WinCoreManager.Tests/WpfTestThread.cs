@@ -14,6 +14,11 @@ internal static class WpfTestThread
 
     private static readonly SemaphoreSlim TestLease = new(1);
 
+    private static string? StartTokens;
+
+    private static string? CurrentTokens() => Application.Current.Resources.MergedDictionaries
+        .FirstOrDefault(d => d.Source?.OriginalString.Contains("/Tokens.", StringComparison.Ordinal) == true)?.Source.OriginalString;
+
     public static async Task Run(Func<Task> action)
     {
         var dispatcher = await ThreadDispatcher.Value.WaitAsync(TimeSpan.FromSeconds(15));
@@ -28,6 +33,9 @@ internal static class WpfTestThread
             {
                 CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = LocalizationService.SourceCulture;
                 localization.Apply(LocalizationService.Portuguese);
+                // Classes share this application when the runner batches them: every test starts from the skin a new test process has.
+                if (ThemeResources.Current != AppTheme.Dark || CurrentTokens() != StartTokens)
+                    ThemeResources.Install(Application.Current.Resources, AppTheme.Dark);
                 await action();
             }
             finally
@@ -52,6 +60,7 @@ internal static class WpfTestThread
             {
                 var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
                 ThemeResources.Install(app.Resources, AppTheme.Dark);
+                StartTokens = CurrentTokens();
                 // As janelas de teste não recebem foco; quem testa a pausa por janela inativa troca isto no próprio escopo.
                 WinCoreManager.Helpers.Motion.IsWindowActive = static _ => true;
                 // Tests drive input through synthetic routed events. Real keystrokes and IME/dead-key
