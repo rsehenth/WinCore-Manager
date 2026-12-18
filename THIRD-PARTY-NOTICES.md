@@ -62,6 +62,7 @@ The monitoring assemblies are distributed as unmodified, separately replaceable 
 ## Assets, fonts and external tools
 
 - `src/WinCoreManager/Assets/app.ico` is the project's own mark.
+- The Maintenance icons in `src/WinCoreManager/Assets/Icons/` identify their tools. `repair.png` was supplied by the project owner in 1.1.3 and converted from the supplied WebP to a 128×128 RGBA PNG without recoloring or distortion. Names and marks remain the property of their holders.
 - `bootstart.mp3` and `success.mp3` are embedded. The project owner reported redistribution authorization. The repository does not document the original recordings, their authors or the complete terms, including downstream redistribution or modification rights. The GPLv3 notice for the application does not establish a license for these recordings.
 - The graphics benchmark uses the Microsoft Edge WebView2 Runtime installed separately on the user's machine. The release includes the SDK assemblies and loader.
 - Fonts and interface glyphs (Segoe UI, Segoe Fluent Icons, Segoe MDL2 Assets, Cascadia Mono, Consolas) are referenced from the user's Windows installation and are not redistributed.

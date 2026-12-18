@@ -9499,4 +9499,17 @@ Reduces the wait time for compatible submenus. It does not increase processor or
   <data name="Essentials.App.excalidraw" xml:space="preserve"><value>Open-source virtual whiteboard for drawing diagrams, sketches, and flowcharts in the browser.</value></data>
   <data name="AppHub.OpenInBrowser" xml:space="preserve"><value>Open in browser</value></data>
   <data name="AppHub.MethodBrowser" xml:space="preserve"><value>Web app · opens in your browser</value></data>
+  <data name="Maintenance.AdvancedStartup.Title" xml:space="preserve"><value>Windows Advanced Startup</value></data>
+  <data name="Maintenance.AdvancedStartup.Description" xml:space="preserve"><value>Restart the computer to access advanced startup, recovery, repair, and Safe Mode options.</value></data>
+  <data name="Maintenance.AdvancedStartup.Action" xml:space="preserve"><value>Restart to advanced options</value></data>
+  <data name="Maintenance.AdvancedStartup.Warning" xml:space="preserve"><value>Warning: after confirmation, the computer will restart immediately. Save your work.</value></data>
+  <data name="Maintenance.AdvancedStartup.ConfirmDescription" xml:space="preserve"><value>The computer will restart into the Windows Recovery Environment. BitLocker may ask for the recovery key.</value></data>
+  <data name="Maintenance.AdvancedStartup.ConfirmEffects" xml:space="preserve"><value>Advanced startup, recovery, repair, and Safe Mode options become available on the Windows screen. WinCore changes no system settings.</value></data>
+  <data name="Maintenance.AdvancedStartup.ConfirmDuration" xml:space="preserve"><value>Immediately after confirmation</value></data>
+  <data name="Maintenance.AdvancedStartup.ConfirmAction" xml:space="preserve"><value>Restart now</value></data>
+  <data name="Maintenance.AdvancedStartup.Status.Requested" xml:space="preserve"><value>Restart requested. The computer will restart into the Windows Recovery Environment.</value></data>
+  <data name="Maintenance.AdvancedStartup.Status.Missing" xml:space="preserve"><value>shutdown.exe is not available in the Windows system directory.</value></data>
+  <data name="Maintenance.AdvancedStartup.Status.Denied" xml:space="preserve"><value>Insufficient permission to restart. Run WinCore Manager as administrator and try again.</value></data>
+  <data name="Maintenance.AdvancedStartup.Status.Failed" xml:space="preserve"><value>Could not request the restart to advanced options.</value></data>
+  <data name="Maintenance.AdvancedStartup.Status.Conflict" xml:space="preserve"><value>Cannot restart while a critical operation or recovery is active or pending.</value></data>
 </root>

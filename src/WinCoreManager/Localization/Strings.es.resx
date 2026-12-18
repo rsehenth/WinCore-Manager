@@ -16381,4 +16381,17 @@ Reduce el tiempo de espera de los submenús compatibles. No aumenta el rendimien
   <data name="Essentials.App.excalidraw" xml:space="preserve"><value>Pizarra virtual de código abierto para dibujar diagramas, bocetos y diagramas de flujo en el navegador.</value></data>
   <data name="AppHub.OpenInBrowser" xml:space="preserve"><value>Abrir en el navegador</value></data>
   <data name="AppHub.MethodBrowser" xml:space="preserve"><value>Aplicación web · se abre en el navegador</value></data>
+  <data name="Maintenance.AdvancedStartup.Title" xml:space="preserve"><value>Inicio avanzado de Windows</value></data>
+  <data name="Maintenance.AdvancedStartup.Description" xml:space="preserve"><value>Reinicie el equipo para acceder a las opciones avanzadas de inicio, recuperación, reparación y Modo seguro.</value></data>
+  <data name="Maintenance.AdvancedStartup.Action" xml:space="preserve"><value>Reiniciar en modo avanzado</value></data>
+  <data name="Maintenance.AdvancedStartup.Warning" xml:space="preserve"><value>Atención: tras la confirmación, el equipo se reiniciará de inmediato. Guarde su trabajo.</value></data>
+  <data name="Maintenance.AdvancedStartup.ConfirmDescription" xml:space="preserve"><value>El equipo se reiniciará en el Entorno de recuperación de Windows. BitLocker podría solicitar la clave de recuperación.</value></data>
+  <data name="Maintenance.AdvancedStartup.ConfirmEffects" xml:space="preserve"><value>Las opciones avanzadas de inicio, recuperación, reparación y Modo seguro estarán disponibles en la pantalla de Windows. WinCore no modifica ninguna configuración del sistema.</value></data>
+  <data name="Maintenance.AdvancedStartup.ConfirmDuration" xml:space="preserve"><value>Inmediatamente después de la confirmación</value></data>
+  <data name="Maintenance.AdvancedStartup.ConfirmAction" xml:space="preserve"><value>Reiniciar ahora</value></data>
+  <data name="Maintenance.AdvancedStartup.Status.Requested" xml:space="preserve"><value>Reinicio solicitado. El equipo se reiniciará en el Entorno de recuperación de Windows.</value></data>
+  <data name="Maintenance.AdvancedStartup.Status.Missing" xml:space="preserve"><value>shutdown.exe no está disponible en el directorio del sistema de Windows.</value></data>
+  <data name="Maintenance.AdvancedStartup.Status.Denied" xml:space="preserve"><value>Permisos insuficientes para reiniciar. Ejecute WinCore Manager como administrador e inténtelo de nuevo.</value></data>
+  <data name="Maintenance.AdvancedStartup.Status.Failed" xml:space="preserve"><value>No se pudo solicitar el reinicio en modo avanzado.</value></data>
+  <data name="Maintenance.AdvancedStartup.Status.Conflict" xml:space="preserve"><value>No se puede reiniciar mientras haya una operación crítica o una recuperación activa o pendiente.</value></data>
 </root>

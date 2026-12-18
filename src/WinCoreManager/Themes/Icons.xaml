@@ -64,6 +64,7 @@
     <BitmapImage x:Key="Art.privacy_security" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/privacy_security.png" />
     <BitmapImage x:Key="Art.processor" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/processor.png" />
     <BitmapImage x:Key="Art.repair_complete" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/repair_complete.png" />
+    <BitmapImage x:Key="Art.repair" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/repair.png" />
     <BitmapImage x:Key="Art.restore_health" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/restore_health.png" />
     <BitmapImage x:Key="Art.sensor_cpu" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/sensor_cpu.png" />
     <BitmapImage x:Key="Art.sensor_gpu" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/sensor_gpu.png" />
