@@ -16,7 +16,7 @@ namespace WinCoreManager.ViewModels;
 
 public enum AppCenterCheckStage { Idle, Availability, Icons, LocalInventory, Catalog, Completed, Cancelled, Failed, Partial }
 
-public partial class EssentialsViewModel
+public partial class EssentialsViewModel : IModuleActivitySource
 {
     private AppCenter? _appCenter;
     private AppKitStore? _kits;
@@ -439,6 +439,22 @@ public partial class EssentialsViewModel
     }
 
     [ObservableProperty] private bool _isValidatingApps;
+
+    // Detecção explícita, validação e instalação formam o sinal da Central de Apps. Abrir a página e as leituras auxiliares não entram.
+    private readonly ModuleActivityRun _activity = new(ModuleIcon.AppCenter);
+
+    public ModuleActivityTracker Activity => _activity.Tracker;
+
+    partial void OnIsValidatingAppsChanged(bool value) => SyncActivity();
+
+    private void TrackAppCenterActivity()
+    {
+        RefreshAppCenterCommand.PropertyChanged += (_, _) => SyncActivity();
+        InstallSelectedAppsCommand.PropertyChanged += (_, _) => SyncActivity();
+    }
+
+    private void SyncActivity() =>
+        _activity.Sync(IsValidatingApps || RefreshAppCenterCommand.IsRunning || InstallSelectedAppsCommand.IsRunning);
 
     internal async Task SaveAppKitAsync(string name, string? previousName)
     {

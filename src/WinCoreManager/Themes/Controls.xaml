@@ -996,6 +996,9 @@
                                             <c:UpdatesSpinner Width="24" Height="24" ShowStaticActivity="True"
                                                               Activity="{Binding IconActivity, FallbackValue=Idle}" />
                                         </DataTemplate>
+                                        <DataTemplate DataType="{x:Type vm:ModuleActivityTracker}">
+                                            <c:ModuleActivityIcon Width="24" Height="24" Kind="{Binding Icon}" Activity="{Binding Value}" />
+                                        </DataTemplate>
                                     </ContentControl.Resources>
                                 </ContentControl>
                             </Border>
@@ -1311,8 +1314,17 @@
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-                        <Image x:Name="tile" Source="{TemplateBinding Tag}" Style="{StaticResource ArtIcon}" Width="48" Height="48"
-                               Margin="0,0,16,0" VerticalAlignment="Top" />
+                        <ContentControl x:Name="tile" Content="{TemplateBinding Tag}" Width="48" Height="48"
+                                        Margin="0,0,16,0" VerticalAlignment="Top" Focusable="False">
+                            <ContentControl.Resources>
+                                <DataTemplate DataType="{x:Type ImageSource}">
+                                    <Image Source="{Binding}" Style="{StaticResource ArtIcon}" Width="48" Height="48" />
+                                </DataTemplate>
+                                <DataTemplate DataType="{x:Type vm:ModuleActivityTracker}">
+                                    <c:ModuleActivityIcon Kind="{Binding Icon}" Activity="{Binding Value}" />
+                                </DataTemplate>
+                            </ContentControl.Resources>
+                        </ContentControl>
                         <ContentPresenter Grid.Column="1" ContentSource="Header" VerticalAlignment="Center" />
                         <ContentPresenter Grid.Column="2" ContentSource="Content" VerticalAlignment="Center" Margin="14,0,0,0" />
                     </Grid>

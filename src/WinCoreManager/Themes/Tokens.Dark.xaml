@@ -174,6 +174,18 @@
     <!-- medidor 3D -->
     <BitmapImage x:Key="TechGaugeBezelImage" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/bezel-dark.png" />
     <BitmapImage x:Key="TechGaugeNeedleImage" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/needle-dark.png" />
+
+    <!-- ícones 3D dos módulos (Etapa 02 da 1.1.5): camadas separadas para movimento leve por transformação WPF -->
+    <BitmapImage x:Key="ModuleArt.cleanup.body" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/cleanup-eraser-body-dark.png" />
+    <BitmapImage x:Key="ModuleArt.cleanup.sleeve" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/cleanup-eraser-sleeve-dark.png" />
+    <BitmapImage x:Key="ModuleArt.cleanup.sparkles" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/cleanup-sparkles-dark.png" />
+    <BitmapImage x:Key="ModuleArt.uninstaller.bin" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/uninstaller-bin-dark.png" />
+    <BitmapImage x:Key="ModuleArt.uninstaller.lid" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/uninstaller-lid-dark.png" />
+    <BitmapImage x:Key="ModuleArt.maintenance.wrench" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/maintenance-wrench-dark.png" />
+    <BitmapImage x:Key="ModuleArt.network.router" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/network-router-dark.png" />
+    <BitmapImage x:Key="ModuleArt.network.waves" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/network-waves-dark.png" />
+    <BitmapImage x:Key="ModuleArt.apps.window" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/apps-window-dark.png" />
+    <BitmapImage x:Key="ModuleArt.apps.tiles" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/apps-tiles-dark.png" />
     <RadialGradientBrush x:Key="TechGaugeFaceBrush" GradientOrigin="0.38,0.3">
         <GradientStop Color="#132A4B" Offset="0" />
         <GradientStop Color="#0B1A31" Offset="0.78" />

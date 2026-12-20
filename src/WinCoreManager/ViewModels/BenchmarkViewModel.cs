@@ -30,7 +30,7 @@ internal sealed record BenchmarkHardwareSnapshot(HardwareFingerprint Fingerprint
 /// Módulo Benchmark. Um teste por vez (exclusão mútua); cada teste tem cancelamento pelo usuário e tempo máximo próprio.
 /// Os textos são montados na cultura atual e refeitos ao trocar o idioma. A visão geral identifica a origem da pontuação.
 /// </summary>
-public sealed partial class BenchmarkViewModel : ViewModelBase
+public sealed partial class BenchmarkViewModel : ViewModelBase, IModuleActivitySource
 {
     /// <summary>Pontos que enchem o anel ou uma barra (2,4× a referência).</summary>
     internal const double Scale = 2400;
@@ -231,6 +231,11 @@ public sealed partial class BenchmarkViewModel : ViewModelBase
         foreach (var drive in drives) Drives.Add(drive);
         SelectedDrive = Drives.FirstOrDefault(d => d.Letter == current) ?? Drives.FirstOrDefault();
     }
+
+    /// <summary>Medição em curso. Durante a medição o ícone fica estático (suspensão de movimento); a conclusão anima se o MotionGate permitir.</summary>
+    private readonly ModuleActivityRun _activity = new(ModuleIcon.Benchmark);
+
+    public ModuleActivityTracker Activity => _activity.Tracker;
 
     partial void OnSelectedDriveChanged(DiskTarget? value)
     {

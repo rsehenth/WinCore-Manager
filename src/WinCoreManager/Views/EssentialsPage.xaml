@@ -23,7 +23,7 @@
         </TextBlock>
         <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
             <StackPanel Margin="{StaticResource PagePadding}" MaxWidth="1120">
-                <HeaderedContentControl Style="{StaticResource PageHeader}" Tag="{StaticResource Art.central_apps_main}" Margin="0,0,0,12">
+                <HeaderedContentControl Style="{StaticResource PageHeader}" Tag="{Binding Activity}" Margin="0,0,0,12">
                     <HeaderedContentControl.Header>
                         <StackPanel>
                             <TextBlock Text="{loc:Loc Essentials.Title}" Style="{StaticResource PageTitleText}" TextWrapping="Wrap" />

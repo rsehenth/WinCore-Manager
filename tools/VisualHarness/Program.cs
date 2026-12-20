@@ -60,7 +60,7 @@ internal static partial class Program
         if (Args.ContainsKey("appcenter-2") || Args.ContainsKey("rc20-applogos") || Args.ContainsKey("rc22-updates-progress") ||
             Args.ContainsKey("stable-1.0.1") || Args.ContainsKey("stable-etapa05") || Args.ContainsKey("etapa04-dns") ||
             Args.ContainsKey("etapa05e-diagnostics") || Args.ContainsKey("etapa06e-design") || Args.ContainsKey("etapa07a") ||
-            Args.ContainsKey("etapa07b") || Args.ContainsKey("v111") || Args.ContainsKey("etapa04b"))
+            Args.ContainsKey("etapa07b") || Args.ContainsKey("v111") || Args.ContainsKey("etapa04b") || Args.ContainsKey("etapa02"))
             Args["out"] = Path.GetFullPath(Args["out"]);
         if (Args.ContainsKey("rc22-etapa16b-capture") || Args.ContainsKey("rc22-etapa16b-profile"))
         {
@@ -105,7 +105,7 @@ internal static partial class Program
             if (Args.ContainsKey("appcenter-2") || Args.ContainsKey("rc20-applogos") || Args.ContainsKey("rc21-appcenter") ||
                 Args.ContainsKey("rc22-appcenter") || Args.ContainsKey("stable-1.0.1")) ConfigureAppCenter2Capture(services);
             if (Args.ContainsKey("nebula") || Args.ContainsKey("rc20-cleanup")) ConfigureNebula(services);
-            if (Args.ContainsKey("rc22-cleanup")) ConfigureRc22Cleanup(services);
+            if (Args.ContainsKey("rc22-cleanup") || Args.ContainsKey("etapa02")) ConfigureRc22Cleanup(services);
             if (Args.ContainsKey("advanced-nebula")) ConfigureAdvancedCapture(services);
             if (Args.ContainsKey("readme")) ConfigureReadmeCapture(services);
             if (Args.ContainsKey("rc20-concurrency") || Args.ContainsKey("rc22-shutdown"))
@@ -192,6 +192,12 @@ internal static partial class Program
         if (Args.ContainsKey("expanded-chart-check"))
         {
             await CaptureExpandedChartsAsync(window, vm, outDir, scale);
+            return;
+        }
+
+        if (Args.ContainsKey("etapa02"))
+        {
+            await CaptureEtapa02Async(window, vm, outDir, scale);
             return;
         }
 

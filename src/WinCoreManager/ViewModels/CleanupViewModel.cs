@@ -49,7 +49,7 @@ public partial class CleanupRow(CleanupCategory category) : ObservableObject
     [ObservableProperty] private bool _isSelected;
 }
 
-public partial class CleanupViewModel : ViewModelBase
+public partial class CleanupViewModel : ViewModelBase, IModuleActivitySource
 {
     private readonly CleanupService _service;
     private readonly IWindowsFeatureConfirmation _confirmation;
@@ -101,6 +101,15 @@ public partial class CleanupViewModel : ViewModelBase
 
     public bool CanInteract => !IsBusy;
     public bool ShowOperationProgress => IsBusy && !IsAnalyzing;
+
+    /// <summary>Atividade real da Limpeza: análise, varredura e limpeza. Confirmações pendentes não contam.</summary>
+    private readonly ModuleActivityRun _activity = new(ModuleIcon.Cleanup);
+
+    public ModuleActivityTracker Activity => _activity.Tracker;
+
+    partial void OnIsBusyChanged(bool value) => _activity.Sync(IsBusy || IsAnalyzing);
+
+    partial void OnIsAnalyzingChanged(bool value) => _activity.Sync(IsBusy || IsAnalyzing);
 
     public CleanupViewModel(CleanupService service, IWindowsFeatureConfirmation confirmation,
         Services.Sounds.ISoundService? sounds = null)
@@ -224,6 +233,7 @@ public partial class CleanupViewModel : ViewModelBase
     [RelayCommand(CanExecute = nameof(CanCancel))]
     private void Cancel()
     {
+        _activity.RequestCancel(); // cancelamento pedido não é conclusão: o ícone segue a atividade até o fim real
         RefreshCommand.Cancel();
         AnalyzeUserTempCommand.Cancel();
         EmptyCommand.Cancel();

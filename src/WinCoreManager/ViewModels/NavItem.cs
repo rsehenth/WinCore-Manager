@@ -31,7 +31,7 @@ public partial class NavItem : ObservableObject
 
     public bool IsUpdates => ViewModel is UpdatesViewModel;
 
-    public object GlyphContent => IsUpdates ? ViewModel : Glyph;
+    public object GlyphContent => IsUpdates ? ViewModel : ViewModel is IModuleActivitySource source ? source.Activity : Glyph;
 
     public UpdatesIconActivity UpdateActivity => ViewModel is UpdatesViewModel updates
         ? updates.IconActivity : UpdatesIconActivity.Idle;

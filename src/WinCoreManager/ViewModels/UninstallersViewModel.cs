@@ -12,7 +12,7 @@ using WinCoreManager.Services.WindowsFeatures;
 
 namespace WinCoreManager.ViewModels;
 
-public partial class UninstallersViewModel : ViewModelBase
+public partial class UninstallersViewModel : ViewModelBase, IModuleActivitySource
 {
     private const int MaxLogLines = 600;
 
@@ -219,6 +219,11 @@ public partial class UninstallersViewModel : ViewModelBase
     private string _residueReport = string.Empty;
 
     public bool IsRunning => IsScanning || IsUninstalling || IsAnalyzingPostUninstall;
+
+    /// <summary>Inventário, desinstalação e análise de resíduos. Fila agendada e revisão manual não contam.</summary>
+    private readonly ModuleActivityRun _activity = new(ModuleIcon.Uninstaller);
+
+    public ModuleActivityTracker Activity => _activity.Tracker;
 
     public bool IsBusy => IsRunning;
     public bool ShowOperationProgress => IsUninstalling || IsAnalyzingPostUninstall;

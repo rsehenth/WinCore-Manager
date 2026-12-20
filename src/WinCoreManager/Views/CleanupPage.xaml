@@ -19,7 +19,7 @@
     </UserControl.Resources>
     <ScrollViewer x:Name="CleanupScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
         <StackPanel Margin="{StaticResource PagePadding}" MaxWidth="1320">
-            <HeaderedContentControl Style="{StaticResource PageHeader}" Tag="{StaticResource Art.cleanup}">
+            <HeaderedContentControl Style="{StaticResource PageHeader}" Tag="{Binding Activity}">
                 <HeaderedContentControl.Header>
                     <StackPanel>
                         <TextBlock Text="{loc:Localized Title}" Style="{StaticResource PageTitleText}" TextWrapping="Wrap" />

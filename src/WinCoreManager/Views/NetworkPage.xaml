@@ -45,7 +45,7 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <HeaderedContentControl Grid.Row="0" Style="{StaticResource PageHeader}" Tag="{StaticResource Art.network}" Margin="0,0,0,10">
+        <HeaderedContentControl Grid.Row="0" Style="{StaticResource PageHeader}" Tag="{Binding Activity}" Margin="0,0,0,10">
             <HeaderedContentControl.Header>
                 <StackPanel>
                     <TextBlock Text="{loc:Loc Network.Title}" Style="{StaticResource PageTitleText}" TextWrapping="Wrap"

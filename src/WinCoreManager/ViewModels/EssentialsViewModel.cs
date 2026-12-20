@@ -34,6 +34,7 @@ public partial class EssentialsViewModel : ViewModelBase
         _installation = installation ?? new EssentialInstallationService();
         Title = LocalizationService.Source("Message.Essentials");
         PropertyChangedEventManager.AddHandler(LocalizationService.Current, OnLanguageChanged, nameof(LocalizationService.Culture));
+        TrackAppCenterActivity();
         UpdateResults();
     }
 

@@ -9,7 +9,7 @@ using WinCoreManager.Services;
 
 namespace WinCoreManager.ViewModels;
 
-public partial class MaintenanceViewModel : ViewModelBase
+public partial class MaintenanceViewModel : ViewModelBase, IModuleActivitySource
 {
     public WindowsEventsViewModel WindowsEvents { get; }
 
@@ -210,6 +210,28 @@ public partial class MaintenanceViewModel : ViewModelBase
     public object StatusPresentation => (object?)StatusDiagnostic ?? StatusText;
 
     partial void OnStatusTextChanged(string value) => StatusDiagnostic = null;
+
+    /// <summary>Reparos, verificações e diagnósticos supervisionados. Espera por autorização fica estática.</summary>
+    private readonly ModuleActivityRun _activity = new(ModuleIcon.Maintenance);
+
+    public ModuleActivityTracker Activity => _activity.Tracker;
+
+    partial void OnIsRunningChanged(bool value) => SyncActivity();
+
+    partial void OnIsAwaitingAuthorizationChanged(bool value) => SyncActivity();
+
+    partial void OnIsCancelRequestedChanged(bool value)
+    {
+        if (value) _activity.RequestCancel(); // o ícone segue a operação até ela encerrar de fato
+    }
+
+    private void SyncActivity()
+    {
+        _activity.Sync(IsRunning);
+        if (!IsRunning) return;
+        if (IsAwaitingAuthorization) Activity.Wait();
+        else Activity.Begin();
+    }
 
     private void SetDiagnosticStatus()
     {

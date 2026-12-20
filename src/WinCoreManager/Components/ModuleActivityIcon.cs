@@ -1,0 +1,230 @@
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Media.Animation;
+using System.Windows.Shapes;
+using WinCoreManager.Helpers;
+using WinCoreManager.ViewModels;
+
+namespace WinCoreManager.Components;
+
+/// <summary>
+/// Ícone 3D de um módulo, compartilhado pelo cabeçalho e pela sidebar. Os movimentos usam as regras do
+/// <see cref="MotionGate"/> e o <see cref="MotionLoop"/>, sem timers próprios. Temas sem efeitos usam o ícone 2D.
+/// </summary>
+public sealed class ModuleActivityIcon : Grid
+{
+    public static readonly DependencyProperty KindProperty = DependencyProperty.Register(nameof(Kind), typeof(ModuleIcon),
+        typeof(ModuleActivityIcon), new PropertyMetadata(ModuleIcon.Cleanup, static (d, _) => ((ModuleActivityIcon)d).Build()));
+
+    public static readonly DependencyProperty ActivityProperty = DependencyProperty.Register(nameof(Activity), typeof(ModuleActivity),
+        typeof(ModuleActivityIcon), new PropertyMetadata(ModuleActivity.Idle,
+            static (d, e) => ((ModuleActivityIcon)d).OnActivityChanged((ModuleActivity)e.NewValue)));
+
+    private readonly MotionGate _gate;
+    private readonly MotionLoop _loop = new();
+    private readonly Ellipse _marker = new()
+    {
+        Width = 6, Height = 6, Margin = new Thickness(0, 0, 1, 1), HorizontalAlignment = HorizontalAlignment.Right,
+        VerticalAlignment = VerticalAlignment.Bottom, IsHitTestVisible = false, Visibility = Visibility.Collapsed,
+    };
+    private bool? _rich;
+    private TranslateTransform? _slide, _lid, _tiles;
+    private RotateTransform? _spin;
+    private UIElement? _glint, _waves;
+
+    public ModuleActivityIcon()
+    {
+        RenderTransformOrigin = new Point(.5, .5);
+        _marker.SetResourceReference(Shape.FillProperty, "AccentTextBrush");
+        _gate = new MotionGate(this, Sync);
+        Loaded += (_, _) => Build();
+    }
+
+    public ModuleIcon Kind { get => (ModuleIcon)GetValue(KindProperty); set => SetValue(KindProperty, value); }
+
+    public ModuleActivity Activity { get => (ModuleActivity)GetValue(ActivityProperty); set => SetValue(ActivityProperty, value); }
+
+    private bool Working => Activity == ModuleActivity.Working;
+
+    internal MotionLoopState LoopState => _loop.State;
+
+    private void Build()
+    {
+        var rich = _gate.Rich;
+        if (_rich == rich) return;
+        _loop.Stop();
+        _rich = rich;
+        Children.Clear();
+        _slide = _lid = _tiles = null;
+        _spin = null;
+        _glint = _waves = null;
+        if (!rich)
+        {
+            var still = new Image { IsHitTestVisible = false };
+            RenderOptions.SetBitmapScalingMode(still, BitmapScalingMode.HighQuality);
+            still.SetResourceReference(Image.SourceProperty, StaticArtKey(Kind));
+            Children.Add(still);
+        }
+        else AddLayers();
+        Children.Add(_marker);
+        Sync();
+    }
+
+    private void AddLayers()
+    {
+        switch (Kind)
+        {
+            case ModuleIcon.Cleanup:
+                // Manga e corpo se movem juntos; o brilho das estrelas é uma camada própria.
+                var eraser = new Grid { IsHitTestVisible = false, RenderTransform = _slide = new TranslateTransform() };
+                eraser.Children.Add(Layer("ModuleArt.cleanup.body"));
+                eraser.Children.Add(Layer("ModuleArt.cleanup.sleeve"));
+                Children.Add(eraser);
+                Children.Add(_glint = Layer("ModuleArt.cleanup.sparkles"));
+                break;
+            case ModuleIcon.Uninstaller:
+                Children.Add(Layer("ModuleArt.uninstaller.bin"));
+                Children.Add(Layer("ModuleArt.uninstaller.lid", _lid = new TranslateTransform()));
+                break;
+            case ModuleIcon.Maintenance:
+                Children.Add(Layer("ModuleArt.maintenance.wrench", _spin = new RotateTransform()));
+                break;
+            case ModuleIcon.Benchmark:
+                // Mostrador do medidor (mesma face do TechGauge) sob o aro; o aro cobre a borda do disco.
+                var face = new Ellipse { Margin = new Thickness(2), IsHitTestVisible = false };
+                face.SetResourceReference(Shape.FillProperty, "TechGaugeFaceBrush");
+                Children.Add(face);
+                Children.Add(Layer("TechGaugeBezelImage"));
+                Children.Add(Layer("TechGaugeNeedleImage", _spin = new RotateTransform()));
+                break;
+            case ModuleIcon.Network:
+                Children.Add(Layer("ModuleArt.network.router"));
+                Children.Add(_waves = Layer("ModuleArt.network.waves"));
+                break;
+            case ModuleIcon.AppCenter:
+                Children.Add(Layer("ModuleArt.apps.window"));
+                Children.Add(Layer("ModuleArt.apps.tiles", _tiles = new TranslateTransform()));
+                break;
+        }
+    }
+
+    private static Image Layer(string key, Transform? transform = null)
+    {
+        var image = new Image { IsHitTestVisible = false, RenderTransformOrigin = new Point(.5, .5), RenderTransform = transform };
+        RenderOptions.SetBitmapScalingMode(image, BitmapScalingMode.HighQuality);
+        image.SetResourceReference(Image.SourceProperty, key);
+        return image;
+    }
+
+    private static string StaticArtKey(ModuleIcon kind) => kind switch
+    {
+        ModuleIcon.Cleanup => "Art.cleanup",
+        ModuleIcon.Uninstaller => "Art.uninstaller",
+        ModuleIcon.Maintenance => "Art.maintenance",
+        ModuleIcon.Benchmark => "Art.performance_settings",
+        ModuleIcon.Network => "Art.network",
+        _ => "Art.central_apps",
+    };
+
+    private void Sync()
+    {
+        if (_rich != _gate.Rich) { Build(); return; }
+        if (!_gate.Eligible)
+        {
+            _loop.Stop();
+            Rest();
+        }
+        else if (!_gate.Allowed)
+        {
+            // Suspenso (benchmark) ou fora de vista: a medição fica estática; minimizar ou perder o foco congela o quadro.
+            if (Motion.GetSuspended(this) || !Working) { _loop.Stop(); Rest(); }
+            else _loop.Pause();
+        }
+        else if (Working) _loop.Run(Turn);
+        UpdateMarker();
+    }
+
+    private void OnActivityChanged(ModuleActivity activity)
+    {
+        // Captura a posição animada antes de parar os relógios: a volta ao repouso parte daí.
+        var resting = RestingTargets();
+        var from = resting.Select(target => target.Target.GetValue(target.Property)).ToArray();
+        _loop.Stop();
+        if (!_gate.Allowed || activity is ModuleActivity.Idle or ModuleActivity.Waiting)
+        {
+            Rest();
+        }
+        else if (activity == ModuleActivity.Working)
+        {
+            Rest();
+            _loop.Run(Turn);
+        }
+        else
+        {
+            Settle(resting, from, activity == ModuleActivity.Completed ? TimeSpan.FromMilliseconds(900) : TimeSpan.FromMilliseconds(250));
+        }
+        UpdateMarker();
+    }
+
+    private void UpdateMarker() =>
+        _marker.Visibility = Activity == ModuleActivity.Waiting || (Working && !_gate.Allowed) ? Visibility.Visible : Visibility.Collapsed;
+
+    private IEnumerable<(DependencyObject Target, DependencyProperty Property, double Final)> RestingTargets()
+    {
+        if (_slide is not null) yield return (_slide, TranslateTransform.XProperty, 0);
+        if (_glint is not null) yield return (_glint, OpacityProperty, 1);
+        if (_lid is not null) yield return (_lid, TranslateTransform.YProperty, 0);
+        if (_tiles is not null) yield return (_tiles, TranslateTransform.YProperty, 0);
+        if (_spin is not null) yield return (_spin, RotateTransform.AngleProperty, 0);
+        if (_waves is not null) yield return (_waves, OpacityProperty, 1);
+    }
+
+    private void Rest()
+    {
+        foreach (var (target, property, rest) in RestingTargets())
+        {
+            ((IAnimatable)target).BeginAnimation(property, null);
+            target.SetValue(property, rest);
+        }
+    }
+
+    private void Settle(IEnumerable<(DependencyObject Target, DependencyProperty Property, double Final)> resting, object[] from, TimeSpan duration)
+    {
+        var easing = new CubicEase { EasingMode = EasingMode.EaseOut };
+        var list = resting.ToArray();
+        for (var i = 0; i < list.Length; i++)
+        {
+            var (target, property, rest) = list[i];
+            // A base recebe o repouso; a animação parte da posição anterior e termina nele.
+            target.SetValue(property, rest);
+            ((IAnimatable)target).BeginAnimation(property, new DoubleAnimation((double)from[i], rest, duration)
+            {
+                EasingFunction = easing, FillBehavior = FillBehavior.Stop,
+            });
+        }
+    }
+
+    private (IAnimatable, DependencyProperty, AnimationTimeline)[] Turn()
+    {
+        var ease = new SineEase { EasingMode = EasingMode.EaseInOut };
+        return Kind switch
+        {
+            ModuleIcon.Cleanup => [
+                (_slide!, TranslateTransform.XProperty, Pendulum(-2.5, 2.5, 1.6, ease)),
+                (_glint!, OpacityProperty, Pendulum(.35, 1, 1.8, ease)),
+            ],
+            ModuleIcon.Uninstaller => [(_lid!, TranslateTransform.YProperty, Pendulum(0, -3, 1.4, ease))],
+            ModuleIcon.Maintenance => [(_spin!, RotateTransform.AngleProperty, Pendulum(-8, 8, 1.2, ease))],
+            ModuleIcon.Benchmark => [(_spin!, RotateTransform.AngleProperty, Pendulum(-45, 45, 1.8, ease))],
+            ModuleIcon.Network => [(_waves!, OpacityProperty, Pendulum(.35, 1, 1.2, ease))],
+            _ => [(_tiles!, TranslateTransform.YProperty, new DoubleAnimation(3, 0, TimeSpan.FromSeconds(1.8))
+            {
+                RepeatBehavior = RepeatBehavior.Forever, EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
+            })],
+        };
+    }
+
+    private static DoubleAnimation Pendulum(double from, double to, double seconds, IEasingFunction ease) =>
+        new(from, to, TimeSpan.FromSeconds(seconds)) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever, EasingFunction = ease };
+}

@@ -271,8 +271,17 @@ public partial class UninstallersViewModel
             System.Windows.Threading.Dispatcher.CurrentDispatcher.BeginInvoke(() => TryStartScheduled(revalidate: true));
     }
 
-    partial void OnIsScanningChanged(bool value) => RetryScheduled();
-    partial void OnIsUninstallingChanged(bool value) => RetryScheduled();
+    partial void OnIsScanningChanged(bool value)
+    {
+        _activity.Sync(IsRunning);
+        RetryScheduled();
+    }
+
+    partial void OnIsUninstallingChanged(bool value)
+    {
+        _activity.Sync(IsRunning);
+        RetryScheduled();
+    }
     partial void OnMaintenanceRunningChanged(bool value) => RetryScheduled();
     partial void OnApplicationBusyChanged(bool value) => RetryScheduled();
 

@@ -472,6 +472,7 @@ public sealed partial class BenchmarkViewModel
 
     partial void OnIsBusyChanged(bool value)
     {
+        _activity.Sync(value);
         if (value) return;
         var pending = _deferredExportSounds;
         _deferredExportSounds = 0;
