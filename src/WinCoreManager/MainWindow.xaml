@@ -323,10 +323,10 @@
                         </ToggleButton>
 
                         <Popup x:Name="NotificationCenterPopup"
-                               IsOpen="{Binding IsOpen, Mode=TwoWay}"
+                               IsOpen="{Binding IsOpen, Mode=OneWay}"
                                PlacementTarget="{Binding ElementName=NotificationBellButton}"
                                Placement="Custom"
-                               StaysOpen="False"
+                               StaysOpen="True"
                                AllowsTransparency="True"
                                Opened="OnNotificationPopupOpened"
                                Closed="OnNotificationPopupClosed">
@@ -356,21 +356,15 @@
                                     </Grid.RowDefinitions>
 
                                     <!-- Cabeçalho do painel -->
-                                    <DockPanel Grid.Row="0" Margin="16,12,12,10">
-                                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                                            <Button x:Name="MarkAllReadButton"
-                                                    Style="{StaticResource GhostButton}"
-                                                    Content="{loc:Loc Notification.Center.MarkAllRead}"
-                                                    Command="{Binding MarkAllAsReadCommand}"
-                                                    Padding="8,4" MinHeight="28" FontSize="12"
-                                                    Margin="0,0,4,0" />
-                                            <Button x:Name="ClearNotificationsButton"
-                                                    Style="{StaticResource GhostButton}"
-                                                    Content="{loc:Loc Notification.Center.ClearRecent}"
-                                                    ToolTip="{loc:Loc Notification.Center.ClearRecentTooltip}"
-                                                    Command="{Binding ClearRecentCommand}"
-                                                    Padding="8,4" MinHeight="28" FontSize="12" />
-                                        </StackPanel>
+                                    <Grid Grid.Row="0" Margin="16,12,10,10">
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto" />
+                                            <RowDefinition Height="Auto" />
+                                        </Grid.RowDefinitions>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
                                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                             <TextBlock Text="{loc:Loc Notification.Center.Title}"
                                                        FontWeight="SemiBold" FontSize="15"
@@ -387,7 +381,32 @@
                                                            Typography.NumeralAlignment="Tabular" />
                                             </Border>
                                         </StackPanel>
-                                    </DockPanel>
+                                        <Button x:Name="CloseNotificationsButton" Grid.Column="1"
+                                                Style="{StaticResource GhostButton}"
+                                                Click="OnNotificationCloseClick"
+                                                ToolTip="{loc:Loc Notification.Center.Close}"
+                                                AutomationProperties.Name="{loc:Loc Notification.Center.Close}"
+                                                Width="28" Height="28" MinWidth="0" MinHeight="0" Padding="0"
+                                                Margin="6,-2,0,0" VerticalAlignment="Top">
+                                            <Path Data="{StaticResource Icon.Close}" Style="{StaticResource LineIcon}"
+                                                  Width="12" Height="12" />
+                                        </Button>
+                                        <StackPanel Grid.Row="1" Grid.ColumnSpan="2" Orientation="Horizontal"
+                                                    HorizontalAlignment="Right" Margin="0,8,0,0">
+                                            <Button x:Name="MarkAllReadButton"
+                                                    Style="{StaticResource GhostButton}"
+                                                    Content="{loc:Loc Notification.Center.MarkAllRead}"
+                                                    Command="{Binding MarkAllAsReadCommand}"
+                                                    Padding="8,4" MinHeight="28" FontSize="12"
+                                                    Margin="0,0,4,0" />
+                                            <Button x:Name="ClearNotificationsButton"
+                                                    Style="{StaticResource GhostButton}"
+                                                    Content="{loc:Loc Notification.Center.ClearRecent}"
+                                                    ToolTip="{loc:Loc Notification.Center.ClearRecentTooltip}"
+                                                    Command="{Binding ClearRecentCommand}"
+                                                    Padding="8,4" MinHeight="28" FontSize="12" />
+                                        </StackPanel>
+                                    </Grid>
 
                                     <Border Grid.Row="1" Style="{StaticResource Divider}" />
 

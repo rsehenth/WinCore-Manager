@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
+using System.Windows.Interop;
 using System.Windows.Media;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Win32;
@@ -62,6 +63,7 @@ public partial class MainWindow : Window
     private bool _askingAboutClose;
     private bool _restartingAsAdministrator;
     private WindowState _lastNonMinimizedWindowState = WindowState.Normal;
+    private HwndSource? _windowSource;
 
     public MainWindow(MainViewModel viewModel)
     {
@@ -173,7 +175,11 @@ public partial class MainWindow : Window
         viewModel.PropertyChanged += OnNavigationChanged;
         var observeSession = viewModel.Privacy?.Page.TracksSession == true;
         if (observeSession) SystemEvents.SessionSwitch += OnSessionSwitch;
-        Deactivated += (_, _) => viewModel.Sensors.SetActive(false);
+        Deactivated += (_, _) =>
+        {
+            viewModel.Sensors.SetActive(false);
+            CloseNotificationPanel();
+        };
         IsVisibleChanged += (_, _) => { UpdateSensors(); UpdateMonitor(); UpdateSettingsVisibility(); };
         StateChanged += (_, _) =>
         {
@@ -184,6 +190,8 @@ public partial class MainWindow : Window
         };
         Closed += (_, _) =>
         {
+            _windowSource?.RemoveHook(OnWindowMessage);
+            _windowSource = null;
             BeginAnimation(SidebarWidthProperty, null);
             viewModel.PropertyChanged -= OnNavigationChanged;
             if (observeSession) SystemEvents.SessionSwitch -= OnSessionSwitch;
@@ -208,8 +216,18 @@ public partial class MainWindow : Window
             RepositionNotificationPopup();
         };
         LocationChanged += (_, _) => RepositionNotificationPopup();
+        PreviewMouseDown += OnWindowPreviewMouseDown;
+        PreviewKeyDown += OnWindowPreviewKeyDown;
 
-        SourceInitialized += (_, _) => WindowEffects.Apply(this);
+        SourceInitialized += (_, _) =>
+        {
+            WindowEffects.Apply(this);
+            if (PresentationSource.FromVisual(this) is HwndSource source)
+            {
+                _windowSource = source;
+                source.AddHook(OnWindowMessage);
+            }
+        };
         Activated += (_, _) =>
         {
             if (ShutdownPending) return;
@@ -395,16 +413,48 @@ public partial class MainWindow : Window
 
     private void OnNotificationPopupClosed(object? sender, EventArgs e)
     {
-        if (DataContext is MainViewModel vm)
-            vm.NotificationCenter.IsOpen = false;
+        if (DataContext is MainViewModel vm && vm.NotificationCenter.IsOpen)
+            vm.NotificationCenter.ClosePanelCommand.Execute(null);
     }
 
     private void OnNotificationPopupKeyDown(object sender, KeyEventArgs e)
     {
         if (e.Key != Key.Escape) return;
-        if (DataContext is MainViewModel vm)
-            vm.NotificationCenter.IsOpen = false;
-        NotificationBellButton.Focus();
+        CloseNotificationPanel(restoreBellFocus: true);
         e.Handled = true;
+    }
+
+    private void OnNotificationCloseClick(object sender, RoutedEventArgs e) =>
+        CloseNotificationPanel(restoreBellFocus: true);
+
+    private void OnWindowPreviewMouseDown(object sender, MouseButtonEventArgs e)
+    {
+        if (DataContext is not MainViewModel vm || !vm.NotificationCenter.IsOpen) return;
+        if (e.OriginalSource is DependencyObject source &&
+            (ReferenceEquals(source, NotificationBellButton) || NotificationBellButton.IsAncestorOf(source) ||
+             ReferenceEquals(source, NotificationPopupRoot) || NotificationPopupRoot.IsAncestorOf(source))) return;
+        CloseNotificationPanel();
+    }
+
+    private void OnWindowPreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Escape || DataContext is not MainViewModel vm || !vm.NotificationCenter.IsOpen) return;
+        CloseNotificationPanel(restoreBellFocus: true);
+        e.Handled = true;
+    }
+
+    private void CloseNotificationPanel(bool restoreBellFocus = false)
+    {
+        if (DataContext is MainViewModel vm && vm.NotificationCenter.IsOpen)
+            vm.NotificationCenter.ClosePanelCommand.Execute(null);
+        if (restoreBellFocus)
+            NotificationBellButton.Focus();
+    }
+
+    private IntPtr OnWindowMessage(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+    {
+        if (msg is 0x00A1 or 0x00A3 or 0x00A4 or 0x00A7)
+            CloseNotificationPanel();
+        return IntPtr.Zero;
     }
 }
