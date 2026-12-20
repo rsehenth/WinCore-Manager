@@ -330,11 +330,11 @@ public sealed class OperationalNotificationsTests
             Assert.Equal(0, main.Dashboard.NotificationCenter.UnreadCount);
             Assert.False(main.HasNotificationNotice);
 
-            // Ambiguous native click -> navigates to Dashboard and opens notification panel.
+            // Ambiguous native click -> opens sidebar notification panel WITHOUT navigating away to Dashboard.
             tray.RaiseClick(null, isAmbiguous: true);
             await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
-            Assert.Same(main.Dashboard, main.CurrentViewModel);
-            Assert.True(main.Dashboard.NotificationCenter.IsOpen);
+            Assert.Same(main.Cleanup, main.CurrentViewModel);
+            Assert.True(main.NotificationCenter.IsOpen);
 
             // Clicking an expired notification (no live Maintenance summary) falls back to History with notice.
             var expiredMaintenance = ModuleNotificationFactory.ForMaintenanceTool("maint-expired", "sfc_scannow",

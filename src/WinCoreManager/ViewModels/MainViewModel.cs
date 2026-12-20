@@ -36,6 +36,7 @@ public partial class MainViewModel : ObservableObject
     public NetworkViewModel? Network { get; }
     public SettingsViewModel Settings { get; }
     public IOperationNotificationService? Notifications { get; }
+    public NotificationCenterViewModel NotificationCenter => Dashboard.NotificationCenter;
 
     public AboutViewModel About { get; }
     public string AppVersion => About.AppVersion;
@@ -525,11 +526,7 @@ public partial class MainViewModel : ObservableObject
         }
     }
 
-    internal void OpenNotificationPanel()
-    {
-        OnNavigateRequested(Dashboard);
-        Dashboard.NotificationCenter.IsOpen = true;
-    }
+    internal void OpenNotificationPanel() => NotificationCenter.IsOpen = true;
 
     private void OpenHistoryFiltered(Models.HistoryType type)
     {

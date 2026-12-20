@@ -1,6 +1,5 @@
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Input;
 using System.Windows.Media.Animation;
 using WinCoreManager.Helpers;
 using WinCoreManager.Localization;
@@ -53,29 +52,5 @@ public partial class DashboardPage : UserControl
     {
         if (DataContext is ViewModels.DashboardViewModel model && Window.GetWindow(this) is { } owner)
             WindowsEventsWindow.Open(owner, model.WindowsEvents, 1);
-    }
-
-    private void OnNotificationPopupOpened(object? sender, EventArgs e)
-    {
-        Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Input, new Action(() =>
-        {
-            if (NotificationCenterPopup.IsOpen)
-                NotificationPopupRoot.MoveFocus(new TraversalRequest(FocusNavigationDirection.First));
-        }));
-    }
-
-    private void OnNotificationPopupClosed(object? sender, EventArgs e)
-    {
-        if (DataContext is DashboardViewModel dashboard)
-            dashboard.NotificationCenter.IsOpen = false;
-    }
-
-    private void OnNotificationPopupKeyDown(object sender, KeyEventArgs e)
-    {
-        if (e.Key != Key.Escape) return;
-        if (DataContext is DashboardViewModel dashboard)
-            dashboard.NotificationCenter.IsOpen = false;
-        NotificationBellButton.Focus();
-        e.Handled = true;
     }
 }

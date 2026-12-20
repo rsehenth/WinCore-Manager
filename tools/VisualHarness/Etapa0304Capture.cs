@@ -209,6 +209,65 @@ internal static partial class Program
         File.WriteAllLines(Path.Combine(directory, "native-tray-check.txt"), nativeLog);
     }
 
+    private static async Task CaptureEtapa04ABellAsync(MainWindow window, MainViewModel main, string directory, double scale)
+    {
+        var capturesDir = Path.Combine(directory, "capturas");
+        Directory.CreateDirectory(capturesDir);
+        var notifications = main.Notifications
+            ?? throw new InvalidOperationException("Notification service is not attached to MainViewModel.");
+
+        SeedShowcaseNotifications(notifications);
+        LocalizationService.Current.Apply(LocalizationService.Portuguese);
+
+        var dashboardNav = main.NavItems.Single(item => ReferenceEquals(item.ViewModel, main.Dashboard));
+        var settingsNav = main.NavItems.Single(item => ReferenceEquals(item.ViewModel, main.Settings));
+        var themes = new (string File, AppTheme Theme, bool HighContrast)[]
+        {
+            ("escuro", AppTheme.Dark, false),
+            ("claro", AppTheme.Light, false),
+            ("alto-contraste", AppTheme.Light, true),
+        };
+
+        foreach (var (file, theme, hc) in themes)
+        {
+            ThemeResources.Install(Application.Current.Resources, theme, hc);
+
+            // Expandida no Dashboard (confirma remoção do cabeçalho e posicionamento no rodapé da sidebar).
+            main.IsSidebarCollapsed = false;
+            dashboardNav.IsSelected = true;
+            await Settle(350);
+            window.UpdateLayout();
+            ShotWindowWithPopup(window, Path.Combine(capturesDir, $"etapa04a-expandida-dashboard-{file}.png"), includePopup: false);
+
+            // Expandida em outra página (Configurações) com painel aberto para direita e para cima.
+            settingsNav.IsSelected = true;
+            await Settle(300);
+            main.NotificationCenter.IsOpen = true;
+            await Settle(350);
+            window.UpdateLayout();
+            ShotWindowWithPopup(window, Path.Combine(capturesDir, $"etapa04a-expandida-painel-outra-pagina-{file}.png"), includePopup: true);
+            main.NotificationCenter.IsOpen = false;
+            await Settle(200);
+
+            // Recolhida: sino imediatamente acima do hambúrguer, sem sobrepor selo de modo nem itens.
+            main.IsSidebarCollapsed = true;
+            dashboardNav.IsSelected = true;
+            await Settle(400);
+            window.UpdateLayout();
+            ShotWindowWithPopup(window, Path.Combine(capturesDir, $"etapa04a-recolhida-dashboard-{file}.png"), includePopup: false);
+
+            // Recolhida com painel aberto para direita e para cima.
+            main.NotificationCenter.IsOpen = true;
+            await Settle(350);
+            window.UpdateLayout();
+            ShotWindowWithPopup(window, Path.Combine(capturesDir, $"etapa04a-recolhida-painel-{file}.png"), includePopup: true);
+            main.NotificationCenter.IsOpen = false;
+            await Settle(200);
+        }
+
+        main.IsSidebarCollapsed = false;
+    }
+
     private static void SeedShowcaseNotifications(IOperationNotificationService notifications)
     {
         notifications.ClearRecent();
@@ -263,9 +322,10 @@ internal static partial class Program
                 var bell = Descendants<ToggleButton>(window).FirstOrDefault(b => b.Name == "NotificationBellButton");
                 if (popup?.Child is FrameworkElement child && bell is not null && child.ActualWidth > 0 && child.ActualHeight > 0)
                 {
-                    var bellPos = bell.TransformToAncestor(root).Transform(new Point(bell.ActualWidth, bell.ActualHeight));
-                    var px = Math.Max(12, bellPos.X - child.ActualWidth + 6);
-                    var py = bellPos.Y + 8;
+                    var bellTopLeft = bell.TransformToAncestor(root).Transform(new Point(0, 0));
+                    var gap = window.DataContext is MainViewModel { IsSidebarCollapsed: true } ? 14 : 62;
+                    var px = Math.Min(w - child.ActualWidth - 8, bellTopLeft.X + bell.ActualWidth + gap);
+                    var py = Math.Max(8, bellTopLeft.Y + bell.ActualHeight - child.ActualHeight + 6);
                     ctx.DrawRectangle(new VisualBrush(child), null, new Rect(px, py, child.ActualWidth, child.ActualHeight));
                 }
             }

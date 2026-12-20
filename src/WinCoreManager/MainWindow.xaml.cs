@@ -1,4 +1,6 @@
 using System.Windows;
+using System.Windows.Controls.Primitives;
+using System.Windows.Input;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Win32;
 using WinCoreManager.Helpers;
@@ -58,6 +60,7 @@ public partial class MainWindow : Window
     public MainWindow(MainViewModel viewModel)
     {
         InitializeComponent();
+        NotificationCenterPopup.CustomPopupPlacementCallback = PlaceNotificationPopup;
         DataContext = viewModel;
         AttachNotifications(viewModel.Notifications);
         InitializeSidebarMotion();
@@ -303,5 +306,48 @@ public partial class MainWindow : Window
         if (result == AdministratorRestartResult.Transferred) CloseWithReason(WindowCloseReason.AdministratorRestart);
         else if (result == AdministratorRestartResult.Failed)
             LocalizedDialog.Inform(this, loc["Administrator.Required"], loc["Administrator.RestartFailed"]);
+    }
+
+    private CustomPopupPlacement[] PlaceNotificationPopup(Size popupSize, Size targetSize, Point offset)
+    {
+        // Anchored to the sidebar bell: expands to the right and upward while staying inside window bounds.
+        var maxScroll = Math.Clamp(ActualHeight - 170, 140, 380);
+        if (Math.Abs(NotificationListScroll.MaxHeight - maxScroll) > 1)
+            NotificationListScroll.MaxHeight = maxScroll;
+
+        var horizontalGap = Model.IsSidebarCollapsed ? 14 : 62;
+        var primary = new Point(targetSize.Width + horizontalGap, targetSize.Height - popupSize.Height + 6);
+        var fallback = new Point(targetSize.Width + horizontalGap, 0);
+        return
+        [
+            new CustomPopupPlacement(primary, PopupPrimaryAxis.Vertical),
+            new CustomPopupPlacement(fallback, PopupPrimaryAxis.Horizontal),
+        ];
+    }
+
+    private void OnNotificationPopupOpened(object? sender, EventArgs e)
+    {
+        var maxScroll = Math.Clamp(ActualHeight - 170, 140, 380);
+        NotificationListScroll.MaxHeight = maxScroll;
+        Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Input, new Action(() =>
+        {
+            if (NotificationCenterPopup.IsOpen)
+                NotificationPopupRoot.MoveFocus(new TraversalRequest(FocusNavigationDirection.First));
+        }));
+    }
+
+    private void OnNotificationPopupClosed(object? sender, EventArgs e)
+    {
+        if (DataContext is MainViewModel vm)
+            vm.NotificationCenter.IsOpen = false;
+    }
+
+    private void OnNotificationPopupKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Escape) return;
+        if (DataContext is MainViewModel vm)
+            vm.NotificationCenter.IsOpen = false;
+        NotificationBellButton.Focus();
+        e.Handled = true;
     }
 }
