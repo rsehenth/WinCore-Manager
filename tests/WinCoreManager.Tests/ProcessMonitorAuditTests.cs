@@ -213,6 +213,89 @@ public sealed class ProcessMonitorAuditTests
     });
 
     [Fact]
+    public Task Overview_highlights_load_only_their_icons_update_cards_and_do_not_reload_on_metrics() => WpfTestThread.Run(async () =>
+    {
+        var monitor = new ProcessMonitorViewModel(new SensorPanelViewModel(new NullSensors()), new FakeHistoryService());
+        var path = Path.Combine(AppContext.BaseDirectory, "WinCoreManager.exe");
+        Assert.True(File.Exists(path));
+        var now = DateTimeOffset.UtcNow;
+        var samples = Enumerable.Range(1, 40).Select(i => ProcessMonitorTests.Sample(52500 + i, now.AddHours(-1).ToFileTime()) with
+        {
+            Path = path,
+            Cpu = i == 7 ? 80 : 1,
+            PrivateWorkingSet = i == 8 ? 512UL << 20 : 256UL
+        }).ToArray();
+        monitor.Paused = true;
+        monitor.SetActive(true);
+        try
+        {
+            monitor.Apply(new(now, 1, samples, true));
+            Assert.Equal(0, monitor.Tab);
+            Assert.All(monitor.CurrentRows, row => Assert.Null(row.Icon));
+            var cards = monitor.Highlights.Where(card => card.Row is not null).ToArray();
+            Assert.NotEmpty(cards);
+            var changes = 0;
+            cards[0].PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(ProcessHighlight.Icon)) changes++;
+            };
+
+            await monitor.WaitForIconsAsync().WaitAsync(TimeSpan.FromSeconds(15));
+            Assert.True(changes > 0);
+            var icon = Assert.IsAssignableFrom<System.Windows.Media.ImageSource>(cards[0].Icon);
+            Assert.True(icon.IsFrozen);
+            var highlighted = cards.Select(card => card.Row!).Distinct().ToHashSet();
+            Assert.All(highlighted, row => Assert.Same(icon, row.Icon));
+            Assert.All(monitor.CurrentRows.Except(highlighted), row => Assert.Null(row.Icon));
+
+            var changesAfterLoad = changes;
+            for (var frame = 2; frame <= 5; frame++)
+                monitor.Apply(new(now.AddSeconds(frame), frame, samples, true));
+            await monitor.WaitForIconsAsync().WaitAsync(TimeSpan.FromSeconds(5));
+            Assert.Equal(changesAfterLoad, changes);
+            Assert.All(monitor.CurrentRows.Except(highlighted), row => Assert.Null(row.Icon));
+        }
+        finally { await monitor.CloseAsync(); }
+    });
+
+    [Fact]
+    public Task Overview_highlight_change_and_pid_reuse_load_the_new_process_icon() => WpfTestThread.Run(async () =>
+    {
+        var monitor = new ProcessMonitorViewModel(new SensorPanelViewModel(new NullSensors()), new FakeHistoryService());
+        var path = Path.Combine(AppContext.BaseDirectory, "WinCoreManager.exe");
+        Assert.True(File.Exists(path));
+        var now = DateTimeOffset.UtcNow;
+        monitor.Paused = true;
+        monitor.SetActive(true);
+        try
+        {
+            var original = ProcessMonitorTests.Sample(53100, now.AddHours(-1).ToFileTime()) with { Path = path, Cpu = 90 };
+            var other = ProcessMonitorTests.Sample(53101, now.AddHours(-1).ToFileTime()) with { Path = null, Cpu = 1 };
+            monitor.Apply(new(now, 1, [original, other], true));
+            await monitor.WaitForIconsAsync().WaitAsync(TimeSpan.FromSeconds(15));
+            var card = monitor.Highlights.First(item => item.Label == ProcessMonitorViewModel.L("CpuNow"));
+            Assert.Equal(original.Id, card.Row?.Sample.Id);
+            Assert.NotNull(card.Icon);
+
+            var replacement = ProcessMonitorTests.Sample(53100, now.AddSeconds(-30).ToFileTime()) with { Path = path, Cpu = 95 };
+            var changes = 0;
+            card.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(ProcessHighlight.Icon)) changes++;
+            };
+            monitor.Apply(new(now.AddSeconds(1), 2, [replacement, other], true));
+            var cpuCard = monitor.Highlights.First(item => item.Label == ProcessMonitorViewModel.L("CpuNow"));
+            Assert.Same(card, cpuCard);
+            Assert.Equal(replacement.Id, cpuCard.Row?.Sample.Id);
+            await monitor.WaitForIconsAsync().WaitAsync(TimeSpan.FromSeconds(15));
+            Assert.NotNull(cpuCard.Icon);
+            Assert.True(changes > 0);
+            Assert.DoesNotContain(monitor.CurrentRows, row => row.Pid == 53100 && row.Sample.Id != replacement.Id);
+        }
+        finally { await monitor.CloseAsync(); }
+    });
+
+    [Fact]
     public async Task First_frame_gpu_attribution_applies_to_existing_processes_and_ignores_recent_pid_reuse()
     {
         await WpfTestThread.Run(() =>

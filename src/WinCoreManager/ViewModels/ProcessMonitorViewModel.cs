@@ -229,11 +229,13 @@ public sealed partial class ProcessMetric(string label, string accent = "AccentB
 /// One card of the Overview highlights or the Recommendations tab. <see cref="Fraction"/> exists only when the value has a
 /// defined maximum (total CPU, installed RAM, one GPU engine); otherwise no bar is drawn.
 /// </summary>
-public sealed partial class ProcessHighlight(string label, string value, ProcessRow? row) : ObservableObject
+public sealed partial class ProcessHighlight : ObservableObject
 {
-    [ObservableProperty] private string _label = label;
-    [ObservableProperty] private string _value = value;
-    [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasRow), nameof(Icon))] private ProcessRow? _row = row;
+    private readonly EventHandler<PropertyChangedEventArgs> _rowHandler;
+    private ProcessRow? _attachedRow;
+    [ObservableProperty] private string _label;
+    [ObservableProperty] private string _value;
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasRow), nameof(Icon))] private ProcessRow? _row;
     [ObservableProperty] private string? _name;
     [ObservableProperty] private string? _amount;
     [ObservableProperty] private string? _explanation;
@@ -250,6 +252,33 @@ public sealed partial class ProcessHighlight(string label, string value, Process
     public bool HasRow => Row is not null;
     public bool HasFraction => Fraction.HasValue;
     public ImageSource? Icon => Row?.Icon;
+
+    public ProcessHighlight(string label, string value, ProcessRow? row)
+    {
+        _label = label;
+        _value = value;
+        _row = row;
+        _rowHandler = OnRowPropertyChanged;
+        AttachRow(row);
+    }
+
+    partial void OnRowChanged(ProcessRow? value) => AttachRow(value);
+
+    private void AttachRow(ProcessRow? row)
+    {
+        if (ReferenceEquals(_attachedRow, row)) return;
+        if (_attachedRow is not null)
+            PropertyChangedEventManager.RemoveHandler(_attachedRow, _rowHandler, nameof(ProcessRow.Icon));
+        _attachedRow = row;
+        if (row is not null)
+            PropertyChangedEventManager.AddHandler(row, _rowHandler, nameof(ProcessRow.Icon));
+    }
+
+    private void OnRowPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(ProcessRow.Icon))
+            OnPropertyChanged(nameof(Icon));
+    }
 
     internal void CopyFrom(ProcessHighlight other)
     {

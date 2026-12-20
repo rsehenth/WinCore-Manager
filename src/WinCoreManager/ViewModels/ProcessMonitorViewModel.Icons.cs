@@ -20,11 +20,19 @@ public sealed partial class ProcessMonitorViewModel
         }
     }
 
-    private bool NeedsIcons => _active && Tab is 1 or 2;
+    private bool NeedsIcons => _active && Tab is 0 or 1 or 2;
+
+    private IEnumerable<ProcessRow> IconRows() => Tab switch
+    {
+        0 => _highlights.Select(card => card.Row).OfType<ProcessRow>(),
+        1 => CurrentRows,
+        2 => _recommendations.Select(card => card.Row).OfType<ProcessRow>(),
+        _ => []
+    };
 
     internal void PrioritizeIcon(ProcessRow row)
     {
-        if (!NeedsIcons || row.IconAttempted || _visibleIconRows.Count >= 128) return;
+        if (!NeedsIcons || Tab != 1 || row.IconAttempted || _visibleIconRows.Count >= 128) return;
         _visibleIconRows.Add(row);
         RequestIcons();
     }
@@ -39,7 +47,7 @@ public sealed partial class ProcessMonitorViewModel
     private void RequestIcons()
     {
         if (_closed || !NeedsIcons || _iconReads is not null) return;
-        var rows = Tab == 1 ? CurrentRows : _recommendations.Select(card => card.Row).OfType<ProcessRow>();
+        var rows = IconRows();
         if (!rows.Any(CanLoadIcon)) return;
         var reads = new CancellationTokenSource();
         _iconReads = reads;
@@ -58,7 +66,7 @@ public sealed partial class ProcessMonitorViewModel
             token.ThrowIfCancellationRequested();
             // Let the virtualizing table realize the first viewport before reading the first batch.
             await Dispatcher.Yield(DispatcherPriority.Background);
-            var rows = Tab == 1 ? CurrentRows : _recommendations.Select(card => card.Row).OfType<ProcessRow>();
+            var rows = IconRows();
             var pending = rows.Where(CanLoadIcon).GroupBy(row => row.Sample.Path!, StringComparer.OrdinalIgnoreCase)
                 .ToDictionary(group => group.Key, group => group.ToArray(), StringComparer.OrdinalIgnoreCase);
             while (pending.Count > 0)
