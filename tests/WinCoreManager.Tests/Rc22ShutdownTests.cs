@@ -1,3 +1,4 @@
+using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
 using WinCoreManager.Localization;
@@ -200,6 +201,7 @@ public sealed partial class StartupPresentationTests
         var fixture = await ConcurrentModules.CreateAsync();
         fixture.MaintenanceTool = "flushdns";
         var window = fixture.Window;
+        window.ClosingSafelyGracePeriod = TimeSpan.Zero;
         var closed = ClosedSignal(window);
         var asked = 0;
         window.ChooseCloseAction = _ =>
@@ -216,9 +218,13 @@ public sealed partial class StartupPresentationTests
             window.Close();
             Assert.Equal(1, asked);
             Assert.True(window.ShutdownPending);
-            window.ChooseCloseAction = _ => { asked++; return ShutdownPlan.Keep; };
+            // While it winds down, another close is refused without asking; the overlay is the way back.
             window.Close();
-            Assert.Equal(2, asked);
+            Assert.Equal(1, asked);
+            Assert.True(window.ShutdownPending);
+            Assert.Equal(Visibility.Visible, Assert.IsType<StackPanel>(window.FindName("ClosingSafelyFallbackPanel")).Visibility);
+            Assert.IsType<Button>(window.FindName("ClosingSafelyReturnButton")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Assert.False(window.ShutdownPending);
             fixture.Release("maintenance");
             await verify;
             await Task.Delay(400);

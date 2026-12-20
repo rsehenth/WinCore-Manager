@@ -101,4 +101,30 @@ public class SettingsServiceTests
         Assert.Throws<IOException>(settings.Save);
         Assert.Equal(original, File.ReadAllText(marker));
     }
+
+    [Fact]
+    public void WindowsNotifications_default_enabled_and_persists_roundtrip()
+    {
+        var root = new TestSettings().DataDirectory;
+        var executableDirectory = Path.Combine(root, "app");
+        var localDirectory = Path.Combine(root, "local");
+        Directory.CreateDirectory(localDirectory);
+        File.WriteAllText(Path.Combine(localDirectory, "settings.json"), """{"Language":"en-US"}""");
+
+        // Legacy settings file without the new key defaults to enabled.
+        var initial = new SettingsService(executableDirectory, localDirectory);
+        Assert.True(initial.Settings.WindowsNotificationsEnabled);
+
+        initial.Settings.WindowsNotificationsEnabled = false;
+        initial.Save();
+
+        var reloaded = new SettingsService(executableDirectory, localDirectory);
+        Assert.False(reloaded.Settings.WindowsNotificationsEnabled);
+
+        reloaded.Settings.WindowsNotificationsEnabled = true;
+        reloaded.Save();
+
+        var reEnabled = new SettingsService(executableDirectory, localDirectory);
+        Assert.True(reEnabled.Settings.WindowsNotificationsEnabled);
+    }
 }

@@ -215,6 +215,40 @@ public sealed partial class StartupPresentationTests
                 return Math.Round(plate.TranslatePoint(new Point(plate.ActualWidth / 2, 0), panel).X, 1);
             }).Distinct().ToList();
             Assert.Single(axes);
+
+            // A lista rolável nunca invade o rodapé, mesmo na altura mínima (420 px).
+            var footer = Assert.IsType<Grid>(window.FindName("SidebarFooter"));
+            var scrollBottom = scroll.TranslatePoint(new Point(0, scroll.ActualHeight), panel).Y;
+            var footerTop = footer.TranslatePoint(new Point(0, 0), panel).Y;
+            Assert.True(scrollBottom <= footerTop + 0.5, $"Nav scroll ({scrollBottom}) overlapped footer ({footerTop}) at height {height}.");
+        }
+        finally { window.Close(); }
+    });
+
+    [Fact]
+    public Task Collapsed_sidebar_keeps_settings_fully_visible_above_footer_at_1280x820() => WpfTestThread.Run(async () =>
+    {
+        LocalizationService.Current.Apply("en-US");
+        var screens = new ScreenFixture();
+        screens.Settings.Settings.SidebarCollapsed = true;
+        var vm = screens.CreateMain();
+        var window = SidebarWindow(vm, 1280);
+        try
+        {
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            window.UpdateLayout();
+            var panel = Assert.IsType<Border>(window.FindName("SidebarPanel"));
+            var scroll = Assert.IsType<ScrollViewer>(window.FindName("MainNavigationScroll"));
+            var footer = Assert.IsType<Grid>(window.FindName("SidebarFooter"));
+            var settingsItem = vm.NavItems.Single(item => ReferenceEquals(item.ViewModel, vm.Settings));
+            var settingsButton = Descendants<RadioButton>(scroll).Single(b => ReferenceEquals(b.DataContext, settingsItem));
+
+            var settingsBottom = settingsButton.TranslatePoint(new Point(0, settingsButton.ActualHeight), panel).Y;
+            var scrollBottom = scroll.TranslatePoint(new Point(0, scroll.ActualHeight), panel).Y;
+            var footerTop = footer.TranslatePoint(new Point(0, 0), panel).Y;
+
+            Assert.True(settingsBottom <= scrollBottom + 0.5, $"Settings ({settingsBottom}) clipped by scroll ({scrollBottom}) at 1280x820.");
+            Assert.True(scrollBottom <= footerTop + 0.5, $"Scroll ({scrollBottom}) overlapped footer ({footerTop}) at 1280x820.");
         }
         finally { window.Close(); }
     });

@@ -47,3 +47,27 @@ In a copy of this folder, with Node 22+ and Python with `numpy` and `opencv-pyth
 5. `python logo.py`, run from this folder in the repository, generates the two logo layers.
 6. Benchmark bars: `python bar.py models`, `render.mjs` for `bar-rim` and `bar-glass` (as in step 3), and
    `python bar.py pngs <output>` generates the three PNGs.
+
+## Etapa 02 (1.1.5) modules
+
+`models_115.py` generates the `.sculta` sources for the 1.1.5 module icons (eraser, trash bin, wrench,
+router, app store). Run it in the copy of this folder, then render each piece with `render.mjs`, and shade
+the `.obj` with `shade.py` using the tints below (dark uses the first color, light the second). The `.sculta`
+and `.obj` intermediates are not versioned. Only the generator and this table are kept here.
+
+| Output (`-dark`, `-light`) | half | light | dark tint | light tint |
+|---|---|---|---|---|
+| `cleanup-eraser-sleeve` | 1.0 | axial | 0.20,0.66,1.00 | 0.10,0.44,0.92 |
+| `cleanup-eraser-body` | 1.0 | fixed | 0.82,0.92,1.00 | 0.55,0.72,0.95 |
+| `cleanup-sparkles` | 1.0 | axial | 1.00,1.00,1.00 | 0.45,0.75,1.00 |
+| `uninstaller-bin` | 1.0 | fixed | 0.62,0.82,1.00 | 0.30,0.55,0.95 |
+| `uninstaller-lid` | 1.0 | fixed | 0.42,0.74,1.00 | 0.18,0.46,0.92 |
+| `maintenance-wrench` | 1.1 | axial | 0.28,0.44,0.74 | 0.22,0.38,0.76 |
+| `network-router` | 1.0 | fixed | 0.40,0.78,1.00 | 0.14,0.50,0.95 |
+| `network-waves` | 1.0 | axial | 0.55,0.95,1.00 | 0.10,0.70,0.95 |
+| `apps-window` | 1.0 | fixed | 0.58,0.80,1.00 | 0.22,0.52,0.94 |
+| `apps-tiles` | 1.0 | fixed | 0.25,0.62,1.00 | 0.10,0.40,0.90 |
+| `benchmark-gauge` | 1.0 | fixed | 0.42,0.78,1.00 | 0.18,0.48,0.92 |
+| `benchmark-needle` | 1.0 | axial | 0.95,0.98,1.00 | 0.14,0.34,0.72 |
+
+The Benchmark module icon uses `benchmark-gauge` and `benchmark-needle` over `TechGaugeFaceBrush`, leaving the Dashboard `TechGauge` renders untouched.

@@ -25,6 +25,8 @@ jobs:
         run: dotnet build tools/PortableReleaseVerifier/PortableReleaseVerifier.csproj -c Release -warnaserror
       - name: Test release workflow identity
         run: powershell -NoProfile -File tools/Test-ReleaseGate.ps1
+      - name: Test the portable ZIP size ceiling
+        run: powershell -NoProfile -File tools/Test-PortableReleaseSizeLimit.ps1
       - name: Validate the bilingual changelog and release notes
         shell: powershell
         run: |
@@ -117,6 +119,10 @@ jobs:
             '1.1.4' {
               $baselineVersion = '1.1.3'
               $expected = '5AED6FB6E81857AA742073A366DE95115B34EC9D22BFD3F45C6B3C2365C4E22A'
+            }
+            '1.1.5' {
+              $baselineVersion = '1.1.4'
+              $expected = 'F0B86D32715D284AE9722421A78920DD2102D6523D4774AD0B076C3744DB4510'
             }
           }
           if ($baselineVersion) {

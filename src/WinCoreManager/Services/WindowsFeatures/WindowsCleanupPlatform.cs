@@ -74,7 +74,7 @@ internal sealed class WindowsCleanupPlatform : ICleanupPlatform
         return result switch
         {
             0 => new(true, LocalizationService.Source("Message.WindowsCompletedTheOperation")),
-            unchecked((int)0x800704C7) or unchecked((int)0x80004004) => new(false, LocalizationService.Source("Message.CleanupCanceledInWindows")),
+            unchecked((int)0x800704C7) or unchecked((int)0x80004004) => new(false, LocalizationService.Source("Message.CleanupCanceledInWindows")) { IsCancelled = true },
             unchecked((int)0x80070005) or unchecked((int)0x800702E4) => new(false, LocalizationService.Source("Message.YouDoNotHavePermissionToEmptyThe")),
             _ => new(false, LocalizationService.Source("Message.CouldNotEmptyTheRecycleBin0x0", result)),
         };

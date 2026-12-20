@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using WinCoreManager.Models;
 using WinCoreManager.Services;
+using WinCoreManager.Services.Notifications;
 
 namespace WinCoreManager.ViewModels;
 
@@ -22,7 +23,8 @@ public partial class DashboardViewModel : ViewModelBase
         UpdatesViewModel updates,
         MaintenanceViewModel maintenance,
         HistoryViewModel historyPage,
-        WindowsActivationViewModel activation)
+        WindowsActivationViewModel activation,
+        IOperationNotificationService? notifications = null)
     {
         Title = LocalizationService.Source("Message.Dashboard");
         _winGet = winGet;
@@ -31,11 +33,13 @@ public partial class DashboardViewModel : ViewModelBase
         _maintenance = maintenance;
         _historyPage = historyPage;
         Activation = activation;
+        NotificationCenter = new NotificationCenterViewModel(notifications, GoToHistory);
     }
 
     public event Action<ViewModelBase>? NavigateRequested;
     public WindowsActivationViewModel Activation { get; }
     public WindowsEventsViewModel WindowsEvents => _maintenance.WindowsEvents;
+    public NotificationCenterViewModel NotificationCenter { get; }
 
     public ObservableCollection<HistoryRecord> RecentItems { get; } = new();
 

@@ -20,6 +20,7 @@
 
     <Window.Resources>
         <BooleanToVisibilityConverter x:Key="BannerVisibility" />
+        <h:InverseBooleanToVisibilityConverter x:Key="HiddenWhenTrue" />
         <h:ResourceKeyConverter x:Key="IconByKey" />
         <BitmapImage x:Key="SidebarLogoImage" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/logo.png" />
         <DataTemplate DataType="{x:Type vm:DashboardViewModel}">
@@ -113,7 +114,7 @@
                             <Style.Triggers>
                                 <!-- Recolhido: logo centralizado na faixa de 72 px. -->
                                 <Trigger Property="h:Sidebar.IsCollapsed" Value="True">
-                                    <Setter Property="Margin" Value="13,14,13,12" />
+                                    <Setter Property="Margin" Value="13,10,13,8" />
                                 </Trigger>
                             </Style.Triggers>
                         </Style>
@@ -142,7 +143,20 @@
                 </Grid>
 
                 <!-- Rodapé: montanhas atrás do topo dos links -->
-                <Grid DockPanel.Dock="Bottom">
+                <Grid x:Name="SidebarFooter" DockPanel.Dock="Bottom">
+                    <Border Height="1" VerticalAlignment="Top" Margin="10,0,10,0"
+                            Background="{DynamicResource BorderBrush}" Opacity="0.7" IsHitTestVisible="False">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <Trigger Property="h:Sidebar.IsCollapsed" Value="True">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </Trigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                    </Border>
                     <Image x:Name="SidebarArt" Source="pack://application:,,,/WinCoreManager;component/Assets/Nebula/montanhas-painel.png"
                            Stretch="Uniform" VerticalAlignment="Top" Opacity="{DynamicResource SidebarArtOpacity}" IsHitTestVisible="False" />
                     <StackPanel x:Name="FooterNav" VerticalAlignment="Bottom">
@@ -150,9 +164,9 @@
                             <Style TargetType="StackPanel">
                                 <Setter Property="Margin" Value="0,0,0,10" />
                                 <Style.Triggers>
-                                    <!-- Recolhido: sobra espaço embaixo para o selo de modo e o botão de expandir. -->
+                                    <!-- Recolhido: sobra espaço embaixo para o selo de modo, o sino de notificações e o botão de expandir. -->
                                     <Trigger Property="h:Sidebar.IsCollapsed" Value="True">
-                                        <Setter Property="Margin" Value="0,0,0,86" />
+                                        <Setter Property="Margin" Value="0,4,0,114" />
                                     </Trigger>
                                 </Style.Triggers>
                             </Style>
@@ -175,7 +189,7 @@
                         <RadioButton x:Name="AboutNav" Content="{loc:Localized AboutNavItem.Title}" AutomationProperties.Name="{loc:Localized AboutNavItem.Title}" Tag="{StaticResource Art.about}"
                                      GroupName="nav" IsChecked="{Binding AboutNavItem.IsSelected, Mode=TwoWay}"
                                      Style="{StaticResource NavRadioButton}" />
-                        <TextBlock x:Name="VersionLabel" Margin="28,2,12,0">
+                        <TextBlock x:Name="VersionLabel" Margin="28,2,114,0" TextTrimming="CharacterEllipsis">
                             <TextBlock.Style>
                                 <Style TargetType="TextBlock" BasedOn="{StaticResource CaptionText}">
                                     <Style.Triggers>
@@ -187,7 +201,7 @@
                             </TextBlock.Style>
                             <Run Text="{loc:Loc UI.Version}" /><Run Text="{Binding AppVersion, Mode=OneWay}" />
                         </TextBlock>
-                        <TextBlock x:Name="AdministratorModeLabel" Margin="28,2,12,0">
+                        <TextBlock x:Name="AdministratorModeLabel" Margin="28,2,114,0" TextTrimming="CharacterEllipsis">
                             <TextBlock.Style>
                                 <Style TargetType="TextBlock" BasedOn="{StaticResource CaptionText}">
                                     <Setter Property="Text" Value="{loc:Loc Administrator.StandardMode}" />
@@ -204,8 +218,8 @@
                             </TextBlock.Style>
                         </TextBlock>
                     </StackPanel>
-                    <!-- Recolhido: o modo de execução vira um selo com dica; o texto volta no menu expandido. -->
-                    <Border x:Name="ModeBadge" Margin="23,0,0,50" Padding="4" VerticalAlignment="Bottom" HorizontalAlignment="Left" Background="Transparent">
+                    <!-- Recolhido: o modo de execução vira um selo com dica acima do sino; o texto volta no menu expandido. -->
+                    <Border x:Name="ModeBadge" Margin="0,0,0,86" Padding="3" VerticalAlignment="Bottom" HorizontalAlignment="Center" Background="Transparent">
                         <Border.Style>
                             <Style TargetType="Border">
                                 <Setter Property="Visibility" Value="Collapsed" />
@@ -226,12 +240,369 @@
                         </Border.Style>
                         <Path Data="{StaticResource Icon.Shield}" Width="18" Height="18" Style="{StaticResource LineIcon}" />
                     </Border>
+                    <!-- Sino de notificações no rodapé da sidebar: disponível em todas as páginas. -->
+                    <Grid DataContext="{Binding NotificationCenter}" VerticalAlignment="Bottom">
+                        <Grid.Style>
+                            <Style TargetType="Grid">
+                                <Setter Property="HorizontalAlignment" Value="Right" />
+                                <Setter Property="Margin" Value="0,0,66,10" />
+                                <Style.Triggers>
+                                    <Trigger Property="h:Sidebar.IsCollapsed" Value="True">
+                                        <Setter Property="HorizontalAlignment" Value="Center" />
+                                        <Setter Property="Margin" Value="0,0,0,44" />
+                                    </Trigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Grid.Style>
+                        <ToggleButton x:Name="NotificationBellButton"
+                                      IsChecked="{Binding IsOpen, Mode=TwoWay}"
+                                      Width="40" Height="36"
+                                      Cursor="Hand"
+                                      ToolTip="{Binding BellAccessibleName}"
+                                      AutomationProperties.AutomationId="SidebarNotificationBell"
+                                      AutomationProperties.Name="{Binding BellAccessibleName}"
+                                      AutomationProperties.HelpText="{Binding BellAccessibleHelp}">
+                            <ToggleButton.Template>
+                                <ControlTemplate TargetType="ToggleButton">
+                                    <Grid>
+                                        <Border x:Name="BellSurface"
+                                                Background="Transparent"
+                                                BorderBrush="Transparent"
+                                                BorderThickness="1"
+                                                CornerRadius="{StaticResource RadiusMd}">
+                                            <Path x:Name="BellGlyph"
+                                                  Data="{StaticResource Icon.Bell}"
+                                                  Width="19" Height="19"
+                                                  Stretch="Uniform"
+                                                  Stroke="{DynamicResource TextSecondaryBrush}"
+                                                  StrokeThickness="1.75"
+                                                  StrokeStartLineCap="Round"
+                                                  StrokeEndLineCap="Round"
+                                                  StrokeLineJoin="Round"
+                                                  HorizontalAlignment="Center"
+                                                  VerticalAlignment="Center" />
+                                        </Border>
+                                        <Border x:Name="UnreadBadge"
+                                                HorizontalAlignment="Right"
+                                                VerticalAlignment="Top"
+                                                Margin="0,-3,-3,0"
+                                                MinWidth="18" Height="18"
+                                                Padding="4,0"
+                                                CornerRadius="9"
+                                                Background="{DynamicResource AccentBrush}"
+                                                BorderBrush="{DynamicResource SidebarBgBrush}"
+                                                BorderThickness="1.5"
+                                                Visibility="{Binding HasUnread, Converter={StaticResource BannerVisibility}}">
+                                            <TextBlock Text="{Binding UnreadCountText}"
+                                                       Foreground="{DynamicResource OnAccentBrush}"
+                                                       FontSize="10"
+                                                       FontWeight="Bold"
+                                                       HorizontalAlignment="Center"
+                                                       VerticalAlignment="Center"
+                                                       Typography.NumeralAlignment="Tabular" />
+                                        </Border>
+                                    </Grid>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="BellSurface" Property="Background" Value="{DynamicResource HoverLayerBrush}" />
+                                            <Setter TargetName="BellGlyph" Property="Stroke" Value="{DynamicResource TextPrimaryBrush}" />
+                                        </Trigger>
+                                        <Trigger Property="IsChecked" Value="True">
+                                            <Setter TargetName="BellSurface" Property="Background" Value="{DynamicResource AccentSubtleBrush}" />
+                                            <Setter TargetName="BellSurface" Property="BorderBrush" Value="{DynamicResource AccentBorderBrush}" />
+                                            <Setter TargetName="BellGlyph" Property="Stroke" Value="{DynamicResource TextPrimaryBrush}" />
+                                        </Trigger>
+                                        <Trigger Property="IsKeyboardFocused" Value="True">
+                                            <Setter TargetName="BellSurface" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                                            <Setter TargetName="BellSurface" Property="BorderThickness" Value="2" />
+                                            <Setter TargetName="BellGlyph" Property="Stroke" Value="{DynamicResource TextPrimaryBrush}" />
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </ToggleButton.Template>
+                        </ToggleButton>
+
+                        <Popup x:Name="NotificationCenterPopup"
+                               IsOpen="{Binding IsOpen, Mode=TwoWay}"
+                               PlacementTarget="{Binding ElementName=NotificationBellButton}"
+                               Placement="Custom"
+                               StaysOpen="False"
+                               AllowsTransparency="True"
+                               Opened="OnNotificationPopupOpened"
+                               Closed="OnNotificationPopupClosed">
+                            <Border x:Name="NotificationPopupRoot"
+                                    Width="396"
+                                    Margin="6,6,10,6"
+                                    Background="{DynamicResource PopupBgBrush}"
+                                    BorderBrush="{DynamicResource BorderStrongBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="{StaticResource RadiusLg}"
+                                    PreviewKeyDown="OnNotificationPopupKeyDown"
+                                    KeyboardNavigation.TabNavigation="Cycle"
+                                    AutomationProperties.AutomationId="SidebarNotificationPanel"
+                                    AutomationProperties.Name="{loc:Loc Notification.Center.Title}">
+                                <Border.Effect>
+                                    <DropShadowEffect BlurRadius="18" ShadowDepth="4" Direction="270"
+                                                      Color="{DynamicResource ShadowColor}"
+                                                      Opacity="{DynamicResource PopupShadowOpacity}" />
+                                </Border.Effect>
+                                <Grid>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="*" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
+
+                                    <!-- Cabeçalho do painel -->
+                                    <DockPanel Grid.Row="0" Margin="16,12,12,10">
+                                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Button x:Name="MarkAllReadButton"
+                                                    Style="{StaticResource GhostButton}"
+                                                    Content="{loc:Loc Notification.Center.MarkAllRead}"
+                                                    Command="{Binding MarkAllAsReadCommand}"
+                                                    Padding="8,4" MinHeight="28" FontSize="12"
+                                                    Margin="0,0,4,0" />
+                                            <Button x:Name="ClearNotificationsButton"
+                                                    Style="{StaticResource GhostButton}"
+                                                    Content="{loc:Loc Notification.Center.ClearRecent}"
+                                                    ToolTip="{loc:Loc Notification.Center.ClearRecentTooltip}"
+                                                    Command="{Binding ClearRecentCommand}"
+                                                    Padding="8,4" MinHeight="28" FontSize="12" />
+                                        </StackPanel>
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                            <TextBlock Text="{loc:Loc Notification.Center.Title}"
+                                                       FontWeight="SemiBold" FontSize="15"
+                                                       VerticalAlignment="Center" />
+                                            <Border Margin="8,0,0,0" Padding="7,1" CornerRadius="10"
+                                                    Background="{DynamicResource AccentSubtleBrush}"
+                                                    BorderBrush="{DynamicResource AccentBorderBrush}"
+                                                    BorderThickness="1"
+                                                    VerticalAlignment="Center"
+                                                    Visibility="{Binding HasUnread, Converter={StaticResource BannerVisibility}}">
+                                                <TextBlock Text="{Binding UnreadCountText}"
+                                                           Foreground="{DynamicResource AccentTextBrush}"
+                                                           FontSize="11" FontWeight="SemiBold"
+                                                           Typography.NumeralAlignment="Tabular" />
+                                            </Border>
+                                        </StackPanel>
+                                    </DockPanel>
+
+                                    <Border Grid.Row="1" Style="{StaticResource Divider}" />
+
+                                    <!-- Estado vazio discreto -->
+                                    <StackPanel Grid.Row="2" Margin="24,28" HorizontalAlignment="Center"
+                                                Visibility="{Binding IsEmpty, Converter={StaticResource BannerVisibility}}">
+                                        <Path Data="{StaticResource Icon.Bell}" Width="28" Height="28" Stretch="Uniform"
+                                              Stroke="{DynamicResource TextMutedBrush}" StrokeThickness="1.5"
+                                              StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                                              HorizontalAlignment="Center" Margin="0,0,0,10" />
+                                        <TextBlock Text="{loc:Loc Notification.Center.EmptyTitle}"
+                                                   FontWeight="SemiBold" TextAlignment="Center" />
+                                        <TextBlock Text="{loc:Loc Notification.Center.EmptyBody}"
+                                                   Style="{StaticResource CaptionText}"
+                                                   TextAlignment="Center" TextWrapping="Wrap" Margin="0,4,0,0" MaxWidth="290" />
+                                    </StackPanel>
+
+                                    <!-- Lista de notificações recentes -->
+                                    <ScrollViewer x:Name="NotificationListScroll" Grid.Row="2" MaxHeight="380"
+                                                  VerticalScrollBarVisibility="Auto"
+                                                  HorizontalScrollBarVisibility="Disabled"
+                                                  Visibility="{Binding HasNotifications, Converter={StaticResource BannerVisibility}}">
+                                        <ItemsControl ItemsSource="{Binding Notifications}" Focusable="False" Padding="8,6">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Button Command="{Binding DataContext.NotificationCenter.OpenNotificationCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                            CommandParameter="{Binding}"
+                                                            HorizontalContentAlignment="Stretch"
+                                                            Cursor="Hand"
+                                                            Margin="0,2"
+                                                            AutomationProperties.Name="{Binding AccessibleName}">
+                                                        <Button.Template>
+                                                            <ControlTemplate TargetType="Button">
+                                                                <Border x:Name="ItemCard"
+                                                                        Background="Transparent"
+                                                                        BorderBrush="Transparent"
+                                                                        BorderThickness="1"
+                                                                        CornerRadius="{StaticResource RadiusMd}"
+                                                                        Padding="10,9">
+                                                                    <Grid>
+                                                                        <Grid.ColumnDefinitions>
+                                                                            <ColumnDefinition Width="4" />
+                                                                            <ColumnDefinition Width="Auto" />
+                                                                            <ColumnDefinition Width="*" />
+                                                                        </Grid.ColumnDefinitions>
+
+                                                                        <!-- Faixa lateral de estado -->
+                                                                        <Border x:Name="SeverityStripe" Grid.Column="0" CornerRadius="2" Margin="0,2,0,2">
+                                                                            <Border.Style>
+                                                                                <Style TargetType="Border">
+                                                                                    <Setter Property="Background" Value="{DynamicResource SuccessBrush}" />
+                                                                                    <Style.Triggers>
+                                                                                        <DataTrigger Binding="{Binding Severity}" Value="Attention">
+                                                                                            <Setter Property="Background" Value="{DynamicResource WarningBrush}" />
+                                                                                        </DataTrigger>
+                                                                                        <DataTrigger Binding="{Binding Severity}" Value="Failure">
+                                                                                            <Setter Property="Background" Value="{DynamicResource DangerTextBrush}" />
+                                                                                        </DataTrigger>
+                                                                                    </Style.Triggers>
+                                                                                </Style>
+                                                                            </Border.Style>
+                                                                        </Border>
+
+                                                                        <!-- Ícone do módulo -->
+                                                                        <Image Grid.Column="1"
+                                                                               Source="{Binding ModuleArtKey, Converter={StaticResource IconByKey}}"
+                                                                               Style="{StaticResource ArtIcon}"
+                                                                               Width="24" Height="24"
+                                                                               VerticalAlignment="Top"
+                                                                               Margin="10,2,10,0" />
+
+                                                                        <!-- Conteúdo -->
+                                                                        <StackPanel Grid.Column="2">
+                                                                            <DockPanel Margin="0,0,0,3">
+                                                                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                                                                    <TextBlock Text="{Binding TimeText}"
+                                                                                               ToolTip="{Binding FullTimestampText}"
+                                                                                               Style="{StaticResource CaptionText}"
+                                                                                               FontSize="11"
+                                                                                               VerticalAlignment="Center" />
+                                                                                    <Ellipse Width="7" Height="7" Margin="6,0,0,0"
+                                                                                             Fill="{DynamicResource AccentBrush}"
+                                                                                             VerticalAlignment="Center"
+                                                                                             Visibility="{Binding IsRead, Converter={StaticResource HiddenWhenTrue}}" />
+                                                                                </StackPanel>
+                                                                                <WrapPanel VerticalAlignment="Center">
+                                                                                    <TextBlock Text="{Binding ModuleName}"
+                                                                                               Style="{StaticResource CaptionText}"
+                                                                                               FontSize="11" FontWeight="SemiBold"
+                                                                                               VerticalAlignment="Center"
+                                                                                               Margin="0,0,6,0" />
+                                                                                    <Border Padding="6,1" CornerRadius="6" VerticalAlignment="Center">
+                                                                                        <Border.Style>
+                                                                                            <Style TargetType="Border">
+                                                                                                <Setter Property="Background" Value="{DynamicResource SuccessSubtleBrush}" />
+                                                                                                <Style.Triggers>
+                                                                                                    <DataTrigger Binding="{Binding Severity}" Value="Attention">
+                                                                                                        <Setter Property="Background" Value="{DynamicResource WarningSubtleBrush}" />
+                                                                                                    </DataTrigger>
+                                                                                                    <DataTrigger Binding="{Binding Severity}" Value="Failure">
+                                                                                                        <Setter Property="Background" Value="{DynamicResource DangerSubtleBrush}" />
+                                                                                                    </DataTrigger>
+                                                                                                </Style.Triggers>
+                                                                                            </Style>
+                                                                                        </Border.Style>
+                                                                                        <TextBlock Text="{Binding OutcomeLabel}" FontSize="11" FontWeight="SemiBold">
+                                                                                            <TextBlock.Style>
+                                                                                                <Style TargetType="TextBlock">
+                                                                                                    <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}" />
+                                                                                                    <Style.Triggers>
+                                                                                                        <DataTrigger Binding="{Binding Severity}" Value="Attention">
+                                                                                                            <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
+                                                                                                        </DataTrigger>
+                                                                                                        <DataTrigger Binding="{Binding Severity}" Value="Failure">
+                                                                                                            <Setter Property="Foreground" Value="{DynamicResource DangerTextBrush}" />
+                                                                                                        </DataTrigger>
+                                                                                                    </Style.Triggers>
+                                                                                                </Style>
+                                                                                            </TextBlock.Style>
+                                                                                        </TextBlock>
+                                                                                    </Border>
+                                                                                </WrapPanel>
+                                                                            </DockPanel>
+
+                                                                            <TextBlock Text="{Binding Title}" TextWrapping="Wrap" FontSize="13">
+                                                                                <TextBlock.Style>
+                                                                                    <Style TargetType="TextBlock">
+                                                                                        <Setter Property="FontWeight" Value="SemiBold" />
+                                                                                        <Style.Triggers>
+                                                                                            <DataTrigger Binding="{Binding IsRead}" Value="True">
+                                                                                                <Setter Property="FontWeight" Value="Normal" />
+                                                                                            </DataTrigger>
+                                                                                        </Style.Triggers>
+                                                                                    </Style>
+                                                                                </TextBlock.Style>
+                                                                            </TextBlock>
+
+                                                                            <TextBlock Text="{Binding Summary}"
+                                                                                       Style="{StaticResource CaptionText}"
+                                                                                       TextWrapping="Wrap"
+                                                                                       Margin="0,2,0,0" />
+                                                                            <Border HorizontalAlignment="Left" Margin="0,5,0,0" Padding="6,1" CornerRadius="6"
+                                                                                    Background="{DynamicResource WarningSubtleBrush}"
+                                                                                    BorderBrush="{DynamicResource WarningBrush}"
+                                                                                    BorderThickness="1">
+                                                                                <Border.Style>
+                                                                                    <Style TargetType="Border">
+                                                                                        <Setter Property="Visibility" Value="Collapsed" />
+                                                                                        <Style.Triggers>
+                                                                                            <DataTrigger Binding="{Binding RestartRequired}" Value="True">
+                                                                                                <Setter Property="Visibility" Value="Visible" />
+                                                                                            </DataTrigger>
+                                                                                            <DataTrigger Binding="{Binding Outcome}" Value="Success">
+                                                                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                                                            </DataTrigger>
+                                                                                        </Style.Triggers>
+                                                                                    </Style>
+                                                                                </Border.Style>
+                                                                                <TextBlock Text="{Binding RestartBadgeText}"
+                                                                                           Foreground="{DynamicResource WarningBrush}"
+                                                                                           FontSize="11" FontWeight="SemiBold" />
+                                                                            </Border>
+                                                                        </StackPanel>
+                                                                    </Grid>
+                                                                </Border>
+                                                                <ControlTemplate.Triggers>
+                                                                    <DataTrigger Binding="{Binding IsRead}" Value="False">
+                                                                        <Setter TargetName="ItemCard" Property="Background" Value="{DynamicResource SubtleBgBrush}" />
+                                                                        <Setter TargetName="ItemCard" Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+                                                                    </DataTrigger>
+                                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                                        <Setter TargetName="ItemCard" Property="Background" Value="{DynamicResource RowHoverBrush}" />
+                                                                        <Setter TargetName="ItemCard" Property="BorderBrush" Value="{DynamicResource AccentBorderBrush}" />
+                                                                    </Trigger>
+                                                                    <Trigger Property="IsKeyboardFocused" Value="True">
+                                                                        <Setter TargetName="ItemCard" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                                                                        <Setter TargetName="ItemCard" Property="BorderThickness" Value="2" />
+                                                                    </Trigger>
+                                                                </ControlTemplate.Triggers>
+                                                            </ControlTemplate>
+                                                        </Button.Template>
+                                                    </Button>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </ScrollViewer>
+
+                                    <Border Grid.Row="3" Style="{StaticResource Divider}" />
+
+                                    <!-- Rodapé -->
+                                    <DockPanel Grid.Row="4" Margin="14,8,12,8">
+                                        <Button x:Name="NotificationHistoryButton"
+                                                DockPanel.Dock="Right"
+                                                Style="{StaticResource GhostButton}"
+                                                Content="{loc:Loc Notification.Center.ViewHistory}"
+                                                Command="{Binding OpenHistoryCommand}"
+                                                Padding="10,4" MinHeight="28" FontSize="12" />
+                                        <TextBlock Text="{loc:Loc Notification.Center.SessionLimitNote}"
+                                                   Style="{StaticResource CaptionText}"
+                                                   FontSize="11"
+                                                   VerticalAlignment="Center"
+                                                   TextWrapping="Wrap"
+                                                   Margin="0,0,8,0" />
+                                    </DockPanel>
+                                </Grid>
+                            </Border>
+                        </Popup>
+                    </Grid>
                     <!-- Canto inferior direito, junto de versão e modo; o mesmo botão nos dois estados preserva foco e posição. -->
-                    <Button x:Name="SidebarToggle" Margin="0,0,0,10" VerticalAlignment="Bottom" Command="{Binding ToggleSidebarCommand}"
+                    <Button x:Name="SidebarToggle" VerticalAlignment="Bottom" Command="{Binding ToggleSidebarCommand}"
                             Tag="{StaticResource Icon.Menu}">
                         <Button.Style>
                             <Style TargetType="Button" BasedOn="{StaticResource NavLinkButton}">
                                 <Setter Property="HorizontalAlignment" Value="Right" />
+                                <Setter Property="Margin" Value="0,0,0,10" />
                                 <Setter Property="AutomationProperties.Name" Value="{loc:Loc Sidebar.Collapse}" />
                                 <Style.Triggers>
                                     <!-- Gatilhos (não Setters): precisam vencer o gatilho de dica herdado do item de navegação. -->
@@ -245,6 +616,7 @@
                                     <!-- À esquerda, com a geometria dos itens: o ícone fica no mesmo eixo dos demais. -->
                                     <Trigger Property="h:Sidebar.IsCollapsed" Value="True">
                                         <Setter Property="HorizontalAlignment" Value="Left" />
+                                        <Setter Property="Margin" Value="0,0,0,6" />
                                     </Trigger>
                                 </Style.Triggers>
                             </Style>
@@ -296,7 +668,7 @@
             </DockPanel>
         </Border>
 
-        <Border Grid.Column="1" Background="{DynamicResource PageGradientBrush}">
+        <Border x:Name="MainContentPanel" Grid.Column="1" Background="{DynamicResource PageGradientBrush}">
             <DockPanel>
                 <Border x:Name="SelfUpdateBanner" DockPanel.Dock="Top" Style="{StaticResource InfoBanner}" Margin="24,14,24,0"
                         AutomationProperties.AutomationId="SelfUpdateBanner"
@@ -348,8 +720,89 @@
                         </StackPanel>
                     </DockPanel>
                 </Border>
+                <Border x:Name="NotificationNoticeBanner" DockPanel.Dock="Top" Style="{StaticResource InfoBanner}" Margin="24,12,24,0"
+                        AutomationProperties.AutomationId="NotificationNoticeBanner"
+                        Visibility="{Binding HasNotificationNotice, Converter={StaticResource BannerVisibility}}">
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Content="{loc:Loc Notification.Center.Close}"
+                                Command="{Binding DismissNotificationNoticeCommand}"
+                                Style="{StaticResource GhostButton}" Margin="12,0,0,0" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding NotificationNoticeText}" TextWrapping="Wrap" VerticalAlignment="Center"
+                                   AutomationProperties.LiveSetting="Polite" />
+                    </DockPanel>
+                </Border>
                 <ContentControl Content="{Binding CurrentViewModel}" IsTabStop="False" />
             </DockPanel>
         </Border>
+
+        <!-- Overlay de encerramento seguro: bloqueia novas ações na interface enquanto o cancelamento cooperativo termina -->
+        <Grid x:Name="ClosingSafelyOverlay"
+              Grid.ColumnSpan="2"
+              Panel.ZIndex="100"
+              Focusable="True"
+              IsHitTestVisible="True"
+              KeyboardNavigation.TabNavigation="Cycle"
+              Visibility="{Binding IsClosingSafely, Converter={StaticResource BannerVisibility}}"
+              Background="{DynamicResource WindowBgBrush}"
+              Opacity="0.96"
+              AutomationProperties.AutomationId="ClosingSafelyOverlay"
+              AutomationProperties.LiveSetting="Assertive">
+            <Border MaxWidth="480"
+                    VerticalAlignment="Center"
+                    HorizontalAlignment="Center"
+                    Padding="28,24"
+                    CornerRadius="{StaticResource RadiusLg}"
+                    Background="{DynamicResource CardBgBrush}"
+                    BorderBrush="{DynamicResource BorderBrush}"
+                    BorderThickness="1">
+                <StackPanel>
+                    <TextBlock Text="{loc:Loc Shutdown.ClosingSafely}"
+                               FontSize="17"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextPrimaryBrush}"
+                               TextWrapping="Wrap" />
+                    <TextBlock Text="{loc:Loc Shutdown.ClosingSafelyDetail}"
+                               Margin="0,8,0,12"
+                               FontSize="13"
+                               Foreground="{DynamicResource TextSecondaryBrush}"
+                               TextWrapping="Wrap" />
+                    <TextBlock x:Name="ClosingSafelyStatusText"
+                               Margin="0,0,0,12"
+                               FontSize="12"
+                               Foreground="{DynamicResource TextMutedBrush}"
+                               TextWrapping="Wrap"
+                               Visibility="Collapsed" />
+                    <ProgressBar IsIndeterminate="True"
+                                 Height="4"
+                                 AutomationProperties.Name="{loc:Loc Shutdown.ClosingSafely}" />
+                    <StackPanel x:Name="ClosingSafelyFallbackPanel"
+                                Margin="0,16,0,0"
+                                Visibility="Collapsed">
+                        <TextBlock Text="{loc:Loc Shutdown.ClosingSafelyTakingLong}"
+                                   Margin="0,0,0,12"
+                                   FontSize="12"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                   TextWrapping="Wrap" />
+                        <WrapPanel HorizontalAlignment="Right">
+                            <Button x:Name="ClosingSafelyReturnButton"
+                                    Content="{loc:Loc Shutdown.ReturnToApp}"
+                                    Click="OnClosingSafelyReturnClick"
+                                    Margin="0,0,8,4" />
+                            <Button x:Name="ClosingSafelyBackgroundButton"
+                                    Content="{loc:Loc Tray.RunInBackground}"
+                                    Style="{StaticResource PrimaryButton}"
+                                    Click="OnClosingSafelyBackgroundClick"
+                                    Margin="0,0,8,4"
+                                    Visibility="Collapsed" />
+                            <Button x:Name="ClosingSafelyDetachButton"
+                                    Content="{loc:Loc UpdateOperation.CloseWithoutWaiting}"
+                                    Click="OnClosingSafelyDetachClick"
+                                    Margin="0,0,0,4"
+                                    Visibility="Collapsed" />
+                        </WrapPanel>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </Grid>
     </Grid>
 </Window>

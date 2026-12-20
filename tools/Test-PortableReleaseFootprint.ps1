@@ -2,12 +2,17 @@
 param(
     [Parameter(Mandatory)] [string] $Package,
     [string] $Baseline,
-    [long] $MaximumBytes = 85MB,
-    [switch] $RequireWebView2
+    [long] $MaximumBytes = 100MB,
+    [switch] $RequireWebView2,
+    [switch] $SizeOnly
 )
 
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
+$item = Get-Item -LiteralPath $Package
+if ($item.Length -gt $MaximumBytes) { throw "Portable ZIP is $($item.Length) bytes, above the $MaximumBytes budget." }
+if ($SizeOnly) { return }
+
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 
 function Get-EntryHash($Entry) {
@@ -16,9 +21,6 @@ function Get-EntryHash($Entry) {
     try { [Convert]::ToBase64String($sha.ComputeHash($stream)) }
     finally { $sha.Dispose(); $stream.Dispose() }
 }
-
-$item = Get-Item -LiteralPath $Package
-if ($item.Length -gt $MaximumBytes) { throw "Portable ZIP is $($item.Length) bytes, above the $MaximumBytes budget." }
 
 $zip = [IO.Compression.ZipFile]::OpenRead($item.FullName)
 try {

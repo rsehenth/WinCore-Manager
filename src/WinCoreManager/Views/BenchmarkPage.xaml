@@ -219,7 +219,7 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <HeaderedContentControl Style="{StaticResource PageHeader}" Tag="{StaticResource Art.performance_settings}" Margin="0,0,0,12">
+        <HeaderedContentControl Style="{StaticResource PageHeader}" Tag="{Binding Activity}" Margin="0,0,0,12">
             <HeaderedContentControl.Header>
                 <StackPanel>
                     <TextBlock x:Name="PageTitle" Text="{loc:Loc Benchmark.Title}" Style="{StaticResource PageTitleText}" TextWrapping="Wrap" />

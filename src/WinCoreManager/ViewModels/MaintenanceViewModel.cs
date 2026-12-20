@@ -6,10 +6,11 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using WinCoreManager.Models;
 using WinCoreManager.Services;
+using WinCoreManager.Services.Notifications;
 
 namespace WinCoreManager.ViewModels;
 
-public partial class MaintenanceViewModel : ViewModelBase
+public partial class MaintenanceViewModel : ViewModelBase, IModuleActivitySource
 {
     public WindowsEventsViewModel WindowsEvents { get; }
 
@@ -20,6 +21,7 @@ public partial class MaintenanceViewModel : ViewModelBase
 
     private readonly MaintenanceService _maintenance;
     private readonly Services.Sounds.ISoundService? _sounds;
+    internal IOperationNotificationService? Notifications { get; set; }
     private readonly Dispatcher _dispatcher;
     private readonly SynchronizationContext _ui;
     private CancellationTokenSource? _cts;
@@ -211,6 +213,31 @@ public partial class MaintenanceViewModel : ViewModelBase
 
     partial void OnStatusTextChanged(string value) => StatusDiagnostic = null;
 
+    /// <summary>Reparos, verificações e diagnósticos supervisionados. Espera por autorização fica estática.</summary>
+    private readonly ModuleActivityRun _activity = new(ModuleIcon.Maintenance);
+
+    public ModuleActivityTracker Activity => _activity.Tracker;
+
+    partial void OnIsRunningChanged(bool value) => SyncActivity();
+
+    partial void OnIsAwaitingAuthorizationChanged(bool value) => SyncActivity();
+
+    partial void OnIsRestartingExplorerChanged(bool value) => SyncActivity();
+
+    partial void OnIsCancelRequestedChanged(bool value)
+    {
+        if (value) _activity.RequestCancel(); // o ícone segue a operação até ela encerrar de fato
+    }
+
+    private void SyncActivity()
+    {
+        var active = IsRunning || IsRestartingExplorer;
+        _activity.Sync(active);
+        if (!active) return;
+        if (IsRunning && IsAwaitingAuthorization) Activity.Wait();
+        else Activity.Begin();
+    }
+
     private void SetDiagnosticStatus()
     {
         var status = SummaryDisplay.Status;
@@ -307,6 +334,10 @@ public partial class MaintenanceViewModel : ViewModelBase
         }
         IsRunning = true;
         PackageConflictRunning = tool.SharesPackageChangeResources;
+        var operationId = $"maintenance:{tool.Key}:{Guid.NewGuid():N}";
+        MaintenanceDiagnostic? finalDiagnostic = null;
+        var playedSound = false;
+        var skipNotification = false;
 
         try
         {
@@ -371,12 +402,14 @@ public partial class MaintenanceViewModel : ViewModelBase
             // (caso real de recuperação), e o banner resolve sozinho ao observar a saída.
             if (outcome.ExitObserved && reservation is not null)
                 await reservation.CompleteAsync();
-            FinishSummary(MaintenanceInterpreter.Interpret(outcome));
+            finalDiagnostic = MaintenanceInterpreter.Interpret(outcome);
+            FinishSummary(finalDiagnostic);
             SetDiagnosticStatus();
-            if (outcome.Status == MaintenanceStatus.Success) _sounds?.NotifyTaskCompleted();
+            if (outcome.Status == MaintenanceStatus.Success) playedSound = _sounds?.NotifyTaskCompleted() == true;
 
             if (!operationStarted && outcome.Status == MaintenanceStatus.Cancelled)
             {
+                skipNotification = true;
                 AppendLogLine(new(LocalizationService.Source("Maintenance.AuthorizationDeclined", tool.DisplayName), false));
             }
             else if (outcome.Status == MaintenanceStatus.Cancelled)
@@ -391,20 +424,25 @@ public partial class MaintenanceViewModel : ViewModelBase
         catch (OperationCanceledException)
         {
             DrainPendingUpdates();
-            FinishSummary(new(MaintenanceFinding.Cancelled));
+            finalDiagnostic = new(MaintenanceFinding.Cancelled);
+            FinishSummary(finalDiagnostic);
             StatusText = LocalizationService.Source("Message.0OperationCanceled", tool.DisplayName);
             AppendLogLine(new(LocalizationService.Source("Message.0Canceled", tool.DisplayName), false));
         }
         catch (Exception ex)
         {
             DrainPendingUpdates();
-            FinishSummary(new(MaintenanceFinding.Interrupted));
+            finalDiagnostic = new(MaintenanceFinding.Interrupted);
+            FinishSummary(finalDiagnostic);
             SetDiagnosticStatus();
             AppendLogLine(new($"{tool.DisplayName}: {ex.Message}", false));
         }
         finally
         {
             EndOperation();
+            if (!skipNotification && finalDiagnostic is not null)
+                Notifications?.Publish(ModuleNotificationFactory.ForMaintenanceTool(
+                    operationId, tool.Key, finalDiagnostic, playedSound));
         }
     }
 
@@ -456,6 +494,10 @@ public partial class MaintenanceViewModel : ViewModelBase
             Summary = new(MaintenanceSummary.FullRepairKey, null, new(MaintenanceFinding.Empty), []);
         }
         PackageConflictRunning = IsRunning = true;
+        var operationId = $"maintenance:{MaintenanceSummary.FullRepairKey}:{Guid.NewGuid():N}";
+        MaintenanceDiagnostic? finalDiagnostic = null;
+        var playedSound = false;
+        var skipNotification = false;
 
         try
         {
@@ -534,36 +576,47 @@ public partial class MaintenanceViewModel : ViewModelBase
                 await reservation.CompleteAsync();
             if (!repairStarted && outcomes is [{ Status: MaintenanceStatus.Cancelled }])
             {
-                FinishSummary(new(MaintenanceFinding.Cancelled));
+                skipNotification = true;
+                finalDiagnostic = new(MaintenanceFinding.Cancelled);
+                FinishSummary(finalDiagnostic);
                 SetDiagnosticStatus();
                 AppendLogLine(new(LocalizationService.Source("Maintenance.AuthorizationDeclined", fullTitle), false));
             }
             else
             {
                 Summary = MaintenanceInterpreter.FullRepair(outcomes);
+                finalDiagnostic = Summary.Diagnostic;
                 SetDiagnosticStatus();
                 if (outcomes.Count > 0 && outcomes.All(item => item.Status == MaintenanceStatus.Success))
-                    _sounds?.NotifyTaskCompleted();
+                    playedSound = _sounds?.NotifyTaskCompleted() == true;
                 AppendLogLine(new(LocalizationService.Source("Message.FullRepairFinished0HHMmSs", DateTime.Now), false));
             }
         }
         catch (OperationCanceledException)
         {
             DrainPendingUpdates();
-            FinishSummary(new(MaintenanceFinding.Cancelled));
+            finalDiagnostic = new(MaintenanceFinding.Cancelled);
+            FinishSummary(finalDiagnostic);
             StatusText = LocalizationService.Source("Message.FullRepairCanceled");
             AppendLogLine(new(LocalizationService.Source("Message.FullRepairCanceled2"), false));
         }
         catch (Exception ex)
         {
             DrainPendingUpdates();
-            FinishSummary(new(MaintenanceFinding.Interrupted));
+            finalDiagnostic = new(MaintenanceFinding.Interrupted);
+            FinishSummary(finalDiagnostic);
             SetDiagnosticStatus();
             AppendLogLine(new(LocalizationService.Source("Message.CompleteRepairFailed", ex.Message), false));
         }
         finally
         {
+            if (finalDiagnostic is null ||
+                ModuleNotificationFactory.ClassifyMaintenanceFinding(finalDiagnostic.Finding) is not NotificationOutcome.Success)
+                _activity.MarkIncomplete();
             EndOperation();
+            if (!skipNotification && finalDiagnostic is not null)
+                Notifications?.Publish(ModuleNotificationFactory.ForMaintenanceTool(
+                    operationId, MaintenanceSummary.FullRepairKey, finalDiagnostic, playedSound));
         }
     }
 
@@ -660,6 +713,7 @@ public partial class MaintenanceViewModel : ViewModelBase
         _ticker?.Stop();
         _cts = null;
         _runningTool = null;
+        IsRunning = false;
         IsAwaitingAuthorization = false;
         IsCompoundOperation = false;
         CompoundProgressDeterminate = false;
@@ -671,7 +725,6 @@ public partial class MaintenanceViewModel : ViewModelBase
         OperationStateText = string.Empty;
         OperationPhaseText = string.Empty;
         OperationDetail = CurrentOperation = string.Empty;
-        IsRunning = false;
         PackageConflictRunning = false;
     }
 

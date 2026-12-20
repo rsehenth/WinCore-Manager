@@ -53,12 +53,18 @@
                        RenderOptions.BitmapScalingMode="HighQuality" />
             </Border>
             <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Center">
-                <TextBlock Text="{loc:Loc Tray.CloseQuestion}" TextWrapping="Wrap"
+                <TextBlock x:Name="IntroTitle" Text="{loc:Loc Tray.CloseQuestion}" TextWrapping="Wrap"
                            FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
-                <TextBlock Text="{loc:Loc Tray.CloseExplanation}" TextWrapping="Wrap" Margin="0,6,0,0" FontSize="13" LineHeight="19"
+                <TextBlock x:Name="IntroExplanation" Text="{loc:Loc Tray.CloseExplanation}" TextWrapping="Wrap" Margin="0,6,0,0" FontSize="13" LineHeight="19"
                            Foreground="{DynamicResource TextSecondaryBrush}" />
             </StackPanel>
         </Grid>
+        <StackPanel x:Name="ConfirmIntroduction" DockPanel.Dock="Top" Visibility="Collapsed" Margin="0,0,0,12">
+            <TextBlock Text="{loc:Loc Shutdown.ConfirmCancelTitle}" TextWrapping="Wrap"
+                       FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
+            <TextBlock Text="{loc:Loc Shutdown.ConfirmCancelBody}" TextWrapping="Wrap" Margin="0,6,0,0" FontSize="13" LineHeight="19"
+                       Foreground="{DynamicResource TextSecondaryBrush}" />
+        </StackPanel>
         <TextBlock x:Name="Header" DockPanel.Dock="Top" TextWrapping="Wrap" FontSize="14" Margin="0,0,0,6"
                    Foreground="{DynamicResource TextPrimaryBrush}" AutomationProperties.LiveSetting="Polite" />
         <ScrollViewer x:Name="ListScroll" VerticalScrollBarVisibility="Auto" MaxHeight="170" Focusable="False">

@@ -7,12 +7,13 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using WinCoreManager.Models;
 using WinCoreManager.Services;
+using WinCoreManager.Services.Notifications;
 using WinCoreManager.Services.Uninstaller;
 using WinCoreManager.Services.WindowsFeatures;
 
 namespace WinCoreManager.ViewModels;
 
-public partial class UninstallersViewModel : ViewModelBase
+public partial class UninstallersViewModel : ViewModelBase, IModuleActivitySource
 {
     private const int MaxLogLines = 600;
 
@@ -22,6 +23,7 @@ public partial class UninstallersViewModel : ViewModelBase
     private readonly IResidueAnalysisService _residues;
     private readonly IWindowsTools? _windowsTools;
     private readonly Services.Sounds.ISoundService? _sounds;
+    internal IOperationNotificationService? Notifications { get; set; }
     private readonly SynchronizationContext _ui;
 
     private CancellationTokenSource? _scanCts;
@@ -219,6 +221,11 @@ public partial class UninstallersViewModel : ViewModelBase
     private string _residueReport = string.Empty;
 
     public bool IsRunning => IsScanning || IsUninstalling || IsAnalyzingPostUninstall;
+
+    /// <summary>Inventário, desinstalação e análise de resíduos. Fila agendada e revisão manual não contam.</summary>
+    private readonly ModuleActivityRun _activity = new(ModuleIcon.Uninstaller);
+
+    public ModuleActivityTracker Activity => _activity.Tracker;
 
     public bool IsBusy => IsRunning;
     public bool ShowOperationProgress => IsUninstalling || IsAnalyzingPostUninstall;
@@ -631,14 +638,20 @@ public partial class UninstallersViewModel : ViewModelBase
         }
         finally
         {
+            var shuttingDown = ShutdownPending?.Invoke() == true;
             try
             {
-                OperationPhaseTitle = LocalizationService.Source("Uninstaller.Progress.Confirming");
-                await ScanAsync(selected);
+                if (!shuttingDown)
+                {
+                    OperationPhaseTitle = LocalizationService.Source("Uninstaller.Progress.Confirming");
+                    await ScanAsync(selected);
+                }
             }
             finally
             {
                 StopOperationTimer();
+                if (!completedNormally || cancellation.IsCancellationRequested || hasInterrupted)
+                    _activity.MarkIncomplete();
                 IsUninstalling = false;
                 IsStoppingAfterCurrent = false;
                 if (ReferenceEquals(_uninstallCts, cancellation))
@@ -657,18 +670,30 @@ public partial class UninstallersViewModel : ViewModelBase
             }
         }
 
+        var operationId = $"uninstall:{Guid.NewGuid():N}";
         if (report is not null)
         {
             // One effect for the whole batch, only when every requested item succeeded.
+            var playedSound = false;
             if (notifyCompletion && completedNormally && report.Results.Count == request.Programs.Count &&
                 Services.Sounds.SoundCompletionPolicy.AllSucceeded(report.SuccessCount, report.FailureCount,
                     report.CancelledCount, report.NotExecutableCount) && !hasInterrupted && !cancellation.IsCancellationRequested)
-                _sounds?.NotifyTaskCompleted();
-            await HandlePostUninstallFlowAsync(report, residueTargets, hasInterrupted).ConfigureAwait(true);
+                playedSound = _sounds?.NotifyTaskCompleted() == true;
+            Notifications?.Publish(ModuleNotificationFactory.ForUninstall(
+                operationId, report, cancelledBeforeFinish: false, alreadyPlayedSound: playedSound));
+            if (ShutdownPending?.Invoke() != true)
+                await HandlePostUninstallFlowAsync(report, residueTargets, hasInterrupted).ConfigureAwait(true);
         }
         else if (cancelledBeforeFinish)
         {
+            Notifications?.Publish(ModuleNotificationFactory.ForUninstall(
+                operationId, report: null, cancelledBeforeFinish: true, alreadyPlayedSound: false));
             BuildCancelledBeforeStartSummary(request.Programs);
+        }
+        else
+        {
+            Notifications?.Publish(ModuleNotificationFactory.ForUninstall(
+                operationId, report: null, cancelledBeforeFinish: false, alreadyPlayedSound: false));
         }
     }
 
@@ -781,6 +806,7 @@ public partial class UninstallersViewModel : ViewModelBase
     [RelayCommand(CanExecute = nameof(CanCancel))]
     private void CancelUninstall()
     {
+        _activity.RequestCancel();
         if (IsUninstalling && !IsAnalyzingPostUninstall)
         {
             IsStoppingAfterCurrent = true;

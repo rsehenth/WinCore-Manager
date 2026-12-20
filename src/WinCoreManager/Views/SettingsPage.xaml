@@ -190,6 +190,39 @@
                 </StackPanel>
             </Border>
 
+            <!-- Notificações -->
+            <Border x:Name="NotificationSettings" Style="{StaticResource CardBorder}" Margin="0,16,0,0">
+                <StackPanel>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Image Source="{StaticResource Art.notifications_settings}" Style="{StaticResource ArtIcon}" Width="40" Height="40" VerticalAlignment="Top" />
+                        <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Center">
+                            <TextBlock Text="{loc:Loc Settings.Notifications}" Style="{StaticResource CardTitleText}" />
+                            <TextBlock Text="{loc:Loc Settings.NotificationsDescription}" Style="{StaticResource CaptionText}"
+                                       FontSize="13" Margin="0,3,0,0" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Grid>
+                    <Border Style="{StaticResource Divider}" Margin="0,14,0,14" />
+                    <CheckBox x:Name="WindowsNotificationsToggle"
+                              Content="{loc:Loc Settings.WindowsNotifications}"
+                              IsChecked="{Binding WindowsNotifications, Mode=TwoWay}"
+                              AutomationProperties.HelpText="{loc:Loc Settings.WindowsNotificationsDescription}" />
+                    <TextBlock Text="{loc:Loc Settings.WindowsNotificationsDescription}" Style="{StaticResource CaptionText}"
+                               TextWrapping="Wrap" Margin="20,4,0,0" />
+                    <TextBlock Text="{loc:Loc Settings.WindowsNotificationsPanelNote}" Style="{StaticResource CaptionText}"
+                               Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" Margin="20,6,0,0" />
+                    <Button x:Name="OpenWindowsNotificationSettingsButton"
+                            Content="{loc:Loc Settings.OpenWindowsNotificationSettings}"
+                            Command="{Binding OpenWindowsNotificationSettingsCommand}"
+                            HorizontalAlignment="Left"
+                            Margin="0,14,0,0"
+                            Visibility="{Binding CanOpenWindowsNotificationSettings, Converter={StaticResource UpdateVisibility}}" />
+                </StackPanel>
+            </Border>
+
             <Border Style="{StaticResource CardBorder}" Margin="0,16,0,16">
                 <Grid>
                     <Grid.ColumnDefinitions>

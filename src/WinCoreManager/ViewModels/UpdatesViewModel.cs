@@ -6,6 +6,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using WinCoreManager.Models;
 using WinCoreManager.Services;
+using WinCoreManager.Services.Notifications;
 using WinCoreManager.Services.Sounds;
 
 namespace WinCoreManager.ViewModels;
@@ -17,6 +18,7 @@ public partial class UpdatesViewModel : ViewModelBase
     private readonly IWinGetService _winGet;
     private readonly IHistoryService _history;
     private readonly ISoundService? _sounds;
+    internal IOperationNotificationService? Notifications { get; set; }
 
     private CancellationTokenSource? _scanCts;
     private CancellationTokenSource? _updateCts;
@@ -210,7 +212,7 @@ public partial class UpdatesViewModel : ViewModelBase
     [RelayCommand(CanExecute = nameof(CanRefresh))]
     private async Task RefreshAsync()
     {
-        if (CanRefresh()) await DetectAndScanAsync(preserveSelection: true).ConfigureAwait(true);
+        if (CanRefresh()) await DetectAndScanAsync(preserveSelection: true, notify: true).ConfigureAwait(true);
     }
 
     private bool CanRefresh() => RefreshDisabledReason is null;
@@ -290,6 +292,9 @@ public partial class UpdatesViewModel : ViewModelBase
         var cancelled = 0;
         var inconclusive = 0;
         var processed = 0;
+        var rebootRequired = false;
+        var playedSound = false;
+        var batchOperationId = $"updates:batch:{Guid.NewGuid():N}";
         Guid? suspendedReceiptId = null;
         Guid? handoffReceiptId = null;
         try
@@ -371,14 +376,19 @@ public partial class UpdatesViewModel : ViewModelBase
                 switch (outcome.status)
                 {
                     case UpdateRowStatus.Success:
+                        successes++;
+                        if (decision.RestartRequired) rebootRequired = true;
+                        break;
                     case UpdateRowStatus.SuccessRebootRequired:
                         successes++;
+                        rebootRequired = true;
                         break;
                     case UpdateRowStatus.Cancelled:
                         cancelled++;
                         break;
                     case UpdateRowStatus.Interrupted:
                         inconclusive++;
+                        if (decision.RestartRequired) rebootRequired = true;
                         break;
                     default:
                         failures++;
@@ -452,7 +462,7 @@ public partial class UpdatesViewModel : ViewModelBase
                 // One effect per finished batch, and only for a fully successful one.
                 if (SoundCompletionPolicy.AllSucceeded(successes, failures, cancelled, inconclusive) &&
                     remaining == 0 && !ct.IsCancellationRequested && !HasInterruptedUpdate)
-                    _sounds?.NotifyTaskCompleted();
+                    playedSound = _sounds?.NotifyTaskCompleted() == true;
             }
             finally
             {
@@ -465,6 +475,12 @@ public partial class UpdatesViewModel : ViewModelBase
                 // Only a queue that installed everything it was given may start a scheduled uninstall.
                 IconActivity = !HasInterruptedUpdate && inconclusive == 0 && failures == 0 && cancelled == 0 &&
                     !ct.IsCancellationRequested && processed >= selected.Count ? UpdatesIconActivity.Completed : UpdatesIconActivity.Stopped;
+                var restartNeeded = rebootRequired ||
+                    (HasInterruptedUpdate && InterruptionNote == L("UpdateOperation.RecoveryInstallerRestart"));
+                Notifications?.Publish(ModuleNotificationFactory.ForUpdateBatch(
+                    batchOperationId, successes, failures, cancelled, inconclusive,
+                    selected.Count - processed, HasInterruptedUpdate, ct.IsCancellationRequested,
+                    restartNeeded, playedSound));
                 BatchFinished?.Invoke(HasInterruptedUpdate || inconclusive > 0 ? UpdateQueueOutcome.Uncertain
                     : ct.IsCancellationRequested || cancelled > 0 || processed < selected.Count ? UpdateQueueOutcome.Stopped
                     : failures > 0 ? UpdateQueueOutcome.Failed : UpdateQueueOutcome.Completed);
@@ -609,12 +625,18 @@ public partial class UpdatesViewModel : ViewModelBase
         }
     }
 
-    private async Task<bool> DetectAndScanAsync(bool preserveSelection = false)
+    private async Task<bool> DetectAndScanAsync(bool preserveSelection = false, bool notify = false)
     {
         if (IsScanning || IsUpdating || (IsCheckingInterruption && !preserveSelection))
         {
             return false;
         }
+
+        var checkOperationId = notify ? $"updates:check:{Guid.NewGuid():N}" : null;
+        var scanCancelled = false;
+        var scanFailed = false;
+        var scanIncomplete = false;
+        var scanAvailable = 0;
 
         using var cancellation = new CancellationTokenSource();
         _scanCts = cancellation;
@@ -639,6 +661,7 @@ public partial class UpdatesViewModel : ViewModelBase
             if (!availability.IsInstalled)
             {
                 SetScanError(limitation ?? availability.Error ?? LocalizationService.Source("Message.WinGetIsUnavailable"));
+                scanFailed = true;
                 return false;
             }
             if (limitation is not null) AppendLog(limitation);
@@ -654,6 +677,7 @@ public partial class UpdatesViewModel : ViewModelBase
             {
                 SetScanError(scan.Error ?? LocalizationService.Source("Message.CouldNotCheckWinGet2"));
                 AppendScanOutput(scan.RawOutput);
+                scanFailed = true;
                 return false;
             }
 
@@ -662,7 +686,7 @@ public partial class UpdatesViewModel : ViewModelBase
                 ? VisibleSelectableRows.Where(row => row.IsSelected).Select(row => (row.Source, row.Id)).ToHashSet()
                 : null;
             ScanFailed = false;
-            _scanIncomplete = scan.Error is not null || scan.UnreadableRows > 0;
+            _scanIncomplete = scanIncomplete = scan.Error is not null || scan.UnreadableRows > 0;
             ClearRows();
             foreach (var package in scan.Packages)
             {
@@ -673,7 +697,7 @@ public partial class UpdatesViewModel : ViewModelBase
                 Rows.Add(row);
             }
 
-            AvailableCount = scan.Packages.Count;
+            AvailableCount = scanAvailable = scan.Packages.Count;
             LastScanTime = DateTimeOffset.Now;
 
             StatusText = LocalizationService.Source("Message.UpdatesList.CheckedAt", LastScanTime.Value);
@@ -694,11 +718,13 @@ public partial class UpdatesViewModel : ViewModelBase
         }
         catch (OperationCanceledException)
         {
+            scanCancelled = true;
             StatusText = LocalizationService.Source("Message.ScanCanceled");
             return false;
         }
         catch (Exception ex)
         {
+            scanFailed = true;
             SetScanError(ex.Message);
             return false;
         }
@@ -710,6 +736,9 @@ public partial class UpdatesViewModel : ViewModelBase
             NotifySummaryChanged();
             IsScanning = false;
             CurrentOperation = string.Empty;
+            if (checkOperationId is not null)
+                Notifications?.Publish(ModuleNotificationFactory.ForUpdateCheck(
+                    checkOperationId, scanFailed, scanCancelled, scanIncomplete, scanAvailable));
         }
     }
 

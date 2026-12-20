@@ -272,6 +272,8 @@ public partial class App : Application
 
         services.AddSingleton<ISettingsService>(_ => savedSettings ?? new SettingsService());
         services.AddSingleton<ISoundService>(sp => new SoundService(sp.GetRequiredService<ISettingsService>()));
+        services.AddSingleton<Services.Notifications.IOperationNotificationService>(sp =>
+            new Services.Notifications.OperationNotificationService(sp.GetRequiredService<ISettingsService>()));
         services.AddSingleton(sp => new ThemeService(sp.GetRequiredService<ISettingsService>(), this));
         services.AddSingleton<IThemeService>(sp => sp.GetRequiredService<ThemeService>());
         services.AddSingleton<IHistoryService, HistoryService>();
@@ -501,7 +503,8 @@ public partial class App : Application
             {
                 PackageChangeStore = sp.GetRequiredService<WinGetInterruptionStore>(),
             },
-            sp.GetRequiredService<IWindowsStartupRegistration>()));
+            sp.GetRequiredService<IWindowsStartupRegistration>(),
+            sp.GetRequiredService<IWindowsTools>()));
         services.AddSingleton(sp => new BenchmarkHistory(
             Path.Combine(sp.GetRequiredService<ISettingsService>().DataDirectory, "benchmarks.json")));
         services.AddSingleton(sp => new BenchmarkViewModel(
@@ -970,8 +973,10 @@ public partial class App : Application
             DispatcherUnhandledException -= OnDispatcherUnhandledException;
             AppDomain.CurrentDomain.UnhandledException -= OnDomainUnhandledException;
             TaskScheduler.UnobservedTaskException -= OnUnobservedTaskException;
+            Services?.GetService<WinCoreManager.Services.Notifications.IOperationNotificationService>()?.Dispose();
             Services?.GetService<ISoundService>()?.Dispose();
             Services?.GetService<OptimizationService>()?.Dispose();
+            SessionTempCleanup.CleanCurrentSession(Services?.GetService<ISettingsService>()?.DataDirectory);
             try
             {
                 if (Services?.GetService<IHistoryService>() is HistoryService history)

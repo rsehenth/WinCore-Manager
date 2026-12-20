@@ -67,6 +67,7 @@ try {
     foreach ($name in ($names + $checksumName)) {
         $locks.Add($name, [IO.File]::OpenRead((Join-Path $release $name)))
     }
+    & (Join-Path $PSScriptRoot 'Test-PortableReleaseFootprint.ps1') -Package (Join-Path $release $portableName) -SizeOnly
     $lines = @(Get-Content -LiteralPath (Join-Path $release $checksumName))
     if ($lines.Count -ne $names.Count) { throw 'SHA256SUMS.txt has an unexpected number of entries.' }
     $listed = @{}

@@ -2,6 +2,7 @@ using System.IO;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using WinCoreManager.Services.Benchmark;
+using WinCoreManager.Services.Notifications;
 
 namespace WinCoreManager.ViewModels;
 
@@ -100,10 +101,16 @@ public sealed partial class BenchmarkViewModel
             for (var i = 0; i < 20 && !Fresh(Telemetry.Latest); i++) await Task.Delay(400, cancel.Token);
             var blocked = StressGuard.CanStart(plan, Limits, Telemetry.Latest, _time.GetLocalNow());
             if (blocked is not null) throw new BenchmarkUnavailableException(blocked);
+            Activity.Wait();
             var confirmed = Confirm?.Invoke(L("Benchmark.Stress.ConfirmTitle"), L("Benchmark.Stress.Confirm",
                 TargetOptions[Math.Clamp(StressTargetIndex, 0, 2)].Name, IntensityOptions[Math.Clamp(StressIntensityIndex, 0, 1)].Name, plan.Minutes, StressLimitsText),
                 "Benchmark.Stress.Start") ?? false;
-            if (!confirmed) return;
+            if (!confirmed)
+            {
+                _activity.MarkIncomplete();
+                return;
+            }
+            Activity.Begin();
             using var soundHold = await SuspendSoundsAsync();
             if (plan.UsesGpu) GpuStageVisible = true;
             PhaseText = L("Benchmark.Stress.Running");
@@ -123,18 +130,23 @@ public sealed partial class BenchmarkViewModel
                 },
                 Seconds = result.Elapsed,
             };
+            // Only a run that reaches its notification holds the release; every other exit frees it with IsBusy.
+            _holdBenchmarkRelease = true;
         }
         catch (OperationCanceledException) when (cancel.IsCancellationRequested)
         {
+            _activity.RequestCancel();
             Message = L("Benchmark.Cancelled");
         }
         catch (BenchmarkUnavailableException e)
         {
+            _activity.MarkIncomplete();
             Error = L(e.Key, e.Arguments);
             save = false;
         }
         finally
         {
+            if (run.Stress?.Reason != StressStopReason.Completed) _activity.MarkIncomplete();
             _cancel = null;
             _runningKind = null;
             GpuStageVisible = false;
@@ -144,19 +156,32 @@ public sealed partial class BenchmarkViewModel
             SensorsNeededChanged?.Invoke(this, EventArgs.Empty);
             if (!save) RenderStress(); // nada rodou: volta a mostrar o último teste
         }
+        var playedSound = false;
+        var historySaved = false;
         if (save && run.Stress is not null)
         {
             try
             {
                 _history.Save(run);
                 _runs = _history.Load();
+                historySaved = true;
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Error = L("Benchmark.Error.History", e.Message); }
             Message = run.Stress.StoppedEarly && run.Stress.Reason != StressStopReason.Cancelled
                 ? L("Benchmark.Stress.StoppedSafety") : L("Benchmark.Stress.Finished");
-            if (run.Stress.Reason == StressStopReason.Completed) _sounds?.NotifyTaskCompleted();
+            if (run.Stress.Reason == StressStopReason.Completed) playedSound = _sounds?.NotifyTaskCompleted() == true;
         }
         Render();
+        try
+        {
+            if (save && run.Stress is not null)
+                Notifications?.Publish(ModuleNotificationFactory.ForStressTest(run, run.Stress, playedSound, historySaved));
+        }
+        finally
+        {
+            _holdBenchmarkRelease = false;
+            Notifications?.SetBenchmarkMeasuring(false);
+        }
     }
 
     private bool Fresh(TelemetrySample? sample) => sample is not null && _time.GetLocalNow() - sample.At <= Limits.Stale;
@@ -469,9 +494,13 @@ public sealed partial class BenchmarkViewModel
     }
 
     private int _deferredExportSounds;
+    private bool _holdBenchmarkRelease;
 
     partial void OnIsBusyChanged(bool value)
     {
+        _activity.Sync(value);
+        if (value || !_holdBenchmarkRelease)
+            Notifications?.SetBenchmarkMeasuring(value);
         if (value) return;
         var pending = _deferredExportSounds;
         _deferredExportSounds = 0;

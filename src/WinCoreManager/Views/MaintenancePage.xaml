@@ -105,7 +105,7 @@
         <StackPanel Margin="{StaticResource PagePadding}" MaxWidth="1320">
 
             <StackPanel Margin="0,0,0,18">
-                <HeaderedContentControl Style="{StaticResource PageHeader}" Tag="{StaticResource Art.maintenance}" Margin="0">
+                <HeaderedContentControl Style="{StaticResource PageHeader}" Tag="{Binding Activity}" Margin="0">
                     <HeaderedContentControl.Header>
                         <StackPanel>
                             <TextBlock Text="{loc:Localized Title}" Style="{StaticResource PageTitleText}" />
@@ -288,18 +288,6 @@
                                      Maximum="100"
                                      AutomationProperties.Name="{loc:Loc Maintenance.Progress.OverallLabel}" />
                     </StackPanel>
-                    <TextBlock x:Name="LastActivityTextBlock" Text="{loc:Localized LastActivityText}"
-                               TextWrapping="Wrap" Margin="0,6,0,0">
-                        <TextBlock.Style>
-                            <Style TargetType="TextBlock" BasedOn="{StaticResource CaptionText}">
-                                <Style.Triggers>
-                                    <Trigger Property="Text" Value="">
-                                        <Setter Property="Visibility" Value="Collapsed" />
-                                    </Trigger>
-                                </Style.Triggers>
-                            </Style>
-                        </TextBlock.Style>
-                    </TextBlock>
                 </StackPanel>
             </Border>
 

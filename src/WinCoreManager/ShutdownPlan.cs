@@ -19,7 +19,7 @@ internal enum ShutdownBehavior
 
 /// <param name="Wait">False for read-only work whose cancellation nobody needs to wait for.</param>
 internal sealed record ShutdownOperation(string Id, string ModuleKey, string Description, ShutdownBehavior Behavior,
-    Func<bool> IsActive, Action? Stop = null, bool Wait = true)
+    Func<bool> IsActive, Action? Stop = null, bool Wait = true, string? CriticalReason = null)
 {
     public string Module => LocalizationService.Current[ModuleKey];
     public override string ToString() => $"{Module} — {Description}";
@@ -41,6 +41,11 @@ internal sealed class ShutdownPlan(IReadOnlyList<ShutdownOperation> operations, 
     public string? ScheduledUninstall { get; } = scheduledUninstall;
     public IReadOnlyList<ShutdownOperation> Relevant => Operations.Where(op => op.Behavior != ShutdownBehavior.Query).ToArray();
     public bool HasCritical => Operations.Any(op => op.Behavior == ShutdownBehavior.Critical);
+    public IReadOnlyList<string> CriticalReasons => Operations
+        .Where(op => op.Behavior == ShutdownBehavior.Critical && !string.IsNullOrWhiteSpace(op.CriticalReason))
+        .Select(op => op.CriticalReason!)
+        .Distinct(StringComparer.CurrentCulture)
+        .ToArray();
     public bool ExternalMayContinue => Operations.Any(op => op.Behavior is ShutdownBehavior.CancelRequest or ShutdownBehavior.ObservationOnly);
     public bool RequiresConfirmation => Relevant.Count > 0 || ScheduledUninstall is not null;
     public bool OffersCloseWithoutWaiting => canCloseWithoutWaiting && !HasCritical;
@@ -69,6 +74,7 @@ internal sealed class ShutdownPlan(IReadOnlyList<ShutdownOperation> operations, 
         get
         {
             var notes = new List<string>();
+            if (HasCritical) notes.AddRange(CriticalReasons);
             if (ExternalMayContinue && !HasCritical) notes.Add(LocalizationService.Current["Shutdown.NoteExternal"]);
             if (ScheduledUninstall is { } name) notes.Add(LocalizationService.Current.Format("Shutdown.NoteScheduled", name));
             if (OffersCloseWithoutWaiting) notes.Add(LocalizationService.Current["UpdateOperation.CloseWithoutWaitingWarning"]);

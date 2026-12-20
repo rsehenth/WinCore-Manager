@@ -6,6 +6,7 @@ using CommunityToolkit.Mvvm.Input;
 using WinCoreManager.Localization;
 using WinCoreManager.Models;
 using WinCoreManager.Services;
+using WinCoreManager.Services.Notifications;
 
 namespace WinCoreManager.ViewModels;
 
@@ -25,6 +26,7 @@ public partial class EssentialsViewModel : ViewModelBase
         SynchronizationContext.Current is DispatcherSynchronizationContext ? Dispatcher.CurrentDispatcher : null;
     private readonly IEssentialNavigation _navigation;
     private readonly IEssentialInstallationService _installation;
+    internal IOperationNotificationService? Notifications { get; set; }
     private IReadOnlyDictionary<string, EssentialDetection> _states = new Dictionary<string, EssentialDetection>();
     [ObservableProperty] private bool _isChecking;
 
@@ -34,6 +36,7 @@ public partial class EssentialsViewModel : ViewModelBase
         _installation = installation ?? new EssentialInstallationService();
         Title = LocalizationService.Source("Message.Essentials");
         PropertyChangedEventManager.AddHandler(LocalizationService.Current, OnLanguageChanged, nameof(LocalizationService.Culture));
+        TrackAppCenterActivity();
         UpdateResults();
     }
 

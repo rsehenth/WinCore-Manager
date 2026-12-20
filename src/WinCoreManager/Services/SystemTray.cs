@@ -5,15 +5,72 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using WinCoreManager.Localization;
+using WinCoreManager.Services.Notifications;
 
 namespace WinCoreManager.Services;
 
 internal enum TrayCommand { Open = 1, ToggleWidget, Settings, Exit }
+internal enum TrayNotificationIcon { Info, Warning, Error }
+internal sealed record TrayNotificationRequest(string Title, string Body, TrayNotificationIcon Icon, bool Silent, string? OperationId);
+internal sealed record TrayBalloonActivatedEventArgs(string? OperationId, bool IsAmbiguous);
 
 internal interface ISystemTray : IDisposable
 {
     bool TryRegister();
     void RequestBackgroundNotification();
+    bool IsRegistered => false;
+    bool TryShowNotification(TrayNotificationRequest request) => false;
+    event Action<TrayBalloonActivatedEventArgs>? BalloonActivated { add { } remove { } }
+}
+
+/// <summary>Tracks active tray balloon identity so Shell callbacks never misattribute clicks.</summary>
+internal sealed class TrayBalloonTracker
+{
+    private enum BalloonKind { None, BackgroundNotice, Operational }
+    private BalloonKind _kind;
+    private string? _operationId;
+    private bool _ambiguous;
+
+    internal void MarkBackgroundNotice()
+    {
+        _kind = BalloonKind.BackgroundNotice;
+        _operationId = null;
+        _ambiguous = false;
+    }
+
+    internal void MarkOperational(string? operationId)
+    {
+        var overlapping = _kind == BalloonKind.Operational &&
+            !string.IsNullOrEmpty(_operationId) &&
+            !string.Equals(_operationId, operationId, StringComparison.Ordinal);
+        _kind = BalloonKind.Operational;
+        _ambiguous = overlapping || string.IsNullOrEmpty(operationId);
+        _operationId = _ambiguous ? null : operationId;
+    }
+
+    internal void Clear()
+    {
+        _kind = BalloonKind.None;
+        _operationId = null;
+        _ambiguous = false;
+    }
+
+    internal (bool IsBackgroundNotice, TrayBalloonActivatedEventArgs? OperationalClick) HandleClick()
+    {
+        var kind = _kind;
+        var opId = _operationId;
+        var ambiguous = _ambiguous;
+        Clear();
+
+        if (kind == BalloonKind.BackgroundNotice)
+            return (true, null);
+
+        if (kind == BalloonKind.Operational && !ambiguous && !string.IsNullOrEmpty(opId))
+            return (false, new TrayBalloonActivatedEventArgs(opId, IsAmbiguous: false));
+
+        // Delayed Action Center click after timeout or overlapping balloons: open panel safely.
+        return (false, new TrayBalloonActivatedEventArgs(null, IsAmbiguous: true));
+    }
 }
 
 internal sealed partial class SystemTray : ISystemTray
@@ -21,7 +78,8 @@ internal sealed partial class SystemTray : ISystemTray
     private const uint Add = 0, Modify = 1, Delete = 2, SetFocus = 3, SetVersion = 4;
     private const uint Callback = 0x8001, IconId = 1;
     private const uint ContextMenu = 0x007B, LeftDoubleClick = 0x0203, RightButtonUp = 0x0205;
-    private const uint KeySelect = 0x0401, BalloonClick = 0x0405;
+    private const uint KeySelect = 0x0401, BalloonHide = 0x0403, BalloonTimeout = 0x0404, BalloonClick = 0x0405;
+    private const uint NiifInfo = 0x01, NiifWarning = 0x02, NiifError = 0x03, NiifNoSound = 0x10, NiifRespectQuietTime = 0x80;
     private readonly HwndSource _source;
     private readonly nint _icon;
     private readonly int _taskbarCreated;
@@ -29,7 +87,11 @@ internal sealed partial class SystemTray : ISystemTray
     private readonly Action<TrayCommand> _execute;
     private readonly Action _unavailable;
     private readonly Dictionary<TrayCommand, nint> _menuBitmaps = [];
+    private readonly TrayBalloonTracker _balloon = new();
     private bool _registered, _version4, _requestedNotification, _disposed;
+
+    public bool IsRegistered => _registered && !_disposed;
+    public event Action<TrayBalloonActivatedEventArgs>? BalloonActivated;
 
     internal SystemTray(Window window, Func<bool> widgetActive, Action<TrayCommand> execute, Action unavailable)
     {
@@ -68,11 +130,39 @@ internal sealed partial class SystemTray : ISystemTray
         _requestedNotification = true;
         var loc = LocalizationService.Current;
         var data = Data(0x10); // NIF_INFO
-        data.Title = loc["Tray.NotificationTitle"];
-        data.Info = loc["Tray.NotificationBody"];
-        data.InfoFlags = 0x01 | 0x80; // NIIF_INFO | NIIF_RESPECT_QUIET_TIME
+        data.Title = NotificationDeliveryPolicy.SanitizeForShell(loc["Tray.NotificationTitle"], NotificationDeliveryPolicy.MaxNativeTitleLength);
+        data.Info = NotificationDeliveryPolicy.SanitizeForShell(loc["Tray.NotificationBody"], NotificationDeliveryPolicy.MaxNativeBodyLength);
+        data.InfoFlags = NiifInfo | NiifRespectQuietTime;
+        _balloon.MarkBackgroundNotice();
         // Acceptance by the Shell does not imply that Windows displayed the notification.
-        _ = ShellNotify(Modify, ref data);
+        if (!ShellNotify(Modify, ref data)) _balloon.Clear();
+    }
+
+    public bool TryShowNotification(TrayNotificationRequest request)
+    {
+        if (!_registered || _disposed) return false;
+        var title = NotificationDeliveryPolicy.SanitizeForShell(request.Title, NotificationDeliveryPolicy.MaxNativeTitleLength);
+        var body = NotificationDeliveryPolicy.SanitizeForShell(request.Body, NotificationDeliveryPolicy.MaxNativeBodyLength);
+        if (body.Length == 0) return false;
+
+        var data = Data(0x10); // NIF_INFO
+        data.Title = title.Length > 0 ? title : "WinCore Manager";
+        data.Info = body;
+        var flags = request.Icon switch
+        {
+            TrayNotificationIcon.Warning => NiifWarning,
+            TrayNotificationIcon.Error => NiifError,
+            _ => NiifInfo,
+        };
+        flags |= NiifRespectQuietTime;
+        if (request.Silent) flags |= NiifNoSound;
+        data.InfoFlags = flags;
+
+        _balloon.MarkOperational(request.OperationId);
+        // Acceptance by the Shell does not imply that Windows displayed the notification.
+        if (ShellNotify(Modify, ref data)) return true;
+        _balloon.Clear();
+        return false;
     }
 
     internal static string MenuLabel(TrayCommand command, bool widgetActive) => command switch
@@ -89,13 +179,22 @@ internal sealed partial class SystemTray : ISystemTray
         if (_registered && _taskbarCreated != 0 && message == _taskbarCreated)
         {
             _registered = false;
+            _balloon.Clear();
             if (!TryRegister()) Queue(_unavailable);
         }
         if (message != Callback || !_registered) return 0;
         var callback = unchecked((uint)(long)lParam);
         if (_version4 ? callback >> 16 != IconId : wParam != IconId) return 0;
         var code = callback & 0xffff;
-        if (code is LeftDoubleClick or KeySelect or BalloonClick)
+        if (code is BalloonHide or BalloonTimeout)
+            _balloon.Clear();
+        else if (code == BalloonClick)
+        {
+            var (isBackgroundNotice, operationalClick) = _balloon.HandleClick();
+            if (isBackgroundNotice) Queue(() => _execute(TrayCommand.Open));
+            else if (operationalClick is not null) Queue(() => BalloonActivated?.Invoke(operationalClick));
+        }
+        else if (code is LeftDoubleClick or KeySelect)
             Queue(() => _execute(TrayCommand.Open));
         else if (_version4 ? code == ContextMenu : code == RightButtonUp)
         {

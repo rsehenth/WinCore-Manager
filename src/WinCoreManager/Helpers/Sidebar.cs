@@ -9,6 +9,11 @@ public static class Sidebar
         "IsCollapsed", typeof(bool), typeof(Sidebar),
         new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.Inherits));
 
+    public static readonly DependencyProperty ShowFocusLayerProperty = DependencyProperty.RegisterAttached(
+        "ShowFocusLayer", typeof(bool), typeof(Sidebar), new PropertyMetadata(false));
+
     public static bool GetIsCollapsed(DependencyObject element) => (bool)element.GetValue(IsCollapsedProperty);
     public static void SetIsCollapsed(DependencyObject element, bool value) => element.SetValue(IsCollapsedProperty, value);
+    public static bool GetShowFocusLayer(DependencyObject element) => (bool)element.GetValue(ShowFocusLayerProperty);
+    public static void SetShowFocusLayer(DependencyObject element, bool value) => element.SetValue(ShowFocusLayerProperty, value);
 }

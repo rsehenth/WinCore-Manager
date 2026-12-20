@@ -44,6 +44,7 @@ public partial class MainWindow
     {
         Sidebar.SetIsCollapsed(SidebarPanel, collapsed);
         OnWindowSizeChangedForSidebar(new Size(ActualWidth > 0 ? ActualWidth : Width, ActualHeight));
+        RepositionNotificationPopup();
     }
 
     /// <summary>Recolher esconde os nomes antes de estreitar; expandir só os mostra quando a largura chegou, evitando quebra de linha.</summary>

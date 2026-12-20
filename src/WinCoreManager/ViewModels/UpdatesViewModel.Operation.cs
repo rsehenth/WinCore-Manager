@@ -58,6 +58,22 @@ public partial class UpdatesViewModel
     public bool ShowInterruptionPanel => HasInterruptedUpdate && !_warningSuppressed;
 
     private DispatcherTimer? _interruptionPollTimer;
+    private volatile bool _interruptionPollingStopped;
+    internal bool InterruptionPollingStopped => _interruptionPollingStopped;
+
+    internal void StopInterruptionPolling()
+    {
+        _interruptionPollingStopped = true;
+        _interruptionPollTimer?.Stop();
+    }
+
+    /// <summary>The close was abandoned: an interrupted update must reconcile on its own again.</summary>
+    internal void ResumeInterruptionPolling()
+    {
+        if (!_interruptionPollingStopped) return;
+        _interruptionPollingStopped = false;
+        EnsureInterruptionPolling();
+    }
 
     /// <summary>
     /// Reconciliação automática: enquanto houver recibo, re-observa o processo registrado a cada
@@ -66,6 +82,11 @@ public partial class UpdatesViewModel
     /// </summary>
     private void EnsureInterruptionPolling()
     {
+        if (_interruptionPollingStopped)
+        {
+            _interruptionPollTimer?.Stop();
+            return;
+        }
         if (_interruptionPollTimer is null)
         {
             _interruptionPollTimer = new DispatcherTimer(TimeSpan.FromSeconds(5), DispatcherPriority.Background,
@@ -79,7 +100,7 @@ public partial class UpdatesViewModel
     private async void PollInterruption()
     {
         // A review already waiting for the person is not re-run (and its inventory not re-read) on every tick.
-        if (!HasInterruptedUpdate || IsUpdating || IsCheckingInterruption || UninstallRunning || MaintenanceRunning || IsScanning ||
+        if (_interruptionPollingStopped || !HasInterruptedUpdate || IsUpdating || IsCheckingInterruption || UninstallRunning || MaintenanceRunning || IsScanning ||
             _presentedReview is not null) return;
         try
         {

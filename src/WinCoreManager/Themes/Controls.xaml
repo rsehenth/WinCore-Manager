@@ -996,6 +996,9 @@
                                             <c:UpdatesSpinner Width="24" Height="24" ShowStaticActivity="True"
                                                               Activity="{Binding IconActivity, FallbackValue=Idle}" />
                                         </DataTemplate>
+                                        <DataTemplate DataType="{x:Type vm:ModuleActivityTracker}">
+                                            <c:ModuleActivityIcon Width="24" Height="24" Kind="{Binding Icon}" Activity="{Binding Value}" FitToBounds="True" />
+                                        </DataTemplate>
                                     </ContentControl.Resources>
                                 </ContentControl>
                             </Border>
@@ -1008,11 +1011,24 @@
                                 </ContentPresenter.Resources>
                             </ContentPresenter>
                         </Grid>
+                        <Border x:Name="focusLayer" BorderBrush="{DynamicResource AccentTextBrush}"
+                                BorderThickness="2" CornerRadius="{StaticResource RadiusMd}"
+                                Margin="-3" Opacity="0" IsHitTestVisible="False" />
                     </Grid>
                     <ControlTemplate.Triggers>
+                        <MultiTrigger>
+                            <MultiTrigger.Conditions>
+                                <Condition Property="h:Sidebar.ShowFocusLayer" Value="True" />
+                                <Condition Property="IsKeyboardFocused" Value="True" />
+                                <Condition Property="ToggleButton.IsChecked" Value="False" />
+                                <Condition Property="IsPressed" Value="False" />
+                            </MultiTrigger.Conditions>
+                            <Setter TargetName="focusLayer" Property="Opacity" Value="1" />
+                        </MultiTrigger>
                         <Trigger Property="h:Sidebar.IsCollapsed" Value="True">
                             <!-- Faixa de 72 px (71 úteis): sem margem direita, o ícone de 28 px cabe inteiro e fica no centro. -->
-                            <Setter TargetName="content" Property="Margin" Value="9.5,4,0,4" />
+                            <Setter TargetName="layoutRoot" Property="MinHeight" Value="32" />
+                            <Setter TargetName="content" Property="Margin" Value="9.5,2,0,2" />
                             <Setter TargetName="label" Property="Visibility" Value="Collapsed" />
                         </Trigger>
                         <Trigger Property="ToggleButton.IsChecked" Value="True">
@@ -1031,7 +1047,10 @@
             </Trigger>
         </Style.Triggers>
     </Style>
-    <Style x:Key="NavRadioButton" TargetType="RadioButton" BasedOn="{StaticResource NavButtonBase}" />
+    <Style x:Key="NavRadioButton" TargetType="RadioButton" BasedOn="{StaticResource NavButtonBase}">
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="h:Sidebar.ShowFocusLayer" Value="True" />
+    </Style>
     <!-- Links secundários (rodapé da sidebar): mesma geometria, contorno discreto. -->
     <Style x:Key="NavLinkButton" TargetType="Button" BasedOn="{StaticResource NavButtonBase}">
         <Setter Property="FontSize" Value="13" />
@@ -1311,8 +1330,17 @@
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-                        <Image x:Name="tile" Source="{TemplateBinding Tag}" Style="{StaticResource ArtIcon}" Width="48" Height="48"
-                               Margin="0,0,16,0" VerticalAlignment="Top" />
+                        <ContentControl x:Name="tile" Content="{TemplateBinding Tag}" Width="48" Height="48"
+                                        Margin="0,0,16,0" VerticalAlignment="Top" Focusable="False">
+                            <ContentControl.Resources>
+                                <DataTemplate DataType="{x:Type ImageSource}">
+                                    <Image Source="{Binding}" Style="{StaticResource ArtIcon}" Width="48" Height="48" />
+                                </DataTemplate>
+                                <DataTemplate DataType="{x:Type vm:ModuleActivityTracker}">
+                                    <c:ModuleActivityIcon Kind="{Binding Icon}" Activity="{Binding Value}" />
+                                </DataTemplate>
+                            </ContentControl.Resources>
+                        </ContentControl>
                         <ContentPresenter Grid.Column="1" ContentSource="Header" VerticalAlignment="Center" />
                         <ContentPresenter Grid.Column="2" ContentSource="Content" VerticalAlignment="Center" Margin="14,0,0,0" />
                     </Grid>

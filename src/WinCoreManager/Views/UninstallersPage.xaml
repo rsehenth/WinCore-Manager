@@ -62,7 +62,7 @@
 
         <!-- Cabeçalho -->
         <StackPanel Grid.Row="0" Margin="0,0,0,14">
-            <HeaderedContentControl Style="{StaticResource PageHeader}" Tag="{StaticResource Art.uninstaller}" Margin="0">
+            <HeaderedContentControl Style="{StaticResource PageHeader}" Tag="{Binding Activity}" Margin="0">
                 <HeaderedContentControl.Header>
                     <StackPanel>
                         <TextBlock Text="{loc:Localized Title}" Style="{StaticResource PageTitleText}" />

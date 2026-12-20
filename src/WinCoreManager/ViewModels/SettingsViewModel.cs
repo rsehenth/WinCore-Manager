@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.Input;
 using WinCoreManager.Localization;
 using WinCoreManager.Models;
 using WinCoreManager.Services;
+using WinCoreManager.Services.WindowsFeatures;
 using WinCoreManager.Views;
 
 namespace WinCoreManager.ViewModels;
@@ -36,6 +37,7 @@ public partial class SettingsViewModel : ViewModelBase
     private readonly IWinGetService _winGet;
     private readonly IThemeService? _theme;
     private readonly IWindowsStartupRegistration _windowsStartup;
+    private readonly IWindowsTools? _windowsTools;
     private WindowsStartupStatus _windowsStartupStatus;
     private string _windowsStartupTransientNote = string.Empty;
 
@@ -130,6 +132,29 @@ public partial class SettingsViewModel : ViewModelBase
         }
     }
 
+    public bool WindowsNotifications
+    {
+        get => _settings.Settings.WindowsNotificationsEnabled;
+        set
+        {
+            var previous = WindowsNotifications;
+            if (value == previous) return;
+            _settings.Settings.WindowsNotificationsEnabled = value;
+            if (!SaveWithNote(string.Empty)) _settings.Settings.WindowsNotificationsEnabled = previous;
+            OnPropertyChanged();
+        }
+    }
+
+    public bool CanOpenWindowsNotificationSettings => _windowsTools?.IsAvailable(WindowsTool.Notifications) == true;
+
+    [RelayCommand(CanExecute = nameof(CanOpenWindowsNotificationSettings))]
+    private void OpenWindowsNotificationSettings()
+    {
+        if (_windowsTools is null) return;
+        var result = _windowsTools.Open(WindowsTool.Notifications);
+        if (!result.Success) StatusNote = result.Message;
+    }
+
     public bool StartWithWindows
     {
         get => _windowsStartupStatus.State == WindowsStartupState.Enabled;
@@ -202,7 +227,7 @@ public partial class SettingsViewModel : ViewModelBase
 
     internal SettingsViewModel(ISettingsService settings, IHistoryService history, IWinGetService winGet,
         IThemeService? theme, AdvancedSensorsViewModel? advanced, SelfUpdateViewModel selfUpdate,
-        IWindowsStartupRegistration? windowsStartup = null)
+        IWindowsStartupRegistration? windowsStartup = null, IWindowsTools? windowsTools = null)
     {
         Title = LocalizationService.Source("Message.Settings");
         _settings = settings;
@@ -210,6 +235,7 @@ public partial class SettingsViewModel : ViewModelBase
         _winGet = winGet;
         _theme = theme;
         _windowsStartup = windowsStartup ?? new UnconfiguredWindowsStartupRegistration();
+        _windowsTools = windowsTools;
         _windowsStartupStatus = _windowsStartup.Inspect();
         Advanced = advanced;
         SelfUpdate = selfUpdate;

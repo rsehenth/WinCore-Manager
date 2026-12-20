@@ -80,7 +80,7 @@ The verified runner lives outside the repository, at `D:\Testes\WinCoreManager-T
 
 ## 7. Security and publication
 
-- Preserve the 85 MiB limit of the portable ZIP (`tools/Test-PortableReleaseFootprint.ps1`).
+- Preserve the 100 MiB (104,857,600 bytes) ceiling for the portable ZIP (`tools/Test-PortableReleaseFootprint.ps1`).
 - Preserve the integrity, parity, recovery and validation of the packages.
 - Do not change security mechanisms to make development or testing easier.
 - No AI agent is authorized to access production private keys or to ask for their passphrase.

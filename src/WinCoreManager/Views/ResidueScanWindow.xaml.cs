@@ -135,6 +135,7 @@ public partial class ResidueScanWindow : Window
         {
             SelectiveExecution = App.Services.GetRequiredService<SelectiveResidueExecution>(),
             Sounds = App.Services.GetRequiredService<Services.Sounds.ISoundService>(),
+            Notifications = App.Services.GetService<Services.Notifications.IOperationNotificationService>(),
         };
 
     internal static void ShowSelectiveRecovery(Window owner, string name, TryReserveOperation? reserve)

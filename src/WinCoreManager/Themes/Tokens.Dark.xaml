@@ -180,6 +180,20 @@
         <GradientStop Color="#06101F" Offset="1" />
     </RadialGradientBrush>
 
+    <!-- ícones 3D dos módulos: camadas separadas para movimento leve por transformação WPF -->
+    <BitmapImage x:Key="ModuleArt.cleanup.body" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/cleanup-eraser-body-dark.png" />
+    <BitmapImage x:Key="ModuleArt.cleanup.sleeve" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/cleanup-eraser-sleeve-dark.png" />
+    <BitmapImage x:Key="ModuleArt.cleanup.sparkles" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/cleanup-sparkles-dark.png" />
+    <BitmapImage x:Key="ModuleArt.uninstaller.bin" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/uninstaller-bin-dark.png" />
+    <BitmapImage x:Key="ModuleArt.uninstaller.lid" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/uninstaller-lid-dark.png" />
+    <BitmapImage x:Key="ModuleArt.maintenance.wrench" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/maintenance-wrench-dark.png" />
+    <BitmapImage x:Key="ModuleArt.network.router" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/network-router-dark.png" />
+    <BitmapImage x:Key="ModuleArt.network.waves" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/network-waves-dark.png" />
+    <BitmapImage x:Key="ModuleArt.apps.window" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/apps-window-dark.png" />
+    <BitmapImage x:Key="ModuleArt.apps.tiles" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/apps-tiles-dark.png" />
+    <BitmapImage x:Key="ModuleArt.benchmark.gauge" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/benchmark-gauge-dark.png" />
+    <BitmapImage x:Key="ModuleArt.benchmark.needle" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/benchmark-needle-dark.png" />
+
     <!-- barra de resultado do Benchmark -->
     <BitmapImage x:Key="ScoreBarFrameImage" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/bar-rim-dark.png" />
     <BitmapImage x:Key="ScoreBarGlassImage" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/bar-glass.png" />

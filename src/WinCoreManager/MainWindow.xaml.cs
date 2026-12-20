@@ -1,4 +1,7 @@
 using System.Windows;
+using System.Windows.Controls.Primitives;
+using System.Windows.Input;
+using System.Windows.Media;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Win32;
 using WinCoreManager.Helpers;
@@ -29,8 +32,13 @@ public partial class MainWindow : Window
         !viewModel.Updates.IsPreparingResume;
 
     private static bool OtherOperationsIdle(MainViewModel viewModel) =>
-        !viewModel.Maintenance.IsRunning && !viewModel.Uninstallers.IsRunning &&
-        !viewModel.Updates.HasExternalReservation && LocalWritesIdle(viewModel);
+        !viewModel.Maintenance.IsRunning && !viewModel.Maintenance.IsRestartingExplorer &&
+        !viewModel.Maintenance.IsAdvancedStartupPending && !viewModel.Uninstallers.IsRunning &&
+        !viewModel.Updates.HasExternalReservation &&
+        viewModel.Network?.Scanner.IsScanning != true &&
+        viewModel.Network?.DnsBenchmark?.IsRunning != true &&
+        viewModel.Network?.Diagnostics?.IsRunning != true &&
+        LocalWritesIdle(viewModel);
 
     private static bool LocalWritesIdle(MainViewModel viewModel) =>
         !viewModel.Startup.ApplyCommand.IsRunning && !viewModel.Cleanup.EmptyCommand.IsRunning && !viewModel.Cleanup.EmptyNativeCommand.IsRunning &&
@@ -58,7 +66,9 @@ public partial class MainWindow : Window
     public MainWindow(MainViewModel viewModel)
     {
         InitializeComponent();
+        NotificationCenterPopup.CustomPopupPlacementCallback = PlaceNotificationPopup;
         DataContext = viewModel;
+        AttachNotifications(viewModel.Notifications);
         InitializeSidebarMotion();
         ApplySidebarPreference(animate: false);
         viewModel.ProcessMonitor.OperationsIdle = () => OperationsIdle && !ShutdownPending && !_askingAboutClose &&
@@ -69,9 +79,11 @@ public partial class MainWindow : Window
         viewModel.Settings.RequestOpenSettings = () => ExecuteTrayCommand(TrayCommand.Settings);
         viewModel.Settings.RequestAdministratorRestart = () => RestartAsAdministratorAsync(viewModel);
         viewModel.Sensors.RequestAdministratorRestart = viewModel.Settings.RequestAdministratorRestart;
-        // Accepting a close discards a scheduled uninstall before anything else can start it.
+        // Accepting a close discards a scheduled uninstall and stops background interruption polling.
         viewModel.Uninstallers.ShutdownPending = () => ShutdownPending;
         ShutdownAccepted += viewModel.Uninstallers.DiscardScheduledForShutdown;
+        ShutdownAccepted += viewModel.Updates.StopInterruptionPolling;
+        ShutdownStarted += viewModel.Updates.StopInterruptionPolling;
         viewModel.Startup.RequestAdministratorRestart = viewModel.Settings.RequestAdministratorRestart;
         viewModel.Maintenance.CancelConfirmHandler ??= (title, message) => Task.FromResult(
             LocalizedDialog.Confirm(this, title, message, "Maintenance.CancelTerminate"));
@@ -172,6 +184,7 @@ public partial class MainWindow : Window
         };
         Closed += (_, _) =>
         {
+            BeginAnimation(SidebarWidthProperty, null);
             viewModel.PropertyChanged -= OnNavigationChanged;
             if (observeSession) SystemEvents.SessionSwitch -= OnSessionSwitch;
             viewModel.Privacy?.StopReads();
@@ -192,11 +205,14 @@ public partial class MainWindow : Window
             OnWindowSizeChangedForSidebar(e.NewSize);
             SetValue(IsUpdateBannerCompactPropertyKey, e.NewSize.Width < 1080);
             BrandTagline.Visibility = e.NewSize.Height < 640 ? Visibility.Collapsed : Visibility.Visible;
+            RepositionNotificationPopup();
         };
+        LocationChanged += (_, _) => RepositionNotificationPopup();
 
         SourceInitialized += (_, _) => WindowEffects.Apply(this);
         Activated += (_, _) =>
         {
+            if (ShutdownPending) return;
             UpdateSensors();
             viewModel.Dashboard.Activation.RefreshOnReturn();
             viewModel.Updates.RefreshInterruptionState();
@@ -210,6 +226,7 @@ public partial class MainWindow : Window
             var reason = _closeReason;
             if (reason is WindowCloseReason.Application or WindowCloseReason.WindowsSession) return;
             if (_restartingAsAdministrator) { e.Cancel = true; return; }
+            if (ShutdownPending && reason != WindowCloseReason.WindDown) { e.Cancel = true; return; }
             if (_shutdownCleanup is { } cleanup)
             {
                 e.Cancel = !cleanup.IsCompleted;
@@ -259,6 +276,7 @@ public partial class MainWindow : Window
         try
         {
             await Task.WhenAll(viewModel.Benchmark?.ShutdownAsync() ?? Task.CompletedTask,
+                viewModel.Network?.Scanner.ShutdownAsync() ?? Task.CompletedTask,
                 App.Services?.GetService<DnsBenchmarkEngine>()?.ShutdownAsync() ?? Task.CompletedTask,
                 viewModel.Network?.Diagnostics?.ShutdownAsync() ?? Task.CompletedTask,
                 viewModel.Sensors.CloseAsync(), viewModel.ProcessMonitor.CloseAsync()).WaitAsync(TimeSpan.FromSeconds(15));
@@ -266,6 +284,11 @@ public partial class MainWindow : Window
         catch (Exception error) when (error is not OutOfMemoryException)
         {
             DiagnosticTrace.Operation("shutdown.monitoring", error, "monitoring shutdown could not complete");
+        }
+        finally
+        {
+            var dataDir = App.Services?.GetService<ISettingsService>()?.DataDirectory;
+            await Task.Run(() => SessionTempCleanup.CleanCurrentSession(dataDir));
         }
     }
 
@@ -302,5 +325,86 @@ public partial class MainWindow : Window
         if (result == AdministratorRestartResult.Transferred) CloseWithReason(WindowCloseReason.AdministratorRestart);
         else if (result == AdministratorRestartResult.Failed)
             LocalizedDialog.Inform(this, loc["Administrator.Required"], loc["Administrator.RestartFailed"]);
+    }
+
+    private void UpdateNotificationPopupMaxHeight()
+    {
+        var hostHeight = Content is FrameworkElement root && root.ActualHeight > 0 ? root.ActualHeight : ActualHeight;
+        var maxScroll = Math.Clamp(hostHeight - 170, 80, 380);
+        if (Math.Abs(NotificationListScroll.MaxHeight - maxScroll) > 1)
+            NotificationListScroll.MaxHeight = maxScroll;
+    }
+
+    private void RepositionNotificationPopup()
+    {
+        if (!NotificationCenterPopup.IsOpen) return;
+        UpdateNotificationPopupMaxHeight();
+        var offset = NotificationCenterPopup.HorizontalOffset;
+        NotificationCenterPopup.HorizontalOffset = offset + 0.01;
+        NotificationCenterPopup.HorizontalOffset = offset;
+    }
+
+    private CustomPopupPlacement[] PlaceNotificationPopup(Size popupSize, Size targetSize, Point offset)
+    {
+        // Anchored to the sidebar bell: expands to the right and upward while clamped inside window bounds (DPI-aware).
+        UpdateNotificationPopupMaxHeight();
+        var dpi = VisualTreeHelper.GetDpi(this);
+        var sx = dpi.DpiScaleX > 0 ? dpi.DpiScaleX : 1.0;
+        var sy = dpi.DpiScaleY > 0 ? dpi.DpiScaleY : 1.0;
+
+        if (Content is FrameworkElement root && root.ActualWidth > 0 && root.ActualHeight > 0 &&
+            NotificationBellButton.IsDescendantOf(root))
+        {
+            var bellOrigin = NotificationBellButton.TransformToAncestor(root).Transform(new Point(0, 0));
+            var rootW = root.ActualWidth * sx;
+            var rootH = root.ActualHeight * sy;
+            var sidebarRight = SidebarPanel.ActualWidth * sx;
+            var marginX = 8 * sx;
+            var marginY = 8 * sy;
+            var bellX = bellOrigin.X * sx;
+            var bellY = bellOrigin.Y * sy;
+
+            var desiredX = Math.Clamp(sidebarRight + marginX, marginX, Math.Max(marginX, rootW - popupSize.Width - marginX));
+            var desiredY = Math.Clamp(bellY + targetSize.Height + 6 * sy - popupSize.Height, marginY, Math.Max(marginY, rootH - popupSize.Height - marginY));
+            var primary = new Point(desiredX - bellX, desiredY - bellY);
+            var fallback = new Point(desiredX - bellX, marginY - bellY);
+            return
+            [
+                new CustomPopupPlacement(primary, PopupPrimaryAxis.Vertical),
+                new CustomPopupPlacement(fallback, PopupPrimaryAxis.Horizontal),
+            ];
+        }
+
+        var horizontalGap = (Model.IsSidebarCollapsed ? 14 : 62) * sx;
+        return
+        [
+            new CustomPopupPlacement(new Point(targetSize.Width + horizontalGap, targetSize.Height - popupSize.Height + 6 * sy), PopupPrimaryAxis.Vertical),
+            new CustomPopupPlacement(new Point(targetSize.Width + horizontalGap, 0), PopupPrimaryAxis.Horizontal),
+        ];
+    }
+
+    private void OnNotificationPopupOpened(object? sender, EventArgs e)
+    {
+        UpdateNotificationPopupMaxHeight();
+        Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Input, new Action(() =>
+        {
+            if (NotificationCenterPopup.IsOpen)
+                NotificationPopupRoot.MoveFocus(new TraversalRequest(FocusNavigationDirection.First));
+        }));
+    }
+
+    private void OnNotificationPopupClosed(object? sender, EventArgs e)
+    {
+        if (DataContext is MainViewModel vm)
+            vm.NotificationCenter.IsOpen = false;
+    }
+
+    private void OnNotificationPopupKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Escape) return;
+        if (DataContext is MainViewModel vm)
+            vm.NotificationCenter.IsOpen = false;
+        NotificationBellButton.Focus();
+        e.Handled = true;
     }
 }

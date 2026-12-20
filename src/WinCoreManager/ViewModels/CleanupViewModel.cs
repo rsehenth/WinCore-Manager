@@ -1,6 +1,7 @@
 using WinCoreManager.Localization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using WinCoreManager.Services.Notifications;
 using WinCoreManager.Services.WindowsFeatures;
 using WinCoreManager.Services;
 
@@ -49,7 +50,7 @@ public partial class CleanupRow(CleanupCategory category) : ObservableObject
     [ObservableProperty] private bool _isSelected;
 }
 
-public partial class CleanupViewModel : ViewModelBase
+public partial class CleanupViewModel : ViewModelBase, IModuleActivitySource
 {
     private readonly CleanupService _service;
     private readonly IWindowsFeatureConfirmation _confirmation;
@@ -102,6 +103,15 @@ public partial class CleanupViewModel : ViewModelBase
     public bool CanInteract => !IsBusy;
     public bool ShowOperationProgress => IsBusy && !IsAnalyzing;
 
+    /// <summary>Atividade real da Limpeza: análise, varredura e limpeza. Confirmações pendentes não contam.</summary>
+    private readonly ModuleActivityRun _activity = new(ModuleIcon.Cleanup);
+
+    public ModuleActivityTracker Activity => _activity.Tracker;
+
+    partial void OnIsBusyChanged(bool value) => _activity.Sync(IsBusy || IsAnalyzing);
+
+    partial void OnIsAnalyzingChanged(bool value) => _activity.Sync(IsBusy || IsAnalyzing);
+
     public CleanupViewModel(CleanupService service, IWindowsFeatureConfirmation confirmation,
         Services.Sounds.ISoundService? sounds = null)
     {
@@ -112,6 +122,15 @@ public partial class CleanupViewModel : ViewModelBase
     }
 
     private readonly Services.Sounds.ISoundService? _sounds;
+    internal IOperationNotificationService? Notifications { get; set; }
+    private bool _suppressNextRefreshNotification;
+
+    internal void OpenFromNavigation()
+    {
+        if (!RefreshCommand.CanExecute(null)) return;
+        _suppressNextRefreshNotification = true;
+        RefreshCommand.Execute(null);
+    }
 
     private bool CanRefresh() => !IsBusy;
     private bool CanOpenNative() => !IsBusy && _snapshot.NativeAvailable && WindowsVolume.IsDriveRoot(_snapshot.Volume?.Root);
@@ -130,10 +149,12 @@ public partial class CleanupViewModel : ViewModelBase
     [RelayCommand(CanExecute = nameof(CanRefresh))]
     private async Task RefreshAsync(CancellationToken token)
     {
+        var notify = !_suppressNextRefreshNotification;
+        _suppressNextRefreshNotification = false;
         IsBusy = true;
         Message = "";
         HasResultDetails = false;
-        try { await LoadAsync(token); }
+        try { await LoadAsync(token, onlyUserTemp: false, notify: notify); }
         finally { IsBusy = false; }
     }
 
@@ -146,7 +167,7 @@ public partial class CleanupViewModel : ViewModelBase
         IsBusy = true;
         Message = "";
         HasResultDetails = false;
-        try { await LoadAsync(token, onlyUserTemp: true); }
+        try { await LoadAsync(token, onlyUserTemp: true, notify: true); }
         finally { IsBusy = false; }
     }
 
@@ -177,6 +198,7 @@ public partial class CleanupViewModel : ViewModelBase
         Message = "";
         HasResultDetails = false;
         var categories = selected.Select(row => row.Category).ToArray();
+        var operationId = $"cleanup:files:{Guid.NewGuid():N}";
         try
         {
             var result = await _service.CleanFilesAsync(_snapshot, categories, confirmed, token,
@@ -184,7 +206,9 @@ public partial class CleanupViewModel : ViewModelBase
             Message = result.Message;
             ResultDetails = result.Details;
             HasResultDetails = result.Details.Length != 0;
-            if (result.Success) _sounds?.NotifyTaskCompleted();
+            var playedSound = result.Success && _sounds?.NotifyTaskCompleted() == true;
+            if (result.FileResult is { } fileResult)
+                Notifications?.Publish(ModuleNotificationFactory.ForCleanupFiles(operationId, fileResult, playedSound));
             SetSnapshot(_snapshot with { Categories = _snapshot.Categories.Where(item => item.FileScan is null).ToArray() });
             await LoadAsync(token);
         }
@@ -205,11 +229,15 @@ public partial class CleanupViewModel : ViewModelBase
         IsBusy = true;
         HasResultDetails = false;
         ProgressIndeterminate = true;
+        var operationId = $"cleanup:recycle:{Guid.NewGuid():N}";
         try
         {
             var emptied = await _service.EmptyAsync(_snapshot, selection, confirmed, _confirmation.Owner);
             Message = emptied.Message;
-            if (emptied.Success) _sounds?.NotifyTaskCompleted();
+            if (!emptied.Success) _activity.MarkIncomplete();
+            var playedSound = emptied.Success && _sounds?.NotifyTaskCompleted() == true;
+            Notifications?.Publish(ModuleNotificationFactory.ForCleanupRecycleBin(
+                operationId, emptied.Success, emptied.IsInconclusive, emptied.RecoveredBytes, playedSound, emptied.IsCancelled));
             await LoadAsync();
         }
         finally
@@ -224,6 +252,7 @@ public partial class CleanupViewModel : ViewModelBase
     [RelayCommand(CanExecute = nameof(CanCancel))]
     private void Cancel()
     {
+        _activity.RequestCancel(); // cancelamento pedido não é conclusão: o ícone segue a atividade até o fim real
         RefreshCommand.Cancel();
         AnalyzeUserTempCommand.Cancel();
         EmptyCommand.Cancel();
@@ -237,8 +266,9 @@ public partial class CleanupViewModel : ViewModelBase
             AnalysisProgress = analysis.Read(_analysisToken.IsCancellationRequested);
     }
 
-    private async Task LoadAsync(CancellationToken token = default, bool onlyUserTemp = false)
+    private async Task LoadAsync(CancellationToken token = default, bool onlyUserTemp = false, bool notify = false)
     {
+        var operationId = notify ? $"cleanup:analysis:{Guid.NewGuid():N}" : null;
         ++_progressGeneration;
         var analysis = _activeAnalysis = new(AnalysisClock, onlyUserTemp ? new CleanupAnalysisTimings() : _analysisTimings, CategoryMeasured);
         _analysisToken = token;
@@ -294,17 +324,30 @@ public partial class CleanupViewModel : ViewModelBase
             AnalysisResult = new(partial ? "Cleanup.AnalysisPartial"
                 : DirectCategories.All(row => !row.Selectable) ? "Cleanup.AnalysisNoCategories"
                 : "Cleanup.AnalysisComplete");
+            if (operationId is not null)
+            {
+                var measured = DirectCategories.Count(row => row.Category.Bytes.HasValue);
+                var potentialBytes = DirectCategories.Sum(row => row.Category.Bytes.GetValueOrDefault());
+                Notifications?.Publish(ModuleNotificationFactory.ForCleanupAnalysis(
+                    operationId, failed: false, cancelled: false, partial: partial, potentialBytes, measured));
+            }
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
             if (!onlyUserTemp) _analysisTimings.Record(null);
             ReportAnalysisFailure("Message.CleanupStopped");
+            if (operationId is not null)
+                Notifications?.Publish(ModuleNotificationFactory.ForCleanupAnalysis(
+                    operationId, failed: false, cancelled: true, partial: false, 0, 0));
         }
         catch (Exception ex)
         {
             if (!onlyUserTemp) _analysisTimings.Record(null);
             DiagnosticTrace.Operation("cleanup.analysis", ex, "analysis failed");
             ReportAnalysisFailure("Cleanup.AnalysisFailed");
+            if (operationId is not null)
+                Notifications?.Publish(ModuleNotificationFactory.ForCleanupAnalysis(
+                    operationId, failed: true, cancelled: false, partial: false, 0, 0));
         }
         finally
         {

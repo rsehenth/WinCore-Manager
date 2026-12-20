@@ -8,7 +8,13 @@ namespace WinCoreManager.Services.WindowsFeatures;
 
 public enum WindowsTool { DiskCleanup, Performance, SystemProtection, StartupApps, TaskScheduler, InstalledApps, RecycleBin, DeviceManager, DiskManagement, Notifications }
 
-public sealed record WindowsActionResult(bool Success, string Message);
+public sealed record WindowsActionResult(bool Success, string Message)
+{
+    internal long? RecoveredBytes { get; init; }
+    internal bool IsInconclusive { get; init; }
+    internal bool IsCancelled { get; init; }
+    internal bool HistoryWriteFailed { get; init; }
+}
 
 public interface IWindowsTools
 {

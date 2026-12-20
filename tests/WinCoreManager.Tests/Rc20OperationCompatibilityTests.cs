@@ -377,9 +377,10 @@ public sealed partial class StartupPresentationTests
         var window = fixture.Window;
         window.ChooseCloseAction = plan =>
         {
-            Assert.True(plan.HasCritical);
-            Assert.Null(plan.PrimaryAction);
-            return ShutdownPlan.CancelAndClose;
+            // Since 1.1.5 a read-only check is cancellable: closing is offered, and declining it keeps both running.
+            Assert.False(plan.HasCritical);
+            Assert.Equal(ShutdownPlan.CancelAndClose, plan.PrimaryAction);
+            return ShutdownPlan.Keep;
         };
         var closed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         window.Closed += (_, _) => closed.TrySetResult();

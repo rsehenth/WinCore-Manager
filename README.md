@@ -50,6 +50,8 @@ English | [Português (Brasil)](docs/README.pt-BR.md)
 - **Updates:** revised update controls, diagnostics for interrupted updates, and improvements to the installed updater.
 - **Monitoring and maintenance:** enlargeable real-time charts, Reliability Monitor access, and WMI integrity verification.
 - **Stability and performance:** corrected memory metric and RAM and performance optimizations.
+- **Notifications and activity:** A notification center in the sidebar footer keeps the results of finished operations, with optional Windows notifications. Animated 3D icons show when one of seven modules is working.
+- **Safe cancellation:** Long operations can be cancelled. Closing WinCore Manager during an operation asks for confirmation, cancels the active work and releases its resources, preserving history and settings.
 
 ### Core principles
 
@@ -140,6 +142,7 @@ WinCore Manager starts with standard permissions and requests UAC elevation only
 | **Process Monitor & Widget** | Overview, app-grouped/tree process list, recommendations, verified app close/termination actions, tray mode, single-instance focus, enlargeable real-time charts, and floating **WinCore Monitor** widget. |
 | **Benchmark** | CPU, GPU, memory, and disk benchmarks with score gauges and bars (`WCS-1` score in [docs/BENCHMARK.md](docs/BENCHMARK.md)) plus thermal-protected CPU/GPU stress tests. |
 | **App Center** | 86 curated recommended apps across categories via `winget`, `msstore`, or publisher links, installed-status checks, saved kits, and `.NET Framework 3.5` toggle. |
+| **Notifications & Activity** | Notification center in the sidebar footer with an unread counter and the results of finished operations, optional Windows notifications (on or off in Settings), animated 3D activity icons for seven modules, and Cancel buttons in long operations. |
 | **Settings & Localization** | Searchable local SQLite operation history, **English (US)**, **Português (Brasil)**, and **Español** UI, Light, Dark, Full Black, and Full White themes, a High Contrast palette that follows the Windows setting, an animated startup screen, and optional sound effects. |
 
 <details>
@@ -151,12 +154,13 @@ WinCore Manager starts with standard permissions and requests UAC elevation only
 - **Network & Internet scope:** Local device identification depends on the data and permissions available to Windows (ARP, mDNS/DNS, registry and OUI lookup); some devices may appear without a name, manufacturer or MAC address. Scanner, DNS benchmark and diagnostics run only on explicit user action and do not change Windows network settings automatically. DNS recommendations are informational.
 - **Advanced Sensors:** Administrative install/repair requires an Authenticode-signed homologated build and the shared .NET Runtime x64 10.0.16+; unsigned builds keep this path unavailable. Read-only sensor views remain subject to the available runtime and hardware.
 - **Benchmark scope:** Stress tests are available for CPU and GPU.
+- **Windows notifications:** Shown in the Windows notification area when relevant operations finish. Turn them off in **Settings → Notifications**; the notification center stays available. Windows Focus Assist and notification settings can hide them.
 
 </details>
 
 ## Screenshots
 
-The screenshots below were captured in **English (United States)** from a development build of the 1.1.x line; the interface shows version 1.1.1. They use **synthetic demonstration data**: hardware, apps, processes, network addresses, and disk figures are invented, and native Windows title bars are omitted. Select any image to view it at full size.
+The screenshots below were captured in **English (United States)** from development builds of the 1.1.x line. Each image shows the version of the build it was captured from, so the version label can differ between images. They use **synthetic demonstration data**: hardware, apps, processes, network addresses, and disk figures are invented, and native Windows title bars are omitted. Select any image to view it at full size.
 
 ![WinCore Manager dashboard with 3D gauges for CPU, RAM, GPU and disk, Windows status, drive health and recent activity](docs/assets/screenshots/en/dashboard.webp)
 
@@ -171,6 +175,20 @@ The screenshots below were captured in **English (United States)** from a develo
   <tr>
     <td width="50%" valign="top" align="center"><a href="docs/assets/screenshots/en/maintenance-full-black.webp"><img src="docs/assets/screenshots/en/maintenance-full-black.webp" alt="WinCore Manager Maintenance in the Full Black theme"></a><br><sub>Maintenance (Full Black theme)</sub></td>
     <td width="50%" valign="top" align="center"><a href="docs/assets/screenshots/en/maintenance-full-white.webp"><img src="docs/assets/screenshots/en/maintenance-full-white.webp" alt="WinCore Manager Maintenance in the Full White theme"></a><br><sub>Maintenance (Full White theme)</sub></td>
+  </tr>
+</table>
+</details>
+
+<details>
+<summary><b>Notifications and activity</b></summary>
+<br>
+<table>
+  <tr>
+    <td width="50%" valign="top" align="center"><a href="docs/assets/screenshots/en/notification-center.webp"><img src="docs/assets/screenshots/en/notification-center.webp" alt="WinCore Manager notification center listing finished operations"></a><br><sub>Notification center</sub></td>
+    <td width="50%" valign="top" align="center"><a href="docs/assets/screenshots/en/cleanup-activity.webp"><img src="docs/assets/screenshots/en/cleanup-activity.webp" alt="WinCore Manager Cleanup analysis running, with the animated sidebar icon and a Cancel button"></a><br><sub>Activity icon and Cancel during an analysis</sub></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center" valign="top"><a href="docs/assets/screenshots/en/settings-notifications.webp"><img src="docs/assets/screenshots/en/settings-notifications.webp" alt="WinCore Manager Settings with the Notifications section"></a><br><sub>Settings: Windows notifications</sub></td>
   </tr>
 </table>
 </details>
@@ -324,6 +342,7 @@ The screenshots below were captured in **English (United States)** from a develo
 - **Monitoring and benchmarks:** No per-process network usage; per-process GPU depends on Windows performance counters; Intel CPU temperatures require admin + PawnIO 2.2+; motherboard temperatures are not shown; no RAM/disk stress tests.
 - **Recycle Bin staging:** Leftover folders enter the Recycle Bin from a protected staging folder, so Explorer **Restore** returns them to staging rather than their original path.
 - **Legacy `0.2.0-rc.5`:** Upgrading from `0.2.0-rc.5` is manual.
+- **Windows notifications:** Their visibility depends on Windows notification settings and Focus Assist, and they have not yet been validated on every supported Windows build.
 
 </details>
 

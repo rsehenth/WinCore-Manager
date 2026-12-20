@@ -29,7 +29,8 @@ public sealed record CleanupSnapshot(WindowsVolume? Volume, IReadOnlyList<Cleanu
 }
 
 public sealed record RecycleEstimate(long Bytes, long Items);
-internal sealed record CleanupExecution(string Message, string Details = "", bool Success = false);
+internal sealed record CleanupExecution(string Message, string Details = "", bool Success = false,
+    CleanupFileResult? FileResult = null, bool HistoryWriteFailed = false);
 
 public interface ICleanupPlatform
 {
@@ -145,7 +146,9 @@ public sealed class CleanupService(ICleanupPlatform platform, IWindowsTools tool
                     if (!action.Success) return action;
                     return QueryRecycleBin(live.Root) is { Items: 0 }
                         ? new(true, LocalizationService.Source("Message.CleanupRecycleVerified", live.Root, before.Items, FormatBytes(before.Bytes)))
-                        : new(false, LocalizationService.Source("Message.WindowsCompletedTheOperationButTheRecycleBin"));
+                        { RecoveredBytes = before.Bytes }
+                        : new(false, LocalizationService.Source("Message.WindowsCompletedTheOperationButTheRecycleBin"))
+                        { IsInconclusive = true };
                 }
                 catch (Exception ex) when (StartupErrors.Expected(ex))
                 { return new WindowsActionResult(false, LocalizationService.Source("Message.CouldNotFinishEmptyingTheRecycleBin")); }
@@ -159,7 +162,7 @@ public sealed class CleanupService(ICleanupPlatform platform, IWindowsTools tool
                 });
             }
             catch (Exception ex) when (StartupErrors.Expected(ex) || ex is Microsoft.Data.Sqlite.SqliteException)
-            { return result with { Message = result.Message + LocalizationService.Source("Message.HistoryUnavailable") }; }
+            { return result with { Message = result.Message + LocalizationService.Source("Message.HistoryUnavailable"), HistoryWriteFailed = true }; }
             return result;
         }
         finally { _gate.Release(); }
@@ -199,6 +202,7 @@ public sealed class CleanupService(ICleanupPlatform platform, IWindowsTools tool
                     PresentationText.Translate(item.Category, LocalizationService.Current.Culture),
                     item.Removed + item.RemovedFolders, item.Skipped, item.Failed, item.Remaining, FormatBytes(item.Recovered), item.Recovered) }
                 .Concat(item.Details.Select(line => PresentationText.Translate(line, LocalizationService.Current.Culture)))));
+            var historyWriteFailed = false;
             try
             {
                 await history.AddAsync(new HistoryRecord
@@ -212,8 +216,11 @@ public sealed class CleanupService(ICleanupPlatform platform, IWindowsTools tool
                 });
             }
             catch (Exception ex) when (StartupErrors.Expected(ex) || ex is Microsoft.Data.Sqlite.SqliteException)
-            { message += LocalizationService.Source("Message.HistoryUnavailable"); }
-            return new(message, details, status == HistoryStatus.Success);
+            {
+                historyWriteFailed = true;
+                message += LocalizationService.Source("Message.HistoryUnavailable");
+            }
+            return new(message, details, status == HistoryStatus.Success, result, historyWriteFailed);
         }
         finally { _gate.Release(); }
     }
