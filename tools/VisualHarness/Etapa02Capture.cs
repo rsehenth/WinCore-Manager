@@ -62,7 +62,7 @@ internal static partial class Program
             await Settle(700);
             window.UpdateLayout();
             Shot((FrameworkElement)window.Content, Path.Combine(directory, $"cleanup-{file}-depois-atividade.png"), scale);
-            var icons = Descendants<ModuleActivityIcon>(window).ToList();
+            var icons = Descendants<ModuleActivityIcon>(window).Where(icon => icon.Kind == ModuleIcon.Cleanup).ToList();
             for (var i = 0; i < icons.Count; i++)
                 Shot(icons[i], Path.Combine(directory, $"cleanup-{file}-atividade-{(icons[i].ActualWidth >= 40 ? "cabecalho" : "sidebar")}.png"), scale);
 
@@ -135,33 +135,43 @@ internal static partial class Program
                 var prefix = $"{name}-{file}";
                 // Repouso: é o mesmo elemento 3D da atividade, na posição de descanso.
                 Shot((FrameworkElement)window.Content, Path.Combine(directory, $"{prefix}-repouso.png"), scale);
-                ShotIcons(window, Path.Combine(directory, prefix), "repouso", scale);
+                // Antes do ajuste de tamanho da sidebar: mesmo ícone, sem a escala de apresentação.
+                var sidebar = Descendants<ModuleActivityIcon>(window).Where(icon => icon.Kind == tracker.Icon && icon.ActualWidth < 40).ToList();
+                foreach (var icon in sidebar) icon.FitToBounds = false;
+                window.UpdateLayout();
+                await Settle(200);
+                ShotIcons(window, Path.Combine(directory, prefix), "repouso-antes", scale, tracker.Icon);
+                foreach (var icon in sidebar) icon.FitToBounds = true;
+                window.UpdateLayout();
+                await Settle(200);
+                ShotIcons(window, Path.Combine(directory, prefix), "repouso", scale, tracker.Icon);
 
                 tracker.Begin();
                 await Settle(700);
                 window.UpdateLayout();
                 Shot((FrameworkElement)window.Content, Path.Combine(directory, $"{prefix}-atividade.png"), scale);
-                ShotIcons(window, Path.Combine(directory, prefix), "atividade", scale);
+                ShotIcons(window, Path.Combine(directory, prefix), "atividade", scale, tracker.Icon);
 
                 if (name == "manutencao")
                 {
                     tracker.Wait(); // espera por autorização: indicação estática, sem movimento
                     await Settle(500);
                     window.UpdateLayout();
-                    ShotIcons(window, Path.Combine(directory, prefix), "espera", scale);
+                    ShotIcons(window, Path.Combine(directory, prefix), "espera", scale, tracker.Icon);
                 }
 
                 tracker.End(true);
                 await Settle(1200);
                 window.UpdateLayout();
-                ShotIcons(window, Path.Combine(directory, prefix), "concluida", scale);
+                ShotIcons(window, Path.Combine(directory, prefix), "concluida", scale, tracker.Icon);
             }
         }
     }
 
-    private static void ShotIcons(MainWindow window, string prefix, string state, double scale)
+    private static void ShotIcons(MainWindow window, string prefix, string state, double scale, ModuleIcon kind)
     {
-        var icons = Descendants<ModuleActivityIcon>(window).ToList();
+        // Só os ícones do módulo: cada um grava um arquivo próprio (cabeçalho e sidebar).
+        var icons = Descendants<ModuleActivityIcon>(window).Where(icon => icon.Kind == kind).ToList();
         for (var i = 0; i < icons.Count; i++)
             Shot(icons[i], $"{prefix}-{state}-{(icons[i].ActualWidth >= 40 ? "cabecalho" : "sidebar")}.png", scale);
     }

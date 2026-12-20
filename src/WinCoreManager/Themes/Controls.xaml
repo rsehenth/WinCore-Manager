@@ -997,7 +997,7 @@
                                                               Activity="{Binding IconActivity, FallbackValue=Idle}" />
                                         </DataTemplate>
                                         <DataTemplate DataType="{x:Type vm:ModuleActivityTracker}">
-                                            <c:ModuleActivityIcon Width="24" Height="24" Kind="{Binding Icon}" Activity="{Binding Value}" />
+                                            <c:ModuleActivityIcon Width="24" Height="24" Kind="{Binding Icon}" Activity="{Binding Value}" FitToBounds="True" />
                                         </DataTemplate>
                                     </ContentControl.Resources>
                                 </ContentControl>

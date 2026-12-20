@@ -21,8 +21,13 @@ public sealed class ModuleActivityIcon : Grid
         typeof(ModuleActivityIcon), new PropertyMetadata(ModuleActivity.Idle,
             static (d, e) => ((ModuleActivityIcon)d).OnActivityChanged((ModuleActivity)e.NewValue)));
 
+    public static readonly DependencyProperty FitToBoundsProperty = DependencyProperty.Register(nameof(FitToBounds), typeof(bool),
+        typeof(ModuleActivityIcon), new PropertyMetadata(false, static (d, _) => ((ModuleActivityIcon)d).UpdateFit()));
+
     private readonly MotionGate _gate;
     private readonly MotionLoop _loop = new();
+    // Camadas de arte: só elas recebem o ajuste de tamanho; o marcador de espera fica na escala original.
+    private readonly Grid _stage = new() { IsHitTestVisible = false, RenderTransformOrigin = new Point(.5, .5) };
     private readonly Ellipse _marker = new()
     {
         Width = 6, Height = 6, Margin = new Thickness(0, 0, 1, 1), HorizontalAlignment = HorizontalAlignment.Right,
@@ -38,10 +43,15 @@ public sealed class ModuleActivityIcon : Grid
         RenderTransformOrigin = new Point(.5, .5);
         _marker.SetResourceReference(Shape.FillProperty, "AccentTextBrush");
         _gate = new MotionGate(this, Sync);
+        Children.Add(_stage);
+        SizeChanged += (_, _) => UpdateFit();
         Loaded += (_, _) => Build();
     }
 
     public ModuleIcon Kind { get => (ModuleIcon)GetValue(KindProperty); set => SetValue(KindProperty, value); }
+
+    /// <summary>Somente a sidebar usa: ajusta a arte para a mesma área visual dos ícones 2D. O cabeçalho mantém o quadro original.</summary>
+    public bool FitToBounds { get => (bool)GetValue(FitToBoundsProperty); set => SetValue(FitToBoundsProperty, value); }
 
     public ModuleActivity Activity { get => (ModuleActivity)GetValue(ActivityProperty); set => SetValue(ActivityProperty, value); }
 
@@ -56,6 +66,8 @@ public sealed class ModuleActivityIcon : Grid
         _loop.Stop();
         _rich = rich;
         Children.Clear();
+        Children.Add(_stage);
+        _stage.Children.Clear();
         _slide = _lid = _tiles = null;
         _spin = null;
         _glint = _waves = null;
@@ -64,10 +76,11 @@ public sealed class ModuleActivityIcon : Grid
             var still = new Image { IsHitTestVisible = false };
             RenderOptions.SetBitmapScalingMode(still, BitmapScalingMode.HighQuality);
             still.SetResourceReference(Image.SourceProperty, StaticArtKey(Kind));
-            Children.Add(still);
+            _stage.Children.Add(still);
         }
         else AddLayers();
         Children.Add(_marker);
+        UpdateFit();
         Sync();
     }
 
@@ -80,33 +93,63 @@ public sealed class ModuleActivityIcon : Grid
                 var eraser = new Grid { IsHitTestVisible = false, RenderTransform = _slide = new TranslateTransform() };
                 eraser.Children.Add(Layer("ModuleArt.cleanup.body"));
                 eraser.Children.Add(Layer("ModuleArt.cleanup.sleeve"));
-                Children.Add(eraser);
-                Children.Add(_glint = Layer("ModuleArt.cleanup.sparkles"));
+                _stage.Children.Add(eraser);
+                _stage.Children.Add(_glint = Layer("ModuleArt.cleanup.sparkles"));
                 break;
             case ModuleIcon.Uninstaller:
-                Children.Add(Layer("ModuleArt.uninstaller.bin"));
-                Children.Add(Layer("ModuleArt.uninstaller.lid", _lid = new TranslateTransform()));
+                _stage.Children.Add(Layer("ModuleArt.uninstaller.bin"));
+                _stage.Children.Add(Layer("ModuleArt.uninstaller.lid", _lid = new TranslateTransform()));
                 break;
             case ModuleIcon.Maintenance:
-                Children.Add(Layer("ModuleArt.maintenance.wrench", _spin = new RotateTransform()));
+                _stage.Children.Add(Layer("ModuleArt.maintenance.wrench", _spin = new RotateTransform()));
                 break;
             case ModuleIcon.Benchmark:
                 // Mostrador do medidor (mesma face do TechGauge) sob o aro; o aro cobre a borda do disco.
                 var face = new Ellipse { Margin = new Thickness(2), IsHitTestVisible = false };
                 face.SetResourceReference(Shape.FillProperty, "TechGaugeFaceBrush");
-                Children.Add(face);
-                Children.Add(Layer("TechGaugeBezelImage"));
-                Children.Add(Layer("TechGaugeNeedleImage", _spin = new RotateTransform()));
+                _stage.Children.Add(face);
+                _stage.Children.Add(Layer("TechGaugeBezelImage"));
+                _stage.Children.Add(Layer("TechGaugeNeedleImage", _spin = new RotateTransform()));
                 break;
             case ModuleIcon.Network:
-                Children.Add(Layer("ModuleArt.network.router"));
-                Children.Add(_waves = Layer("ModuleArt.network.waves"));
+                _stage.Children.Add(Layer("ModuleArt.network.router"));
+                _stage.Children.Add(_waves = Layer("ModuleArt.network.waves"));
                 break;
             case ModuleIcon.AppCenter:
-                Children.Add(Layer("ModuleArt.apps.window"));
-                Children.Add(Layer("ModuleArt.apps.tiles", _tiles = new TranslateTransform()));
+                _stage.Children.Add(Layer("ModuleArt.apps.window"));
+                _stage.Children.Add(Layer("ModuleArt.apps.tiles", _tiles = new TranslateTransform()));
                 break;
         }
+    }
+
+    // Centro e maior lado da união das camadas de cada módulo (medidos nos PNGs de Assets/Visual, em fração do quadro).
+    // Benchmark usa o aro inteiro, que já ocupa o quadro.
+    private static (double Cx, double Cy, double Span) ArtBounds(ModuleIcon kind) => kind switch
+    {
+        ModuleIcon.Cleanup => (.529, .547, .828),
+        ModuleIcon.Uninstaller => (.500, .531, .740),
+        ModuleIcon.Maintenance => (.357, .646, .656),
+        ModuleIcon.Benchmark => (.500, .500, 1),
+        ModuleIcon.Network => (.500, .393, .719),
+        _ => (.500, .521, .865),
+    };
+
+    // Os ícones 2D ocupam cerca de 0,96 do quadro; a arte 3D fica perto desse valor, com folga para o movimento.
+    private const double FitTarget = .92;
+
+    private void UpdateFit()
+    {
+        if (!FitToBounds || _rich != true || ActualWidth <= 0 || ActualHeight <= 0)
+        {
+            _stage.RenderTransform = Transform.Identity;
+            return;
+        }
+        var (cx, cy, span) = ArtBounds(Kind);
+        var scale = FitTarget / span;
+        _stage.RenderTransform = new TransformGroup
+        {
+            Children = { new ScaleTransform(scale, scale), new TranslateTransform(-(cx - .5) * ActualWidth * scale, -(cy - .5) * ActualHeight * scale) },
+        };
     }
 
     private static Image Layer(string key, Transform? transform = null)
