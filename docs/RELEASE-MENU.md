@@ -57,6 +57,10 @@ Use absolute paths on a local disk. If you choose a staging folder inside the ch
 provenance verification, plus the smoke test. The menu resumes without asking for the private key path. If the folder is incomplete,
 preserve it and use another one to rebuild. If the smoke test fails, the menu shows the path of the inspection copy.
 
+The portable ZIP has a ceiling of **100 MiB (104,857,600 bytes)**. Packages at or below this ceiling still have to pass all other
+checks. The packager enforces the ceiling when building the ZIP, and the artifact gate checks it again when validating or publishing
+an existing release folder.
+
 If the notes are missing or incompatible, preparing a new folder stops before signing, and option 2 refuses publication while
 preserving the artifacts. Correcting the notes creates another SHA. Include the fix in a new official commit, wait for CI, and prepare
 the artifacts in another folder.
