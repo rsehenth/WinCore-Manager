@@ -14,6 +14,7 @@ internal partial class ShutdownDialog : Window
     private readonly Func<bool>? _canBackground;
     private readonly DispatcherTimer _refresh;
     private string _signature = string.Empty;
+    private string? _pendingConfirmationAction;
 
     internal ShutdownDialog(Window? owner, Func<ShutdownPlan> collect, Func<bool>? canBackground = null)
     {
@@ -25,7 +26,7 @@ internal partial class ShutdownDialog : Window
         if (_canBackground is not null)
         {
             BackgroundIntroduction.Visibility = Visibility.Visible;
-            Width = Math.Min(660, SystemParameters.WorkArea.Width);
+            Width = Math.Min(680, SystemParameters.WorkArea.Width);
         }
         Plan = collect();
         Render();
@@ -33,11 +34,22 @@ internal partial class ShutdownDialog : Window
         _refresh = new DispatcherTimer(TimeSpan.FromMilliseconds(500), DispatcherPriority.Background, (_, _) => Refresh(), Dispatcher);
         Loaded += (_, _) => { _refresh.Start(); FocusKeep(); };
         Closed += (_, _) => _refresh.Stop();
+        PreviewKeyDown += (_, e) =>
+        {
+            if (e.Key == System.Windows.Input.Key.Escape && _pendingConfirmationAction is not null)
+            {
+                _pendingConfirmationAction = null;
+                Render();
+                FocusKeep();
+                e.Handled = true;
+            }
+        };
         SourceInitialized += (_, _) => WindowEffects.Apply(this);
     }
 
     internal ShutdownPlan Plan { get; private set; }
     internal string? Selected { get; private set; }
+    internal bool IsConfirmingCancellation => _pendingConfirmationAction is not null;
     internal bool AlwaysCloseSelected => Selected == ShutdownPlan.Close && AlwaysClose.IsChecked == true;
 
     internal static (string? Action, bool AlwaysClose) AskWindow(Window owner, Func<ShutdownPlan> collect, Func<bool> canBackground)
@@ -57,7 +69,24 @@ internal partial class ShutdownDialog : Window
     internal void Refresh()
     {
         Plan = _collect();
+        if (_pendingConfirmationAction is not null && !Plan.Actions.Contains(_pendingConfirmationAction))
+            _pendingConfirmationAction = null;
         Render();
+    }
+
+    /// <summary>Handles an interactive button click; requests explicit confirmation before cancelling active operations.</summary>
+    internal void ClickAction(string action)
+    {
+        if (action is ShutdownPlan.CancelAndClose or ShutdownPlan.CloseWithoutWaiting && _pendingConfirmationAction is null)
+        {
+            Refresh();
+            if (!Plan.Actions.Contains(action)) return;
+            _pendingConfirmationAction = action;
+            Render();
+            FocusKeep();
+            return;
+        }
+        Choose(action);
     }
 
     /// <summary>Accepts an action only if the state at this moment still offers it.</summary>
@@ -79,34 +108,86 @@ internal partial class ShutdownDialog : Window
     private void Render()
     {
         var canBackground = _canBackground?.Invoke() == true;
-        var signature = _canBackground is null ? Plan.Signature : Plan.Signature + canBackground;
+        var confirming = _pendingConfirmationAction is not null;
+        var signature = (_canBackground is null ? Plan.Signature : Plan.Signature + canBackground) + "|confirm:" + (_pendingConfirmationAction ?? "");
         if (signature == _signature) return;
         _signature = signature;
         var loc = LocalizationService.Current;
+
+        if (_canBackground is not null)
+            BackgroundIntroduction.Visibility = confirming ? Visibility.Collapsed : Visibility.Visible;
+        ConfirmIntroduction.Visibility = confirming ? Visibility.Visible : Visibility.Collapsed;
+
         Header.Text = Plan.Header;
-        Header.Visibility = Plan.Operations.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        Header.Visibility = !confirming && Plan.Operations.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         OperationList.ItemsSource = Plan.Operations;
-        ListScroll.Visibility = Header.Visibility;
-        AutomationProperties.SetName(OperationList, Plan.Header);
+        ListScroll.Visibility = Plan.Operations.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        AutomationProperties.SetName(OperationList, confirming ? loc["Shutdown.ConfirmCancelTitle"] : Plan.Header);
+
         var notes = Plan.Notes;
-        if (_canBackground is not null && !canBackground) notes = [.. notes, loc["Tray.BackgroundBlocked"]];
-        else if (canBackground && Plan.RequiresConfirmation)
-            notes = [.. notes, loc[Plan.OffersCloseWithoutWaiting ? "UpdateOperation.BackgroundAfterCancellation" : "Tray.BackgroundContinues"]];
+        if (!confirming)
+        {
+            if (_canBackground is not null && !canBackground) notes = [.. notes, loc["Tray.BackgroundBlocked"]];
+            else if (canBackground && Plan.RequiresConfirmation)
+                notes = [.. notes, loc[Plan.OffersCloseWithoutWaiting ? "UpdateOperation.BackgroundAfterCancellation" : "Tray.BackgroundContinues"]];
+        }
         NoteList.ItemsSource = notes;
-        Question.Text = Plan.Question;
-        Question.Visibility = _canBackground is null || Plan.RequiresConfirmation ? Visibility.Visible : Visibility.Collapsed;
-        AlwaysClose.Visibility = _canBackground is not null && !Plan.RequiresConfirmation ? Visibility.Visible : Visibility.Collapsed;
-        if (Plan.RequiresConfirmation) AlwaysClose.IsChecked = false;
+
+        Question.Text = confirming ? loc["Shutdown.ConfirmCancelQuestion"] : Plan.Question;
+        Question.Visibility = confirming || _canBackground is null || Plan.RequiresConfirmation ? Visibility.Visible : Visibility.Collapsed;
+        AlwaysClose.Visibility = !confirming && _canBackground is not null && !Plan.RequiresConfirmation ? Visibility.Visible : Visibility.Collapsed;
+        if (confirming || Plan.RequiresConfirmation) AlwaysClose.IsChecked = false;
+
         var keepFocused = Actions.IsKeyboardFocusWithin;
         Actions.Children.Clear();
+
+        if (confirming)
+        {
+            var pending = _pendingConfirmationAction!;
+            var confirmButton = new Button
+            {
+                Content = loc["Shutdown.ConfirmCancelAction"],
+                Tag = pending,
+                IsEnabled = Plan.Actions.Contains(pending),
+                Margin = new Thickness(10, 0, 0, 5),
+                MinWidth = 148,
+                ContentTemplate = (DataTemplate)FindResource("ActionExit"),
+            };
+            AutomationProperties.SetName(confirmButton, loc["Shutdown.ConfirmCancelAction"]);
+            confirmButton.Click += (_, _) => Choose(pending);
+            Actions.Children.Add(confirmButton);
+
+            var backButton = new Button
+            {
+                Content = loc["Shutdown.Back"],
+                Margin = new Thickness(10, 0, 0, 5),
+                MinWidth = 118,
+                IsDefault = true,
+                ContentTemplate = (DataTemplate)FindResource("ActionCancel"),
+            };
+            AutomationProperties.SetName(backButton, loc["Shutdown.Back"]);
+            backButton.Click += (_, _) =>
+            {
+                _pendingConfirmationAction = null;
+                Render();
+                FocusKeep();
+            };
+            Actions.Children.Add(backButton);
+            if (keepFocused) FocusKeep();
+            return;
+        }
+
         var actions = _canBackground is null ? Plan.Actions.Skip(1).Append(ShutdownPlan.Keep)
             : new[] { ShutdownPlan.RunInBackground, Plan.PrimaryAction ?? ShutdownPlan.Close,
                 Plan.OffersCloseWithoutWaiting ? ShutdownPlan.CloseWithoutWaiting : null, ShutdownPlan.Keep }.OfType<string>();
         foreach (var action in actions)
         {
             var label = Plan.OffersCloseWithoutWaiting && action == Plan.PrimaryAction ? "UpdateOperation.WaitAndExit"
-                : _canBackground is null ? action : action == ShutdownPlan.Keep ? "Common.Cancel"
-                : action == (Plan.PrimaryAction ?? ShutdownPlan.Close) ? "Tray.ExitCompletely" : action;
+                : _canBackground is null ? action
+                : action == ShutdownPlan.Keep ? "Shutdown.ReturnToApp"
+                : action == ShutdownPlan.CancelAndClose ? "Shutdown.CancelOperationsAndClose"
+                : action == (Plan.PrimaryAction ?? ShutdownPlan.Close) ? "Tray.ExitCompletely"
+                : action;
             var button = new Button
             {
                 Content = loc[label],
@@ -125,7 +206,7 @@ internal partial class ShutdownDialog : Window
                 if (action == ShutdownPlan.RunInBackground) button.Style = (Style)FindResource("PrimaryButton");
                 AutomationProperties.SetName(button, loc[label]);
             }
-            button.Click += (_, _) => Choose(action);
+            button.Click += (_, _) => ClickAction(action);
             Actions.Children.Add(button);
         }
         if (keepFocused) FocusKeep();

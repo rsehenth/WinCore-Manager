@@ -176,6 +176,7 @@ public partial class MainWindow : Window
         };
         Closed += (_, _) =>
         {
+            BeginAnimation(SidebarWidthProperty, null);
             viewModel.PropertyChanged -= OnNavigationChanged;
             if (observeSession) SystemEvents.SessionSwitch -= OnSessionSwitch;
             viewModel.Privacy?.StopReads();
@@ -270,6 +271,10 @@ public partial class MainWindow : Window
         catch (Exception error) when (error is not OutOfMemoryException)
         {
             DiagnosticTrace.Operation("shutdown.monitoring", error, "monitoring shutdown could not complete");
+        }
+        finally
+        {
+            SessionTempCleanup.CleanCurrentSession(App.Services?.GetService<ISettingsService>()?.DataDirectory);
         }
     }
 

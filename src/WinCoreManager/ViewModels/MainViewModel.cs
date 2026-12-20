@@ -58,6 +58,9 @@ public partial class MainViewModel : ObservableObject
     [RelayCommand]
     private void DismissNotificationNotice() => NotificationNoticeText = string.Empty;
 
+    [ObservableProperty]
+    private bool _isClosingSafely;
+
     /// <summary>Somente layout: alternar não recria páginas nem ViewModels. A janela observa esta propriedade.</summary>
     [ObservableProperty]
     private bool _isSidebarCollapsed;

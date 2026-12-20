@@ -243,7 +243,7 @@ public sealed partial class StartupPresentationTests
     {
         var fixture = await ConcurrentModules.CreateAsync();
         fixture.OwnMaintenanceProcess();
-        fixture.MaintenanceTool = "sfc_verifyonly";
+        fixture.MaintenanceTool = "sfc_scannow";
         var window = fixture.Window;
         var closed = ClosedSignal(window);
         window.EnableBackground(() => new FakeTray());

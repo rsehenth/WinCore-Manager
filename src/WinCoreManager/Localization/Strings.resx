@@ -9675,4 +9675,26 @@ Reduz o tempo de espera dos submenus compatíveis. Não aumenta o desempenho do 
   <data name="Notification.AppCenter.Install.SummaryFailedOne" xml:space="preserve"><value>1 instalação falhou.</value></data>
   <data name="Notification.AppCenter.Install.SummaryFailedMany" xml:space="preserve"><value>{0} instalações falharam.</value></data>
   <data name="Notification.AppCenter.Install.SummaryValidationFailed" xml:space="preserve"><value>A validação dos pacotes falhou antes do início da instalação.</value></data>
+  <data name="Shutdown.CancelOperationsAndClose" xml:space="preserve"><value>Cancelar operações e fechar completamente</value></data>
+  <data name="Shutdown.ReturnToApp" xml:space="preserve"><value>Voltar ao aplicativo</value></data>
+  <data name="Shutdown.ConfirmCancelTitle" xml:space="preserve"><value>Confirmar cancelamento e encerramento</value></data>
+  <data name="Shutdown.ConfirmCancelBody" xml:space="preserve"><value>As operações abaixo serão interrompidas no primeiro ponto seguro disponível. Resultados parciais e cancelamentos serão preservados no histórico:</value></data>
+  <data name="Shutdown.ConfirmCancelQuestion" xml:space="preserve"><value>Deseja confirmar o cancelamento e encerrar o WinCore Manager completamente?</value></data>
+  <data name="Shutdown.ConfirmCancelAction" xml:space="preserve"><value>Confirmar cancelamento e fechar</value></data>
+  <data name="Shutdown.Back" xml:space="preserve"><value>Voltar</value></data>
+  <data name="Shutdown.ClosingSafely" xml:space="preserve"><value>Encerrando com segurança...</value></data>
+  <data name="Shutdown.ClosingSafelyDetail" xml:space="preserve"><value>Cancelando operações ativas, liberando recursos e preservando o histórico e as configurações.</value></data>
+  <data name="Shutdown.OpCleanupRecycle" xml:space="preserve"><value>esvaziando a Lixeira do Windows</value></data>
+  <data name="Shutdown.OpResidueAnalysis" xml:space="preserve"><value>analisando resíduos pós-desinstalação</value></data>
+  <data name="Shutdown.OpAppValidate" xml:space="preserve"><value>validando pacotes antes da instalação</value></data>
+  <data name="Shutdown.OpAppCenterCheck" xml:space="preserve"><value>verificando aplicativos instalados</value></data>
+  <data name="Shutdown.CriticalReason.UpdatesRecovery" xml:space="preserve"><value>A recuperação de atualizações está conferindo o estado de uma operação anterior e precisa terminar para manter o histórico e os bloqueios consistentes. Você pode aguardar em segundo plano.</value></data>
+  <data name="Shutdown.CriticalReason.MaintenanceRepair" xml:space="preserve"><value>Um reparo de componentes protegidos do Windows está em andamento e não pode ser encerrado à força sem risco de inconsistência. Você pode aguardar em segundo plano.</value></data>
+  <data name="Shutdown.CriticalReason.WindowsAppsRemove" xml:space="preserve"><value>A remoção de aplicativos do Windows está em etapa transacional do sistema e não pode ser interrompida com segurança agora. Você pode aguardar em segundo plano.</value></data>
+  <data name="Shutdown.CriticalReason.CleanupRecycle" xml:space="preserve"><value>O esvaziamento da Lixeira está sendo executado pelo Shell do Windows e precisa concluir antes do fechamento. Você pode aguardar em segundo plano.</value></data>
+  <data name="Shutdown.CriticalReason.SystemTransaction" xml:space="preserve"><value>Uma alteração de configuração ou registro está gravando backups e estado do sistema e precisa finalizar para evitar estado inconsistente. Você pode aguardar em segundo plano.</value></data>
+  <data name="Shutdown.CriticalReason.HistoryClear" xml:space="preserve"><value>A limpeza do banco de histórico está em conclusão e precisa terminar para manter a integridade dos registros.</value></data>
+  <data name="Shutdown.CriticalReason.SelfUpdate" xml:space="preserve"><value>O atualizador do WinCore Manager está aplicando uma nova versão e precisa concluir esta etapa com segurança.</value></data>
+  <data name="Shutdown.CriticalReason.ProcessAction" xml:space="preserve"><value>Uma ação confirmada no Monitor de Processos está em conclusão.</value></data>
+  <data name="Shutdown.CriticalReason.ExternalReservation" xml:space="preserve"><value>Uma reserva de alteração de pacotes ainda está ativa e precisa encerrar com segurança antes de fechar. Você pode aguardar em segundo plano.</value></data>
 </root>

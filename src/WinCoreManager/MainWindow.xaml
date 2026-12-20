@@ -719,5 +719,42 @@
                 <ContentControl Content="{Binding CurrentViewModel}" IsTabStop="False" />
             </DockPanel>
         </Border>
+
+        <!-- Overlay de encerramento seguro: bloqueia novas ações na interface enquanto o cancelamento cooperativo termina -->
+        <Grid x:Name="ClosingSafelyOverlay"
+              Grid.ColumnSpan="2"
+              Panel.ZIndex="100"
+              IsHitTestVisible="True"
+              KeyboardNavigation.TabNavigation="None"
+              Visibility="{Binding IsClosingSafely, Converter={StaticResource BannerVisibility}}"
+              Background="{DynamicResource WindowBgBrush}"
+              Opacity="0.96"
+              AutomationProperties.AutomationId="ClosingSafelyOverlay"
+              AutomationProperties.LiveSetting="Assertive">
+            <Border MaxWidth="440"
+                    VerticalAlignment="Center"
+                    HorizontalAlignment="Center"
+                    Padding="28,24"
+                    CornerRadius="{StaticResource RadiusLg}"
+                    Background="{DynamicResource CardBgBrush}"
+                    BorderBrush="{DynamicResource CardBorderBrush}"
+                    BorderThickness="1">
+                <StackPanel>
+                    <TextBlock Text="{loc:Loc Shutdown.ClosingSafely}"
+                               FontSize="17"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextPrimaryBrush}"
+                               TextWrapping="Wrap" />
+                    <TextBlock Text="{loc:Loc Shutdown.ClosingSafelyDetail}"
+                               Margin="0,8,0,16"
+                               FontSize="13"
+                               Foreground="{DynamicResource TextSecondaryBrush}"
+                               TextWrapping="Wrap" />
+                    <ProgressBar IsIndeterminate="True"
+                                 Height="4"
+                                 AutomationProperties.Name="{loc:Loc Shutdown.ClosingSafely}" />
+                </StackPanel>
+            </Border>
+        </Grid>
     </Grid>
 </Window>

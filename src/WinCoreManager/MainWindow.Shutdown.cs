@@ -28,9 +28,9 @@ public partial class MainWindow
         string T(string source) => PresentationText.Translate(source, loc.Culture);
         var operations = new List<ShutdownOperation>();
         void Add(string id, string module, string description, ShutdownBehavior behavior, Func<bool> active,
-            Action? stop = null, bool wait = true)
+            Action? stop = null, bool wait = true, string? criticalReason = null)
         {
-            if (active()) operations.Add(new(id, module, description, behavior, active, stop, wait));
+            if (active()) operations.Add(new(id, module, description, behavior, active, stop, wait, criticalReason));
         }
         static void Run(System.Windows.Input.ICommand command)
         {
@@ -44,16 +44,19 @@ public partial class MainWindow
         Add("updates.search", "Message.Updates", loc["Shutdown.OpUpdateSearch"], ShutdownBehavior.Query,
             () => updates.IsScanning, () => Run(updates.CancelUpdateCommand));
         Add("updates.recovery", "Message.Updates", loc["Shutdown.OpRecovery"], ShutdownBehavior.Critical,
-            () => updates.IsCheckingInterruption || updates.IsPreparingResume);
+            () => updates.IsCheckingInterruption || updates.IsPreparingResume,
+            criticalReason: loc["Shutdown.CriticalReason.UpdatesRecovery"]);
 
         var maintenance = vm.Maintenance;
         var tool = T(maintenance.ActiveToolName);
         Add("maintenance.native", "Message.Maintenance", loc.Format("Shutdown.OpNativeTool", tool), ShutdownBehavior.ObservationOnly,
             () => maintenance.ObservingNativeTool, maintenance.StopNativeObservation);
         Add("maintenance.repair", "Message.Maintenance", loc.Format("Shutdown.OpRepair", tool), ShutdownBehavior.Critical,
-            () => maintenance.RunningRepair);
-        Add("maintenance.servicing", "Message.Maintenance", loc.Format("Shutdown.OpTool", tool), ShutdownBehavior.Critical,
-            () => maintenance.RunningServicingDiagnostic);
+            () => maintenance.RunningRepair,
+            criticalReason: loc["Shutdown.CriticalReason.MaintenanceRepair"]);
+        // Read-only SFC/DISM checks are cooperatively cancellable without leaving the servicing stack inconsistent.
+        Add("maintenance.servicing", "Message.Maintenance", loc.Format("Shutdown.OpTool", tool), ShutdownBehavior.CancelRequest,
+            () => maintenance.RunningServicingDiagnostic, () => Run(maintenance.CancelCommand));
         Add("maintenance.tool", "Message.Maintenance", loc.Format("Shutdown.OpTool", tool), ShutdownBehavior.CancelRequest,
             () => maintenance.IsRunning && !maintenance.ObservingNativeTool && !maintenance.RunningRepair && !maintenance.RunningServicingDiagnostic,
             () => Run(maintenance.CancelCommand));
@@ -62,14 +65,21 @@ public partial class MainWindow
         Add("uninstaller.run", "Message.Uninstaller", uninstallers.CurrentOperation.Length > 0
                 ? T(uninstallers.CurrentOperation) : loc["Shutdown.OpUninstall"],
             ShutdownBehavior.CancelRequest, () => uninstallers.IsUninstalling, () => Run(uninstallers.CancelUninstallCommand));
+        Add("uninstaller.residue-analysis", "Message.Uninstaller", loc["Shutdown.OpResidueAnalysis"], ShutdownBehavior.Cancellable,
+            () => uninstallers.IsAnalyzingPostUninstall && !uninstallers.IsUninstalling, () => Run(uninstallers.CancelUninstallCommand));
         Add("uninstaller.inventory", "Message.Uninstaller", loc["Shutdown.OpInventory"], ShutdownBehavior.Query,
-            () => uninstallers.IsScanning && !uninstallers.IsUninstalling, () => Run(uninstallers.CancelUninstallCommand));
+            () => uninstallers.IsScanning && !uninstallers.IsUninstalling && !uninstallers.IsAnalyzingPostUninstall,
+            () => Run(uninstallers.CancelUninstallCommand));
         Add("windowsapps.remove", "Message.Uninstaller", loc["Shutdown.OpWindowsApps"], ShutdownBehavior.Critical,
-            () => vm.WindowsApps?.IsRemoving == true);
+            () => vm.WindowsApps?.IsRemoving == true,
+            criticalReason: loc["Shutdown.CriticalReason.WindowsAppsRemove"]);
 
         var cleanup = vm.Cleanup;
-        Add("cleanup.empty", "Message.Cleanup", loc["Shutdown.OpCleanupEmpty"], ShutdownBehavior.Critical,
-            () => cleanup.EmptyCommand.IsRunning || cleanup.EmptyNativeCommand.IsRunning);
+        Add("cleanup.files", "Message.Cleanup", loc["Shutdown.OpCleanupEmpty"], ShutdownBehavior.Cancellable,
+            () => cleanup.EmptyCommand.IsRunning, () => Run(cleanup.CancelCommand));
+        Add("cleanup.recycle", "Message.Cleanup", loc["Shutdown.OpCleanupRecycle"], ShutdownBehavior.Critical,
+            () => cleanup.EmptyNativeCommand.IsRunning,
+            criticalReason: loc["Shutdown.CriticalReason.CleanupRecycle"]);
         Add("cleanup.analysis", "Message.Cleanup", loc["Shutdown.OpCleanupAnalysis"], ShutdownBehavior.Query,
             () => cleanup.IsAnalyzing && !cleanup.EmptyCommand.IsRunning && !cleanup.EmptyNativeCommand.IsRunning,
             () => Run(cleanup.CancelCommand), wait: false);
@@ -78,17 +88,28 @@ public partial class MainWindow
                 () => space.IsAnalyzing, space.CancelAnalysis, wait: false);
 
         Add("startup.change", "Message.Startup", loc["Shutdown.OpApply"], ShutdownBehavior.Critical,
-            () => vm.Startup.ApplyCommand.IsRunning);
+            () => vm.Startup.ApplyCommand.IsRunning,
+            criticalReason: loc["Shutdown.CriticalReason.SystemTransaction"]);
         Add("tweaks.change", "Message.Tweaks", loc["Shutdown.OpApply"], ShutdownBehavior.Critical,
-            () => vm.Tweaks.IsChanging);
+            () => vm.Tweaks.IsChanging,
+            criticalReason: loc["Shutdown.CriticalReason.SystemTransaction"]);
         Add("privacy.change", "Functional.Privacy", loc["Shutdown.OpApply"], ShutdownBehavior.Critical,
-            () => vm.Privacy?.IsChanging == true);
-        Add("appcenter.install", "Message.Essentials", loc["Shutdown.OpAppInstall"], ShutdownBehavior.Critical,
-            () => vm.Essentials.InstallSelectedAppsCommand.IsRunning);
+            () => vm.Privacy?.IsChanging == true,
+            criticalReason: loc["Shutdown.CriticalReason.SystemTransaction"]);
+        Add("appcenter.install", "Message.Essentials",
+            vm.Essentials.IsValidatingApps ? loc["Shutdown.OpAppValidate"] : loc["Shutdown.OpAppInstall"],
+            vm.Essentials.IsValidatingApps ? ShutdownBehavior.Cancellable : ShutdownBehavior.CancelRequest,
+            () => vm.Essentials.InstallSelectedAppsCommand.IsRunning,
+            () => Run(vm.Essentials.InstallSelectedAppsCancelCommand));
+        Add("appcenter.check", "Message.Essentials", loc["Shutdown.OpAppCenterCheck"], ShutdownBehavior.Query,
+            () => vm.Essentials.RefreshAppCenterCommand.IsRunning,
+            () => Run(vm.Essentials.RefreshAppCenterCancelCommand), wait: false);
         Add("settings.advanced", "Message.Settings", loc["Shutdown.OpApply"], ShutdownBehavior.Critical,
-            () => vm.Settings.Advanced?.IsBusy == true);
+            () => vm.Settings.Advanced?.IsBusy == true,
+            criticalReason: loc["Shutdown.CriticalReason.SystemTransaction"]);
         Add("settings.history", "Message.Settings", loc["Shutdown.OpClearHistory"], ShutdownBehavior.Critical,
-            () => vm.Settings.ClearHistoryCommand.IsRunning);
+            () => vm.Settings.ClearHistoryCommand.IsRunning,
+            criticalReason: loc["Shutdown.CriticalReason.HistoryClear"]);
         if (vm.Benchmark is { } benchmark)
             Add("benchmark.run", "Benchmark.Title", loc["Shutdown.OpBenchmark"], ShutdownBehavior.Cancellable,
                 () => benchmark.IsBusy, () => Run(benchmark.CancelCommand));
@@ -105,14 +126,17 @@ public partial class MainWindow
             Add("network.diagnostics", "Navigation.NetworkInternet", loc["Shutdown.OpNetworkDiagnostics"],
                 ShutdownBehavior.Cancellable, () => diagnostics.IsRunning, () => Run(diagnostics.CancelCommand));
         Add("selfupdate.apply", "Shutdown.ModuleSelfUpdate", loc["Shutdown.OpSelfUpdate"], ShutdownBehavior.Critical,
-            () => vm.Settings.SelfUpdate.IsApplying);
+            () => vm.Settings.SelfUpdate.IsApplying,
+            criticalReason: loc["Shutdown.CriticalReason.SelfUpdate"]);
         Add("process-monitor.action", "ProcessMonitor.Title", loc["ProcessMonitor.ConfirmingAction"], ShutdownBehavior.Critical,
-            () => vm.ProcessMonitor.ActionInProgress);
+            () => vm.ProcessMonitor.ActionInProgress,
+            criticalReason: loc["Shutdown.CriticalReason.ProcessAction"]);
 
         // A package reservation no module above claims keeps the old guarantee: wait for it.
         if (!operations.Any(op => op.Behavior != ShutdownBehavior.Query))
             Add("unknown", "Shutdown.ModuleApp", loc["Shutdown.OpUnknown"], ShutdownBehavior.Critical,
-                () => updates.HasExternalReservation || !LocalWritesIdle(vm));
+                () => updates.HasExternalReservation || !LocalWritesIdle(vm),
+                criticalReason: loc["Shutdown.CriticalReason.ExternalReservation"]);
 
         return new(operations, ScheduledUninstallName(vm), updates.CanCloseWithoutWaiting);
     }
@@ -123,8 +147,9 @@ public partial class MainWindow
     private async Task<bool> AskAndCloseAsync(bool offerBackground)
     {
         var plan = CollectShutdownPlan();
-        var settings = (DataContext as MainViewModel)?.Settings;
-        var askAboutBackground = offerBackground && (plan.OffersCloseWithoutWaiting || plan.HasCritical || settings?.AskBeforeClosing != false);
+        var vm = DataContext as MainViewModel;
+        var settings = vm?.Settings;
+        var askAboutBackground = offerBackground && (plan.RequiresConfirmation || settings?.AskBeforeClosing != false);
         string? action;
         var alwaysClose = false;
         if (askAboutBackground)
@@ -136,10 +161,22 @@ public partial class MainWindow
             : ChooseCloseAction is { } choose ? choose(plan) : ShutdownDialog.Ask(this, CollectShutdownPlan);
         var generation = ++_closeGeneration; // Any answer supersedes an earlier pending close.
         ShutdownPending = false;
-        if (action == ShutdownPlan.RunInBackground) return offerBackground && TryRunInBackground();
-        if (action is null or ShutdownPlan.Keep) return false;
+        if (action == ShutdownPlan.RunInBackground)
+        {
+            if (vm is not null) vm.IsClosingSafely = false;
+            return offerBackground && TryRunInBackground();
+        }
+        if (action is null or ShutdownPlan.Keep)
+        {
+            if (vm is not null) vm.IsClosingSafely = false;
+            return false;
+        }
         var live = CollectShutdownPlan();
-        if (!live.Actions.Contains(action)) return false;
+        if (!live.Actions.Contains(action))
+        {
+            if (vm is not null) vm.IsClosingSafely = false;
+            return false;
+        }
         if (alwaysClose && settings is not null) settings.AskBeforeClosing = false;
         await WindDownAsync(live, action, generation);
         return true;
@@ -149,9 +186,15 @@ public partial class MainWindow
     {
         ShutdownAccepted?.Invoke();
         ShutdownPending = true;
+        var vm = DataContext as MainViewModel;
+        if (vm is not null)
+        {
+            vm.NotificationCenter.IsOpen = false;
+            vm.IsClosingSafely = true;
+        }
         try
         {
-            if (action == ShutdownPlan.CloseWithoutWaiting && DataContext is MainViewModel vm) _ = vm.Updates.DetachForClose();
+            if (action == ShutdownPlan.CloseWithoutWaiting && vm is not null) _ = vm.Updates.DetachForClose();
             foreach (var operation in plan.Operations) operation.Stop?.Invoke();
             // Bounded to this wind-down: it ends when the operations it asked to stop are gone.
             while (generation == _closeGeneration &&
@@ -168,6 +211,8 @@ public partial class MainWindow
             {
                 if (generation == _closeGeneration && CanCloseNormally && !CollectShutdownPlan().RequiresConfirmation)
                     CloseWithReason(WindowCloseReason.WindDown);
+                else if (generation == _closeGeneration && vm is not null)
+                    vm.IsClosingSafely = false;
             });
     }
 }
