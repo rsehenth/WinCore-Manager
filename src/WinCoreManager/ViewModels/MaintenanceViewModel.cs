@@ -222,6 +222,8 @@ public partial class MaintenanceViewModel : ViewModelBase, IModuleActivitySource
 
     partial void OnIsAwaitingAuthorizationChanged(bool value) => SyncActivity();
 
+    partial void OnIsRestartingExplorerChanged(bool value) => SyncActivity();
+
     partial void OnIsCancelRequestedChanged(bool value)
     {
         if (value) _activity.RequestCancel(); // o ícone segue a operação até ela encerrar de fato
@@ -229,9 +231,10 @@ public partial class MaintenanceViewModel : ViewModelBase, IModuleActivitySource
 
     private void SyncActivity()
     {
-        _activity.Sync(IsRunning);
-        if (!IsRunning) return;
-        if (IsAwaitingAuthorization) Activity.Wait();
+        var active = IsRunning || IsRestartingExplorer;
+        _activity.Sync(active);
+        if (!active) return;
+        if (IsRunning && IsAwaitingAuthorization) Activity.Wait();
         else Activity.Begin();
     }
 
@@ -607,6 +610,9 @@ public partial class MaintenanceViewModel : ViewModelBase, IModuleActivitySource
         }
         finally
         {
+            if (finalDiagnostic is null ||
+                ModuleNotificationFactory.ClassifyMaintenanceFinding(finalDiagnostic.Finding) is not NotificationOutcome.Success)
+                _activity.MarkIncomplete();
             EndOperation();
             if (!skipNotification && finalDiagnostic is not null)
                 Notifications?.Publish(ModuleNotificationFactory.ForMaintenanceTool(
@@ -707,6 +713,7 @@ public partial class MaintenanceViewModel : ViewModelBase, IModuleActivitySource
         _ticker?.Stop();
         _cts = null;
         _runningTool = null;
+        IsRunning = false;
         IsAwaitingAuthorization = false;
         IsCompoundOperation = false;
         CompoundProgressDeterminate = false;
@@ -718,7 +725,6 @@ public partial class MaintenanceViewModel : ViewModelBase, IModuleActivitySource
         OperationStateText = string.Empty;
         OperationPhaseText = string.Empty;
         OperationDetail = CurrentOperation = string.Empty;
-        IsRunning = false;
         PackageConflictRunning = false;
     }
 

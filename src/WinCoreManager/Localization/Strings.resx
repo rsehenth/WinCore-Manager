@@ -9434,7 +9434,7 @@ Reduz o tempo de espera dos submenus compatíveis. Não aumenta o desempenho do 
   <data name="Settings.NotificationsDescription" xml:space="preserve"><value>Controle os avisos exibidos pelo Windows ao concluir operações relevantes.</value></data>
   <data name="Settings.WindowsNotifications" xml:space="preserve"><value>Notificações do Windows</value></data>
   <data name="Settings.WindowsNotificationsDescription" xml:space="preserve"><value>Receba avisos sobre operações concluídas enquanto utiliza outras seções ou mantém o WinCore Manager em segundo plano.</value></data>
-  <data name="Settings.WindowsNotificationsPanelNote" xml:space="preserve"><value>O painel interno de notificações no Painel continua disponível mesmo quando os avisos do Windows estiverem desativados.</value></data>
+  <data name="Settings.WindowsNotificationsPanelNote" xml:space="preserve"><value>O painel interno de notificações no menu lateral continua disponível mesmo quando os avisos do Windows estiverem desativados.</value></data>
   <data name="Settings.OpenWindowsNotificationSettings" xml:space="preserve"><value>Configurações de notificações do Windows</value></data>
   <data name="Notification.Outcome.Success" xml:space="preserve"><value>Concluída</value></data>
   <data name="Notification.Outcome.Partial" xml:space="preserve"><value>Parcial</value></data>
@@ -9517,7 +9517,9 @@ Reduz o tempo de espera dos submenus compatíveis. Não aumenta o desempenho do 
   <data name="Notification.Cleanup.Recycle.TitleSuccess" xml:space="preserve"><value>Lixeira esvaziada</value></data>
   <data name="Notification.Cleanup.Recycle.TitleInconclusive" xml:space="preserve"><value>Esvaziamento da Lixeira inconclusivo</value></data>
   <data name="Notification.Cleanup.Recycle.TitleFailed" xml:space="preserve"><value>Falha ao esvaziar a Lixeira</value></data>
+  <data name="Notification.Cleanup.Recycle.TitleCancelled" xml:space="preserve"><value>Esvaziamento da Lixeira cancelado</value></data>
   <data name="Notification.Cleanup.Recycle.SummarySuccess" xml:space="preserve"><value>Lixeira esvaziada com confirmação.</value></data>
+  <data name="Notification.Cleanup.Recycle.SummaryCancelled" xml:space="preserve"><value>O esvaziamento da Lixeira foi cancelado no diálogo do Windows.</value></data>
   <data name="Notification.Cleanup.Recycle.SummaryInconclusive" xml:space="preserve"><value>A operação terminou, mas a Lixeira vazia não pôde ser confirmada.</value></data>
   <data name="Notification.Cleanup.Recycle.SummaryFailed" xml:space="preserve"><value>Não foi possível esvaziar a Lixeira.</value></data>
   <data name="Notification.Uninstaller.TitleSuccess" xml:space="preserve"><value>Desinstalação concluída</value></data>
@@ -9647,6 +9649,7 @@ Reduz o tempo de espera dos submenus compatíveis. Não aumenta o desempenho do 
   <data name="Notification.Network.Monitor.SummaryStable" xml:space="preserve"><value>Monitoramento concluído sem perda ou interrupções registradas.</value></data>
   <data name="Notification.Network.Monitor.SummaryOneInterruption" xml:space="preserve"><value>Monitoramento concluído com 1 interrupção ou perda registrada.</value></data>
   <data name="Notification.Network.Monitor.SummaryManyInterruptions" xml:space="preserve"><value>Monitoramento concluído com {0} interrupções ou perdas registradas.</value></data>
+  <data name="Notification.Network.Monitor.SummaryPacketLoss" xml:space="preserve"><value>Monitoramento concluído com perda de pacotes registrada.</value></data>
   <data name="Notification.Network.Monitor.SummaryCancelled" xml:space="preserve"><value>O monitoramento de estabilidade foi cancelado.</value></data>
   <data name="Notification.Network.Monitor.SummaryInconclusive" xml:space="preserve"><value>O monitoramento foi interrompido por alteração de rede.</value></data>
   <data name="Notification.Network.Monitor.SummaryFailed" xml:space="preserve"><value>Não foi possível concluir o monitoramento de rede.</value></data>
@@ -9684,6 +9687,8 @@ Reduz o tempo de espera dos submenus compatíveis. Não aumenta o desempenho do 
   <data name="Shutdown.Back" xml:space="preserve"><value>Voltar</value></data>
   <data name="Shutdown.ClosingSafely" xml:space="preserve"><value>Encerrando com segurança...</value></data>
   <data name="Shutdown.ClosingSafelyDetail" xml:space="preserve"><value>Cancelando operações ativas, liberando recursos e preservando o histórico e as configurações.</value></data>
+  <data name="Shutdown.ClosingSafelyWaiting" xml:space="preserve"><value>Aguardando encerramento de: {0}</value></data>
+  <data name="Shutdown.ClosingSafelyTakingLong" xml:space="preserve"><value>A operação ainda está encerrando com segurança. Você pode aguardar ou escolher uma alternativa segura abaixo.</value></data>
   <data name="Shutdown.OpCleanupRecycle" xml:space="preserve"><value>esvaziando a Lixeira do Windows</value></data>
   <data name="Shutdown.OpResidueAnalysis" xml:space="preserve"><value>analisando resíduos pós-desinstalação</value></data>
   <data name="Shutdown.OpAppValidate" xml:space="preserve"><value>validando pacotes antes da instalação</value></data>

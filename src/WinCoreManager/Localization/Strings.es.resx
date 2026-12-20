@@ -16226,7 +16226,7 @@ Reduce el tiempo de espera de los submenús compatibles. No aumenta el rendimien
   <data name="Settings.NotificationsDescription" xml:space="preserve"><value>Controle los avisos que muestra Windows al finalizar operaciones relevantes.</value></data>
   <data name="Settings.WindowsNotifications" xml:space="preserve"><value>Notificaciones de Windows</value></data>
   <data name="Settings.WindowsNotificationsDescription" xml:space="preserve"><value>Reciba avisos sobre operaciones completadas mientras utiliza otras secciones o mantiene WinCore Manager en segundo plano.</value></data>
-  <data name="Settings.WindowsNotificationsPanelNote" xml:space="preserve"><value>El panel interno de notificaciones en el Panel sigue disponible aunque los avisos de Windows estén desactivados.</value></data>
+  <data name="Settings.WindowsNotificationsPanelNote" xml:space="preserve"><value>El panel interno de notificaciones en el menú lateral sigue disponible aunque los avisos de Windows estén desactivados.</value></data>
   <data name="Settings.OpenWindowsNotificationSettings" xml:space="preserve"><value>Configuración de notificaciones de Windows</value></data>
   <data name="Notification.Outcome.Success" xml:space="preserve"><value>Completada</value></data>
   <data name="Notification.Outcome.Partial" xml:space="preserve"><value>Parcial</value></data>
@@ -16309,7 +16309,9 @@ Reduce el tiempo de espera de los submenús compatibles. No aumenta el rendimien
   <data name="Notification.Cleanup.Recycle.TitleSuccess" xml:space="preserve"><value>Papelera de reciclaje vaciada</value></data>
   <data name="Notification.Cleanup.Recycle.TitleInconclusive" xml:space="preserve"><value>Vaciado de la Papelera no concluyente</value></data>
   <data name="Notification.Cleanup.Recycle.TitleFailed" xml:space="preserve"><value>Error al vaciar la Papelera</value></data>
+  <data name="Notification.Cleanup.Recycle.TitleCancelled" xml:space="preserve"><value>Vaciado de la Papelera cancelado</value></data>
   <data name="Notification.Cleanup.Recycle.SummarySuccess" xml:space="preserve"><value>Papelera de reciclaje vaciada con confirmación.</value></data>
+  <data name="Notification.Cleanup.Recycle.SummaryCancelled" xml:space="preserve"><value>El vaciado de la Papelera fue cancelado en el diálogo de Windows.</value></data>
   <data name="Notification.Cleanup.Recycle.SummaryInconclusive" xml:space="preserve"><value>La operación finalizó, pero no se pudo confirmar que la Papelera esté vacía.</value></data>
   <data name="Notification.Cleanup.Recycle.SummaryFailed" xml:space="preserve"><value>No se pudo vaciar la Papelera de reciclaje.</value></data>
   <data name="Notification.Uninstaller.TitleSuccess" xml:space="preserve"><value>Desinstalación completada</value></data>
@@ -16439,6 +16441,7 @@ Reduce el tiempo de espera de los submenús compatibles. No aumenta el rendimien
   <data name="Notification.Network.Monitor.SummaryStable" xml:space="preserve"><value>Monitoreo finalizado sin pérdidas ni interrupciones registradas.</value></data>
   <data name="Notification.Network.Monitor.SummaryOneInterruption" xml:space="preserve"><value>Monitoreo finalizado con 1 interrupción o pérdida registrada.</value></data>
   <data name="Notification.Network.Monitor.SummaryManyInterruptions" xml:space="preserve"><value>Monitoreo finalizado con {0} interrupciones o pérdidas registradas.</value></data>
+  <data name="Notification.Network.Monitor.SummaryPacketLoss" xml:space="preserve"><value>Monitoreo finalizado con pérdida de paquetes registrada.</value></data>
   <data name="Notification.Network.Monitor.SummaryCancelled" xml:space="preserve"><value>Se canceló el monitoreo de estabilidad.</value></data>
   <data name="Notification.Network.Monitor.SummaryInconclusive" xml:space="preserve"><value>El monitoreo se interrumpió por un cambio de red.</value></data>
   <data name="Notification.Network.Monitor.SummaryFailed" xml:space="preserve"><value>No se pudo completar el monitoreo de red.</value></data>
@@ -16476,6 +16479,8 @@ Reduce el tiempo de espera de los submenús compatibles. No aumenta el rendimien
   <data name="Shutdown.Back" xml:space="preserve"><value>Volver</value></data>
   <data name="Shutdown.ClosingSafely" xml:space="preserve"><value>Cerrando de forma segura...</value></data>
   <data name="Shutdown.ClosingSafelyDetail" xml:space="preserve"><value>Cancelando operaciones activas, liberando recursos y preservando el historial y la configuración.</value></data>
+  <data name="Shutdown.ClosingSafelyWaiting" xml:space="preserve"><value>Esperando la finalización de: {0}</value></data>
+  <data name="Shutdown.ClosingSafelyTakingLong" xml:space="preserve"><value>Una operación aún se está deteniendo con seguridad. Puede esperar o elegir una opción segura abajo.</value></data>
   <data name="Shutdown.OpCleanupRecycle" xml:space="preserve"><value>vaciando la Papelera de reciclaje de Windows</value></data>
   <data name="Shutdown.OpResidueAnalysis" xml:space="preserve"><value>analizando residuos tras la desinstalación</value></data>
   <data name="Shutdown.OpAppValidate" xml:space="preserve"><value>validando paquetes antes de la instalación</value></data>

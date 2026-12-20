@@ -638,14 +638,20 @@ public partial class UninstallersViewModel : ViewModelBase, IModuleActivitySourc
         }
         finally
         {
+            var shuttingDown = ShutdownPending?.Invoke() == true;
             try
             {
-                OperationPhaseTitle = LocalizationService.Source("Uninstaller.Progress.Confirming");
-                await ScanAsync(selected);
+                if (!shuttingDown)
+                {
+                    OperationPhaseTitle = LocalizationService.Source("Uninstaller.Progress.Confirming");
+                    await ScanAsync(selected);
+                }
             }
             finally
             {
                 StopOperationTimer();
+                if (!completedNormally || cancellation.IsCancellationRequested || hasInterrupted)
+                    _activity.MarkIncomplete();
                 IsUninstalling = false;
                 IsStoppingAfterCurrent = false;
                 if (ReferenceEquals(_uninstallCts, cancellation))
@@ -675,7 +681,8 @@ public partial class UninstallersViewModel : ViewModelBase, IModuleActivitySourc
                 playedSound = _sounds?.NotifyTaskCompleted() == true;
             Notifications?.Publish(ModuleNotificationFactory.ForUninstall(
                 operationId, report, cancelledBeforeFinish: false, alreadyPlayedSound: playedSound));
-            await HandlePostUninstallFlowAsync(report, residueTargets, hasInterrupted).ConfigureAwait(true);
+            if (ShutdownPending?.Invoke() != true)
+                await HandlePostUninstallFlowAsync(report, residueTargets, hasInterrupted).ConfigureAwait(true);
         }
         else if (cancelledBeforeFinish)
         {
@@ -799,6 +806,7 @@ public partial class UninstallersViewModel : ViewModelBase, IModuleActivitySourc
     [RelayCommand(CanExecute = nameof(CanCancel))]
     private void CancelUninstall()
     {
+        _activity.RequestCancel();
         if (IsUninstalling && !IsAnalyzingPostUninstall)
         {
             IsStoppingAfterCurrent = true;

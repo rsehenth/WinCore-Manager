@@ -63,6 +63,8 @@ public partial class MaintenanceViewModel
                 _ => "Maintenance.Explorer.Status.Cancelled",
             });
             ExplorerResultText = StatusText = message;
+            if (result.Status != ExplorerRestartStatus.Restored)
+                _activity.MarkIncomplete();
             if (result.Status != ExplorerRestartStatus.Busy)
             {
                 await RecordShellActionAsync(name, "explorer.exe", result.Status switch

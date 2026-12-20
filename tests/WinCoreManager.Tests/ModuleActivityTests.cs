@@ -122,37 +122,44 @@ public sealed class ModuleActivityTests
             (AppTheme.Light, true, false),
             (AppTheme.Dark, false, true),
         };
+        var previousSystemAllows = Motion.SystemAllows;
         try
         {
             ThemeResources.Install(Application.Current.Resources, AppTheme.Dark, highContrast: false);
             window.Show();
             await System.Windows.Threading.Dispatcher.CurrentDispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.Loaded);
 
-            foreach (var (theme, hc, expectedRich) in sequence)
+            // Verify with both normal animations and reduced motion (SystemAllows == false).
+            foreach (var systemAllows in new[] { true, false })
             {
-                ThemeResources.Install(Application.Current.Resources, theme, highContrast: hc);
-                window.UpdateLayout();
-                await System.Windows.Threading.Dispatcher.CurrentDispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.Loaded);
-
-                foreach (var icon in icons)
+                Motion.SystemAllows = () => systemAllows;
+                foreach (var (theme, hc, expectedRich) in sequence)
                 {
-                    var images = FindImages(icon).ToArray();
-                    Assert.NotEmpty(images);
-                    foreach (var img in images)
+                    ThemeResources.Install(Application.Current.Resources, theme, highContrast: hc);
+                    window.UpdateLayout();
+                    await System.Windows.Threading.Dispatcher.CurrentDispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.Loaded);
+
+                    foreach (var icon in icons)
                     {
-                        var src = Assert.IsAssignableFrom<ImageSource>(img.Source);
-                        var bmp = Assert.IsType<BitmapImage>(src);
-                        Assert.NotNull(bmp.UriSource);
-                        if (expectedRich)
-                            Assert.Contains("/Assets/Visual/", bmp.UriSource!.OriginalString, StringComparison.OrdinalIgnoreCase);
-                        else
-                            Assert.Contains("/Assets/Icons/", bmp.UriSource!.OriginalString, StringComparison.OrdinalIgnoreCase);
+                        var images = FindImages(icon).ToArray();
+                        Assert.NotEmpty(images);
+                        foreach (var img in images)
+                        {
+                            var src = Assert.IsAssignableFrom<ImageSource>(img.Source);
+                            var bmp = Assert.IsType<BitmapImage>(src);
+                            Assert.NotNull(bmp.UriSource);
+                            if (expectedRich)
+                                Assert.Contains("/Assets/Visual/", bmp.UriSource!.OriginalString, StringComparison.OrdinalIgnoreCase);
+                            else
+                                Assert.Contains("/Assets/Icons/", bmp.UriSource!.OriginalString, StringComparison.OrdinalIgnoreCase);
+                        }
                     }
                 }
             }
         }
         finally
         {
+            Motion.SystemAllows = previousSystemAllows;
             window.Close();
             ThemeResources.Install(Application.Current.Resources, AppTheme.Dark, highContrast: false);
         }

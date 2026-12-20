@@ -282,6 +282,8 @@ public partial class UninstallersViewModel
         _activity.Sync(IsRunning);
         RetryScheduled();
     }
+
+    partial void OnIsAnalyzingPostUninstallChanged(bool value) => _activity.Sync(IsRunning);
     partial void OnMaintenanceRunningChanged(bool value) => RetryScheduled();
     partial void OnApplicationBusyChanged(bool value) => RetryScheduled();
 

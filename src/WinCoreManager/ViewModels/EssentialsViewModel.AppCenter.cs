@@ -420,11 +420,18 @@ public partial class EssentialsViewModel : IModuleActivitySource
             var report = await _appCenter.RunAsync(selection, packages =>
             {
                 IsValidatingApps = false;
-                return ConfirmInstallation(packages);
+                Activity.Wait();
+                var accepted = ConfirmInstallation(packages);
+                if (accepted) Activity.Begin();
+                else _activity.MarkIncomplete();
+                return accepted;
             }, reserve, ((IProgress<AppInstallProgress>)progress).Report, token);
             LastInstallReport = report;
             InstallationProgress = report.Results;
             var installed = report.Results.Where(item => item.State is AppInstallState.Installed or AppInstallState.AlreadyInstalled).ToArray();
+            if (report.QueueBlocked || report.RevalidationFailed ||
+                report.Results.Any(item => item.State is AppInstallState.Failed or AppInstallState.Cancelled))
+                _activity.MarkIncomplete();
             // One effect per finished install batch, only when every requested app is now installed.
             var playedSound = false;
             if (!report.QueueBlocked && !report.RevalidationFailed && installed.Any(item => item.State == AppInstallState.Installed) &&
@@ -445,6 +452,7 @@ public partial class EssentialsViewModel : IModuleActivitySource
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
+            _activity.RequestCancel();
             InstallationProgress = selection.Select(id => new AppInstallProgress(id, AppInstallState.Cancelled)).ToArray();
             var cancelReport = new AppInstallReport(InstallationProgress, QueueBlocked: false, HistoryIncomplete: false);
             if (ModuleNotificationFactory.ForAppInstall(installOperationId, cancelReport, selection.Length, alreadyPlayedSound: false) is { } cancelNotification)
@@ -452,6 +460,7 @@ public partial class EssentialsViewModel : IModuleActivitySource
         }
         catch (Exception ex) when (AppCenterFailure(ex))
         {
+            _activity.MarkIncomplete();
             DiagnosticTrace.Operation("app-center.install", ex, "see package recovery");
             AppCenterError = "InstallationFailed";
             var failedResults = selection.Select(id => new AppInstallProgress(id, AppInstallState.Failed)).ToArray();
@@ -473,8 +482,14 @@ public partial class EssentialsViewModel : IModuleActivitySource
 
     private void TrackAppCenterActivity()
     {
-        RefreshAppCenterCommand.PropertyChanged += (_, _) => SyncActivity();
-        InstallSelectedAppsCommand.PropertyChanged += (_, _) => SyncActivity();
+        RefreshAppCenterCommand.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(IAsyncRelayCommand.IsRunning)) SyncActivity();
+        };
+        InstallSelectedAppsCommand.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(IAsyncRelayCommand.IsRunning)) SyncActivity();
+        };
     }
 
     private void SyncActivity() =>

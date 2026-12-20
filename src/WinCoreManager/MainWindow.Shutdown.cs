@@ -14,6 +14,8 @@ public partial class MainWindow
     /// <summary>Raised once the person accepts closing, before any operation is asked to stop.</summary>
     internal event Action? ShutdownAccepted;
     private int _closeGeneration;
+    internal TimeSpan ClosingSafelyGracePeriod { get; set; } = TimeSpan.FromSeconds(8);
+    private bool _closingSafelyAllowBackground;
     private volatile bool _shutdownPending;
     internal bool ShutdownPending
     {
@@ -60,6 +62,12 @@ public partial class MainWindow
         Add("maintenance.tool", "Message.Maintenance", loc.Format("Shutdown.OpTool", tool), ShutdownBehavior.CancelRequest,
             () => maintenance.IsRunning && !maintenance.ObservingNativeTool && !maintenance.RunningRepair && !maintenance.RunningServicingDiagnostic,
             () => Run(maintenance.CancelCommand));
+        Add("maintenance.explorer", "Message.Maintenance", loc["Maintenance.Native.Explorer.Title"], ShutdownBehavior.Critical,
+            () => maintenance.IsRestartingExplorer,
+            criticalReason: loc["Shutdown.CriticalReason.SystemTransaction"]);
+        Add("maintenance.advanced-startup", "Message.Maintenance", loc["Maintenance.Native.AdvancedStartup.Title"], ShutdownBehavior.Critical,
+            () => maintenance.IsAdvancedStartupPending,
+            criticalReason: loc["Shutdown.CriticalReason.SystemTransaction"]);
 
         var uninstallers = vm.Uninstallers;
         Add("uninstaller.run", "Message.Uninstaller", uninstallers.CurrentOperation.Length > 0
@@ -132,10 +140,16 @@ public partial class MainWindow
             () => vm.ProcessMonitor.ActionInProgress,
             criticalReason: loc["Shutdown.CriticalReason.ProcessAction"]);
 
-        // A package reservation no module above claims keeps the old guarantee: wait for it.
+        // A package reservation or local write no module above claims keeps the guarantee: wait for it.
+        var hasClaimedPackageReservation = operations.Any(op =>
+            op.Id is "updates.queue" or "updates.recovery" or "appcenter.install" or "uninstaller.run" or "maintenance.repair" or "windowsapps.remove");
+        if (!hasClaimedPackageReservation)
+            Add("unknown.reservation", "Shutdown.ModuleApp", loc["Shutdown.OpUnknown"], ShutdownBehavior.Critical,
+                () => updates.HasExternalReservation,
+                criticalReason: loc["Shutdown.CriticalReason.ExternalReservation"]);
         if (!operations.Any(op => op.Behavior != ShutdownBehavior.Query))
             Add("unknown", "Shutdown.ModuleApp", loc["Shutdown.OpUnknown"], ShutdownBehavior.Critical,
-                () => updates.HasExternalReservation || !LocalWritesIdle(vm),
+                () => !LocalWritesIdle(vm),
                 criticalReason: loc["Shutdown.CriticalReason.ExternalReservation"]);
 
         return new(operations, ScheduledUninstallName(vm), updates.CanCloseWithoutWaiting);
@@ -163,23 +177,65 @@ public partial class MainWindow
         ShutdownPending = false;
         if (action == ShutdownPlan.RunInBackground)
         {
-            if (vm is not null) vm.IsClosingSafely = false;
+            SetClosingSafelyVisualState(active: false);
             return offerBackground && TryRunInBackground();
         }
         if (action is null or ShutdownPlan.Keep)
         {
-            if (vm is not null) vm.IsClosingSafely = false;
+            SetClosingSafelyVisualState(active: false);
             return false;
         }
         var live = CollectShutdownPlan();
         if (!live.Actions.Contains(action))
         {
-            if (vm is not null) vm.IsClosingSafely = false;
+            SetClosingSafelyVisualState(active: false);
             return false;
         }
         if (alwaysClose && settings is not null) settings.AskBeforeClosing = false;
+        _closingSafelyAllowBackground = offerBackground;
         await WindDownAsync(live, action, generation);
         return true;
+    }
+
+    private void SetClosingSafelyVisualState(bool active)
+    {
+        if (DataContext is MainViewModel vm)
+            vm.IsClosingSafely = active;
+        SidebarPanel.IsEnabled = !active;
+        MainContentPanel.IsEnabled = !active;
+        if (!active)
+        {
+            ClosingSafelyStatusText.Text = string.Empty;
+            ClosingSafelyStatusText.Visibility = Visibility.Collapsed;
+            ClosingSafelyFallbackPanel.Visibility = Visibility.Collapsed;
+            ClosingSafelyBackgroundButton.Visibility = Visibility.Collapsed;
+            ClosingSafelyDetachButton.Visibility = Visibility.Collapsed;
+        }
+        else
+        {
+            ClosingSafelyOverlay.Focus();
+        }
+    }
+
+    private void OnClosingSafelyReturnClick(object sender, RoutedEventArgs e)
+    {
+        ++_closeGeneration;
+        ShutdownPending = false;
+        SetClosingSafelyVisualState(active: false);
+    }
+
+    private void OnClosingSafelyBackgroundClick(object sender, RoutedEventArgs e)
+    {
+        ++_closeGeneration;
+        ShutdownPending = false;
+        SetClosingSafelyVisualState(active: false);
+        _ = TryRunInBackground();
+    }
+
+    private void OnClosingSafelyDetachClick(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is MainViewModel vm)
+            _ = vm.Updates.DetachForClose();
     }
 
     private async Task WindDownAsync(ShutdownPlan plan, string action, int generation)
@@ -187,19 +243,43 @@ public partial class MainWindow
         ShutdownAccepted?.Invoke();
         ShutdownPending = true;
         var vm = DataContext as MainViewModel;
-        if (vm is not null)
-        {
-            vm.NotificationCenter.IsOpen = false;
-            vm.IsClosingSafely = true;
-        }
+        if (vm is not null) vm.NotificationCenter.IsOpen = false;
+        SetClosingSafelyVisualState(active: true);
+        var startedAt = DateTime.UtcNow;
+        var fallbackShown = false;
         try
         {
             if (action == ShutdownPlan.CloseWithoutWaiting && vm is not null) _ = vm.Updates.DetachForClose();
             foreach (var operation in plan.Operations) operation.Stop?.Invoke();
-            // Bounded to this wind-down: it ends when the operations it asked to stop are gone.
-            while (generation == _closeGeneration &&
-                   plan.Operations.Any(operation => operation.Wait && operation.IsActive()))
+            // Bounded to this wind-down: it ends when the operations it asked to stop are gone,
+            // and exposes safe non-destructive escape options if stopping takes longer than expected.
+            while (generation == _closeGeneration)
+            {
+                var remaining = plan.Operations.Where(operation => operation.Wait && operation.IsActive()).ToArray();
+                if (remaining.Length == 0) break;
+
+                var loc = LocalizationService.Current;
+                var names = string.Join(", ", remaining.Select(op => op.Description).Distinct());
+                ClosingSafelyStatusText.Text = loc.Format("Shutdown.ClosingSafelyWaiting", names);
+                ClosingSafelyStatusText.Visibility = Visibility.Visible;
+
+                var canDetach = vm?.Updates.CanCloseWithoutWaiting == true;
+                var canBackground = _closingSafelyAllowBackground && _createTray is not null &&
+                    !UpdateSessionPending && vm?.Benchmark?.IsBusy != true &&
+                    !OwnedWindows.OfType<Window>().Any(w => w.IsVisible && w is not ShutdownDialog);
+                if (canDetach || DateTime.UtcNow - startedAt >= ClosingSafelyGracePeriod)
+                {
+                    ClosingSafelyBackgroundButton.Visibility = canBackground ? Visibility.Visible : Visibility.Collapsed;
+                    ClosingSafelyDetachButton.Visibility = canDetach ? Visibility.Visible : Visibility.Collapsed;
+                    if (!fallbackShown)
+                    {
+                        fallbackShown = true;
+                        ClosingSafelyFallbackPanel.Visibility = Visibility.Visible;
+                        ClosingSafelyReturnButton.Focus();
+                    }
+                }
                 await Task.Delay(200);
+            }
         }
         finally
         {
@@ -211,8 +291,8 @@ public partial class MainWindow
             {
                 if (generation == _closeGeneration && CanCloseNormally && !CollectShutdownPlan().RequiresConfirmation)
                     CloseWithReason(WindowCloseReason.WindDown);
-                else if (generation == _closeGeneration && vm is not null)
-                    vm.IsClosingSafely = false;
+                else if (generation == _closeGeneration)
+                    SetClosingSafelyVisualState(active: false);
             });
     }
 }

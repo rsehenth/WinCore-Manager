@@ -181,11 +181,21 @@ public sealed partial class NetworkScannerViewModel : ViewModelBase
         LoadAdapters();
     }
 
+    internal event Action? CancelRequested;
+
     [RelayCommand]
     private void Cancel()
     {
+        if (IsScanning) CancelRequested?.Invoke();
         try { _cts?.Cancel(); }
         catch (ObjectDisposedException) { }
+    }
+
+    internal async Task ShutdownAsync()
+    {
+        Cancel();
+        for (var i = 0; i < 40 && IsScanning; i++)
+            await Task.Delay(50).ConfigureAwait(false);
     }
 
     internal void LoadAdapters(IReadOnlyList<AdapterInfo>? source = null, string? preserveId = null)
@@ -377,6 +387,9 @@ public sealed partial class NetworkScannerViewModel : ViewModelBase
                 ShowEta = false;
                 EtaText = string.Empty;
                 ApplyView();
+                Notifications?.Publish(ModuleNotificationFactory.ForNetworkScan(
+                    $"network:scan:{_currentRun?.Id ?? Guid.NewGuid().ToString("N")}",
+                    ScanOutcome.Cancelled, _allRows.Count, _currentRun?.Id));
             }
             catch (Exception ex)
             {
@@ -387,6 +400,9 @@ public sealed partial class NetworkScannerViewModel : ViewModelBase
                 ShowEta = false;
                 EtaText = string.Empty;
                 ApplyView();
+                Notifications?.Publish(ModuleNotificationFactory.ForNetworkScan(
+                    $"network:scan:{Guid.NewGuid():N}",
+                    ScanOutcome.Failed, _allRows.Count, _currentRun?.Id));
             }
             finally
             {

@@ -973,8 +973,10 @@ public partial class App : Application
             DispatcherUnhandledException -= OnDispatcherUnhandledException;
             AppDomain.CurrentDomain.UnhandledException -= OnDomainUnhandledException;
             TaskScheduler.UnobservedTaskException -= OnUnobservedTaskException;
+            Services?.GetService<WinCoreManager.Services.Notifications.IOperationNotificationService>()?.Dispose();
             Services?.GetService<ISoundService>()?.Dispose();
             Services?.GetService<OptimizationService>()?.Dispose();
+            SessionTempCleanup.CleanCurrentSession(Services?.GetService<ISettingsService>()?.DataDirectory);
             try
             {
                 if (Services?.GetService<IHistoryService>() is HistoryService history)

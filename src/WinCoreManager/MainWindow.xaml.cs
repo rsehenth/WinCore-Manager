@@ -32,8 +32,13 @@ public partial class MainWindow : Window
         !viewModel.Updates.IsPreparingResume;
 
     private static bool OtherOperationsIdle(MainViewModel viewModel) =>
-        !viewModel.Maintenance.IsRunning && !viewModel.Uninstallers.IsRunning &&
-        !viewModel.Updates.HasExternalReservation && LocalWritesIdle(viewModel);
+        !viewModel.Maintenance.IsRunning && !viewModel.Maintenance.IsRestartingExplorer &&
+        !viewModel.Maintenance.IsAdvancedStartupPending && !viewModel.Uninstallers.IsRunning &&
+        !viewModel.Updates.HasExternalReservation &&
+        viewModel.Network?.Scanner.IsScanning != true &&
+        viewModel.Network?.DnsBenchmark?.IsRunning != true &&
+        viewModel.Network?.Diagnostics?.IsRunning != true &&
+        LocalWritesIdle(viewModel);
 
     private static bool LocalWritesIdle(MainViewModel viewModel) =>
         !viewModel.Startup.ApplyCommand.IsRunning && !viewModel.Cleanup.EmptyCommand.IsRunning && !viewModel.Cleanup.EmptyNativeCommand.IsRunning &&
@@ -74,9 +79,11 @@ public partial class MainWindow : Window
         viewModel.Settings.RequestOpenSettings = () => ExecuteTrayCommand(TrayCommand.Settings);
         viewModel.Settings.RequestAdministratorRestart = () => RestartAsAdministratorAsync(viewModel);
         viewModel.Sensors.RequestAdministratorRestart = viewModel.Settings.RequestAdministratorRestart;
-        // Accepting a close discards a scheduled uninstall before anything else can start it.
+        // Accepting a close discards a scheduled uninstall and stops background interruption polling.
         viewModel.Uninstallers.ShutdownPending = () => ShutdownPending;
         ShutdownAccepted += viewModel.Uninstallers.DiscardScheduledForShutdown;
+        ShutdownAccepted += viewModel.Updates.StopInterruptionPolling;
+        ShutdownStarted += viewModel.Updates.StopInterruptionPolling;
         viewModel.Startup.RequestAdministratorRestart = viewModel.Settings.RequestAdministratorRestart;
         viewModel.Maintenance.CancelConfirmHandler ??= (title, message) => Task.FromResult(
             LocalizedDialog.Confirm(this, title, message, "Maintenance.CancelTerminate"));
@@ -205,6 +212,7 @@ public partial class MainWindow : Window
         SourceInitialized += (_, _) => WindowEffects.Apply(this);
         Activated += (_, _) =>
         {
+            if (ShutdownPending) return;
             UpdateSensors();
             viewModel.Dashboard.Activation.RefreshOnReturn();
             viewModel.Updates.RefreshInterruptionState();
@@ -218,6 +226,7 @@ public partial class MainWindow : Window
             var reason = _closeReason;
             if (reason is WindowCloseReason.Application or WindowCloseReason.WindowsSession) return;
             if (_restartingAsAdministrator) { e.Cancel = true; return; }
+            if (ShutdownPending && reason != WindowCloseReason.WindDown) { e.Cancel = true; return; }
             if (_shutdownCleanup is { } cleanup)
             {
                 e.Cancel = !cleanup.IsCompleted;
@@ -267,6 +276,7 @@ public partial class MainWindow : Window
         try
         {
             await Task.WhenAll(viewModel.Benchmark?.ShutdownAsync() ?? Task.CompletedTask,
+                viewModel.Network?.Scanner.ShutdownAsync() ?? Task.CompletedTask,
                 App.Services?.GetService<DnsBenchmarkEngine>()?.ShutdownAsync() ?? Task.CompletedTask,
                 viewModel.Network?.Diagnostics?.ShutdownAsync() ?? Task.CompletedTask,
                 viewModel.Sensors.CloseAsync(), viewModel.ProcessMonitor.CloseAsync()).WaitAsync(TimeSpan.FromSeconds(15));
@@ -277,7 +287,8 @@ public partial class MainWindow : Window
         }
         finally
         {
-            SessionTempCleanup.CleanCurrentSession(App.Services?.GetService<ISettingsService>()?.DataDirectory);
+            var dataDir = App.Services?.GetService<ISettingsService>()?.DataDirectory;
+            await Task.Run(() => SessionTempCleanup.CleanCurrentSession(dataDir));
         }
     }
 

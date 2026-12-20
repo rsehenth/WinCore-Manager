@@ -63,6 +63,9 @@ public sealed class ModuleActivityRun(ModuleIcon icon)
     }
 
     public void RequestCancel() => _cancelRequested = true;
+
+    /// <summary>Marks the active run as ended without completion (failure, timeout, or declined prompt).</summary>
+    public void MarkIncomplete() => _cancelRequested = true;
 }
 
 /// <summary>Módulo que informa a atividade real ao cabeçalho e à sidebar.</summary>

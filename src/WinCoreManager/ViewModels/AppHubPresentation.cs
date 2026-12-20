@@ -16,6 +16,8 @@ public sealed partial class AppHubPresentation : FunctionalPresentation
     private readonly EssentialsViewModel _model;
     private readonly Dictionary<string, AppHubCard> _cards = new(StringComparer.Ordinal);
 
+    public ModuleActivityTracker Activity => _model.Activity;
+
     internal AppHubPresentation(EssentialsViewModel model)
     {
         _model = model;

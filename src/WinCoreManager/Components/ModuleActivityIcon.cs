@@ -242,10 +242,12 @@ public sealed class ModuleActivityIcon : Grid
             var (target, property, rest) = list[i];
             // A base recebe o repouso; a animação parte da posição anterior e termina nele.
             target.SetValue(property, rest);
-            ((IAnimatable)target).BeginAnimation(property, new DoubleAnimation((double)from[i], rest, duration)
+            var animation = new DoubleAnimation((double)from[i], rest, duration)
             {
                 EasingFunction = easing, FillBehavior = FillBehavior.Stop,
-            });
+            };
+            Timeline.SetDesiredFrameRate(animation, 30);
+            ((IAnimatable)target).BeginAnimation(property, animation);
         }
     }
 

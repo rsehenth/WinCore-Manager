@@ -23,7 +23,11 @@ public partial class MainWindow
 
     internal void EnableBackground(Func<ISystemTray>? createTray = null) =>
         _createTray = createTray ?? (() => new SystemTray(this, () => Model.Settings.WidgetActive,
-            ExecuteTrayCommand, RestoreFromBackground));
+            ExecuteTrayCommand, () =>
+            {
+                if (_inBackground) RestoreFromBackground();
+                else DisposeTrayInstance();
+            }));
 
     private ISystemTray? EnsureTrayInstance()
     {
@@ -90,7 +94,9 @@ public partial class MainWindow
     private void OnTrayBalloonActivated(TrayBalloonActivatedEventArgs args)
     {
         if (_backgroundResourcesReleased || ShutdownPending || !IsEnabled || _askingAboutClose) return;
+        var hasVisibleModal = OwnedWindows.OfType<Window>().Any(w => w.IsVisible);
         RestoreFromBackground();
+        if (hasVisibleModal) return;
         _notificationChannel?.RaiseActivated(new NativeNotificationClick(args.OperationId, args.IsAmbiguous));
     }
 
@@ -239,7 +245,7 @@ public partial class MainWindow
 
     internal void ExecuteTrayCommand(TrayCommand command)
     {
-        if (_backgroundResourcesReleased || !IsEnabled || _askingAboutClose) return;
+        if (_backgroundResourcesReleased || ShutdownPending || !IsEnabled || _askingAboutClose) return;
         switch (command)
         {
             case TrayCommand.Open:

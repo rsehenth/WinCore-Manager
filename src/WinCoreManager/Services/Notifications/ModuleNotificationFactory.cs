@@ -289,7 +289,8 @@ internal static class ModuleNotificationFactory
         bool success,
         bool inconclusive,
         long? recoveredBytes,
-        bool alreadyPlayedSound)
+        bool alreadyPlayedSound,
+        bool cancelled = false)
     {
         NotificationOutcome outcome;
         NotificationText title;
@@ -302,6 +303,12 @@ internal static class ModuleNotificationFactory
             summary = recoveredBytes is { } bytes
                 ? new("Notification.Cleanup.Files.SummaryFreed", new NotificationByteArg(bytes))
                 : new("Notification.Cleanup.Recycle.SummarySuccess");
+        }
+        else if (cancelled)
+        {
+            outcome = NotificationOutcome.Cancelled;
+            title = new("Notification.Cleanup.Recycle.TitleCancelled");
+            summary = new("Notification.Cleanup.Recycle.SummaryCancelled");
         }
         else if (inconclusive)
         {
@@ -676,6 +683,8 @@ internal static class ModuleNotificationFactory
             ExplorerRestartStatus.Restored => (NotificationOutcome.Success, "Notification.Maintenance.TitleSuccess", "Maintenance.Explorer.Status.Restored"),
             ExplorerRestartStatus.Unverified => (NotificationOutcome.Inconclusive, "Notification.Maintenance.TitleInconclusive", "Maintenance.Explorer.Status.Unverified"),
             ExplorerRestartStatus.Cancelled => (NotificationOutcome.Cancelled, "Notification.Maintenance.TitleCancelled", "Maintenance.Explorer.Status.Cancelled"),
+            ExplorerRestartStatus.NotAvailable => (NotificationOutcome.Failure, "Notification.Maintenance.TitleFailed", "Maintenance.Explorer.Status.NotAvailable"),
+            ExplorerRestartStatus.TerminateFailed => (NotificationOutcome.Failure, "Notification.Maintenance.TitleFailed", "Maintenance.Explorer.Status.TerminateFailed"),
             _ => (NotificationOutcome.Failure, "Notification.Maintenance.TitleFailed", "Maintenance.Explorer.Status.StartFailed"),
         };
         var title = new NotificationText(titleKey);
@@ -716,7 +725,8 @@ internal static class ModuleNotificationFactory
     internal static OperationNotificationRequest ForBenchmarkRun(
         BenchmarkRun run,
         bool hasMeasuredData,
-        bool alreadyPlayedSound)
+        bool alreadyPlayedSound,
+        bool historySaved = true)
     {
         var outcome = run.Outcome switch
         {
@@ -772,14 +782,15 @@ internal static class ModuleNotificationFactory
             summary,
             title,
             summary,
-            new NotificationTarget(NotificationModule.Benchmark, SubSection: subSection, ResultId: run.Id),
+            new NotificationTarget(NotificationModule.Benchmark, SubSection: subSection, ResultId: historySaved ? run.Id : null),
             AlreadyPlayedSound: alreadyPlayedSound);
     }
 
     internal static OperationNotificationRequest ForStressTest(
         BenchmarkRun run,
         StressResult stress,
-        bool alreadyPlayedSound)
+        bool alreadyPlayedSound,
+        bool historySaved = true)
     {
         var (outcome, titleKey, summaryKey) = stress.Reason switch
         {
@@ -807,7 +818,7 @@ internal static class ModuleNotificationFactory
             summary,
             title,
             summary,
-            new NotificationTarget(NotificationModule.Benchmark, SubSection: "Stress", ResultId: run.Id),
+            new NotificationTarget(NotificationModule.Benchmark, SubSection: "Stress", ResultId: historySaved ? run.Id : null),
             AlreadyPlayedSound: alreadyPlayedSound);
     }
 
@@ -1013,9 +1024,11 @@ internal static class ModuleNotificationFactory
                 {
                     outcome = NotificationOutcome.Partial;
                     title = new("Notification.Network.Monitor.TitleIssues");
-                    summary = result.Interruptions == 1
-                        ? new("Notification.Network.Monitor.SummaryOneInterruption")
-                        : new("Notification.Network.Monitor.SummaryManyInterruptions", result.Interruptions);
+                    summary = result.Interruptions == 0
+                        ? new("Notification.Network.Monitor.SummaryPacketLoss")
+                        : result.Interruptions == 1
+                            ? new("Notification.Network.Monitor.SummaryOneInterruption")
+                            : new("Notification.Network.Monitor.SummaryManyInterruptions", result.Interruptions);
                 }
                 else
                 {

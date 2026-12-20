@@ -95,12 +95,11 @@ internal static class SessionTempCleanup
             if (attrs.HasFlag(FileAttributes.Directory) || attrs.HasFlag(FileAttributes.ReparsePoint))
                 return;
 
-            // Verify the file is not currently held open by any handle before deleting.
-            using (new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+            // Atomically verify exclusive access and delete on handle close (eliminates TOCTOU window).
+            using (new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None, 1, FileOptions.DeleteOnClose))
             {
             }
 
-            File.Delete(path);
             removed++;
         }
         catch (FileNotFoundException)

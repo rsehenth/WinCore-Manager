@@ -103,16 +103,19 @@ public static class NotificationDeliveryPolicy
 public sealed class OperationNotificationService : IOperationNotificationService
 {
     public const int MaxRecentNotifications = 30;
+    public const int MaxSeenOperationIds = 512;
 
     private readonly ISettingsService _settings;
     private readonly Action<Action> _dispatch;
+    private readonly object _sync = new();
     private readonly ObservableCollection<OperationNotification> _items = [];
     private readonly HashSet<string> _seenOperationIds = new(StringComparer.Ordinal);
+    private readonly Queue<string> _seenOrder = new();
     private readonly List<OperationNotificationRequest> _deferredDuringBenchmark = [];
     private INotificationContextProvider? _contextProvider;
     private INativeNotificationChannel? _nativeChannel;
     private bool _benchmarkMeasuring;
-    private bool _disposed;
+    private volatile bool _disposed;
 
     public OperationNotificationService(ISettingsService settings, Action<Action>? dispatch = null)
     {
@@ -131,63 +134,100 @@ public sealed class OperationNotificationService : IOperationNotificationService
     public event Action<OperationNotification>? OpenNotificationRequested;
     public event Action? OpenPanelRequested;
 
-    public void AttachContextProvider(INotificationContextProvider provider) => _contextProvider = provider;
+    public void AttachContextProvider(INotificationContextProvider provider)
+    {
+        lock (_sync) _contextProvider = provider;
+    }
 
     public void AttachNativeChannel(INativeNotificationChannel channel)
     {
-        if (ReferenceEquals(_nativeChannel, channel)) return;
-        if (_nativeChannel is not null) _nativeChannel.Activated -= OnNativeChannelActivated;
-        _nativeChannel = channel;
-        _nativeChannel.Activated += OnNativeChannelActivated;
+        lock (_sync)
+        {
+            if (ReferenceEquals(_nativeChannel, channel)) return;
+            if (_nativeChannel is not null) _nativeChannel.Activated -= OnNativeChannelActivated;
+            _nativeChannel = channel;
+            _nativeChannel.Activated += OnNativeChannelActivated;
+        }
     }
 
     public void DetachNativeChannel(INativeNotificationChannel channel)
     {
-        if (!ReferenceEquals(_nativeChannel, channel)) return;
-        _nativeChannel.Activated -= OnNativeChannelActivated;
-        _nativeChannel = null;
+        lock (_sync)
+        {
+            if (!ReferenceEquals(_nativeChannel, channel)) return;
+            _nativeChannel.Activated -= OnNativeChannelActivated;
+            _nativeChannel = null;
+        }
     }
 
     public bool Publish(OperationNotificationRequest request)
     {
         if (_disposed || string.IsNullOrWhiteSpace(request.OperationId)) return false;
 
-        var accepted = false;
+        bool isNew;
+        lock (_sync)
+        {
+            if (_disposed) return false;
+            isNew = !_seenOperationIds.Contains(request.OperationId);
+            if (!isNew && !request.AllowUpdateExisting) return false;
+            if (isNew) RecordSeenLocked(request.OperationId);
+        }
+
         _dispatch(() =>
         {
             if (_disposed) return;
 
             var existing = _items.FirstOrDefault(item => string.Equals(item.OperationId, request.OperationId, StringComparison.Ordinal));
-            if (_seenOperationIds.Contains(request.OperationId))
+            if (!isNew)
             {
                 if (!request.AllowUpdateExisting || existing is null) return;
                 existing.Update(request);
                 MoveToTop(existing);
                 NotifyCollectionSummaryChanged();
-                accepted = true;
                 HandleNativeDelivery(request);
                 return;
             }
 
-            _seenOperationIds.Add(request.OperationId);
-            var item = new OperationNotification(request);
-            _items.Insert(0, item);
-            while (_items.Count > MaxRecentNotifications)
-                _items.RemoveAt(_items.Count - 1);
+            if (existing is not null)
+            {
+                existing.Update(request);
+                MoveToTop(existing);
+            }
+            else
+            {
+                var item = new OperationNotification(request);
+                _items.Insert(0, item);
+                while (_items.Count > MaxRecentNotifications)
+                    _items.RemoveAt(_items.Count - 1);
+            }
 
             NotifyCollectionSummaryChanged();
-            accepted = true;
             HandleNativeDelivery(request);
         });
-        return accepted;
+        return true;
+    }
+
+    private void RecordSeenLocked(string operationId)
+    {
+        if (!_seenOperationIds.Add(operationId)) return;
+        _seenOrder.Enqueue(operationId);
+        while (_seenOrder.Count > MaxSeenOperationIds)
+        {
+            var oldest = _seenOrder.Dequeue();
+            _seenOperationIds.Remove(oldest);
+        }
     }
 
     public void SetBenchmarkMeasuring(bool measuring)
     {
         _dispatch(() =>
         {
-            if (_disposed || _benchmarkMeasuring == measuring) return;
-            _benchmarkMeasuring = measuring;
+            if (_disposed) return;
+            lock (_sync)
+            {
+                if (_benchmarkMeasuring == measuring) return;
+                _benchmarkMeasuring = measuring;
+            }
             if (!measuring) FlushDeferredNative();
         });
     }
@@ -264,12 +304,21 @@ public sealed class OperationNotificationService : IOperationNotificationService
     {
         if (request.SuppressNative) return;
         var context = CaptureContext();
-        if (_benchmarkMeasuring || context.IsBenchmarkMeasuring)
+        bool measuring;
+        lock (_sync) measuring = _benchmarkMeasuring;
+        if (measuring || context.IsBenchmarkMeasuring)
         {
-            if (_settings.Settings.WindowsNotificationsEnabled &&
-                !_deferredDuringBenchmark.Any(d => string.Equals(d.OperationId, request.OperationId, StringComparison.Ordinal)))
+            if (_settings.Settings.WindowsNotificationsEnabled)
             {
-                _deferredDuringBenchmark.Add(request);
+                lock (_sync)
+                {
+                    if (!_deferredDuringBenchmark.Any(d => string.Equals(d.OperationId, request.OperationId, StringComparison.Ordinal)))
+                    {
+                        if (_deferredDuringBenchmark.Count >= MaxRecentNotifications)
+                            _deferredDuringBenchmark.RemoveAt(0);
+                        _deferredDuringBenchmark.Add(request);
+                    }
+                }
             }
             return;
         }
@@ -282,13 +331,18 @@ public sealed class OperationNotificationService : IOperationNotificationService
 
     private void FlushDeferredNative()
     {
-        if (_deferredDuringBenchmark.Count == 0) return;
-        var pending = _deferredDuringBenchmark.ToArray();
-        _deferredDuringBenchmark.Clear();
-
-        if (!_settings.Settings.WindowsNotificationsEnabled) return;
         var context = CaptureContext();
         if (context.IsBenchmarkMeasuring) return;
+
+        OperationNotificationRequest[] pending;
+        lock (_sync)
+        {
+            if (_deferredDuringBenchmark.Count == 0) return;
+            pending = _deferredDuringBenchmark.ToArray();
+            _deferredDuringBenchmark.Clear();
+        }
+
+        if (!_settings.Settings.WindowsNotificationsEnabled) return;
 
         var eligible = pending
             .Where(request => NotificationDeliveryPolicy.ShouldDeliverNative(request, context, windowsNotificationsEnabled: true))
@@ -336,7 +390,9 @@ public sealed class OperationNotificationService : IOperationNotificationService
 
     private void TrySendToNativeChannel(NativeNotificationPayload payload)
     {
-        if (_nativeChannel is not { } channel) return;
+        INativeNotificationChannel? channel;
+        lock (_sync) channel = _nativeChannel;
+        if (channel is null) return;
         try
         {
             _ = channel.TryShow(payload);
@@ -363,19 +419,26 @@ public sealed class OperationNotificationService : IOperationNotificationService
 
     private NotificationWindowContext CaptureContext()
     {
-        if (_contextProvider is null)
-            return new NotificationWindowContext(false, false, false, false, null, null, _benchmarkMeasuring);
+        INotificationContextProvider? provider;
+        bool measuring;
+        lock (_sync)
+        {
+            provider = _contextProvider;
+            measuring = _benchmarkMeasuring;
+        }
+        if (provider is null)
+            return new NotificationWindowContext(false, false, false, false, null, null, measuring);
         try
         {
-            var captured = _contextProvider.Capture();
-            return _benchmarkMeasuring && !captured.IsBenchmarkMeasuring
+            var captured = provider.Capture();
+            return measuring && !captured.IsBenchmarkMeasuring
                 ? captured with { IsBenchmarkMeasuring = true }
                 : captured;
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             DiagnosticTrace.Operation("notifications.context", ex, "falling back to default notification context");
-            return new NotificationWindowContext(false, false, false, false, null, null, _benchmarkMeasuring);
+            return new NotificationWindowContext(false, false, false, false, null, null, measuring);
         }
     }
 
@@ -404,15 +467,21 @@ public sealed class OperationNotificationService : IOperationNotificationService
 
     public void Dispose()
     {
-        if (_disposed) return;
-        _disposed = true;
-        LocalizationService.Current.PropertyChanged -= OnLocalizationChanged;
-        if (_nativeChannel is not null)
+        lock (_sync)
         {
-            _nativeChannel.Activated -= OnNativeChannelActivated;
-            _nativeChannel = null;
+            if (_disposed) return;
+            _disposed = true;
+            if (_nativeChannel is not null)
+            {
+                _nativeChannel.Activated -= OnNativeChannelActivated;
+                _nativeChannel = null;
+            }
+            _contextProvider = null;
+            _deferredDuringBenchmark.Clear();
+            _seenOperationIds.Clear();
+            _seenOrder.Clear();
         }
-        _deferredDuringBenchmark.Clear();
+        LocalizationService.Current.PropertyChanged -= OnLocalizationChanged;
     }
 
     private static void UiDispatch(Action action)

@@ -234,9 +234,10 @@ public partial class CleanupViewModel : ViewModelBase, IModuleActivitySource
         {
             var emptied = await _service.EmptyAsync(_snapshot, selection, confirmed, _confirmation.Owner);
             Message = emptied.Message;
+            if (!emptied.Success) _activity.MarkIncomplete();
             var playedSound = emptied.Success && _sounds?.NotifyTaskCompleted() == true;
             Notifications?.Publish(ModuleNotificationFactory.ForCleanupRecycleBin(
-                operationId, emptied.Success, emptied.IsInconclusive, emptied.RecoveredBytes, playedSound));
+                operationId, emptied.Success, emptied.IsInconclusive, emptied.RecoveredBytes, playedSound, emptied.IsCancelled));
             await LoadAsync();
         }
         finally

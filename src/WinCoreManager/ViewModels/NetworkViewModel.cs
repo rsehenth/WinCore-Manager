@@ -16,9 +16,30 @@ public sealed partial class NetworkViewModel : ViewModelBase, IModuleActivitySou
         DnsBenchmark = dnsBenchmark;
         Diagnostics = diagnostics;
         // Varreduras, DNS e diagnósticos agregados num só sinal; trocar de aba não encerra a atividade.
-        scanner.PropertyChanged += (_, _) => SyncActivity();
-        if (dnsBenchmark is not null) dnsBenchmark.PropertyChanged += (_, _) => SyncActivity();
-        if (diagnostics is not null) diagnostics.PropertyChanged += (_, _) => SyncActivity();
+        scanner.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(NetworkScannerViewModel.IsScanning)) SyncActivity();
+        };
+        scanner.CancelRequested += _activity.RequestCancel;
+        if (dnsBenchmark is not null)
+        {
+            dnsBenchmark.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(DnsBenchmarkViewModel.IsRunning)) SyncActivity();
+            };
+            dnsBenchmark.CancelRequested += _activity.RequestCancel;
+        }
+        if (diagnostics is not null)
+        {
+            diagnostics.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName is nameof(NetworkDiagnosticViewModel.IsConnectivityRunning)
+                    or nameof(NetworkDiagnosticViewModel.IsMonitorRunning)
+                    or nameof(NetworkDiagnosticViewModel.IsTracerouteRunning))
+                    SyncActivity();
+            };
+            diagnostics.CancelRequested += _activity.RequestCancel;
+        }
         Title = LocalizationService.Source("Network.Title");
         LocalizationService.Current.PropertyChanged += (_, e) =>
         {

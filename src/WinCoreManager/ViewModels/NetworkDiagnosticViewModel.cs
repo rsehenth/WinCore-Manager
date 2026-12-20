@@ -814,9 +814,12 @@ public sealed partial class NetworkDiagnosticViewModel : ViewModelBase
         }
     }
 
+    internal event Action? CancelRequested;
+
     [RelayCommand]
     private void Cancel()
     {
+        if (IsRunning) CancelRequested?.Invoke();
         try { _cts?.Cancel(); }
         catch (ObjectDisposedException) { }
     }

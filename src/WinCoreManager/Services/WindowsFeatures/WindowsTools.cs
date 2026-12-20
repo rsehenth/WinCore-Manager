@@ -12,6 +12,7 @@ public sealed record WindowsActionResult(bool Success, string Message)
 {
     internal long? RecoveredBytes { get; init; }
     internal bool IsInconclusive { get; init; }
+    internal bool IsCancelled { get; init; }
     internal bool HistoryWriteFailed { get; init; }
 }
 

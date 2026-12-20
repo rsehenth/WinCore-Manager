@@ -9434,7 +9434,7 @@ Reduces the wait time for compatible submenus. It does not increase processor or
   <data name="Settings.NotificationsDescription" xml:space="preserve"><value>Control alerts shown by Windows when relevant operations finish.</value></data>
   <data name="Settings.WindowsNotifications" xml:space="preserve"><value>Windows notifications</value></data>
   <data name="Settings.WindowsNotificationsDescription" xml:space="preserve"><value>Receive alerts about completed operations while using other sections or keeping WinCore Manager in the background.</value></data>
-  <data name="Settings.WindowsNotificationsPanelNote" xml:space="preserve"><value>The internal notification panel on the Dashboard stays available even when Windows notifications are turned off.</value></data>
+  <data name="Settings.WindowsNotificationsPanelNote" xml:space="preserve"><value>The internal notification panel in the sidebar stays available even when Windows notifications are turned off.</value></data>
   <data name="Settings.OpenWindowsNotificationSettings" xml:space="preserve"><value>Windows notification settings</value></data>
   <data name="Notification.Outcome.Success" xml:space="preserve"><value>Completed</value></data>
   <data name="Notification.Outcome.Partial" xml:space="preserve"><value>Partial</value></data>
@@ -9517,7 +9517,9 @@ Reduces the wait time for compatible submenus. It does not increase processor or
   <data name="Notification.Cleanup.Recycle.TitleSuccess" xml:space="preserve"><value>Recycle Bin emptied</value></data>
   <data name="Notification.Cleanup.Recycle.TitleInconclusive" xml:space="preserve"><value>Recycle Bin result inconclusive</value></data>
   <data name="Notification.Cleanup.Recycle.TitleFailed" xml:space="preserve"><value>Failed to empty Recycle Bin</value></data>
+  <data name="Notification.Cleanup.Recycle.TitleCancelled" xml:space="preserve"><value>Recycle Bin emptying canceled</value></data>
   <data name="Notification.Cleanup.Recycle.SummarySuccess" xml:space="preserve"><value>Recycle Bin emptied and confirmed.</value></data>
+  <data name="Notification.Cleanup.Recycle.SummaryCancelled" xml:space="preserve"><value>Emptying the Recycle Bin was canceled in the Windows dialog.</value></data>
   <data name="Notification.Cleanup.Recycle.SummaryInconclusive" xml:space="preserve"><value>The operation finished, but an empty Recycle Bin could not be confirmed.</value></data>
   <data name="Notification.Cleanup.Recycle.SummaryFailed" xml:space="preserve"><value>Could not empty the Recycle Bin.</value></data>
   <data name="Notification.Uninstaller.TitleSuccess" xml:space="preserve"><value>Uninstall completed</value></data>
@@ -9647,6 +9649,7 @@ Reduces the wait time for compatible submenus. It does not increase processor or
   <data name="Notification.Network.Monitor.SummaryStable" xml:space="preserve"><value>Monitoring finished with no recorded packet loss or interruptions.</value></data>
   <data name="Notification.Network.Monitor.SummaryOneInterruption" xml:space="preserve"><value>Monitoring finished with 1 recorded interruption or packet loss.</value></data>
   <data name="Notification.Network.Monitor.SummaryManyInterruptions" xml:space="preserve"><value>Monitoring finished with {0} recorded interruptions or packet losses.</value></data>
+  <data name="Notification.Network.Monitor.SummaryPacketLoss" xml:space="preserve"><value>Monitoring finished with recorded packet loss.</value></data>
   <data name="Notification.Network.Monitor.SummaryCancelled" xml:space="preserve"><value>Stability monitoring was canceled.</value></data>
   <data name="Notification.Network.Monitor.SummaryInconclusive" xml:space="preserve"><value>Monitoring was interrupted due to a network change.</value></data>
   <data name="Notification.Network.Monitor.SummaryFailed" xml:space="preserve"><value>Could not complete network monitoring.</value></data>
@@ -9684,6 +9687,8 @@ Reduces the wait time for compatible submenus. It does not increase processor or
   <data name="Shutdown.Back" xml:space="preserve"><value>Back</value></data>
   <data name="Shutdown.ClosingSafely" xml:space="preserve"><value>Closing safely...</value></data>
   <data name="Shutdown.ClosingSafelyDetail" xml:space="preserve"><value>Canceling active operations, releasing resources, and preserving history and settings.</value></data>
+  <data name="Shutdown.ClosingSafelyWaiting" xml:space="preserve"><value>Still waiting for: {0}</value></data>
+  <data name="Shutdown.ClosingSafelyTakingLong" xml:space="preserve"><value>An operation is still stopping safely. You can keep waiting or choose a safe option below.</value></data>
   <data name="Shutdown.OpCleanupRecycle" xml:space="preserve"><value>emptying the Windows Recycle Bin</value></data>
   <data name="Shutdown.OpResidueAnalysis" xml:space="preserve"><value>analyzing post-uninstall leftovers</value></data>
   <data name="Shutdown.OpAppValidate" xml:space="preserve"><value>validating packages before installation</value></data>

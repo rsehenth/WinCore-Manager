@@ -39,6 +39,7 @@ internal sealed class MotionGate
     private readonly Action _changed;
     private Window? _window;
     private bool _attached;
+    private bool? _lastRich;
 
     public MotionGate(FrameworkElement owner, Action changed)
     {
@@ -67,11 +68,13 @@ internal sealed class MotionGate
 
     public void Refresh()
     {
-        var eligible = _attached && Rich && Motion.SystemAllows();
+        var rich = Rich;
+        var eligible = _attached && rich && Motion.SystemAllows();
         var allowed = eligible && _owner.IsVisible && !Motion.GetSuspended(_owner) &&
             _window is { } window && window.WindowState != WindowState.Minimized && Motion.IsWindowActive(window);
-        if (allowed == Allowed && eligible == Eligible) return;
+        if (allowed == Allowed && eligible == Eligible && (!_attached || _lastRich == rich)) return;
         (Allowed, Eligible) = (allowed, eligible);
+        if (_attached) _lastRich = rich;
         _changed();
     }
 

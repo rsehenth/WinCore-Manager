@@ -1,4 +1,5 @@
 using System.IO;
+using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
 using WinCoreManager.Localization;
@@ -317,5 +318,78 @@ public sealed partial class StartupPresentationTests
         }
         finally { dialog.Close(); }
         return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task ClosingSafelyOverlay_exposes_safe_return_and_blocks_reentrant_close_when_cancel_stalls() => WpfTestThread.Run(async () =>
+    {
+        var screens = new ScreenFixture();
+        var vm = screens.CreateMain();
+        var window = new MainWindow(vm)
+        {
+            ShowActivated = false,
+            ShowInTaskbar = false,
+            Opacity = 0,
+            ClosingSafelyGracePeriod = TimeSpan.FromMilliseconds(150),
+        };
+        var dialogCalls = 0;
+        window.ChooseWindowCloseAction = _ =>
+        {
+            dialogCalls++;
+            return ShutdownPlan.CancelAndClose;
+        };
+        window.ChooseCloseAction = _ =>
+        {
+            dialogCalls++;
+            return ShutdownPlan.CancelAndClose;
+        };
+
+        try
+        {
+            window.Show();
+            // Simulate a cancellable scan that does not finish immediately.
+            vm.Cleanup.IsBusy = true;
+            vm.Cleanup.EmptyCommand.NotifyCanExecuteChanged();
+            // Trigger close via ShutdownPlan using Cleanup analyzing/busy or Maintenance tool.
+            // Use Cleanup.IsAnalyzing? Wait=false; use Benchmark or Network? Let's use Maintenance IsRunning without Cancel ending immediately.
+            vm.Maintenance.IsRunning = true;
+            window.Close();
+
+            for (var i = 0; i < 40 && !vm.IsClosingSafely; i++)
+                await Task.Delay(25);
+            Assert.True(vm.IsClosingSafely);
+            Assert.True(window.ShutdownPending);
+            Assert.Equal(1, dialogCalls);
+
+            // Re-entrant close while wind-down is active must NOT open a second dialog.
+            window.Close();
+            await Task.Delay(50);
+            Assert.Equal(1, dialogCalls);
+
+            // Shell panels behind overlay must be disabled to block keyboard activation.
+            Assert.False(Assert.IsType<Border>(window.FindName("SidebarPanel")).IsEnabled);
+            Assert.False(Assert.IsType<Border>(window.FindName("MainContentPanel")).IsEnabled);
+
+            // After grace period, fallback panel appears with Return to App escape.
+            var fallback = Assert.IsType<StackPanel>(window.FindName("ClosingSafelyFallbackPanel"));
+            for (var i = 0; i < 40 && fallback.Visibility != Visibility.Visible; i++)
+                await Task.Delay(50);
+            Assert.Equal(Visibility.Visible, fallback.Visibility);
+
+            var returnBtn = Assert.IsType<Button>(window.FindName("ClosingSafelyReturnButton"));
+            returnBtn.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await Task.Delay(50);
+
+            Assert.False(vm.IsClosingSafely);
+            Assert.False(window.ShutdownPending);
+            Assert.True(Assert.IsType<Border>(window.FindName("SidebarPanel")).IsEnabled);
+            Assert.True(Assert.IsType<Border>(window.FindName("MainContentPanel")).IsEnabled);
+        }
+        finally
+        {
+            vm.Maintenance.IsRunning = false;
+            vm.Cleanup.IsBusy = false;
+            window.Close();
+        }
     });
 }

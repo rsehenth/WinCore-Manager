@@ -196,6 +196,9 @@ internal partial class ResidueBackupViewModel : ViewModelBase
         catch (Exception ex)
         {
             StatusText = LocalizationService.Source("Uninstaller.Backup.LoadFailed", ex.Message);
+            Notifications?.Publish(ModuleNotificationFactory.ForResidueBackupDiscard(
+                $"uninstall:backup-discard:{Guid.NewGuid():N}",
+                discarded: 0, skipped: 0, failed: selected.Length, alreadyPlayedSound: false));
         }
         finally
         {

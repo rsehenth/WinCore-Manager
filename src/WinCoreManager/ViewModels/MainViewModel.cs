@@ -439,6 +439,12 @@ public partial class MainViewModel : ObservableObject
                     break;
 
                 case NotificationModule.Uninstaller:
+                    if (string.Equals(target.SubSection, "Quarantine", StringComparison.Ordinal))
+                    {
+                        OpenHistoryFiltered(target.FallbackHistoryType ?? Models.HistoryType.ResidueCleanup);
+                        resultAvailable = true;
+                        break;
+                    }
                     OnNavigateRequested(Uninstallers);
                     resultAvailable = target.SubSection switch
                     {

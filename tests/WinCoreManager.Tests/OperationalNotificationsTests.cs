@@ -576,4 +576,45 @@ public sealed class OperationalNotificationsTests
             try { Directory.Delete(Path.GetDirectoryName(settings.DataDirectory)!, recursive: true); } catch { }
         }
     });
+
+    [Fact]
+    public void Deduplication_window_is_bounded_and_recycle_and_stability_edge_cases_classify_accurately()
+    {
+        var settings = new SettingsService(
+            Path.Combine(Path.GetTempPath(), "WinCoreManagerTests", Guid.NewGuid().ToString("N"), "app"),
+            Path.Combine(Path.GetTempPath(), "WinCoreManagerTests", Guid.NewGuid().ToString("N"), "local"));
+        try
+        {
+            using var service = new OperationNotificationService(settings, action => action());
+            var total = OperationNotificationService.MaxSeenOperationIds + 40;
+            for (var i = 0; i < total; i++)
+                Assert.True(service.Publish(SampleRequest($"op-long-{i}", NotificationModule.Cleanup, NotificationOutcome.Success)));
+
+            Assert.Equal(OperationNotificationService.MaxRecentNotifications, service.Notifications.Count);
+            // Recent IDs remain deduplicated while IDs evicted beyond the 512-entry window do not leak memory.
+            Assert.False(service.Publish(SampleRequest($"op-long-{total - 1}", NotificationModule.Cleanup, NotificationOutcome.Success)));
+            Assert.True(service.Publish(SampleRequest("op-long-0", NotificationModule.Cleanup, NotificationOutcome.Success)));
+
+            var cancelledRecycle = ModuleNotificationFactory.ForCleanupRecycleBin(
+                "op-recycle-cancel", success: false, inconclusive: false, recoveredBytes: null, alreadyPlayedSound: false, cancelled: true);
+            Assert.Equal(NotificationOutcome.Cancelled, cancelledRecycle.Outcome);
+
+            var isolatedLoss = ModuleNotificationFactory.ForStabilityMonitor(
+                "op-monitor-loss",
+                new WinCoreManager.Models.Network.StabilityMonitorResult
+                {
+                    Status = WinCoreManager.Models.Network.StabilityMonitorStatus.Completed,
+                    LossPercent = 10,
+                    FailedTicks = 1,
+                    Interruptions = 0,
+                });
+            Assert.Equal(NotificationOutcome.Partial, isolatedLoss.Outcome);
+            var rendered = isolatedLoss.Summary.Render(System.Globalization.CultureInfo.GetCultureInfo("en-US"));
+            Assert.DoesNotContain(" 0 ", rendered, StringComparison.Ordinal);
+        }
+        finally
+        {
+            try { Directory.Delete(Path.GetDirectoryName(settings.DataDirectory)!, recursive: true); } catch { }
+        }
+    }
 }

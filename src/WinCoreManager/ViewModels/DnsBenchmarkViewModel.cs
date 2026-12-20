@@ -663,10 +663,13 @@ public sealed partial class DnsBenchmarkViewModel : ViewModelBase
         }
     }
 
+    internal event Action? CancelRequested;
+
     [RelayCommand]
     private void Cancel()
     {
         if (!IsRunning) return;
+        CancelRequested?.Invoke();
         try { _cts?.Cancel(); }
         catch (ObjectDisposedException) { }
         _engine.Cancel();

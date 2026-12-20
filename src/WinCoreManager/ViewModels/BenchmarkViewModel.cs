@@ -280,6 +280,7 @@ public sealed partial class BenchmarkViewModel : ViewModelBase, IModuleActivityS
     [RelayCommand]
     private void Cancel()
     {
+        if (IsBusy) _activity.RequestCancel();
         _cancel?.Cancel();
         if (IsBusy) PhaseText = L("Benchmark.Cancelling");
     }
@@ -287,6 +288,7 @@ public sealed partial class BenchmarkViewModel : ViewModelBase, IModuleActivityS
     /// <summary>Cancela o que estiver rodando e espera terminar (fechamento do aplicativo).</summary>
     internal async Task ShutdownAsync()
     {
+        if (IsBusy) _activity.RequestCancel();
         _cancel?.Cancel();
         if (await _gate.WaitAsync(TimeSpan.FromSeconds(15))) _gate.Release();
     }
@@ -357,6 +359,7 @@ public sealed partial class BenchmarkViewModel : ViewModelBase, IModuleActivityS
         ResetSession(kind);
         var completed = false;
         var playedSound = false;
+        var historySaved = false;
         try
         {
             try
@@ -393,6 +396,7 @@ public sealed partial class BenchmarkViewModel : ViewModelBase, IModuleActivityS
                 {
                     _history.Save(run);
                     _runs = _history.Load();
+                    historySaved = true;
                 }
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
@@ -400,6 +404,7 @@ public sealed partial class BenchmarkViewModel : ViewModelBase, IModuleActivityS
                 Error = L("Benchmark.Error.History", e.Message);
             }
             completed = run.Outcome == BenchmarkOutcome.Completed;
+            if (!completed) _activity.MarkIncomplete();
             // Only a complete measurement earns the effect; partial and failed runs stay silent.
             if (completed) playedSound = _sounds?.NotifyTaskCompleted() == true;
             if (run.Outcome is BenchmarkOutcome.Completed or BenchmarkOutcome.Partial) Message = L("Benchmark.Done", KindName(kind));
@@ -410,6 +415,7 @@ public sealed partial class BenchmarkViewModel : ViewModelBase, IModuleActivityS
             _runningKind = null;
             _partial = null;
             GpuStageVisible = false;
+            _holdBenchmarkRelease = true;
             IsBusy = false;
             Progress = completed ? 1 : 0;
             PhaseText = "";
@@ -418,7 +424,15 @@ public sealed partial class BenchmarkViewModel : ViewModelBase, IModuleActivityS
             SensorsNeededChanged?.Invoke(this, EventArgs.Empty);
         }
         Render();
-        Notifications?.Publish(ModuleNotificationFactory.ForBenchmarkRun(run, HasResult(run), playedSound));
+        try
+        {
+            Notifications?.Publish(ModuleNotificationFactory.ForBenchmarkRun(run, HasResult(run), playedSound, historySaved));
+        }
+        finally
+        {
+            _holdBenchmarkRelease = false;
+            Notifications?.SetBenchmarkMeasuring(false);
+        }
     }
 
     private async Task<IDisposable?> SuspendSoundsAsync()
