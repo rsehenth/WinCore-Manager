@@ -205,6 +205,7 @@ public partial class MainWindow
         MainContentPanel.IsEnabled = !active;
         if (!active)
         {
+            (DataContext as MainViewModel)?.Updates.ResumeInterruptionPolling();
             ClosingSafelyStatusText.Text = string.Empty;
             ClosingSafelyStatusText.Visibility = Visibility.Collapsed;
             ClosingSafelyFallbackPanel.Visibility = Visibility.Collapsed;

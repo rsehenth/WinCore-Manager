@@ -59,11 +59,20 @@ public partial class UpdatesViewModel
 
     private DispatcherTimer? _interruptionPollTimer;
     private volatile bool _interruptionPollingStopped;
+    internal bool InterruptionPollingStopped => _interruptionPollingStopped;
 
     internal void StopInterruptionPolling()
     {
         _interruptionPollingStopped = true;
         _interruptionPollTimer?.Stop();
+    }
+
+    /// <summary>The close was abandoned: an interrupted update must reconcile on its own again.</summary>
+    internal void ResumeInterruptionPolling()
+    {
+        if (!_interruptionPollingStopped) return;
+        _interruptionPollingStopped = false;
+        EnsureInterruptionPolling();
     }
 
     /// <summary>

@@ -154,6 +154,32 @@ public sealed class OperationalNotificationsTests
     }
 
     [Fact]
+    public async Task Declining_the_stress_confirmation_releases_native_notifications()
+    {
+        var folder = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "wincore-bench-notify", Guid.NewGuid().ToString("N"));
+        var channel = new FakeNativeChannel();
+        using var service = new OperationNotificationService(new TestSettings(), action => action());
+        service.AttachNativeChannel(channel);
+        var vm = new BenchmarkViewModel(new BenchmarkHistory(System.IO.Path.Combine(folder, "benchmarks.json")))
+        {
+            Telemetry = new FakeTelemetry(() => new TelemetrySample(DateTimeOffset.Now, 5, 3000, 45, null, null, null, null, null)),
+            Confirm = (_, _, _) => false, // declined: no load is started
+            Notifications = service,
+        };
+        try
+        {
+            await vm.StartStressCommand.ExecuteAsync(null);
+            Assert.False(vm.IsBusy);
+            service.Publish(SampleRequest("after-decline", NotificationModule.Updates, NotificationOutcome.Success));
+            Assert.Equal("after-decline", Assert.Single(channel.Payloads).OperationId);
+        }
+        finally
+        {
+            if (System.IO.Directory.Exists(folder)) System.IO.Directory.Delete(folder, true);
+        }
+    }
+
+    [Fact]
     public void Native_channel_failure_or_exception_does_not_lose_internal_panel_notifications()
     {
         var settings = new TestSettings();

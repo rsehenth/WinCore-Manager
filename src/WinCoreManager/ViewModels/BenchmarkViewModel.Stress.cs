@@ -130,6 +130,8 @@ public sealed partial class BenchmarkViewModel
                 },
                 Seconds = result.Elapsed,
             };
+            // Only a run that reaches its notification holds the release; every other exit frees it with IsBusy.
+            _holdBenchmarkRelease = true;
         }
         catch (OperationCanceledException) when (cancel.IsCancellationRequested)
         {
@@ -148,7 +150,6 @@ public sealed partial class BenchmarkViewModel
             _cancel = null;
             _runningKind = null;
             GpuStageVisible = false;
-            _holdBenchmarkRelease = true;
             IsBusy = StressRunning = false;
             PhaseText = "";
             _gate.Release();

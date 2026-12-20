@@ -408,6 +408,8 @@ public sealed partial class BenchmarkViewModel : ViewModelBase, IModuleActivityS
             // Only a complete measurement earns the effect; partial and failed runs stay silent.
             if (completed) playedSound = _sounds?.NotifyTaskCompleted() == true;
             if (run.Outcome is BenchmarkOutcome.Completed or BenchmarkOutcome.Partial) Message = L("Benchmark.Done", KindName(kind));
+            // Only a run that reaches its notification holds the release; every other exit frees it with IsBusy.
+            _holdBenchmarkRelease = true;
         }
         finally
         {
@@ -415,7 +417,6 @@ public sealed partial class BenchmarkViewModel : ViewModelBase, IModuleActivityS
             _runningKind = null;
             _partial = null;
             GpuStageVisible = false;
-            _holdBenchmarkRelease = true;
             IsBusy = false;
             Progress = completed ? 1 : 0;
             PhaseText = "";

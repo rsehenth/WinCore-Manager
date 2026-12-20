@@ -360,6 +360,7 @@ public sealed partial class StartupPresentationTests
             Assert.True(vm.IsClosingSafely);
             Assert.True(window.ShutdownPending);
             Assert.Equal(1, dialogCalls);
+            Assert.True(vm.Updates.InterruptionPollingStopped);
 
             // Re-entrant close while wind-down is active must NOT open a second dialog.
             window.Close();
@@ -382,6 +383,8 @@ public sealed partial class StartupPresentationTests
 
             Assert.False(vm.IsClosingSafely);
             Assert.False(window.ShutdownPending);
+            // Back in the app, an interrupted update must reconcile on its own again.
+            Assert.False(vm.Updates.InterruptionPollingStopped);
             Assert.True(Assert.IsType<Border>(window.FindName("SidebarPanel")).IsEnabled);
             Assert.True(Assert.IsType<Border>(window.FindName("MainContentPanel")).IsEnabled);
         }
