@@ -62,7 +62,7 @@ and `.obj` intermediates are not versioned. Only the generator and this table ar
 | `cleanup-sparkles` | 1.0 | axial | 1.00,1.00,1.00 | 0.45,0.75,1.00 |
 | `uninstaller-bin` | 1.0 | fixed | 0.62,0.82,1.00 | 0.30,0.55,0.95 |
 | `uninstaller-lid` | 1.0 | fixed | 0.42,0.74,1.00 | 0.18,0.46,0.92 |
-| `maintenance-wrench` | 1.1 | axial | 0.80,0.92,1.00 | 0.30,0.50,0.90 |
+| `maintenance-wrench` | 1.1 | axial | 0.28,0.44,0.74 | 0.22,0.38,0.76 |
 | `network-router` | 1.0 | fixed | 0.40,0.78,1.00 | 0.14,0.50,0.95 |
 | `network-waves` | 1.0 | axial | 0.55,0.95,1.00 | 0.10,0.70,0.95 |
 | `apps-window` | 1.0 | fixed | 0.58,0.80,1.00 | 0.22,0.52,0.94 |
