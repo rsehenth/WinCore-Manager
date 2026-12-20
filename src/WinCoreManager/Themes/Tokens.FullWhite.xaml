@@ -132,16 +132,18 @@
     <SolidColorBrush x:Key="TechGaugeFaceBrush" Color="#FFFFFF" />
 
     <!-- ícones 3D dos módulos: camadas separadas para movimento leve por transformação WPF -->
-    <BitmapImage x:Key="ModuleArt.cleanup.body" />
-    <BitmapImage x:Key="ModuleArt.cleanup.sleeve" />
-    <BitmapImage x:Key="ModuleArt.cleanup.sparkles" />
-    <BitmapImage x:Key="ModuleArt.uninstaller.bin" />
-    <BitmapImage x:Key="ModuleArt.uninstaller.lid" />
-    <BitmapImage x:Key="ModuleArt.maintenance.wrench" />
-    <BitmapImage x:Key="ModuleArt.network.router" />
-    <BitmapImage x:Key="ModuleArt.network.waves" />
-    <BitmapImage x:Key="ModuleArt.apps.window" />
-    <BitmapImage x:Key="ModuleArt.apps.tiles" />
+    <DrawingImage x:Key="ModuleArt.cleanup.body" />
+    <DrawingImage x:Key="ModuleArt.cleanup.sleeve" />
+    <DrawingImage x:Key="ModuleArt.cleanup.sparkles" />
+    <DrawingImage x:Key="ModuleArt.uninstaller.bin" />
+    <DrawingImage x:Key="ModuleArt.uninstaller.lid" />
+    <DrawingImage x:Key="ModuleArt.maintenance.wrench" />
+    <DrawingImage x:Key="ModuleArt.network.router" />
+    <DrawingImage x:Key="ModuleArt.network.waves" />
+    <DrawingImage x:Key="ModuleArt.apps.window" />
+    <DrawingImage x:Key="ModuleArt.apps.tiles" />
+    <DrawingImage x:Key="ModuleArt.benchmark.gauge" />
+    <DrawingImage x:Key="ModuleArt.benchmark.needle" />
 
     <!-- barra de resultado do Benchmark -->
     <DrawingImage x:Key="ScoreBarFrameImage" />

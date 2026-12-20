@@ -190,6 +190,8 @@
     <BitmapImage x:Key="ModuleArt.network.waves" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/network-waves-light.png" />
     <BitmapImage x:Key="ModuleArt.apps.window" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/apps-window-light.png" />
     <BitmapImage x:Key="ModuleArt.apps.tiles" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/apps-tiles-light.png" />
+    <BitmapImage x:Key="ModuleArt.benchmark.gauge" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/benchmark-gauge-light.png" />
+    <BitmapImage x:Key="ModuleArt.benchmark.needle" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/benchmark-needle-light.png" />
 
     <!-- barra de resultado do Benchmark -->
     <BitmapImage x:Key="ScoreBarFrameImage" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/bar-rim-light.png" />

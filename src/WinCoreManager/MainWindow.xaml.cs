@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
+using System.Windows.Media;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Win32;
 using WinCoreManager.Helpers;
@@ -197,7 +198,9 @@ public partial class MainWindow : Window
             OnWindowSizeChangedForSidebar(e.NewSize);
             SetValue(IsUpdateBannerCompactPropertyKey, e.NewSize.Width < 1080);
             BrandTagline.Visibility = e.NewSize.Height < 640 ? Visibility.Collapsed : Visibility.Visible;
+            RepositionNotificationPopup();
         };
+        LocationChanged += (_, _) => RepositionNotificationPopup();
 
         SourceInitialized += (_, _) => WindowEffects.Apply(this);
         Activated += (_, _) =>
@@ -313,27 +316,65 @@ public partial class MainWindow : Window
             LocalizedDialog.Inform(this, loc["Administrator.Required"], loc["Administrator.RestartFailed"]);
     }
 
-    private CustomPopupPlacement[] PlaceNotificationPopup(Size popupSize, Size targetSize, Point offset)
+    private void UpdateNotificationPopupMaxHeight()
     {
-        // Anchored to the sidebar bell: expands to the right and upward while staying inside window bounds.
-        var maxScroll = Math.Clamp(ActualHeight - 170, 140, 380);
+        var hostHeight = Content is FrameworkElement root && root.ActualHeight > 0 ? root.ActualHeight : ActualHeight;
+        var maxScroll = Math.Clamp(hostHeight - 170, 80, 380);
         if (Math.Abs(NotificationListScroll.MaxHeight - maxScroll) > 1)
             NotificationListScroll.MaxHeight = maxScroll;
+    }
 
-        var horizontalGap = Model.IsSidebarCollapsed ? 14 : 62;
-        var primary = new Point(targetSize.Width + horizontalGap, targetSize.Height - popupSize.Height + 6);
-        var fallback = new Point(targetSize.Width + horizontalGap, 0);
+    private void RepositionNotificationPopup()
+    {
+        if (!NotificationCenterPopup.IsOpen) return;
+        UpdateNotificationPopupMaxHeight();
+        var offset = NotificationCenterPopup.HorizontalOffset;
+        NotificationCenterPopup.HorizontalOffset = offset + 0.01;
+        NotificationCenterPopup.HorizontalOffset = offset;
+    }
+
+    private CustomPopupPlacement[] PlaceNotificationPopup(Size popupSize, Size targetSize, Point offset)
+    {
+        // Anchored to the sidebar bell: expands to the right and upward while clamped inside window bounds (DPI-aware).
+        UpdateNotificationPopupMaxHeight();
+        var dpi = VisualTreeHelper.GetDpi(this);
+        var sx = dpi.DpiScaleX > 0 ? dpi.DpiScaleX : 1.0;
+        var sy = dpi.DpiScaleY > 0 ? dpi.DpiScaleY : 1.0;
+
+        if (Content is FrameworkElement root && root.ActualWidth > 0 && root.ActualHeight > 0 &&
+            NotificationBellButton.IsDescendantOf(root))
+        {
+            var bellOrigin = NotificationBellButton.TransformToAncestor(root).Transform(new Point(0, 0));
+            var rootW = root.ActualWidth * sx;
+            var rootH = root.ActualHeight * sy;
+            var sidebarRight = SidebarPanel.ActualWidth * sx;
+            var marginX = 8 * sx;
+            var marginY = 8 * sy;
+            var bellX = bellOrigin.X * sx;
+            var bellY = bellOrigin.Y * sy;
+
+            var desiredX = Math.Clamp(sidebarRight + marginX, marginX, Math.Max(marginX, rootW - popupSize.Width - marginX));
+            var desiredY = Math.Clamp(bellY + targetSize.Height + 6 * sy - popupSize.Height, marginY, Math.Max(marginY, rootH - popupSize.Height - marginY));
+            var primary = new Point(desiredX - bellX, desiredY - bellY);
+            var fallback = new Point(desiredX - bellX, marginY - bellY);
+            return
+            [
+                new CustomPopupPlacement(primary, PopupPrimaryAxis.Vertical),
+                new CustomPopupPlacement(fallback, PopupPrimaryAxis.Horizontal),
+            ];
+        }
+
+        var horizontalGap = (Model.IsSidebarCollapsed ? 14 : 62) * sx;
         return
         [
-            new CustomPopupPlacement(primary, PopupPrimaryAxis.Vertical),
-            new CustomPopupPlacement(fallback, PopupPrimaryAxis.Horizontal),
+            new CustomPopupPlacement(new Point(targetSize.Width + horizontalGap, targetSize.Height - popupSize.Height + 6 * sy), PopupPrimaryAxis.Vertical),
+            new CustomPopupPlacement(new Point(targetSize.Width + horizontalGap, 0), PopupPrimaryAxis.Horizontal),
         ];
     }
 
     private void OnNotificationPopupOpened(object? sender, EventArgs e)
     {
-        var maxScroll = Math.Clamp(ActualHeight - 170, 140, 380);
-        NotificationListScroll.MaxHeight = maxScroll;
+        UpdateNotificationPopupMaxHeight();
         Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Input, new Action(() =>
         {
             if (NotificationCenterPopup.IsOpen)

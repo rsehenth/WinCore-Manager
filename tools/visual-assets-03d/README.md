@@ -67,5 +67,7 @@ and `.obj` intermediates are not versioned. Only the generator and this table ar
 | `network-waves` | 1.0 | axial | 0.55,0.95,1.00 | 0.10,0.70,0.95 |
 | `apps-window` | 1.0 | fixed | 0.58,0.80,1.00 | 0.22,0.52,0.94 |
 | `apps-tiles` | 1.0 | fixed | 0.25,0.62,1.00 | 0.10,0.40,0.90 |
+| `benchmark-gauge` | 1.0 | fixed | 0.42,0.78,1.00 | 0.18,0.48,0.92 |
+| `benchmark-needle` | 1.0 | axial | 0.95,0.98,1.00 | 0.14,0.34,0.72 |
 
-The Benchmark gauge reuses the `bezel` and `needle` renders from the table above; it adds no new geometry.
+The Benchmark module icon uses `benchmark-gauge` and `benchmark-needle` over `TechGaugeFaceBrush`, leaving the Dashboard `TechGauge` renders untouched.

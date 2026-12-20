@@ -92,4 +92,25 @@ write("store-frame", plate(frame, t=0.14, bevel=0.05, color=(0.70, 0.84, 1.0))
 tiles = [plate(rrect(0.42, 0.42, 0.08, cx=x, cy=y), t=0.12, bevel=0.04, color=(0.30, 0.60, 1.0))
          for x in (-0.25, 0.25) for y in (0.10, -0.36)]
 write("store-tiles", tiles[0] + "".join(" | add(" + p + ")" for p in tiles[1:]))
+
+# Benchmark: circular metallic gauge bezel with dial ticks and a separate center-pivoted needle
+outer_ring = circle(0.96, n=64)
+inner_ring = circle(0.74, n=56)
+bezel_plate = plate(outer_ring, t=0.22, bevel=0.07, holes=[inner_ring], color=(0.72, 0.88, 1.0))
+ticks = []
+for deg in (195, 142.5, 90, 37.5, -15):
+    rad = math.radians(deg)
+    cx, cy = 0.59 * math.cos(rad), 0.59 * math.sin(rad)
+    tpts = rot(rrect(0.18, 0.095, 0.035), deg)
+    tpts = [(x + cx, y + cy) for x, y in tpts]
+    ticks.append(plate(tpts, t=0.15, bevel=0.028, color=(0.80, 0.92, 1.0)))
+write("benchmark-gauge", bezel_plate + "".join(" | add(" + tk + ")" for tk in ticks))
+
+# Needle points to ~1 o'clock (+25 deg clockwise from +Y -> 65 deg math) so it sits cleanly between ticks at rest.
+needle_raw = [(-0.085, -0.06), (0.085, -0.06), (0.035, 0.65), (-0.035, 0.65)]
+needle_pts = rot(needle_raw, -25)
+hub_pts = circle(0.21, n=36)
+write("benchmark-needle",
+      plate(needle_pts, t=0.18, bevel=0.030, color=(0.95, 0.98, 1.0))
+      + " | add(" + plate(hub_pts, t=0.24, bevel=0.06, color=(0.95, 0.98, 1.0)) + ")")
 print("ok")

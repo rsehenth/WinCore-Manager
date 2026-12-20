@@ -114,7 +114,7 @@
                             <Style.Triggers>
                                 <!-- Recolhido: logo centralizado na faixa de 72 px. -->
                                 <Trigger Property="h:Sidebar.IsCollapsed" Value="True">
-                                    <Setter Property="Margin" Value="13,14,13,12" />
+                                    <Setter Property="Margin" Value="13,10,13,8" />
                                 </Trigger>
                             </Style.Triggers>
                         </Style>
@@ -143,7 +143,20 @@
                 </Grid>
 
                 <!-- Rodapé: montanhas atrás do topo dos links -->
-                <Grid DockPanel.Dock="Bottom">
+                <Grid x:Name="SidebarFooter" DockPanel.Dock="Bottom">
+                    <Border Height="1" VerticalAlignment="Top" Margin="10,0,10,0"
+                            Background="{DynamicResource BorderBrush}" Opacity="0.7" IsHitTestVisible="False">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <Trigger Property="h:Sidebar.IsCollapsed" Value="True">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </Trigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                    </Border>
                     <Image x:Name="SidebarArt" Source="pack://application:,,,/WinCoreManager;component/Assets/Nebula/montanhas-painel.png"
                            Stretch="Uniform" VerticalAlignment="Top" Opacity="{DynamicResource SidebarArtOpacity}" IsHitTestVisible="False" />
                     <StackPanel x:Name="FooterNav" VerticalAlignment="Bottom">
@@ -153,7 +166,7 @@
                                 <Style.Triggers>
                                     <!-- Recolhido: sobra espaço embaixo para o selo de modo, o sino de notificações e o botão de expandir. -->
                                     <Trigger Property="h:Sidebar.IsCollapsed" Value="True">
-                                        <Setter Property="Margin" Value="0,0,0,130" />
+                                        <Setter Property="Margin" Value="0,4,0,114" />
                                     </Trigger>
                                 </Style.Triggers>
                             </Style>
@@ -206,7 +219,7 @@
                         </TextBlock>
                     </StackPanel>
                     <!-- Recolhido: o modo de execução vira um selo com dica acima do sino; o texto volta no menu expandido. -->
-                    <Border x:Name="ModeBadge" Margin="23,0,0,96" Padding="4" VerticalAlignment="Bottom" HorizontalAlignment="Left" Background="Transparent">
+                    <Border x:Name="ModeBadge" Margin="0,0,0,86" Padding="3" VerticalAlignment="Bottom" HorizontalAlignment="Center" Background="Transparent">
                         <Border.Style>
                             <Style TargetType="Border">
                                 <Setter Property="Visibility" Value="Collapsed" />
@@ -236,7 +249,7 @@
                                 <Style.Triggers>
                                     <Trigger Property="h:Sidebar.IsCollapsed" Value="True">
                                         <Setter Property="HorizontalAlignment" Value="Center" />
-                                        <Setter Property="Margin" Value="0,0,0,52" />
+                                        <Setter Property="Margin" Value="0,0,0,44" />
                                     </Trigger>
                                 </Style.Triggers>
                             </Style>
@@ -584,11 +597,12 @@
                         </Popup>
                     </Grid>
                     <!-- Canto inferior direito, junto de versão e modo; o mesmo botão nos dois estados preserva foco e posição. -->
-                    <Button x:Name="SidebarToggle" Margin="0,0,0,10" VerticalAlignment="Bottom" Command="{Binding ToggleSidebarCommand}"
+                    <Button x:Name="SidebarToggle" VerticalAlignment="Bottom" Command="{Binding ToggleSidebarCommand}"
                             Tag="{StaticResource Icon.Menu}">
                         <Button.Style>
                             <Style TargetType="Button" BasedOn="{StaticResource NavLinkButton}">
                                 <Setter Property="HorizontalAlignment" Value="Right" />
+                                <Setter Property="Margin" Value="0,0,0,10" />
                                 <Setter Property="AutomationProperties.Name" Value="{loc:Loc Sidebar.Collapse}" />
                                 <Style.Triggers>
                                     <!-- Gatilhos (não Setters): precisam vencer o gatilho de dica herdado do item de navegação. -->
@@ -602,6 +616,7 @@
                                     <!-- À esquerda, com a geometria dos itens: o ícone fica no mesmo eixo dos demais. -->
                                     <Trigger Property="h:Sidebar.IsCollapsed" Value="True">
                                         <Setter Property="HorizontalAlignment" Value="Left" />
+                                        <Setter Property="Margin" Value="0,0,0,6" />
                                     </Trigger>
                                 </Style.Triggers>
                             </Style>

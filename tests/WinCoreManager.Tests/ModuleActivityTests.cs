@@ -1,6 +1,11 @@
 using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using WinCoreManager.Components;
 using WinCoreManager.Helpers;
+using WinCoreManager.Models;
+using WinCoreManager.Services;
 using WinCoreManager.Services.WindowsFeatures;
 using WinCoreManager.ViewModels;
 
@@ -97,6 +102,69 @@ public sealed class ModuleActivityTests
         {
             window.Close();
             (Motion.SystemAllows, Motion.IsWindowActive) = (system, active);
+        }
+    });
+
+    [Fact]
+    public Task Switching_all_five_visual_themes_never_throws_and_preserves_3d_and_static_module_icons() => WpfTestThread.Run(async () =>
+    {
+        var kinds = Enum.GetValues<ModuleIcon>();
+        var stack = new StackPanel();
+        var icons = kinds.Select(kind => new ModuleActivityIcon { Kind = kind, Width = 24, Height = 24, FitToBounds = true }).ToArray();
+        foreach (var icon in icons) stack.Children.Add(icon);
+        var window = new Window { Content = stack, Width = 200, Height = 300, ShowInTaskbar = false, ShowActivated = false, Opacity = 0 };
+        var sequence = new (AppTheme Theme, bool HighContrast, bool Rich)[]
+        {
+            (AppTheme.Dark, false, true),
+            (AppTheme.Light, false, true),
+            (AppTheme.FullBlack, false, false),
+            (AppTheme.FullWhite, false, false),
+            (AppTheme.Light, true, false),
+            (AppTheme.Dark, false, true),
+        };
+        try
+        {
+            ThemeResources.Install(Application.Current.Resources, AppTheme.Dark, highContrast: false);
+            window.Show();
+            await System.Windows.Threading.Dispatcher.CurrentDispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.Loaded);
+
+            foreach (var (theme, hc, expectedRich) in sequence)
+            {
+                ThemeResources.Install(Application.Current.Resources, theme, highContrast: hc);
+                window.UpdateLayout();
+                await System.Windows.Threading.Dispatcher.CurrentDispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.Loaded);
+
+                foreach (var icon in icons)
+                {
+                    var images = FindImages(icon).ToArray();
+                    Assert.NotEmpty(images);
+                    foreach (var img in images)
+                    {
+                        var src = Assert.IsAssignableFrom<ImageSource>(img.Source);
+                        var bmp = Assert.IsType<BitmapImage>(src);
+                        Assert.NotNull(bmp.UriSource);
+                        if (expectedRich)
+                            Assert.Contains("/Assets/Visual/", bmp.UriSource!.OriginalString, StringComparison.OrdinalIgnoreCase);
+                        else
+                            Assert.Contains("/Assets/Icons/", bmp.UriSource!.OriginalString, StringComparison.OrdinalIgnoreCase);
+                    }
+                }
+            }
+        }
+        finally
+        {
+            window.Close();
+            ThemeResources.Install(Application.Current.Resources, AppTheme.Dark, highContrast: false);
+        }
+
+        static IEnumerable<Image> FindImages(DependencyObject root)
+        {
+            for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+            {
+                var child = VisualTreeHelper.GetChild(root, i);
+                if (child is Image image) yield return image;
+                foreach (var nested in FindImages(child)) yield return nested;
+            }
         }
     });
 }

@@ -34,6 +34,7 @@ public sealed class ModuleActivityIcon : Grid
         VerticalAlignment = VerticalAlignment.Bottom, IsHitTestVisible = false, Visibility = Visibility.Collapsed,
     };
     private bool? _rich;
+    private ModuleIcon? _builtKind;
     private TranslateTransform? _slide, _lid, _tiles;
     private RotateTransform? _spin;
     private UIElement? _glint, _waves;
@@ -62,12 +63,13 @@ public sealed class ModuleActivityIcon : Grid
     private void Build()
     {
         var rich = _gate.Rich;
-        if (_rich == rich) return;
+        if (_rich == rich && _builtKind == Kind) return;
         _loop.Stop();
         _rich = rich;
-        Children.Clear();
-        Children.Add(_stage);
+        _builtKind = Kind;
         _stage.Children.Clear();
+        if (!Children.Contains(_stage)) Children.Add(_stage);
+        if (!Children.Contains(_marker)) Children.Add(_marker);
         _slide = _lid = _tiles = null;
         _spin = null;
         _glint = _waves = null;
@@ -79,7 +81,6 @@ public sealed class ModuleActivityIcon : Grid
             _stage.Children.Add(still);
         }
         else AddLayers();
-        Children.Add(_marker);
         UpdateFit();
         Sync();
     }
@@ -104,12 +105,12 @@ public sealed class ModuleActivityIcon : Grid
                 _stage.Children.Add(Layer("ModuleArt.maintenance.wrench", _spin = new RotateTransform()));
                 break;
             case ModuleIcon.Benchmark:
-                // Mostrador do medidor (mesma face do TechGauge) sob o aro; o aro cobre a borda do disco.
+                // Mostrador do medidor (mesma face do TechGauge) sob o aro 3D dedicado; o aro cobre a borda do disco.
                 var face = new Ellipse { Margin = new Thickness(2), IsHitTestVisible = false };
                 face.SetResourceReference(Shape.FillProperty, "TechGaugeFaceBrush");
                 _stage.Children.Add(face);
-                _stage.Children.Add(Layer("TechGaugeBezelImage"));
-                _stage.Children.Add(Layer("TechGaugeNeedleImage", _spin = new RotateTransform()));
+                _stage.Children.Add(Layer("ModuleArt.benchmark.gauge"));
+                _stage.Children.Add(Layer("ModuleArt.benchmark.needle", _spin = new RotateTransform()));
                 break;
             case ModuleIcon.Network:
                 _stage.Children.Add(Layer("ModuleArt.network.router"));
@@ -129,7 +130,7 @@ public sealed class ModuleActivityIcon : Grid
         ModuleIcon.Cleanup => (.529, .547, .828),
         ModuleIcon.Uninstaller => (.500, .531, .740),
         ModuleIcon.Maintenance => (.357, .646, .656),
-        ModuleIcon.Benchmark => (.500, .500, 1),
+        ModuleIcon.Benchmark => (.500, .500, .960),
         ModuleIcon.Network => (.500, .393, .719),
         _ => (.500, .521, .865),
     };

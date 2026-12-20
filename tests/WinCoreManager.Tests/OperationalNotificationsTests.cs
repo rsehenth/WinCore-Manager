@@ -500,4 +500,80 @@ public sealed class OperationalNotificationsTests
         public bool OpenWeb(Uri uri) => false;
         public bool OpenFileLocation(string path) => false;
     }
+
+    [Fact]
+    public Task Notification_popup_stays_within_window_bounds_across_sidebar_modes_and_resize() => WpfTestThread.Run(async () =>
+    {
+        var settings = new SettingsService(
+            Path.Combine(Path.GetTempPath(), "WinCoreManagerTests", Guid.NewGuid().ToString("N"), "app"),
+            Path.Combine(Path.GetTempPath(), "WinCoreManagerTests", Guid.NewGuid().ToString("N"), "local"));
+        var history = new TrackingHistoryService();
+        var notifications = new OperationNotificationService(settings);
+        notifications.Publish(ModuleNotificationFactory.ForCleanupFiles(
+            "op-bounds-1",
+            new CleanupFileResult([new CleanupCategoryResult("Temp", 4, 0, 0, 0, 2_048_000, [], 1)], Cancelled: false),
+            alreadyPlayedSound: false));
+        notifications.Publish(ModuleNotificationFactory.ForNetworkScan("op-bounds-2", WinCoreManager.Models.Network.ScanOutcome.Completed, 3, "run-1"));
+
+        var main = CreateMinimalMainViewModel(settings, history, notifications);
+        var window = new MainWindow(main) { ShowActivated = false, ShowInTaskbar = false, Opacity = 0, Width = 1280, Height = 820 };
+        try
+        {
+            window.Show();
+            await System.Windows.Threading.Dispatcher.CurrentDispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+            var popup = Assert.IsType<System.Windows.Controls.Primitives.Popup>(window.FindName("NotificationCenterPopup"));
+            var bell = Assert.IsType<System.Windows.Controls.Primitives.ToggleButton>(window.FindName("NotificationBellButton"));
+            var popupRoot = Assert.IsType<System.Windows.Controls.Border>(window.FindName("NotificationPopupRoot"));
+            var root = Assert.IsAssignableFrom<FrameworkElement>(window.Content);
+            var callback = Assert.IsType<System.Windows.Controls.Primitives.CustomPopupPlacementCallback>(popup.CustomPopupPlacementCallback);
+
+            // Opening works on any page (e.g., Settings) and Escape closes it cleanly.
+            main.NavItems.Single(item => ReferenceEquals(item.ViewModel, main.Settings)).IsSelected = true;
+            await System.Windows.Threading.Dispatcher.CurrentDispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+            main.NotificationCenter.IsOpen = true;
+            await System.Windows.Threading.Dispatcher.CurrentDispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+            Assert.True(popup.IsOpen);
+            var source = PresentationSource.FromVisual(popupRoot) ?? PresentationSource.FromVisual(window);
+            if (source is not null)
+            {
+                popupRoot.RaiseEvent(new System.Windows.Input.KeyEventArgs(
+                    System.Windows.Input.Keyboard.PrimaryDevice, source, 0, System.Windows.Input.Key.Escape)
+                {
+                    RoutedEvent = UIElement.PreviewKeyDownEvent,
+                });
+                Assert.False(main.NotificationCenter.IsOpen);
+            }
+
+            foreach (var (collapsed, width, height) in new[] { (false, 1280d, 820d), (true, 1280d, 820d), (true, 840d, 420d), (false, 840d, 420d) })
+            {
+                main.IsSidebarCollapsed = collapsed;
+                window.Width = width;
+                window.Height = height;
+                await System.Windows.Threading.Dispatcher.CurrentDispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+                window.UpdateLayout();
+
+                var dpi = System.Windows.Media.VisualTreeHelper.GetDpi(window);
+                var targetSize = new Size(bell.ActualWidth * dpi.DpiScaleX, bell.ActualHeight * dpi.DpiScaleY);
+                var popupSize = new Size(412 * dpi.DpiScaleX, Math.Min(360, root.ActualHeight - 24) * dpi.DpiScaleY);
+                var placements = callback(popupSize, targetSize, new Point(0, 0));
+                Assert.NotEmpty(placements);
+
+                var bellOrigin = bell.TransformToAncestor(root).Transform(new Point(0, 0));
+                var absX = bellOrigin.X * dpi.DpiScaleX + placements[0].Point.X;
+                var absY = bellOrigin.Y * dpi.DpiScaleY + placements[0].Point.Y;
+                var rootW = root.ActualWidth * dpi.DpiScaleX;
+                var rootH = root.ActualHeight * dpi.DpiScaleY;
+
+                Assert.True(absX >= 0 && absX + popupSize.Width <= rootW + 1,
+                    $"Popup X out of bounds ({absX}..{absX + popupSize.Width} vs {rootW}) for collapsed={collapsed} {width}x{height}");
+                Assert.True(absY >= 0 && absY + popupSize.Height <= rootH + 1,
+                    $"Popup Y out of bounds ({absY}..{absY + popupSize.Height} vs {rootH}) for collapsed={collapsed} {width}x{height}");
+            }
+        }
+        finally
+        {
+            window.Close();
+            try { Directory.Delete(Path.GetDirectoryName(settings.DataDirectory)!, recursive: true); } catch { }
+        }
+    });
 }

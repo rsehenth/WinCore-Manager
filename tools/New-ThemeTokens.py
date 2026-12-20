@@ -145,6 +145,8 @@ MODULE_ART = [
     ("ModuleArt.network.waves", "network-waves"),
     ("ModuleArt.apps.window", "apps-window"),
     ("ModuleArt.apps.tiles", "apps-tiles"),
+    ("ModuleArt.benchmark.gauge", "benchmark-gauge"),
+    ("ModuleArt.benchmark.needle", "benchmark-needle"),
 ]
 
 # Barra de resultado do Benchmark por skin: trilho (vertical), preenchimento, preenchimento neutro e brilho da ponta (horizontais).
@@ -266,7 +268,7 @@ for theme in ["Dark", "Light", "HighContrast", "FullBlack", "FullWhite"]:
     out += ["", "    <!-- ícones 3D dos módulos: camadas separadas para movimento leve por transformação WPF -->"]
     if contrast:
         for key, _ in MODULE_ART:
-            out.append(f'    <BitmapImage x:Key="{key}" />')
+            out.append(f'    <DrawingImage x:Key="{key}" />')
     else:
         skin = ("dark", "light")[index]
         for key, name in MODULE_ART:

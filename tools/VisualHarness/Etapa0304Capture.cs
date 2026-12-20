@@ -310,23 +310,46 @@ internal static partial class Program
     private static void ShotWindowWithPopup(MainWindow window, string path, bool includePopup)
     {
         var root = (FrameworkElement)window.Content;
+        root.UpdateLayout();
         var w = Math.Max(1, (int)Math.Round(root.ActualWidth));
         var h = Math.Max(1, (int)Math.Round(root.ActualHeight));
+        var area = new Rect(0, 0, root.ActualWidth, root.ActualHeight);
         var visual = new DrawingVisual();
         using (var ctx = visual.RenderOpen())
         {
-            ctx.DrawRectangle(new VisualBrush(root), null, new Rect(0, 0, w, h));
+            ctx.DrawRectangle((Brush)Application.Current.FindResource("WindowBgBrush"), null, area);
+            ctx.DrawRectangle(new VisualBrush(root)
+            {
+                Stretch = Stretch.None,
+                AlignmentX = AlignmentX.Left,
+                AlignmentY = AlignmentY.Top,
+                ViewboxUnits = BrushMappingMode.Absolute,
+                Viewbox = area,
+                ViewportUnits = BrushMappingMode.Absolute,
+                Viewport = area,
+            }, null, area);
             if (includePopup)
             {
                 var popup = Descendants<Popup>(window).FirstOrDefault(p => p.Name == "NotificationCenterPopup");
                 var bell = Descendants<ToggleButton>(window).FirstOrDefault(b => b.Name == "NotificationBellButton");
+                var sidebar = window.FindName("SidebarPanel") as FrameworkElement;
                 if (popup?.Child is FrameworkElement child && bell is not null && child.ActualWidth > 0 && child.ActualHeight > 0)
                 {
                     var bellTopLeft = bell.TransformToAncestor(root).Transform(new Point(0, 0));
-                    var gap = window.DataContext is MainViewModel { IsSidebarCollapsed: true } ? 14 : 62;
-                    var px = Math.Min(w - child.ActualWidth - 8, bellTopLeft.X + bell.ActualWidth + gap);
-                    var py = Math.Max(8, bellTopLeft.Y + bell.ActualHeight - child.ActualHeight + 6);
-                    ctx.DrawRectangle(new VisualBrush(child), null, new Rect(px, py, child.ActualWidth, child.ActualHeight));
+                    var sidebarRight = sidebar?.ActualWidth ?? (bellTopLeft.X + bell.ActualWidth);
+                    var px = Math.Clamp(sidebarRight + 8, 8, Math.Max(8, root.ActualWidth - child.ActualWidth - 8));
+                    var py = Math.Clamp(bellTopLeft.Y + bell.ActualHeight + 6 - child.ActualHeight, 8, Math.Max(8, root.ActualHeight - child.ActualHeight - 8));
+                    var childArea = new Rect(0, 0, child.ActualWidth, child.ActualHeight);
+                    ctx.DrawRectangle(new VisualBrush(child)
+                    {
+                        Stretch = Stretch.None,
+                        AlignmentX = AlignmentX.Left,
+                        AlignmentY = AlignmentY.Top,
+                        ViewboxUnits = BrushMappingMode.Absolute,
+                        Viewbox = childArea,
+                        ViewportUnits = BrushMappingMode.Absolute,
+                        Viewport = new Rect(px, py, child.ActualWidth, child.ActualHeight),
+                    }, null, new Rect(px, py, child.ActualWidth, child.ActualHeight));
                 }
             }
         }
