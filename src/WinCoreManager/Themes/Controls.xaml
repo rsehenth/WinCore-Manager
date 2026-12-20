@@ -1011,8 +1011,20 @@
                                 </ContentPresenter.Resources>
                             </ContentPresenter>
                         </Grid>
+                        <Border x:Name="focusLayer" BorderBrush="{DynamicResource AccentTextBrush}"
+                                BorderThickness="2" CornerRadius="{StaticResource RadiusMd}"
+                                Margin="-3" Opacity="0" IsHitTestVisible="False" />
                     </Grid>
                     <ControlTemplate.Triggers>
+                        <MultiTrigger>
+                            <MultiTrigger.Conditions>
+                                <Condition Property="h:Sidebar.ShowFocusLayer" Value="True" />
+                                <Condition Property="IsKeyboardFocused" Value="True" />
+                                <Condition Property="ToggleButton.IsChecked" Value="False" />
+                                <Condition Property="IsPressed" Value="False" />
+                            </MultiTrigger.Conditions>
+                            <Setter TargetName="focusLayer" Property="Opacity" Value="1" />
+                        </MultiTrigger>
                         <Trigger Property="h:Sidebar.IsCollapsed" Value="True">
                             <!-- Faixa de 72 px (71 úteis): sem margem direita, o ícone de 28 px cabe inteiro e fica no centro. -->
                             <Setter TargetName="content" Property="Margin" Value="9.5,4,0,4" />
@@ -1034,7 +1046,10 @@
             </Trigger>
         </Style.Triggers>
     </Style>
-    <Style x:Key="NavRadioButton" TargetType="RadioButton" BasedOn="{StaticResource NavButtonBase}" />
+    <Style x:Key="NavRadioButton" TargetType="RadioButton" BasedOn="{StaticResource NavButtonBase}">
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="h:Sidebar.ShowFocusLayer" Value="True" />
+    </Style>
     <!-- Links secundários (rodapé da sidebar): mesma geometria, contorno discreto. -->
     <Style x:Key="NavLinkButton" TargetType="Button" BasedOn="{StaticResource NavButtonBase}">
         <Setter Property="FontSize" Value="13" />
