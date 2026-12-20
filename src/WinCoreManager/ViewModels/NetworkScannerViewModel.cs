@@ -13,6 +13,7 @@ using WinCoreManager.Models.Network;
 using WinCoreManager.Services;
 using WinCoreManager.Services.Network;
 using WinCoreManager.Services.Network.Scanner;
+using WinCoreManager.Services.Notifications;
 
 namespace WinCoreManager.ViewModels;
 
@@ -87,6 +88,7 @@ public sealed partial class NetworkScannerViewModel : ViewModelBase
     public IReadOnlyList<NetworkFilterOption> FilterOptions { get; }
 
     internal NetworkHistoryStore HistoryStore => _history;
+    internal IOperationNotificationService? Notifications { get; set; }
 
     [ObservableProperty] private NetworkAdapterChoice? _selectedAdapter;
     [ObservableProperty] private NetworkHostRow? _selectedRow;
@@ -516,6 +518,11 @@ public sealed partial class NetworkScannerViewModel : ViewModelBase
         var run = await SaveCurrentRunAsync(adapter, plan, result.Outcome, previous, result.StartedAt);
         if (run is not null) _currentRun = run;
         ApplyView();
+        Notifications?.Publish(ModuleNotificationFactory.ForNetworkScan(
+            $"network:scan:{_currentRun?.Id ?? Guid.NewGuid().ToString("N")}",
+            result.Outcome,
+            DetectedCount,
+            _currentRun?.Id));
     }
 
     private async Task<NetworkScanRun?> SaveCurrentRunAsync(AdapterInfo adapter, IpScanPlan plan, ScanOutcome outcome,

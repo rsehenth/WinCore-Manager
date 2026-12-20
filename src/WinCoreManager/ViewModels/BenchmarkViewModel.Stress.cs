@@ -2,6 +2,7 @@ using System.IO;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using WinCoreManager.Services.Benchmark;
+using WinCoreManager.Services.Notifications;
 
 namespace WinCoreManager.ViewModels;
 
@@ -144,6 +145,7 @@ public sealed partial class BenchmarkViewModel
             SensorsNeededChanged?.Invoke(this, EventArgs.Empty);
             if (!save) RenderStress(); // nada rodou: volta a mostrar o último teste
         }
+        var playedSound = false;
         if (save && run.Stress is not null)
         {
             try
@@ -154,9 +156,11 @@ public sealed partial class BenchmarkViewModel
             catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Error = L("Benchmark.Error.History", e.Message); }
             Message = run.Stress.StoppedEarly && run.Stress.Reason != StressStopReason.Cancelled
                 ? L("Benchmark.Stress.StoppedSafety") : L("Benchmark.Stress.Finished");
-            if (run.Stress.Reason == StressStopReason.Completed) _sounds?.NotifyTaskCompleted();
+            if (run.Stress.Reason == StressStopReason.Completed) playedSound = _sounds?.NotifyTaskCompleted() == true;
         }
         Render();
+        if (save && run.Stress is not null)
+            Notifications?.Publish(ModuleNotificationFactory.ForStressTest(run, run.Stress, playedSound));
     }
 
     private bool Fresh(TelemetrySample? sample) => sample is not null && _time.GetLocalNow() - sample.At <= Limits.Stale;
@@ -473,6 +477,7 @@ public sealed partial class BenchmarkViewModel
     partial void OnIsBusyChanged(bool value)
     {
         _activity.Sync(value);
+        Notifications?.SetBenchmarkMeasuring(value);
         if (value) return;
         var pending = _deferredExportSounds;
         _deferredExportSounds = 0;

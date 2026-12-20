@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using WinCoreManager.Services;
 using WinCoreManager.Services.Hardware;
+using WinCoreManager.Services.Notifications;
 
 namespace WinCoreManager.ViewModels;
 
@@ -34,6 +35,7 @@ public partial class MainViewModel : ObservableObject
     public BenchmarkViewModel? Benchmark { get; }
     public NetworkViewModel? Network { get; }
     public SettingsViewModel Settings { get; }
+    public IOperationNotificationService? Notifications { get; }
 
     public AboutViewModel About { get; }
     public string AppVersion => About.AppVersion;
@@ -71,7 +73,8 @@ public partial class MainViewModel : ObservableObject
         PrivacyViewModel? privacy = null,
         WindowsAppsViewModel? windowsApps = null,
         BenchmarkViewModel? benchmark = null,
-        NetworkViewModel? network = null)
+        NetworkViewModel? network = null,
+        IOperationNotificationService? notifications = null)
     {
         Dashboard = dashboard;
         Updates = updates;
@@ -88,9 +91,26 @@ public partial class MainViewModel : ObservableObject
         History = history;
         ProcessMonitor = new(Sensors, history.Storage);
         Settings = settings;
+        Notifications = notifications;
         Sensors.Advanced = settings.Advanced;
         About = about;
         Network = network;
+
+        if (notifications is not null)
+        {
+            Updates.Notifications = notifications;
+            Cleanup.Notifications = notifications;
+            Uninstallers.Notifications = notifications;
+            Maintenance.Notifications = notifications;
+            if (benchmark is not null) benchmark.Notifications = notifications;
+            if (network is not null)
+            {
+                network.Scanner.Notifications = notifications;
+                if (network.DnsBenchmark is not null) network.DnsBenchmark.Notifications = notifications;
+                if (network.Diagnostics is not null) network.Diagnostics.Notifications = notifications;
+            }
+            Essentials.Notifications = notifications;
+        }
 
         var navigation = new List<NavItem>
         {
@@ -397,9 +417,9 @@ public partial class MainViewModel : ObservableObject
         {
             startup.RefreshCommand.Execute(null);
         }
-        else if (item.ViewModel is CleanupViewModel cleanup && cleanup.RefreshCommand.CanExecute(null))
+        else if (item.ViewModel is CleanupViewModel cleanup)
         {
-            cleanup.RefreshCommand.Execute(null);
+            cleanup.OpenFromNavigation();
         }
         else if (item.ViewModel is EssentialsViewModel { AppHub: not null } essentials &&
                  essentials.OpenAppCenterCommand.CanExecute(null))

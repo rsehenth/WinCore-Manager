@@ -26,6 +26,9 @@ public sealed class AppSettings
     public bool StartupSoundEnabled { get; set; } = true;
     public bool TaskCompletionSoundEnabled { get; set; } = true;
 
+    // Operational notifications delivered via Windows tray; enabled by default.
+    public bool WindowsNotificationsEnabled { get; set; } = true;
+
     // A portable settings file can be shared by several Windows accounts.
     public HashSet<string> AdministratorStartupAccounts { get; set; } = new(StringComparer.Ordinal);
 

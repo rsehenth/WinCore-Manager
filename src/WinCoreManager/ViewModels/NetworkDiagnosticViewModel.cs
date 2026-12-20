@@ -12,6 +12,7 @@ using WinCoreManager.Services;
 using WinCoreManager.Services.Benchmark;
 using WinCoreManager.Services.Network;
 using WinCoreManager.Services.Network.Diagnostics;
+using WinCoreManager.Services.Notifications;
 
 namespace WinCoreManager.ViewModels;
 
@@ -88,6 +89,7 @@ public sealed partial class NetworkDiagnosticViewModel : ViewModelBase
     public ObservableCollection<TracerouteHopRow> TracerouteHops { get; } = [];
 
     internal NetworkDiagnosticHistoryStore HistoryStore => _history;
+    internal IOperationNotificationService? Notifications { get; set; }
 
     internal Func<string, string, string?>? PickSavePath { get; set; }
     internal Func<string, bool>? CopyText { get; set; }
@@ -449,15 +451,24 @@ public sealed partial class NetworkDiagnosticViewModel : ViewModelBase
             var result = await _connectivity.RunAsync(adapter, new ConnectivityDiagnosticOptions(), progress, token)
                 .ConfigureAwait(true);
             ApplyConnectivityResult(result);
+            if (result.State != DiagnosticRunState.Busy)
+                Notifications?.Publish(ModuleNotificationFactory.ForConnectivityDiagnostic(
+                    $"network:connectivity:{Guid.NewGuid():N}", result));
         }
         catch (OperationCanceledException)
         {
             SetConnectivityStatus(CancelledStatusKey, "Warning", "UserCancelled");
+            Notifications?.Publish(ModuleNotificationFactory.ForConnectivityDiagnostic(
+                $"network:connectivity:{Guid.NewGuid():N}",
+                new ConnectivityDiagnosticResult { State = DiagnosticRunState.Cancelled, Reason = "UserCancelled" }));
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             DiagnosticTrace.Operation("network.diagnostics.connectivity.ui", ex, "connectivity diagnostic failed");
             SetConnectivityStatus(FailedStatusKey, "Danger", "UnexpectedError");
+            Notifications?.Publish(ModuleNotificationFactory.ForConnectivityDiagnostic(
+                $"network:connectivity:{Guid.NewGuid():N}",
+                new ConnectivityDiagnosticResult { State = DiagnosticRunState.Failed, Reason = "UnexpectedError" }));
         }
     }
 
@@ -583,15 +594,24 @@ public sealed partial class NetworkDiagnosticViewModel : ViewModelBase
                 Dispatch(() => OnMonitorProgress(update)));
             var result = await _monitor.RunAsync(adapter, options, progress, token).ConfigureAwait(true);
             ApplyMonitorResult(result);
+            if (result.Status != StabilityMonitorStatus.Busy)
+                Notifications?.Publish(ModuleNotificationFactory.ForStabilityMonitor(
+                    $"network:monitor:{Guid.NewGuid():N}", result));
         }
         catch (OperationCanceledException)
         {
             SetMonitorStatus(CancelledStatusKey, "Warning", "UserCancelled");
+            Notifications?.Publish(ModuleNotificationFactory.ForStabilityMonitor(
+                $"network:monitor:{Guid.NewGuid():N}",
+                new StabilityMonitorResult { Status = StabilityMonitorStatus.Cancelled, Reason = "UserCancelled" }));
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             DiagnosticTrace.Operation("network.diagnostics.monitor.ui", ex, "stability monitor failed");
             SetMonitorStatus(FailedStatusKey, "Danger", "UnexpectedError");
+            Notifications?.Publish(ModuleNotificationFactory.ForStabilityMonitor(
+                $"network:monitor:{Guid.NewGuid():N}",
+                new StabilityMonitorResult { Status = StabilityMonitorStatus.Failed, Reason = "UnexpectedError" }));
         }
     }
 
@@ -706,15 +726,24 @@ public sealed partial class NetworkDiagnosticViewModel : ViewModelBase
             var result = await _traceroute.RunAsync(target, new TracerouteDiagnosticOptions(), progress, token)
                 .ConfigureAwait(true);
             ApplyTracerouteResult(result);
+            if (result.Status != TracerouteResultStatus.Busy)
+                Notifications?.Publish(ModuleNotificationFactory.ForTraceroute(
+                    $"network:traceroute:{Guid.NewGuid():N}", result));
         }
         catch (OperationCanceledException)
         {
             SetTracerouteStatus(CancelledStatusKey, "Warning", "UserCancelled");
+            Notifications?.Publish(ModuleNotificationFactory.ForTraceroute(
+                $"network:traceroute:{Guid.NewGuid():N}",
+                new TracerouteResult { Status = TracerouteResultStatus.Cancelled, Reason = "UserCancelled" }));
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             DiagnosticTrace.Operation("network.diagnostics.traceroute.ui", ex, "traceroute failed");
             SetTracerouteStatus(FailedStatusKey, "Danger", "UnexpectedError");
+            Notifications?.Publish(ModuleNotificationFactory.ForTraceroute(
+                $"network:traceroute:{Guid.NewGuid():N}",
+                new TracerouteResult { Status = TracerouteResultStatus.Failed, Reason = "UnexpectedError" }));
         }
     }
 

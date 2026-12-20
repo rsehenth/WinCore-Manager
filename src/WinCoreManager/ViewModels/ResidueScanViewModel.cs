@@ -9,6 +9,7 @@ using CommunityToolkit.Mvvm.Input;
 using WinCoreManager.Helpers;
 using WinCoreManager.Models;
 using WinCoreManager.Services;
+using WinCoreManager.Services.Notifications;
 using WinCoreManager.Services.Uninstaller;
 
 namespace WinCoreManager.ViewModels;
@@ -502,6 +503,7 @@ public partial class ResidueScanViewModel : ViewModelBase
     public Func<QuarantineEntry, Task<bool>>? AskOverwriteHandler { get; set; }
 
     internal Services.Sounds.ISoundService? Sounds { get; set; }
+    internal IOperationNotificationService? Notifications { get; set; }
 
     /// <summary>
     /// Elevação por UAC para a rota supervisionada: reabre o WinCore como administrador e transfere
@@ -1110,6 +1112,11 @@ public partial class ResidueScanViewModel : ViewModelBase
 
         var cleanupCompleted = false;
         var reservationCompleted = true;
+        var cleanupOperationId = $"uninstall:residue-cleanup:{Guid.NewGuid():N}";
+        var removedBefore = _sessionRemovedCount;
+        var failedBefore = _sessionFailedCount;
+        var blockedBefore = _sessionBlockedCount;
+        var cleanupFailedUnexpected = false;
         try
         {
             if (IsPostUninstallReview && SelectiveExecution is { } selective)
@@ -1280,6 +1287,7 @@ public partial class ResidueScanViewModel : ViewModelBase
         }
         catch (Exception ex)
         {
+            cleanupFailedUnexpected = true;
             AppendLog(LocalizationService.Source("Message.UnexpectedCleanupError0", ex.Message));
             StatusText = LocalizationService.Source("Message.CleanupFailed0", ex.Message);
         }
@@ -1311,8 +1319,19 @@ public partial class ResidueScanViewModel : ViewModelBase
             if (IsPostUninstallReview && SelectiveExecution is not null) ClearSelection();
             await RefreshQuarantineAsync().ConfigureAwait(true);
             OnPropertyChanged(nameof(SummaryText));
-            if (cleanupCompleted && reservationCompleted && !ct.IsCancellationRequested)
-                Sounds?.NotifyTaskCompleted();
+            var playedSound = cleanupCompleted && reservationCompleted && !ct.IsCancellationRequested &&
+                Sounds?.NotifyTaskCompleted() == true;
+            var removedDelta = Math.Max(0, _sessionRemovedCount - removedBefore);
+            var failedDelta = Math.Max(0, _sessionFailedCount - failedBefore) + (cleanupFailedUnexpected ? 1 : 0);
+            var skippedDelta = Math.Max(0, _sessionBlockedCount - blockedBefore);
+            Notifications?.Publish(ModuleNotificationFactory.ForResidueCleanup(
+                cleanupOperationId,
+                removedDelta,
+                failedDelta,
+                skippedDelta,
+                cancelled: ct.IsCancellationRequested,
+                reservationPending: !reservationCompleted,
+                alreadyPlayedSound: playedSound));
         }
     }
 
@@ -1803,8 +1822,13 @@ public partial class ResidueScanViewModel : ViewModelBase
         StatusText = firstAttempt.Status == QuarantineRestoreStatus.Restored
             ? firstAttempt.Message
             : LocalizationService.Source("Message.RestoreDidNotComplete0", firstAttempt.Message);
-        if (firstAttempt.Status == QuarantineRestoreStatus.Restored && reservationCompleted)
-            Sounds?.NotifyTaskCompleted();
+        var playedSound = firstAttempt.Status == QuarantineRestoreStatus.Restored && reservationCompleted &&
+            Sounds?.NotifyTaskCompleted() == true;
+        Notifications?.Publish(ModuleNotificationFactory.ForResidueQuarantineRestore(
+            $"uninstall:quarantine-restore:{Guid.NewGuid():N}",
+            firstAttempt.Status,
+            reservationPending: !reservationCompleted,
+            alreadyPlayedSound: playedSound));
         await RefreshQuarantineAsync().ConfigureAwait(true);
     }
 

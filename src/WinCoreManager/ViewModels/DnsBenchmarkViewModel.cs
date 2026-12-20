@@ -12,6 +12,7 @@ using WinCoreManager.Models.Network;
 using WinCoreManager.Services;
 using WinCoreManager.Services.Network;
 using WinCoreManager.Services.Network.Dns;
+using WinCoreManager.Services.Notifications;
 
 namespace WinCoreManager.ViewModels;
 
@@ -24,6 +25,7 @@ public sealed partial class DnsBenchmarkViewModel : ViewModelBase
     private readonly INetworkOperationGate _gate;
     private readonly DnsBenchmarkHistoryStore _history;
     private readonly DnsBenchmarkReportStore _reportStore;
+    internal IOperationNotificationService? Notifications { get; set; }
     private readonly Dispatcher? _uiDispatcher;
     private readonly Dictionary<string, DnsCandidateRow> _rowsByKey = new(StringComparer.Ordinal);
     private readonly List<DnsCandidateRow> _allRows = [];
@@ -773,6 +775,10 @@ public sealed partial class DnsBenchmarkViewModel : ViewModelBase
         OnPropertyChanged(nameof(CanExport));
         OnPropertyChanged(nameof(CanSaveHistory));
         OnPropertyChanged(nameof(CanOpenAllProviders));
+
+        if (!fromHistory && result.Reason != "NetworkOperationBusy")
+            Notifications?.Publish(ModuleNotificationFactory.ForDnsBenchmark(
+                $"network:dns:{Guid.NewGuid():N}", result.State, completedCandidates));
     }
 
     internal void LoadHistoryRun(DnsHistoryRun run)

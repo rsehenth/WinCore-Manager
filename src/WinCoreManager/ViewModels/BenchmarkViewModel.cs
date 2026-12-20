@@ -11,6 +11,7 @@ using WinCoreManager.Services;
 using WinCoreManager.Services.Benchmark;
 using WinCoreManager.Services.Hardware;
 using WinCoreManager.Services.Network;
+using WinCoreManager.Services.Notifications;
 
 namespace WinCoreManager.ViewModels;
 
@@ -40,6 +41,7 @@ public sealed partial class BenchmarkViewModel : ViewModelBase, IModuleActivityS
     private readonly SemaphoreSlim _gate = new(1, 1);
     private readonly TimeProvider _time;
     private readonly Services.Sounds.ISoundService? _sounds;
+    internal IOperationNotificationService? Notifications { get; set; }
     private CancellationTokenSource? _cancel;
     private IReadOnlyList<BenchmarkRun> _runs = [];
     private HardwareFingerprint? _hardware;
@@ -354,6 +356,7 @@ public sealed partial class BenchmarkViewModel : ViewModelBase, IModuleActivityS
         _partial = null;
         ResetSession(kind);
         var completed = false;
+        var playedSound = false;
         try
         {
             try
@@ -398,7 +401,7 @@ public sealed partial class BenchmarkViewModel : ViewModelBase, IModuleActivityS
             }
             completed = run.Outcome == BenchmarkOutcome.Completed;
             // Only a complete measurement earns the effect; partial and failed runs stay silent.
-            if (completed) _sounds?.NotifyTaskCompleted();
+            if (completed) playedSound = _sounds?.NotifyTaskCompleted() == true;
             if (run.Outcome is BenchmarkOutcome.Completed or BenchmarkOutcome.Partial) Message = L("Benchmark.Done", KindName(kind));
         }
         finally
@@ -415,6 +418,7 @@ public sealed partial class BenchmarkViewModel : ViewModelBase, IModuleActivityS
             SensorsNeededChanged?.Invoke(this, EventArgs.Empty);
         }
         Render();
+        Notifications?.Publish(ModuleNotificationFactory.ForBenchmarkRun(run, HasResult(run), playedSound));
     }
 
     private async Task<IDisposable?> SuspendSoundsAsync()

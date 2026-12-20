@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using WinCoreManager.Localization;
 using WinCoreManager.Models;
 using WinCoreManager.Services;
+using WinCoreManager.Services.Notifications;
 using WinCoreManager.Services.WindowsFeatures;
 using WinCoreManager.Views;
 
@@ -63,6 +64,7 @@ public partial class MaintenanceViewModel
             });
             ExplorerResultText = StatusText = message;
             if (result.Status != ExplorerRestartStatus.Busy)
+            {
                 await RecordShellActionAsync(name, "explorer.exe", result.Status switch
                 {
                     ExplorerRestartStatus.Restored => HistoryStatus.Success,
@@ -70,6 +72,9 @@ public partial class MaintenanceViewModel
                     ExplorerRestartStatus.Cancelled => HistoryStatus.Cancelled,
                     _ => HistoryStatus.Failure,
                 }, message);
+                Notifications?.Publish(ModuleNotificationFactory.ForExplorerRestart(
+                    $"maintenance:explorer:{Guid.NewGuid():N}", result.Status));
+            }
         }
         finally { IsRestartingExplorer = false; }
     }

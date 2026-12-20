@@ -272,6 +272,8 @@ public partial class App : Application
 
         services.AddSingleton<ISettingsService>(_ => savedSettings ?? new SettingsService());
         services.AddSingleton<ISoundService>(sp => new SoundService(sp.GetRequiredService<ISettingsService>()));
+        services.AddSingleton<Services.Notifications.IOperationNotificationService>(sp =>
+            new Services.Notifications.OperationNotificationService(sp.GetRequiredService<ISettingsService>()));
         services.AddSingleton(sp => new ThemeService(sp.GetRequiredService<ISettingsService>(), this));
         services.AddSingleton<IThemeService>(sp => sp.GetRequiredService<ThemeService>());
         services.AddSingleton<IHistoryService, HistoryService>();

@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using WinCoreManager.Helpers;
 using WinCoreManager.Localization;
+using WinCoreManager.Services.Notifications;
 using WinCoreManager.Services.Uninstaller;
 
 namespace WinCoreManager.ViewModels;
@@ -37,6 +38,7 @@ internal partial class ResidueBackupViewModel : ViewModelBase
 {
     private readonly ResidueBackupInventory _inventory;
     private readonly Services.Sounds.ISoundService? _sounds;
+    internal IOperationNotificationService? Notifications { get; set; }
     private bool _selectingAll;
 
     public ResidueBackupViewModel(ResidueBackupInventory inventory, Services.Sounds.ISoundService? sounds = null)
@@ -184,8 +186,11 @@ internal partial class ResidueBackupViewModel : ViewModelBase
             if (!await confirm(selected.Length, bytes, selected.Count(row => row.CanRecover)).ConfigureAwait(true)) return;
             var result = await Task.Run(() => _inventory.Discard(selected.Select(row => row.Entry.Id).ToArray()))
                 .ConfigureAwait(true);
-            if (result.Discarded == selected.Length && result.Skipped == 0 && result.Failed == 0)
-                _sounds?.NotifyTaskCompleted();
+            var playedSound = result.Discarded == selected.Length && result.Skipped == 0 && result.Failed == 0 &&
+                _sounds?.NotifyTaskCompleted() == true;
+            Notifications?.Publish(ModuleNotificationFactory.ForResidueBackupDiscard(
+                $"uninstall:backup-discard:{Guid.NewGuid():N}",
+                result.Discarded, result.Skipped, result.Failed, playedSound));
             await ReloadAsync(result).ConfigureAwait(true);
         }
         catch (Exception ex)

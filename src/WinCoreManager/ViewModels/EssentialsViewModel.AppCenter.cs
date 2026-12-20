@@ -9,6 +9,7 @@ using Microsoft.Data.Sqlite;
 using WinCoreManager.Models;
 using WinCoreManager.Services;
 using WinCoreManager.Services.Functional;
+using WinCoreManager.Services.Notifications;
 using WinCoreManager.Services.Startup;
 using WinCoreManager.Services.Uninstaller;
 
@@ -231,12 +232,21 @@ public partial class EssentialsViewModel : IModuleActivitySource
             UpdateResults();
             PruneInstalledSelection();
             AppHub?.RefreshSearchInventory();
+            Notifications?.Publish(ModuleNotificationFactory.ForAppCenterCheck(
+                $"appcenter:check:{generation}:{Guid.NewGuid():N}",
+                AppCenterCheckStage, AppCenterCheckInstalled, AppCenterCheckVerified, AppCenterCheckNotVerified));
             if (_icons is { } icons && _iconRefresh is not { IsCompleted: false })
                 _iconRefresh = RefreshOfficialIconsAsync(icons);
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
-            if (generation == _checkGeneration) CancelCheck();
+            if (generation == _checkGeneration)
+            {
+                CancelCheck();
+                Notifications?.Publish(ModuleNotificationFactory.ForAppCenterCheck(
+                    $"appcenter:check:{generation}:{Guid.NewGuid():N}",
+                    AppCenterCheckStage.Cancelled, 0, 0, 0));
+            }
         }
         catch (Exception ex) when (AppCenterFailure(ex))
         {
@@ -245,6 +255,9 @@ public partial class EssentialsViewModel : IModuleActivitySource
             {
                 FailCheck();
                 AppCenterError = "RefreshFailed";
+                Notifications?.Publish(ModuleNotificationFactory.ForAppCenterCheck(
+                    $"appcenter:check:{generation}:{Guid.NewGuid():N}",
+                    AppCenterCheckStage.Failed, 0, 0, 0));
             }
         }
         finally { if (entered) _checkGate.Release(); }
@@ -399,6 +412,7 @@ public partial class EssentialsViewModel : IModuleActivitySource
             if (previous?.State != AppInstallState.Waiting && previous?.State != AppInstallState.Installing) return;
             InstallationProgress = InstallationProgress.Select(value => value.AppId == item.AppId ? item : value).ToArray();
         });
+        var installOperationId = $"appcenter:install:{Guid.NewGuid():N}";
         InstallationProgress = selection.Select(id => new AppInstallProgress(id, AppInstallState.Waiting)).ToArray();
         IsValidatingApps = true;
         try
@@ -412,9 +426,10 @@ public partial class EssentialsViewModel : IModuleActivitySource
             InstallationProgress = report.Results;
             var installed = report.Results.Where(item => item.State is AppInstallState.Installed or AppInstallState.AlreadyInstalled).ToArray();
             // One effect per finished install batch, only when every requested app is now installed.
+            var playedSound = false;
             if (!report.QueueBlocked && !report.RevalidationFailed && installed.Any(item => item.State == AppInstallState.Installed) &&
                 installed.Length == selection.Length && installed.Length == report.Results.Count)
-                _sounds?.NotifyTaskCompleted();
+                playedSound = _sounds?.NotifyTaskCompleted() == true;
             var states = new Dictionary<string, EssentialDetection>(_catalogStates);
             foreach (var item in installed)
             {
@@ -425,15 +440,24 @@ public partial class EssentialsViewModel : IModuleActivitySource
             _catalogStates = states;
             UpdateResults();
             AppInstallationHistory = await _appCenter.HistoryAsync();
+            if (ModuleNotificationFactory.ForAppInstall(installOperationId, report, selection.Length, playedSound) is { } notification)
+                Notifications?.Publish(notification);
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
             InstallationProgress = selection.Select(id => new AppInstallProgress(id, AppInstallState.Cancelled)).ToArray();
+            var cancelReport = new AppInstallReport(InstallationProgress, QueueBlocked: false, HistoryIncomplete: false);
+            if (ModuleNotificationFactory.ForAppInstall(installOperationId, cancelReport, selection.Length, alreadyPlayedSound: false) is { } cancelNotification)
+                Notifications?.Publish(cancelNotification);
         }
         catch (Exception ex) when (AppCenterFailure(ex))
         {
             DiagnosticTrace.Operation("app-center.install", ex, "see package recovery");
             AppCenterError = "InstallationFailed";
+            var failedResults = selection.Select(id => new AppInstallProgress(id, AppInstallState.Failed)).ToArray();
+            var failReport = new AppInstallReport(failedResults, QueueBlocked: false, HistoryIncomplete: false);
+            if (ModuleNotificationFactory.ForAppInstall(installOperationId, failReport, selection.Length, alreadyPlayedSound: false) is { } failNotification)
+                Notifications?.Publish(failNotification);
         }
         finally { IsValidatingApps = false; }
     }

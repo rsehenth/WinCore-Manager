@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.Input;
 using WinCoreManager.Localization;
 using WinCoreManager.Models;
 using WinCoreManager.Services;
+using WinCoreManager.Services.Notifications;
 using WinCoreManager.Services.Uninstaller;
 
 namespace WinCoreManager.ViewModels;
@@ -160,8 +161,16 @@ public partial class UninstallersViewModel
         }
 
         // Phase 5: User explicitly authorized read-only residue analysis.
+        var residueAnalysisId = $"uninstall:residue-analysis:{Guid.NewGuid():N}";
         var (reviews, analysisCanceled) = await AnalyzeSelectedTargetsAsync(
             confirmedScannable.Select(entry => entry.Target).ToArray()).ConfigureAwait(true);
+
+        Notifications?.Publish(ModuleNotificationFactory.ForResidueAnalysis(
+            residueAnalysisId,
+            reviews.Sum(r => r.Items.Count),
+            reviews.Sum(r => r.NonEligibleItems.Count),
+            cancelled: analysisCanceled,
+            failed: false));
 
         foreach (var review in reviews)
         {

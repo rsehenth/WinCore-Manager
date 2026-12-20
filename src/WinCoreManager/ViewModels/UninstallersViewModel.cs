@@ -7,6 +7,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using WinCoreManager.Models;
 using WinCoreManager.Services;
+using WinCoreManager.Services.Notifications;
 using WinCoreManager.Services.Uninstaller;
 using WinCoreManager.Services.WindowsFeatures;
 
@@ -22,6 +23,7 @@ public partial class UninstallersViewModel : ViewModelBase, IModuleActivitySourc
     private readonly IResidueAnalysisService _residues;
     private readonly IWindowsTools? _windowsTools;
     private readonly Services.Sounds.ISoundService? _sounds;
+    internal IOperationNotificationService? Notifications { get; set; }
     private readonly SynchronizationContext _ui;
 
     private CancellationTokenSource? _scanCts;
@@ -662,18 +664,29 @@ public partial class UninstallersViewModel : ViewModelBase, IModuleActivitySourc
             }
         }
 
+        var operationId = $"uninstall:{Guid.NewGuid():N}";
         if (report is not null)
         {
             // One effect for the whole batch, only when every requested item succeeded.
+            var playedSound = false;
             if (notifyCompletion && completedNormally && report.Results.Count == request.Programs.Count &&
                 Services.Sounds.SoundCompletionPolicy.AllSucceeded(report.SuccessCount, report.FailureCount,
                     report.CancelledCount, report.NotExecutableCount) && !hasInterrupted && !cancellation.IsCancellationRequested)
-                _sounds?.NotifyTaskCompleted();
+                playedSound = _sounds?.NotifyTaskCompleted() == true;
+            Notifications?.Publish(ModuleNotificationFactory.ForUninstall(
+                operationId, report, cancelledBeforeFinish: false, alreadyPlayedSound: playedSound));
             await HandlePostUninstallFlowAsync(report, residueTargets, hasInterrupted).ConfigureAwait(true);
         }
         else if (cancelledBeforeFinish)
         {
+            Notifications?.Publish(ModuleNotificationFactory.ForUninstall(
+                operationId, report: null, cancelledBeforeFinish: true, alreadyPlayedSound: false));
             BuildCancelledBeforeStartSummary(request.Programs);
+        }
+        else
+        {
+            Notifications?.Publish(ModuleNotificationFactory.ForUninstall(
+                operationId, report: null, cancelledBeforeFinish: false, alreadyPlayedSound: false));
         }
     }
 

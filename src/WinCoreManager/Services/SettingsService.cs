@@ -212,6 +212,11 @@ public sealed class SettingsService : ISettingsService
             {
                 loaded.TaskCompletionSoundEnabled = completionSound.GetBoolean();
             }
+            if (root.TryGetProperty(nameof(AppSettings.WindowsNotificationsEnabled), out var windowsNotifications)
+                && windowsNotifications.ValueKind is JsonValueKind.True or JsonValueKind.False)
+            {
+                loaded.WindowsNotificationsEnabled = windowsNotifications.GetBoolean();
+            }
             if (root.TryGetProperty(nameof(AppSettings.UpdatesListRatio), out var ratio)
                 && ratio.ValueKind == JsonValueKind.Number && ratio.TryGetDouble(out var weight)
                 && double.IsFinite(weight) && weight > 0 && weight < 1)
