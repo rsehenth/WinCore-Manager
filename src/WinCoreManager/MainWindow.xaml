@@ -348,6 +348,17 @@
                         </StackPanel>
                     </DockPanel>
                 </Border>
+                <Border x:Name="NotificationNoticeBanner" DockPanel.Dock="Top" Style="{StaticResource InfoBanner}" Margin="24,12,24,0"
+                        AutomationProperties.AutomationId="NotificationNoticeBanner"
+                        Visibility="{Binding HasNotificationNotice, Converter={StaticResource BannerVisibility}}">
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Content="{loc:Loc Notification.Center.Close}"
+                                Command="{Binding DismissNotificationNoticeCommand}"
+                                Style="{StaticResource GhostButton}" Margin="12,0,0,0" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding NotificationNoticeText}" TextWrapping="Wrap" VerticalAlignment="Center"
+                                   AutomationProperties.LiveSetting="Polite" />
+                    </DockPanel>
+                </Border>
                 <ContentControl Content="{Binding CurrentViewModel}" IsTabStop="False" />
             </DockPanel>
         </Border>

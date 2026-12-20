@@ -48,6 +48,15 @@ public partial class MainViewModel : ObservableObject
     [RelayCommand]
     private void DismissStandardModeCard() => StandardModeCardDismissed = true;
 
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasNotificationNotice))]
+    private string _notificationNoticeText = string.Empty;
+
+    public bool HasNotificationNotice => !string.IsNullOrEmpty(NotificationNoticeText);
+
+    [RelayCommand]
+    private void DismissNotificationNotice() => NotificationNoticeText = string.Empty;
+
     /// <summary>Somente layout: alternar não recria páginas nem ViewModels. A janela observa esta propriedade.</summary>
     [ObservableProperty]
     private bool _isSidebarCollapsed;
@@ -110,6 +119,8 @@ public partial class MainViewModel : ObservableObject
                 if (network.Diagnostics is not null) network.Diagnostics.Notifications = notifications;
             }
             Essentials.Notifications = notifications;
+            notifications.OpenNotificationRequested += NavigateToNotification;
+            notifications.OpenPanelRequested += OpenNotificationPanel;
         }
 
         var navigation = new List<NavItem>
@@ -381,6 +392,152 @@ public partial class MainViewModel : ObservableObject
     [RelayCommand]
     private void OpenSettings() => OnNavigateRequested(Settings);
 
+    private bool _clearNoticeOnNavigation = true;
+    private bool _preserveCleanupResultOnNavigation;
+
+    internal void NavigateToNotification(OperationNotification notification)
+    {
+        ArgumentNullException.ThrowIfNull(notification);
+        NotificationNoticeText = string.Empty;
+        var target = notification.Target;
+        var resultAvailable = true;
+
+        _clearNoticeOnNavigation = false;
+        try
+        {
+            switch (target.Module)
+            {
+                case NotificationModule.Updates:
+                    OnNavigateRequested(Updates);
+                    resultAvailable = target.SubSection switch
+                    {
+                        "Recovery" => Updates.HasInterruptedUpdate,
+                        "Batch" => Updates.HasOperation || Updates.Results.Count > 0,
+                        _ => Updates.LastScanTime is not null,
+                    };
+                    if (!resultAvailable && target.FallbackHistoryType is { } updateHistory)
+                    {
+                        OpenHistoryFiltered(updateHistory);
+                    }
+                    break;
+
+                case NotificationModule.Cleanup:
+                    _preserveCleanupResultOnNavigation = !string.IsNullOrEmpty(Cleanup.Message) || Cleanup.HasResultDetails;
+                    try { OnNavigateRequested(Cleanup); }
+                    finally { _preserveCleanupResultOnNavigation = false; }
+                    resultAvailable = target.SubSection == "Analysis"
+                        ? Cleanup.Categories.Count > 0 || !string.IsNullOrEmpty(Cleanup.Message)
+                        : !string.IsNullOrEmpty(Cleanup.Message) || Cleanup.HasResultDetails;
+                    if (!resultAvailable && target.FallbackHistoryType is { } cleanupHistory)
+                    {
+                        OpenHistoryFiltered(cleanupHistory);
+                    }
+                    break;
+
+                case NotificationModule.Uninstaller:
+                    OnNavigateRequested(Uninstallers);
+                    resultAvailable = target.SubSection switch
+                    {
+                        "Summary" => Uninstallers.FinalSummary is not null,
+                        "ResidueReview" => Uninstallers.PostUninstallResults.Count > 0 || Uninstallers.FinalSummary is not null,
+                        _ => false,
+                    };
+                    if (!resultAvailable && target.FallbackHistoryType is { } uninstallHistory)
+                    {
+                        OpenHistoryFiltered(uninstallHistory);
+                    }
+                    break;
+
+                case NotificationModule.Maintenance:
+                    Maintenance.ResultTabIndex = 0;
+                    OnNavigateRequested(Maintenance);
+                    resultAvailable = Maintenance.Summary.Diagnostic.Finding != Models.MaintenanceFinding.Empty;
+                    if (!resultAvailable && target.FallbackHistoryType is { } maintenanceHistory)
+                    {
+                        OpenHistoryFiltered(maintenanceHistory);
+                    }
+                    break;
+
+                case NotificationModule.Benchmark when Benchmark is not null:
+                    Benchmark.SelectedTab = target.SubSection switch
+                    {
+                        "Cpu" => 1,
+                        "Gpu" => 2,
+                        "Memory" => 3,
+                        "Disk" => 4,
+                        "Stress" => 5,
+                        "History" => 6,
+                        _ => 0,
+                    };
+                    if (!string.IsNullOrEmpty(target.ResultId))
+                    {
+                        var historyMatch = Benchmark.HistoryRows.FirstOrDefault(r => string.Equals(r.Id, target.ResultId, StringComparison.Ordinal));
+                        if (historyMatch is not null)
+                            Benchmark.SelectedHistory = historyMatch;
+                        else
+                            resultAvailable = !string.IsNullOrEmpty(Benchmark.Message) || !string.IsNullOrEmpty(Benchmark.Error) || !string.IsNullOrEmpty(Benchmark.StressVerdict);
+                    }
+                    OnNavigateRequested(Benchmark);
+                    break;
+
+                case NotificationModule.Network when Network is not null:
+                    Network.SelectedTab = target.SubSection switch
+                    {
+                        "Dns" => 1,
+                        "Diagnostics" => 2,
+                        _ => 0,
+                    };
+                    resultAvailable = target.SubSection switch
+                    {
+                        "Dns" => Network.DnsBenchmark?.HasRunDetails == true,
+                        "Diagnostics" => Network.Diagnostics?.HasAnyResults == true,
+                        _ => Network.Scanner.Rows.Count > 0 || Network.Scanner.EvaluatedCount > 0,
+                    };
+                    OnNavigateRequested(Network);
+                    break;
+
+                case NotificationModule.AppCenter:
+                    OnNavigateRequested(Essentials);
+                    resultAvailable = target.SubSection switch
+                    {
+                        "Check" => Essentials.AppCenterChecked || Essentials.AppCenterCheckStage != AppCenterCheckStage.Idle,
+                        "Install" => Essentials.LastInstallReport is not null || Essentials.InstallationProgress.Count > 0,
+                        _ => true,
+                    };
+                    if (!resultAvailable && target.FallbackHistoryType is { } appHistory)
+                    {
+                        OpenHistoryFiltered(appHistory);
+                    }
+                    break;
+
+                default:
+                    resultAvailable = false;
+                    OnNavigateRequested(Dashboard);
+                    break;
+            }
+
+            if (!resultAvailable)
+                NotificationNoticeText = LocalizationService.Current["Notification.Navigation.ExpiredFallback"];
+        }
+        finally
+        {
+            _clearNoticeOnNavigation = true;
+        }
+    }
+
+    internal void OpenNotificationPanel()
+    {
+        OnNavigateRequested(Dashboard);
+        Dashboard.NotificationCenter.IsOpen = true;
+    }
+
+    private void OpenHistoryFiltered(Models.HistoryType type)
+    {
+        var option = History.TypeOptions.FirstOrDefault(item => item.Value == type);
+        if (option is not null) History.SelectedType = option;
+        OnNavigateRequested(History);
+    }
+
     private void OnNavigateRequested(ViewModelBase target)
     {
         var item = NavItems.FirstOrDefault(n => n.ViewModel == target);
@@ -400,6 +557,7 @@ public partial class MainViewModel : ObservableObject
 
     private void OnNavSelected(NavItem item)
     {
+        if (_clearNoticeOnNavigation) NotificationNoticeText = string.Empty;
         if (CurrentViewModel == Tweaks && item.ViewModel != Tweaks) Tweaks.SuspendQueries();
         if (CurrentViewModel is PrivacyViewModel previousPrivacy && previousPrivacy != item.ViewModel) previousPrivacy.Leave();
         if (item.ViewModel == Updates) Updates.RefreshInterruptionState();
@@ -419,7 +577,8 @@ public partial class MainViewModel : ObservableObject
         }
         else if (item.ViewModel is CleanupViewModel cleanup)
         {
-            cleanup.OpenFromNavigation();
+            if (!_preserveCleanupResultOnNavigation)
+                cleanup.OpenFromNavigation();
         }
         else if (item.ViewModel is EssentialsViewModel { AppHub: not null } essentials &&
                  essentials.OpenAppCenterCommand.CanExecute(null))

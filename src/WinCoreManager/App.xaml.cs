@@ -503,7 +503,8 @@ public partial class App : Application
             {
                 PackageChangeStore = sp.GetRequiredService<WinGetInterruptionStore>(),
             },
-            sp.GetRequiredService<IWindowsStartupRegistration>()));
+            sp.GetRequiredService<IWindowsStartupRegistration>(),
+            sp.GetRequiredService<IWindowsTools>()));
         services.AddSingleton(sp => new BenchmarkHistory(
             Path.Combine(sp.GetRequiredService<ISettingsService>().DataDirectory, "benchmarks.json")));
         services.AddSingleton(sp => new BenchmarkViewModel(

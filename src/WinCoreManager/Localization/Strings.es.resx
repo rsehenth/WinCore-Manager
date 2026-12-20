@@ -16222,4 +16222,249 @@ Reduce el tiempo de espera de los submenús compatibles. No aumenta el rendimien
   <data name="Maintenance.AdvancedStartup.Status.Denied" xml:space="preserve"><value>Permisos insuficientes para reiniciar. Ejecute WinCore Manager como administrador e inténtelo de nuevo.</value></data>
   <data name="Maintenance.AdvancedStartup.Status.Failed" xml:space="preserve"><value>No se pudo solicitar el reinicio en modo avanzado.</value></data>
   <data name="Maintenance.AdvancedStartup.Status.Conflict" xml:space="preserve"><value>No se puede reiniciar mientras haya una operación crítica o una recuperación activa o pendiente.</value></data>
+  <data name="Settings.Notifications" xml:space="preserve"><value>Notificaciones</value></data>
+  <data name="Settings.NotificationsDescription" xml:space="preserve"><value>Controle los avisos que muestra Windows al finalizar operaciones relevantes.</value></data>
+  <data name="Settings.WindowsNotifications" xml:space="preserve"><value>Notificaciones de Windows</value></data>
+  <data name="Settings.WindowsNotificationsDescription" xml:space="preserve"><value>Reciba avisos sobre operaciones completadas mientras utiliza otras secciones o mantiene WinCore Manager en segundo plano.</value></data>
+  <data name="Settings.WindowsNotificationsPanelNote" xml:space="preserve"><value>El panel interno de notificaciones en el Panel sigue disponible aunque los avisos de Windows estén desactivados.</value></data>
+  <data name="Settings.OpenWindowsNotificationSettings" xml:space="preserve"><value>Configuración de notificaciones de Windows</value></data>
+  <data name="Notification.Outcome.Success" xml:space="preserve"><value>Completada</value></data>
+  <data name="Notification.Outcome.Partial" xml:space="preserve"><value>Parcial</value></data>
+  <data name="Notification.Outcome.Failure" xml:space="preserve"><value>Error</value></data>
+  <data name="Notification.Outcome.Cancelled" xml:space="preserve"><value>Cancelada</value></data>
+  <data name="Notification.Outcome.Inconclusive" xml:space="preserve"><value>No concluyente</value></data>
+  <data name="Notification.Outcome.RestartRequired" xml:space="preserve"><value>Reinicio necesario</value></data>
+  <data name="Notification.State.Read" xml:space="preserve"><value>leída</value></data>
+  <data name="Notification.State.Unread" xml:space="preserve"><value>sin leer</value></data>
+  <data name="Notification.Item.AccessibleName" xml:space="preserve"><value>{0}: {1}. {2} {3}, {4}, {5}.</value></data>
+  <data name="Notification.Native.MultipleTitle" xml:space="preserve"><value>Operaciones completadas</value></data>
+  <data name="Notification.Native.MultipleBody" xml:space="preserve"><value>Finalizaron {0} operaciones en WinCore Manager. Haga clic para abrir el centro de notificaciones.</value></data>
+  <data name="Notification.Center.Title" xml:space="preserve"><value>Notificaciones</value></data>
+  <data name="Notification.Center.BellNameNone" xml:space="preserve"><value>Notificaciones (ninguna sin leer)</value></data>
+  <data name="Notification.Center.BellNameOne" xml:space="preserve"><value>Notificaciones (1 sin leer)</value></data>
+  <data name="Notification.Center.BellNameMany" xml:space="preserve"><value>Notificaciones ({0} sin leer)</value></data>
+  <data name="Notification.Center.BellHelp" xml:space="preserve"><value>Abre el panel de notificaciones recientes de esta sesión.</value></data>
+  <data name="Notification.Center.MarkAllRead" xml:space="preserve"><value>Marcar todas como leídas</value></data>
+  <data name="Notification.Center.ClearRecent" xml:space="preserve"><value>Limpiar</value></data>
+  <data name="Notification.Center.ClearRecentTooltip" xml:space="preserve"><value>Borra solo las notificaciones recientes de esta sesión. El Historial de WinCore Manager permanece intacto.</value></data>
+  <data name="Notification.Center.ViewHistory" xml:space="preserve"><value>Abrir Historial</value></data>
+  <data name="Notification.Center.EmptyTitle" xml:space="preserve"><value>Sin notificaciones recientes</value></data>
+  <data name="Notification.Center.EmptyBody" xml:space="preserve"><value>Los resultados de las operaciones completadas en esta sesión aparecerán aquí.</value></data>
+  <data name="Notification.Center.SessionLimitNote" xml:space="preserve"><value>Muestra hasta 30 notificaciones recientes de esta sesión.</value></data>
+  <data name="Notification.Center.Close" xml:space="preserve"><value>Cerrar</value></data>
+  <data name="Notification.Navigation.ExpiredFallback" xml:space="preserve"><value>El resultado detallado de esta ejecución ya no está disponible en esta sesión. Se muestra el módulo o el historial correspondiente.</value></data>
+  <data name="Notification.Updates.Check.TitleSuccess" xml:space="preserve"><value>Búsqueda de actualizaciones completada</value></data>
+  <data name="Notification.Updates.Check.TitlePartial" xml:space="preserve"><value>Búsqueda de actualizaciones completada parcialmente</value></data>
+  <data name="Notification.Updates.Check.TitleCancelled" xml:space="preserve"><value>Búsqueda de actualizaciones cancelada</value></data>
+  <data name="Notification.Updates.Check.TitleFailed" xml:space="preserve"><value>Error al buscar actualizaciones</value></data>
+  <data name="Notification.Updates.Check.SummaryNone" xml:space="preserve"><value>No se encontraron actualizaciones disponibles.</value></data>
+  <data name="Notification.Updates.Check.SummaryOne" xml:space="preserve"><value>1 actualización disponible encontrada.</value></data>
+  <data name="Notification.Updates.Check.SummaryMany" xml:space="preserve"><value>{0} actualizaciones disponibles encontradas.</value></data>
+  <data name="Notification.Updates.Check.SummaryPartialNone" xml:space="preserve"><value>Comprobación finalizada con datos incompletos; no se confirmaron actualizaciones.</value></data>
+  <data name="Notification.Updates.Check.SummaryPartialOne" xml:space="preserve"><value>1 actualización encontrada con datos incompletos en la comprobación.</value></data>
+  <data name="Notification.Updates.Check.SummaryPartialMany" xml:space="preserve"><value>{0} actualizaciones encontradas con datos incompletos en la comprobación.</value></data>
+  <data name="Notification.Updates.Check.SummaryCancelled" xml:space="preserve"><value>La búsqueda de actualizaciones se canceló antes de finalizar.</value></data>
+  <data name="Notification.Updates.Check.SummaryFailed" xml:space="preserve"><value>No se pudo completar la búsqueda de actualizaciones.</value></data>
+  <data name="Notification.Updates.Batch.TitleSuccess" xml:space="preserve"><value>Actualizaciones completadas</value></data>
+  <data name="Notification.Updates.Batch.TitleRestart" xml:space="preserve"><value>Actualizaciones completadas · reinicio necesario</value></data>
+  <data name="Notification.Updates.Batch.TitlePartial" xml:space="preserve"><value>Actualizaciones completadas parcialmente</value></data>
+  <data name="Notification.Updates.Batch.TitleInconclusive" xml:space="preserve"><value>Actualizaciones con resultado no concluyente</value></data>
+  <data name="Notification.Updates.Batch.TitleCancelled" xml:space="preserve"><value>Actualizaciones canceladas</value></data>
+  <data name="Notification.Updates.Batch.TitleFailed" xml:space="preserve"><value>Error en las actualizaciones</value></data>
+  <data name="Notification.Updates.Batch.SummarySuccessOne" xml:space="preserve"><value>1 aplicación actualizada con confirmación.</value></data>
+  <data name="Notification.Updates.Batch.SummarySuccessOneRestart" xml:space="preserve"><value>1 aplicación actualizada. Se requiere reiniciar para finalizar.</value></data>
+  <data name="Notification.Updates.Batch.SummarySuccessMany" xml:space="preserve"><value>{0} aplicaciones actualizadas con confirmación.</value></data>
+  <data name="Notification.Updates.Batch.SummarySuccessManyRestart" xml:space="preserve"><value>{0} aplicaciones actualizadas. Se requiere reiniciar para finalizar.</value></data>
+  <data name="Notification.Updates.Batch.SummaryPartial1And1" xml:space="preserve"><value>1 aplicación actualizada y 1 con error.</value></data>
+  <data name="Notification.Updates.Batch.SummaryPartial1AndMany" xml:space="preserve"><value>1 aplicación actualizada y {0} con error.</value></data>
+  <data name="Notification.Updates.Batch.SummaryPartialManyAnd1" xml:space="preserve"><value>{0} aplicaciones actualizadas y 1 con error.</value></data>
+  <data name="Notification.Updates.Batch.SummaryPartialManyAndMany" xml:space="preserve"><value>{0} aplicaciones actualizadas y {1} con error.</value></data>
+  <data name="Notification.Updates.Batch.SummaryPartialIssues" xml:space="preserve"><value>{0} actualizada(s) y {1} elemento(s) pendiente(s) o con error.</value></data>
+  <data name="Notification.Updates.Batch.SummaryInconclusive" xml:space="preserve"><value>La actualización requiere revisión o confirmación en Actualizaciones.</value></data>
+  <data name="Notification.Updates.Batch.SummaryCancelled" xml:space="preserve"><value>El lote de actualizaciones se canceló sin actualizaciones confirmadas.</value></data>
+  <data name="Notification.Updates.Batch.SummaryFailedOne" xml:space="preserve"><value>Falló 1 actualización.</value></data>
+  <data name="Notification.Updates.Batch.SummaryFailedMany" xml:space="preserve"><value>Fallaron {0} actualizaciones.</value></data>
+  <data name="Notification.Cleanup.Analysis.TitleSuccess" xml:space="preserve"><value>Análisis de limpieza completado</value></data>
+  <data name="Notification.Cleanup.Analysis.TitlePartial" xml:space="preserve"><value>Análisis de limpieza completado parcialmente</value></data>
+  <data name="Notification.Cleanup.Analysis.TitleCancelled" xml:space="preserve"><value>Análisis de limpieza cancelado</value></data>
+  <data name="Notification.Cleanup.Analysis.TitleFailed" xml:space="preserve"><value>Error en el análisis de limpieza</value></data>
+  <data name="Notification.Cleanup.Analysis.SummaryPotentialBytes" xml:space="preserve"><value>{0} de espacio potencial identificado para revisión.</value></data>
+  <data name="Notification.Cleanup.Analysis.SummaryNoEstimate" xml:space="preserve"><value>Análisis completado sin estimación de espacio disponible.</value></data>
+  <data name="Notification.Cleanup.Analysis.SummaryPartialBytes" xml:space="preserve"><value>{0} de espacio potencial identificado con lectura parcial.</value></data>
+  <data name="Notification.Cleanup.Analysis.SummaryPartialNoEstimate" xml:space="preserve"><value>Análisis completado parcialmente; algunas categorías no pudieron leerse.</value></data>
+  <data name="Notification.Cleanup.Analysis.SummaryCancelled" xml:space="preserve"><value>Se canceló el análisis de limpieza.</value></data>
+  <data name="Notification.Cleanup.Analysis.SummaryFailed" xml:space="preserve"><value>No se pudo completar el análisis de limpieza.</value></data>
+  <data name="Notification.Cleanup.Files.TitleSuccess" xml:space="preserve"><value>Limpieza completada</value></data>
+  <data name="Notification.Cleanup.Files.TitlePartial" xml:space="preserve"><value>Limpieza completada parcialmente</value></data>
+  <data name="Notification.Cleanup.Files.TitleCancelled" xml:space="preserve"><value>Limpieza cancelada</value></data>
+  <data name="Notification.Cleanup.Files.TitleFailed" xml:space="preserve"><value>Error en la limpieza</value></data>
+  <data name="Notification.Cleanup.Files.SummaryFreed" xml:space="preserve"><value>{0} de espacio liberado.</value></data>
+  <data name="Notification.Cleanup.Files.SummaryFreedWithOneIssue" xml:space="preserve"><value>{0} liberados; 1 elemento se omitió o no pudo eliminarse.</value></data>
+  <data name="Notification.Cleanup.Files.SummaryFreedWithIssues" xml:space="preserve"><value>{0} liberados; {1} elementos se omitieron o no pudieron eliminarse.</value></data>
+  <data name="Notification.Cleanup.Files.SummaryCancelledPartial" xml:space="preserve"><value>{0} liberados antes de cancelar; {1} elemento(s) restante(s).</value></data>
+  <data name="Notification.Cleanup.Files.SummaryCancelled" xml:space="preserve"><value>La limpieza se canceló antes de eliminar archivos.</value></data>
+  <data name="Notification.Cleanup.Files.SummaryNoneRemoved" xml:space="preserve"><value>No se pudo eliminar ningún archivo ({0} con error u omitido).</value></data>
+  <data name="Notification.Cleanup.Files.SummarySkippedOnlyOne" xml:space="preserve"><value>No se eliminó ningún archivo; se omitió 1 elemento.</value></data>
+  <data name="Notification.Cleanup.Files.SummarySkippedOnlyMany" xml:space="preserve"><value>No se eliminó ningún archivo; se omitieron {0} elementos.</value></data>
+  <data name="Notification.Cleanup.Recycle.TitleSuccess" xml:space="preserve"><value>Papelera de reciclaje vaciada</value></data>
+  <data name="Notification.Cleanup.Recycle.TitleInconclusive" xml:space="preserve"><value>Vaciado de la Papelera no concluyente</value></data>
+  <data name="Notification.Cleanup.Recycle.TitleFailed" xml:space="preserve"><value>Error al vaciar la Papelera</value></data>
+  <data name="Notification.Cleanup.Recycle.SummarySuccess" xml:space="preserve"><value>Papelera de reciclaje vaciada con confirmación.</value></data>
+  <data name="Notification.Cleanup.Recycle.SummaryInconclusive" xml:space="preserve"><value>La operación finalizó, pero no se pudo confirmar que la Papelera esté vacía.</value></data>
+  <data name="Notification.Cleanup.Recycle.SummaryFailed" xml:space="preserve"><value>No se pudo vaciar la Papelera de reciclaje.</value></data>
+  <data name="Notification.Uninstaller.TitleSuccess" xml:space="preserve"><value>Desinstalación completada</value></data>
+  <data name="Notification.Uninstaller.TitleRestart" xml:space="preserve"><value>Desinstalación completada · reinicio necesario</value></data>
+  <data name="Notification.Uninstaller.TitlePartial" xml:space="preserve"><value>Desinstalación completada parcialmente</value></data>
+  <data name="Notification.Uninstaller.TitleInconclusive" xml:space="preserve"><value>Desinstalación con resultado no concluyente</value></data>
+  <data name="Notification.Uninstaller.TitleCancelled" xml:space="preserve"><value>Desinstalación cancelada</value></data>
+  <data name="Notification.Uninstaller.TitleFailed" xml:space="preserve"><value>Error en la desinstalación</value></data>
+  <data name="Notification.Uninstaller.SummarySuccessOne" xml:space="preserve"><value>1 aplicación desinstalada con confirmación.</value></data>
+  <data name="Notification.Uninstaller.SummarySuccessOneRestart" xml:space="preserve"><value>1 aplicación desinstalada. Se requiere reiniciar para finalizar.</value></data>
+  <data name="Notification.Uninstaller.SummarySuccessMany" xml:space="preserve"><value>{0} aplicaciones desinstaladas con confirmación.</value></data>
+  <data name="Notification.Uninstaller.SummarySuccessManyRestart" xml:space="preserve"><value>{0} aplicaciones desinstaladas. Se requiere reiniciar para finalizar.</value></data>
+  <data name="Notification.Uninstaller.SummaryPartial" xml:space="preserve"><value>{0} desinstalada(s) y {1} elemento(s) con error, cancelado(s) o pendiente(s).</value></data>
+  <data name="Notification.Uninstaller.SummaryInconclusive" xml:space="preserve"><value>La desinstalación finalizó sin confirmación definitiva. Revise el resumen.</value></data>
+  <data name="Notification.Uninstaller.SummaryCancelled" xml:space="preserve"><value>La desinstalación se canceló antes de finalizar.</value></data>
+  <data name="Notification.Uninstaller.SummaryFailedOne" xml:space="preserve"><value>No se pudo completar la desinstalación de la aplicación.</value></data>
+  <data name="Notification.Uninstaller.SummaryFailedMany" xml:space="preserve"><value>Fallaron {0} desinstalaciones.</value></data>
+  <data name="Notification.Uninstaller.ResidueAnalysis.TitleSuccess" xml:space="preserve"><value>Análisis de residuos completado</value></data>
+  <data name="Notification.Uninstaller.ResidueAnalysis.TitleCancelled" xml:space="preserve"><value>Análisis de residuos cancelado</value></data>
+  <data name="Notification.Uninstaller.ResidueAnalysis.TitleFailed" xml:space="preserve"><value>Error en el análisis de residuos</value></data>
+  <data name="Notification.Uninstaller.ResidueAnalysis.SummaryNone" xml:space="preserve"><value>No se encontraron residuos para revisión.</value></data>
+  <data name="Notification.Uninstaller.ResidueAnalysis.SummaryEligibleOne" xml:space="preserve"><value>1 elemento elegible encontrado para revisión.</value></data>
+  <data name="Notification.Uninstaller.ResidueAnalysis.SummaryEligibleMany" xml:space="preserve"><value>{0} elementos elegibles encontrados para revisión.</value></data>
+  <data name="Notification.Uninstaller.ResidueAnalysis.SummaryReviewOnly" xml:space="preserve"><value>{0} elemento(s) solo para revisión manual.</value></data>
+  <data name="Notification.Uninstaller.ResidueAnalysis.SummaryCancelled" xml:space="preserve"><value>Se canceló el análisis de residuos.</value></data>
+  <data name="Notification.Uninstaller.ResidueAnalysis.SummaryFailed" xml:space="preserve"><value>No se pudo completar el análisis de residuos.</value></data>
+  <data name="Notification.Uninstaller.ResidueCleanup.TitleSuccess" xml:space="preserve"><value>Eliminación de residuos completada</value></data>
+  <data name="Notification.Uninstaller.ResidueCleanup.TitlePartial" xml:space="preserve"><value>Eliminación de residuos completada parcialmente</value></data>
+  <data name="Notification.Uninstaller.ResidueCleanup.TitleCancelled" xml:space="preserve"><value>Eliminación de residuos cancelada</value></data>
+  <data name="Notification.Uninstaller.ResidueCleanup.TitleInconclusive" xml:space="preserve"><value>Eliminación de residuos no concluyente</value></data>
+  <data name="Notification.Uninstaller.ResidueCleanup.TitleFailed" xml:space="preserve"><value>Error en la eliminación de residuos</value></data>
+  <data name="Notification.Uninstaller.ResidueCleanup.SummarySuccessOne" xml:space="preserve"><value>1 residuo eliminado con copia de seguridad.</value></data>
+  <data name="Notification.Uninstaller.ResidueCleanup.SummarySuccessMany" xml:space="preserve"><value>{0} residuos eliminados con copia de seguridad.</value></data>
+  <data name="Notification.Uninstaller.ResidueCleanup.SummaryPartial" xml:space="preserve"><value>{0} eliminado(s) y {1} elemento(s) con error o bloqueado(s).</value></data>
+  <data name="Notification.Uninstaller.ResidueCleanup.SummaryCancelledPartial" xml:space="preserve"><value>{0} elemento(s) eliminado(s) antes de cancelar.</value></data>
+  <data name="Notification.Uninstaller.ResidueCleanup.SummaryCancelled" xml:space="preserve"><value>Se canceló la eliminación de residuos.</value></data>
+  <data name="Notification.Uninstaller.ResidueCleanup.SummaryInconclusive" xml:space="preserve"><value>La eliminación finalizó con confirmación pendiente. Revise los detalles.</value></data>
+  <data name="Notification.Uninstaller.ResidueCleanup.SummaryFailed" xml:space="preserve"><value>No se pudieron eliminar los residuos seleccionados.</value></data>
+  <data name="Notification.Uninstaller.Quarantine.TitleSuccess" xml:space="preserve"><value>Restauración de cuarentena completada</value></data>
+  <data name="Notification.Uninstaller.Quarantine.TitleInconclusive" xml:space="preserve"><value>Restauración de cuarentena no concluyente</value></data>
+  <data name="Notification.Uninstaller.Quarantine.TitleFailed" xml:space="preserve"><value>Error en la restauración de cuarentena</value></data>
+  <data name="Notification.Uninstaller.Quarantine.SummarySuccess" xml:space="preserve"><value>El elemento de la cuarentena se restauró con confirmación.</value></data>
+  <data name="Notification.Uninstaller.Quarantine.SummaryInconclusive" xml:space="preserve"><value>La restauración finalizó con confirmación pendiente.</value></data>
+  <data name="Notification.Uninstaller.Quarantine.SummaryFailed" xml:space="preserve"><value>No se pudo restaurar el elemento de la cuarentena.</value></data>
+  <data name="Notification.Uninstaller.BackupDiscard.TitleSuccess" xml:space="preserve"><value>Descarte de copias completado</value></data>
+  <data name="Notification.Uninstaller.BackupDiscard.TitlePartial" xml:space="preserve"><value>Descarte de copias completado parcialmente</value></data>
+  <data name="Notification.Uninstaller.BackupDiscard.TitleFailed" xml:space="preserve"><value>Error al descartar copias</value></data>
+  <data name="Notification.Uninstaller.BackupDiscard.SummarySuccessOne" xml:space="preserve"><value>1 copia descartada.</value></data>
+  <data name="Notification.Uninstaller.BackupDiscard.SummarySuccessMany" xml:space="preserve"><value>{0} copias descartadas.</value></data>
+  <data name="Notification.Uninstaller.BackupDiscard.SummaryPartial" xml:space="preserve"><value>{0} descartada(s) y {1} elemento(s) omitido(s) o con error.</value></data>
+  <data name="Notification.Uninstaller.BackupDiscard.SummaryFailed" xml:space="preserve"><value>No se pudieron descartar las copias seleccionadas.</value></data>
+  <data name="Notification.Maintenance.TitleSuccess" xml:space="preserve"><value>Mantenimiento completado</value></data>
+  <data name="Notification.Maintenance.TitleRestart" xml:space="preserve"><value>Mantenimiento completado · reinicio necesario</value></data>
+  <data name="Notification.Maintenance.TitlePartial" xml:space="preserve"><value>Mantenimiento completado con hallazgos</value></data>
+  <data name="Notification.Maintenance.TitleCancelled" xml:space="preserve"><value>Mantenimiento cancelado</value></data>
+  <data name="Notification.Maintenance.TitleInconclusive" xml:space="preserve"><value>Mantenimiento no concluyente</value></data>
+  <data name="Notification.Maintenance.TitleFailed" xml:space="preserve"><value>Error en el mantenimiento</value></data>
+  <data name="Notification.Benchmark.TitleSuccess" xml:space="preserve"><value>Benchmark completado</value></data>
+  <data name="Notification.Benchmark.TitlePartial" xml:space="preserve"><value>Benchmark completado parcialmente</value></data>
+  <data name="Notification.Benchmark.TitleCancelled" xml:space="preserve"><value>Benchmark cancelado</value></data>
+  <data name="Notification.Benchmark.TitleInconclusive" xml:space="preserve"><value>Benchmark no concluyente</value></data>
+  <data name="Notification.Benchmark.TitleFailed" xml:space="preserve"><value>Error en el benchmark</value></data>
+  <data name="Notification.Benchmark.SummarySuccess" xml:space="preserve"><value>{0}: resultados disponibles.</value></data>
+  <data name="Notification.Benchmark.SummaryPartial" xml:space="preserve"><value>{0}: resultados parciales disponibles.</value></data>
+  <data name="Notification.Benchmark.SummaryCancelled" xml:space="preserve"><value>{0}: ejecución cancelada.</value></data>
+  <data name="Notification.Benchmark.SummaryInconclusive" xml:space="preserve"><value>{0}: finalizado sin datos de medición suficientes.</value></data>
+  <data name="Notification.Benchmark.SummaryFailed" xml:space="preserve"><value>{0}: no se pudo completar la medición.</value></data>
+  <data name="Notification.Benchmark.Stress.TitleSuccess" xml:space="preserve"><value>Prueba de estrés completada</value></data>
+  <data name="Notification.Benchmark.Stress.TitlePartial" xml:space="preserve"><value>Prueba de estrés completada con avisos</value></data>
+  <data name="Notification.Benchmark.Stress.TitleCancelled" xml:space="preserve"><value>Prueba de estrés cancelada</value></data>
+  <data name="Notification.Benchmark.Stress.TitleInconclusive" xml:space="preserve"><value>Prueba de estrés interrumpida</value></data>
+  <data name="Notification.Benchmark.Stress.TitleFailed" xml:space="preserve"><value>Prueba de estrés detenida por seguridad</value></data>
+  <data name="Notification.Benchmark.Stress.SummaryStable" xml:space="preserve"><value>Prueba completada sin alertas de estabilidad. Resultados disponibles.</value></data>
+  <data name="Notification.Benchmark.Stress.SummaryThrottled" xml:space="preserve"><value>Prueba completada con reducción de rendimiento detectada. Resultados disponibles.</value></data>
+  <data name="Notification.Benchmark.Stress.SummaryCancelled" xml:space="preserve"><value>Se canceló la prueba de estrés. Resultados parciales disponibles.</value></data>
+  <data name="Notification.Benchmark.Stress.SummaryStoppedSafety" xml:space="preserve"><value>La prueba se detuvo por límite de seguridad o lectura de sensor. Revise los resultados.</value></data>
+  <data name="Notification.Network.Scan.TitleSuccess" xml:space="preserve"><value>Escaneo de red completado</value></data>
+  <data name="Notification.Network.Scan.TitlePartial" xml:space="preserve"><value>Escaneo de red completado parcialmente</value></data>
+  <data name="Notification.Network.Scan.TitleCancelled" xml:space="preserve"><value>Escaneo de red cancelado</value></data>
+  <data name="Notification.Network.Scan.TitleInconclusive" xml:space="preserve"><value>Escaneo de red no concluyente</value></data>
+  <data name="Notification.Network.Scan.TitleFailed" xml:space="preserve"><value>Error en el escaneo de red</value></data>
+  <data name="Notification.Network.Scan.SummaryNone" xml:space="preserve"><value>No se identificaron dispositivos en la red.</value></data>
+  <data name="Notification.Network.Scan.SummaryOne" xml:space="preserve"><value>1 dispositivo identificado.</value></data>
+  <data name="Notification.Network.Scan.SummaryMany" xml:space="preserve"><value>{0} dispositivos identificados.</value></data>
+  <data name="Notification.Network.Scan.SummaryPartialOne" xml:space="preserve"><value>1 dispositivo identificado antes de finalizar parcialmente el escaneo.</value></data>
+  <data name="Notification.Network.Scan.SummaryPartialMany" xml:space="preserve"><value>{0} dispositivos identificados antes de finalizar parcialmente el escaneo.</value></data>
+  <data name="Notification.Network.Scan.SummaryCancelled" xml:space="preserve"><value>Se canceló el escaneo de red.</value></data>
+  <data name="Notification.Network.Scan.SummaryNetworkChanged" xml:space="preserve"><value>El escaneo se interrumpió debido a un cambio en la red.</value></data>
+  <data name="Notification.Network.Scan.SummaryFailed" xml:space="preserve"><value>No se pudo completar el escaneo de red.</value></data>
+  <data name="Notification.Network.Dns.TitleSuccess" xml:space="preserve"><value>Benchmark DNS completado</value></data>
+  <data name="Notification.Network.Dns.TitlePartial" xml:space="preserve"><value>Benchmark DNS completado parcialmente</value></data>
+  <data name="Notification.Network.Dns.TitleCancelled" xml:space="preserve"><value>Benchmark DNS cancelado</value></data>
+  <data name="Notification.Network.Dns.TitleInconclusive" xml:space="preserve"><value>Benchmark DNS interrumpido</value></data>
+  <data name="Notification.Network.Dns.TitleFailed" xml:space="preserve"><value>Error en el benchmark DNS</value></data>
+  <data name="Notification.Network.Dns.SummarySuccessOne" xml:space="preserve"><value>1 servidor DNS evaluado. Resultados disponibles.</value></data>
+  <data name="Notification.Network.Dns.SummarySuccessMany" xml:space="preserve"><value>{0} servidores DNS evaluados. Resultados disponibles.</value></data>
+  <data name="Notification.Network.Dns.SummaryPartial" xml:space="preserve"><value>El benchmark DNS finalizó con resultados parciales.</value></data>
+  <data name="Notification.Network.Dns.SummaryCancelled" xml:space="preserve"><value>Se canceló el benchmark DNS.</value></data>
+  <data name="Notification.Network.Dns.SummaryInconclusive" xml:space="preserve"><value>El benchmark DNS se interrumpió por un cambio de red o límite de tiempo.</value></data>
+  <data name="Notification.Network.Dns.SummaryFailed" xml:space="preserve"><value>No se pudo completar el benchmark DNS.</value></data>
+  <data name="Notification.Network.Connectivity.TitleSuccess" xml:space="preserve"><value>Diagnóstico de conectividad completado</value></data>
+  <data name="Notification.Network.Connectivity.TitleIssues" xml:space="preserve"><value>Diagnóstico completado con alertas</value></data>
+  <data name="Notification.Network.Connectivity.TitleCancelled" xml:space="preserve"><value>Diagnóstico de conectividad cancelado</value></data>
+  <data name="Notification.Network.Connectivity.TitleInconclusive" xml:space="preserve"><value>Diagnóstico de conectividad no concluyente</value></data>
+  <data name="Notification.Network.Connectivity.TitleFailed" xml:space="preserve"><value>Error en el diagnóstico de conectividad</value></data>
+  <data name="Notification.Network.Connectivity.SummaryHealthy" xml:space="preserve"><value>No se detectaron fallos en las comprobaciones ejecutadas.</value></data>
+  <data name="Notification.Network.Connectivity.SummaryOneFailed" xml:space="preserve"><value>Diagnóstico finalizado con 1 comprobación fallida. Revise los detalles.</value></data>
+  <data name="Notification.Network.Connectivity.SummaryManyFailed" xml:space="preserve"><value>Diagnóstico finalizado con {0} comprobaciones fallidas. Revise los detalles.</value></data>
+  <data name="Notification.Network.Connectivity.SummaryWarnings" xml:space="preserve"><value>Diagnóstico finalizado con avisos de conectividad. Revise los detalles.</value></data>
+  <data name="Notification.Network.Connectivity.SummaryCancelled" xml:space="preserve"><value>Se canceló el diagnóstico de conectividad.</value></data>
+  <data name="Notification.Network.Connectivity.SummaryInconclusive" xml:space="preserve"><value>Las comprobaciones no arrojaron evidencia concluyente de la conexión.</value></data>
+  <data name="Notification.Network.Connectivity.SummaryFailed" xml:space="preserve"><value>No se pudo ejecutar el diagnóstico de conectividad.</value></data>
+  <data name="Notification.Network.Traceroute.TitleSuccess" xml:space="preserve"><value>Traceroute completado</value></data>
+  <data name="Notification.Network.Traceroute.TitlePartial" xml:space="preserve"><value>Traceroute finalizado sin alcanzar el destino</value></data>
+  <data name="Notification.Network.Traceroute.TitleCancelled" xml:space="preserve"><value>Traceroute cancelado</value></data>
+  <data name="Notification.Network.Traceroute.TitleFailed" xml:space="preserve"><value>Error en traceroute</value></data>
+  <data name="Notification.Network.Traceroute.SummaryReachedOne" xml:space="preserve"><value>Destino alcanzado en 1 salto.</value></data>
+  <data name="Notification.Network.Traceroute.SummaryReachedMany" xml:space="preserve"><value>Destino alcanzado en {0} saltos.</value></data>
+  <data name="Notification.Network.Traceroute.SummaryNotReached" xml:space="preserve"><value>La ruta finalizó sin respuesta definitiva del destino.</value></data>
+  <data name="Notification.Network.Traceroute.SummaryCancelled" xml:space="preserve"><value>Se canceló el traceroute.</value></data>
+  <data name="Notification.Network.Traceroute.SummaryFailed" xml:space="preserve"><value>No se pudo ejecutar el traceroute.</value></data>
+  <data name="Notification.Network.Monitor.TitleSuccess" xml:space="preserve"><value>Monitoreo de red completado</value></data>
+  <data name="Notification.Network.Monitor.TitleIssues" xml:space="preserve"><value>Monitoreo completado con inestabilidad</value></data>
+  <data name="Notification.Network.Monitor.TitleCancelled" xml:space="preserve"><value>Monitoreo de red cancelado</value></data>
+  <data name="Notification.Network.Monitor.TitleInconclusive" xml:space="preserve"><value>Monitoreo de red interrumpido</value></data>
+  <data name="Notification.Network.Monitor.TitleFailed" xml:space="preserve"><value>Error en el monitoreo de red</value></data>
+  <data name="Notification.Network.Monitor.SummaryStable" xml:space="preserve"><value>Monitoreo finalizado sin pérdidas ni interrupciones registradas.</value></data>
+  <data name="Notification.Network.Monitor.SummaryOneInterruption" xml:space="preserve"><value>Monitoreo finalizado con 1 interrupción o pérdida registrada.</value></data>
+  <data name="Notification.Network.Monitor.SummaryManyInterruptions" xml:space="preserve"><value>Monitoreo finalizado con {0} interrupciones o pérdidas registradas.</value></data>
+  <data name="Notification.Network.Monitor.SummaryCancelled" xml:space="preserve"><value>Se canceló el monitoreo de estabilidad.</value></data>
+  <data name="Notification.Network.Monitor.SummaryInconclusive" xml:space="preserve"><value>El monitoreo se interrumpió por un cambio de red.</value></data>
+  <data name="Notification.Network.Monitor.SummaryFailed" xml:space="preserve"><value>No se pudo completar el monitoreo de red.</value></data>
+  <data name="Notification.AppCenter.Check.TitleSuccess" xml:space="preserve"><value>Comprobación de la Central de Apps completada</value></data>
+  <data name="Notification.AppCenter.Check.TitlePartial" xml:space="preserve"><value>Comprobación de la Central de Apps parcial</value></data>
+  <data name="Notification.AppCenter.Check.TitleCancelled" xml:space="preserve"><value>Comprobación de la Central de Apps cancelada</value></data>
+  <data name="Notification.AppCenter.Check.TitleFailed" xml:space="preserve"><value>Error en la comprobación de la Central de Apps</value></data>
+  <data name="Notification.AppCenter.Check.SummarySuccess" xml:space="preserve"><value>{0} aplicaciones instaladas identificadas de {1} comprobadas.</value></data>
+  <data name="Notification.AppCenter.Check.SummaryPartial" xml:space="preserve"><value>{0} instaladas identificadas; {1} no pudieron verificarse.</value></data>
+  <data name="Notification.AppCenter.Check.SummaryCancelled" xml:space="preserve"><value>Se canceló la comprobación de aplicaciones instaladas.</value></data>
+  <data name="Notification.AppCenter.Check.SummaryFailed" xml:space="preserve"><value>No se pudo actualizar la comprobación de la Central de Apps.</value></data>
+  <data name="Notification.AppCenter.Install.TitleSuccess" xml:space="preserve"><value>Instalación completada</value></data>
+  <data name="Notification.AppCenter.Install.TitleRestart" xml:space="preserve"><value>Instalación completada · reinicio necesario</value></data>
+  <data name="Notification.AppCenter.Install.TitlePartial" xml:space="preserve"><value>Instalación completada parcialmente</value></data>
+  <data name="Notification.AppCenter.Install.TitleInconclusive" xml:space="preserve"><value>Instalación con resultado no concluyente</value></data>
+  <data name="Notification.AppCenter.Install.TitleCancelled" xml:space="preserve"><value>Instalación cancelada</value></data>
+  <data name="Notification.AppCenter.Install.TitleFailed" xml:space="preserve"><value>Error en la instalación</value></data>
+  <data name="Notification.AppCenter.Install.SummarySuccessOne" xml:space="preserve"><value>1 aplicación instalada con confirmación.</value></data>
+  <data name="Notification.AppCenter.Install.SummarySuccessOneRestart" xml:space="preserve"><value>1 aplicación instalada. Se requiere reiniciar para finalizar.</value></data>
+  <data name="Notification.AppCenter.Install.SummarySuccessMany" xml:space="preserve"><value>{0} aplicaciones instaladas con confirmación.</value></data>
+  <data name="Notification.AppCenter.Install.SummarySuccessManyRestart" xml:space="preserve"><value>{0} aplicaciones instaladas. Se requiere reiniciar para finalizar.</value></data>
+  <data name="Notification.AppCenter.Install.SummaryAlreadyInstalled" xml:space="preserve"><value>Las aplicaciones seleccionadas ya estaban instaladas.</value></data>
+  <data name="Notification.AppCenter.Install.SummaryPartial" xml:space="preserve"><value>{0} instalada(s) y {1} elemento(s) con error o pendiente(s).</value></data>
+  <data name="Notification.AppCenter.Install.SummaryInconclusive" xml:space="preserve"><value>La cola de instalación requiere revisión en la Central de Apps.</value></data>
+  <data name="Notification.AppCenter.Install.SummaryCancelled" xml:space="preserve"><value>La instalación se canceló antes de finalizar.</value></data>
+  <data name="Notification.AppCenter.Install.SummaryFailedOne" xml:space="preserve"><value>Falló 1 instalación.</value></data>
+  <data name="Notification.AppCenter.Install.SummaryFailedMany" xml:space="preserve"><value>Fallaron {0} instalaciones.</value></data>
+  <data name="Notification.AppCenter.Install.SummaryValidationFailed" xml:space="preserve"><value>La validación de los paquetes falló antes de iniciar la instalación.</value></data>
 </root>
