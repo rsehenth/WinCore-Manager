@@ -60,7 +60,7 @@
                     Background="{DynamicResource TileBlueBrush}" BorderBrush="{DynamicResource AccentBorderBrush}">
                 <h:SplitPanel Breakpoint="720" Ratio="0.72">
                     <DockPanel VerticalAlignment="Center">
-                        <Image Source="{StaticResource Art.storage}" Style="{StaticResource ArtIcon}" Width="56" Height="56" Margin="0,0,18,0" />
+                        <c:ModuleActivityIcon x:Name="DiskActivityIcon" Kind="Disk" FitToBounds="True" Width="56" Height="56" Margin="0,0,18,0" />
                         <StackPanel VerticalAlignment="Center">
                             <TextBlock Text="{loc:Loc DiskSpace.Open}" Style="{StaticResource SectionText}" FontSize="18" TextWrapping="Wrap"
                                        AutomationProperties.HeadingLevel="Level2" />

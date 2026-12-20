@@ -73,7 +73,7 @@
     <BitmapImage x:Key="Art.sensors" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/sensors.png" />
     <BitmapImage x:Key="Art.settings_main" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/settings_main.png" />
     <BitmapImage x:Key="Art.startup" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/startup.png" />
-    <BitmapImage x:Key="Art.storage" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/storage.png" />
+    <BitmapImage x:Key="Art.storage" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/disk_drive.png" />
     <BitmapImage x:Key="Art.system_os" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/system_os.png" />
     <BitmapImage x:Key="Art.system_restore" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/system_restore.png" />
     <BitmapImage x:Key="Art.tweaks" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/tweaks.png" />

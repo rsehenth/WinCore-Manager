@@ -20,7 +20,10 @@ public static class Motion
     internal static Func<bool> SystemAllows = static () =>
         SystemParameters.ClientAreaAnimation && !SystemParameters.HighContrast &&
         RenderOptions.ProcessRenderMode != RenderMode.SoftwareOnly && RenderCapability.Tier >> 16 >= 2;
-    internal static Func<Window, bool> IsWindowActive = static window => window.IsActive;
+    // Janela principal ativa ou uma janela dela ativa: a análise de espaço roda em janela própria e a principal,
+    // ainda visível, fica inativa enquanto o usuário a acompanha. Minimizar ou sair do aplicativo continua pausando.
+    internal static Func<Window, bool> IsWindowActive = static window =>
+        window.IsActive || window.OwnedWindows.OfType<Window>().Any(static owned => owned.IsActive);
 }
 
 /// <summary>
@@ -38,6 +41,7 @@ internal sealed class MotionGate
     private readonly FrameworkElement _owner;
     private readonly Action _changed;
     private Window? _window;
+    private Application? _app;
     private bool _attached;
     private bool? _lastRich;
 
@@ -87,12 +91,19 @@ internal sealed class MotionGate
         if (_window is not null)
         {
             _window.Activated += OnWindowChanged;
-            _window.Deactivated += OnWindowChanged;
+            _window.Deactivated += OnActivationHandoff;
             _window.StateChanged += OnWindowChanged;
             _window.Closed += OnWindowClosed;
         }
         SystemParameters.StaticPropertyChanged += OnSystemParameterChanged;
         RenderCapability.TierChanged += OnTierChanged;
+        // Sair do aplicativo estando numa janela dele (ex.: a análise) não desativa a principal: só o aplicativo avisa.
+        if (Application.Current is { } app && app.Dispatcher == _owner.Dispatcher)
+        {
+            _app = app;
+            app.Activated += OnActivationHandoff;
+            app.Deactivated += OnActivationHandoff;
+        }
         Refresh();
     }
 
@@ -104,17 +115,27 @@ internal sealed class MotionGate
         if (_window is not null)
         {
             _window.Activated -= OnWindowChanged;
-            _window.Deactivated -= OnWindowChanged;
+            _window.Deactivated -= OnActivationHandoff;
             _window.StateChanged -= OnWindowChanged;
             _window.Closed -= OnWindowClosed;
             _window = null;
         }
         SystemParameters.StaticPropertyChanged -= OnSystemParameterChanged;
         RenderCapability.TierChanged -= OnTierChanged;
+        if (_app is not null)
+        {
+            _app.Activated -= OnActivationHandoff;
+            _app.Deactivated -= OnActivationHandoff;
+            _app = null;
+        }
         Refresh();
     }
 
     private void OnWindowChanged(object? sender, EventArgs e) => Refresh();
+
+    // Ao trocar de janela do aplicativo, a nova ainda não está ativa quando a anterior desativa: reavaliar depois.
+    private void OnActivationHandoff(object? sender, EventArgs e) =>
+        _owner.Dispatcher.BeginInvoke(Refresh, System.Windows.Threading.DispatcherPriority.Background);
     private void OnWindowClosed(object? sender, EventArgs e) => Detach();
     private void OnTierChanged(object? sender, EventArgs e) => _owner.Dispatcher.BeginInvoke(Refresh);
 

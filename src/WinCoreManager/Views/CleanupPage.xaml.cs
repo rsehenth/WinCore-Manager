@@ -73,8 +73,17 @@ public partial class CleanupPage : UserControl
     {
         InitializeComponent();
         _analysisTimer.Tick += (_, _) => SampleAnalysis();
-        Loaded += (_, _) => UpdateAnalysisSampling();
-        Unloaded += (_, _) => _analysisTimer.Stop();
+        Loaded += (_, _) =>
+        {
+            UpdateAnalysisSampling();
+            // Voltar à página com a análise ainda aberta: o ícone retoma o estado real dela.
+            WatchSpaceAnalysis((Window.GetWindow(this)?.OwnedWindows.OfType<DiskSpaceWindow>().FirstOrDefault()));
+        };
+        Unloaded += (_, _) =>
+        {
+            _analysisTimer.Stop();
+            WatchSpaceAnalysis(null);
+        };
         IsVisibleChanged += (_, _) => UpdateAnalysisSampling();
     }
 
@@ -110,7 +119,28 @@ public partial class CleanupPage : UserControl
 
         var dialog = new DiskAnalysisDialog { Owner = owner };
         if (dialog.ShowDialog() == true && dialog.Options is { } options)
-            new DiskSpaceWindow(options) { Owner = owner }.Show();
+        {
+            var window = new DiskSpaceWindow(options) { Owner = owner };
+            WatchSpaceAnalysis(window);
+            window.Show();
+        }
     }
+
+    private DiskSpaceWindow? _space;
+
+    // O ícone do cartão segue o estado da janela de análise (que o MotionGate já considera parte do aplicativo).
+    // Assina só enquanto a página está carregada: nada fica preso à janela depois.
+    private void WatchSpaceAnalysis(DiskSpaceWindow? window)
+    {
+        if (_space is { } previous)
+            previous.Activity.PropertyChanged -= OnSpaceActivityChanged;
+        _space = window;
+        if (window is not null)
+            window.Activity.PropertyChanged += OnSpaceActivityChanged;
+        DiskActivityIcon.Activity = window?.Activity.Value ?? ModuleActivity.Idle;
+    }
+
+    private void OnSpaceActivityChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e) =>
+        DiskActivityIcon.Activity = _space?.Activity.Value ?? ModuleActivity.Idle;
 }
 

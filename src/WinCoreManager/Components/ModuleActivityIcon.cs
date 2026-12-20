@@ -120,6 +120,12 @@ public sealed class ModuleActivityIcon : Grid
                 _stage.Children.Add(Layer("ModuleArt.apps.window"));
                 _stage.Children.Add(Layer("ModuleArt.apps.tiles", _tiles = new TranslateTransform()));
                 break;
+            case ModuleIcon.Disk:
+                // O prato gira em torno do próprio centro; o LED de leitura pulsa por cima. O repouso é a mesma montagem parada.
+                _stage.Children.Add(Layer("ModuleArt.disk.body"));
+                _stage.Children.Add(Layer("ModuleArt.disk.platter", _spin = new RotateTransform()));
+                _stage.Children.Add(_glint = Layer("ModuleArt.disk.led"));
+                break;
         }
     }
 
@@ -132,6 +138,7 @@ public sealed class ModuleActivityIcon : Grid
         ModuleIcon.Maintenance => (.357, .646, .656),
         ModuleIcon.Benchmark => (.500, .500, .960),
         ModuleIcon.Network => (.500, .393, .719),
+        ModuleIcon.Disk => (.500, .581, .896),
         _ => (.500, .521, .865),
     };
 
@@ -168,6 +175,7 @@ public sealed class ModuleActivityIcon : Grid
         ModuleIcon.Maintenance => "Art.maintenance",
         ModuleIcon.Benchmark => "Art.performance_settings",
         ModuleIcon.Network => "Art.network",
+        ModuleIcon.Disk => "Art.storage",
         _ => "Art.central_apps",
     };
 
@@ -264,10 +272,15 @@ public sealed class ModuleActivityIcon : Grid
             ModuleIcon.Maintenance => [(_spin!, RotateTransform.AngleProperty, Pendulum(-8, 8, 1.2, ease))],
             ModuleIcon.Benchmark => [(_spin!, RotateTransform.AngleProperty, Pendulum(-45, 45, 1.8, ease))],
             ModuleIcon.Network => [(_waves!, OpacityProperty, Pendulum(.35, 1, 1.2, ease))],
-            _ => [(_tiles!, TranslateTransform.YProperty, new DoubleAnimation(3, 0, TimeSpan.FromSeconds(1.8))
-            {
-                RepeatBehavior = RepeatBehavior.Forever, EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
-            })],
+            // Vai e volta contínuo (sem o salto do fim do ciclo) e com amplitude maior: os quadrados claros destacam o movimento.
+            ModuleIcon.Disk => [
+                (_spin!, RotateTransform.AngleProperty, new DoubleAnimation(0, 120, TimeSpan.FromSeconds(2.4))
+                {
+                    RepeatBehavior = RepeatBehavior.Forever, // 120° = uma volta do padrão de três setores: o ciclo fecha sem salto
+                }),
+                (_glint!, OpacityProperty, Pendulum(.35, 1, .7, ease)),
+            ],
+            _ => [(_tiles!, TranslateTransform.YProperty, Pendulum(-2.5, 2.5, 1.2, ease))],
         };
     }
 

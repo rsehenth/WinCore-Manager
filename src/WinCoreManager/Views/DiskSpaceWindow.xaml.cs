@@ -13,6 +13,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using WinCoreManager.Localization;
 using WinCoreManager.Services.DiskSpace;
 using WinCoreManager.Services.Hardware;
+using WinCoreManager.ViewModels;
 
 namespace WinCoreManager.Views;
 
@@ -30,6 +31,7 @@ public partial class DiskSpaceWindow : Window
     private TimeSpan etaPhaseStarted, etaObserved;
     private long etaTimestamp;
     private CancellationTokenSource? scanCancellation;
+    private readonly ModuleActivityRun activity = new(ModuleIcon.Disk);
     private DiskAnalysisOptions? options;
     private DiskAnalysisResult? analysis;
     private Func<DiskAnalysisOptions, Action<DiskAnalysisProgress>, CancellationToken, DiskAnalysisResult>? analyze;
@@ -77,7 +79,9 @@ public partial class DiskSpaceWindow : Window
         {
             closed = true;
             StopEta();
+            activity.RequestCancel();
             scanCancellation?.Cancel();
+            activity.Sync(false); // fechada, a janela não reporta mais atividade (UpdateActions não roda depois de closed)
         };
         UpdateActions();
     }
@@ -260,6 +264,7 @@ public partial class DiskSpaceWindow : Window
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
+            activity.MarkIncomplete();
             if (!closed)
                 StatusText.Text = EmptyText.Text = T("Unavailable");
         }
@@ -327,6 +332,7 @@ public partial class DiskSpaceWindow : Window
 
             if (analysis.Volumes.Count == 0)
             {
+                activity.MarkIncomplete();
                 StatusText.Text = EmptyText.Text = T("Unavailable");
                 return;
             }
@@ -348,6 +354,7 @@ public partial class DiskSpaceWindow : Window
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
+            activity.MarkIncomplete();
             if (!closed)
                 StatusText.Text = EmptyText.Text = T("Unavailable");
         }
@@ -500,6 +507,8 @@ public partial class DiskSpaceWindow : Window
     private void UpdateActions()
     {
         var busy = scanCancellation is not null;
+        // A atividade só termina quando a análise termina de fato; pedir cancelamento não a encerra.
+        activity.Sync(busy);
         StartButton.IsEnabled = !busy && !loading && (options is not null || SelectedVolume is not null);
         AnalysisPreview.Visibility = busy && options is not null && result is null ? Visibility.Visible : Visibility.Collapsed;
         RefreshButton.IsEnabled = !busy && !loading;
@@ -517,6 +526,9 @@ public partial class DiskSpaceWindow : Window
 
     // Shutdown asks a running analysis to stop; it is read-only, so nothing waits for it.
     internal bool IsAnalyzing => scanCancellation is not null;
+
+    /// <summary>Estado visível da análise para o ícone do cartão: só <see cref="ModuleActivity.Working"/> enquanto ela roda de fato.</summary>
+    internal ModuleActivityTracker Activity => activity.Tracker;
     internal void CancelAnalysis() => Cancel();
 
     private void Cancel()
@@ -526,6 +538,7 @@ public partial class DiskSpaceWindow : Window
 
         StatusText.Text = T("Cancelling");
         StopEta();
+        activity.RequestCancel();
         cancel.Cancel();
         UpdateActions();
     }

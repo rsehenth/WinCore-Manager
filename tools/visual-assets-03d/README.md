@@ -65,9 +65,28 @@ and `.obj` intermediates are not versioned. Only the generator and this table ar
 | `maintenance-wrench` | 1.1 | axial | 0.28,0.44,0.74 | 0.22,0.38,0.76 |
 | `network-router` | 1.0 | fixed | 0.40,0.78,1.00 | 0.14,0.50,0.95 |
 | `network-waves` | 1.0 | axial | 0.55,0.95,1.00 | 0.10,0.70,0.95 |
-| `apps-window` | 1.0 | fixed | 0.58,0.80,1.00 | 0.22,0.52,0.94 |
-| `apps-tiles` | 1.0 | fixed | 0.25,0.62,1.00 | 0.10,0.40,0.90 |
+| `apps-window` | 1.0 | fixed | 0.36,0.62,1.00 | 0.22,0.52,0.94 |
+| `apps-tiles` | 1.0 | fixed | 1.42,1.48,1.60 | 1.42,1.48,1.60 |
 | `benchmark-gauge` | 1.0 | fixed | 0.42,0.78,1.00 | 0.18,0.48,0.92 |
 | `benchmark-needle` | 1.0 | axial | 0.95,0.98,1.00 | 0.14,0.34,0.72 |
 
 The Benchmark module icon uses `benchmark-gauge` and `benchmark-needle` over `TechGaugeFaceBrush`, leaving the Dashboard `TechGauge` renders untouched.
+
+## Etapa 02 (1.1.6) storage disk and App Center tiles
+`models_116.py` generates the disk sources (`disk-body`, `disk-platter`, `disk-led`); it carries its own copy of the
+`models_115.py` helpers because that module writes its files on import. Render each piece with `render.mjs` and shade it
+with `shade.py` as above, frame 1.0, 192 px. The platter is centred on the frame origin so WPF rotates it about its own centre.
+
+| Output (`-dark`, `-light`) | light | dark tint | light tint |
+|---|---|---|---|
+| `disk-body` | fixed | 0.34,0.62,1.00 | 0.26,0.54,0.95 |
+| `disk-platter` | axial | 0.92,0.97,1.00 | 0.90,0.96,1.00 |
+| `disk-led` | axial | 0.50,0.95,1.00 | 0.10,0.80,0.98 |
+
+`python compose_disk.py <folder with the -light PNGs> ../../src/WinCoreManager/Assets/Icons/disk_drive.png 128` composes the
+rest pose of the three layers into the static PNG used by every non-animated consumer (`Art.storage`: the Cleanup card in
+themes without 3D art, Disk Health, Hardware, Sensors). It also prints the layer bounds used by `ModuleActivityIcon.ArtBounds`.
+
+App Center: the `store-tiles` geometry is unchanged. Only the tint changed: the tiles are now near white (tint above 1.0 is
+clipped, which lifts the flat faces to white while the bevels keep their shading) over a more saturated blue `apps-window` in the
+dark skin. The tiles now move as a continuous back-and-forth instead of a one-way drop that restarted each cycle.
