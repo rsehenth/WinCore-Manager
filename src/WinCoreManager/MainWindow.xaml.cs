@@ -59,6 +59,7 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         DataContext = viewModel;
+        AttachNotifications(viewModel.Notifications);
         InitializeSidebarMotion();
         ApplySidebarPreference(animate: false);
         viewModel.ProcessMonitor.OperationsIdle = () => OperationsIdle && !ShutdownPending && !_askingAboutClose &&

@@ -60,7 +60,7 @@ internal static partial class Program
         if (Args.ContainsKey("appcenter-2") || Args.ContainsKey("rc20-applogos") || Args.ContainsKey("rc22-updates-progress") ||
             Args.ContainsKey("stable-1.0.1") || Args.ContainsKey("stable-etapa05") || Args.ContainsKey("etapa04-dns") ||
             Args.ContainsKey("etapa05e-diagnostics") || Args.ContainsKey("etapa06e-design") || Args.ContainsKey("etapa07a") ||
-            Args.ContainsKey("etapa07b") || Args.ContainsKey("v111") || Args.ContainsKey("etapa04b") || Args.ContainsKey("etapa02"))
+            Args.ContainsKey("etapa07b") || Args.ContainsKey("v111") || Args.ContainsKey("etapa04b") || Args.ContainsKey("etapa02") || Args.ContainsKey("etapa03-04"))
             Args["out"] = Path.GetFullPath(Args["out"]);
         if (Args.ContainsKey("rc22-etapa16b-capture") || Args.ContainsKey("rc22-etapa16b-profile"))
         {
@@ -198,6 +198,12 @@ internal static partial class Program
         if (Args.ContainsKey("etapa02"))
         {
             await CaptureEtapa02Async(window, vm, outDir, scale);
+            return;
+        }
+
+        if (Args.ContainsKey("etapa03-04"))
+        {
+            await CaptureEtapa0304Async(window, vm, outDir, scale);
             return;
         }
 

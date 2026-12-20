@@ -344,7 +344,7 @@ internal static class ModuleNotificationFactory
                 : "Notification.Uninstaller.TitleFailed");
             var summary = new NotificationText(cancelledBeforeFinish
                 ? "Notification.Uninstaller.SummaryCancelled"
-                : "Notification.Uninstaller.SummaryFailed");
+                : "Notification.Uninstaller.SummaryFailedOne");
             return new OperationNotificationRequest(
                 operationId,
                 NotificationModule.Uninstaller,

@@ -309,8 +309,7 @@
                                                                     </Grid.ColumnDefinitions>
 
                                                                     <!-- Faixa lateral de estado -->
-                                                                    <Border x:Name="SeverityStripe" Grid.Column="0" CornerRadius="2" Margin="0,2,0,2"
-                                                                            Background="{DynamicResource SuccessBrush}">
+                                                                    <Border x:Name="SeverityStripe" Grid.Column="0" CornerRadius="2" Margin="0,2,0,2">
                                                                         <Border.Style>
                                                                             <Style TargetType="Border">
                                                                                 <Setter Property="Background" Value="{DynamicResource SuccessBrush}" />
@@ -404,6 +403,27 @@
                                                                                    Style="{StaticResource CaptionText}"
                                                                                    TextWrapping="Wrap"
                                                                                    Margin="0,2,0,0" />
+                                                                        <Border HorizontalAlignment="Left" Margin="0,5,0,0" Padding="6,1" CornerRadius="6"
+                                                                                Background="{DynamicResource WarningSubtleBrush}"
+                                                                                BorderBrush="{DynamicResource WarningBrush}"
+                                                                                BorderThickness="1">
+                                                                            <Border.Style>
+                                                                                <Style TargetType="Border">
+                                                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                                                    <Style.Triggers>
+                                                                                        <DataTrigger Binding="{Binding RestartRequired}" Value="True">
+                                                                                            <Setter Property="Visibility" Value="Visible" />
+                                                                                        </DataTrigger>
+                                                                                        <DataTrigger Binding="{Binding Outcome}" Value="Success">
+                                                                                            <Setter Property="Visibility" Value="Collapsed" />
+                                                                                        </DataTrigger>
+                                                                                    </Style.Triggers>
+                                                                                </Style>
+                                                                            </Border.Style>
+                                                                            <TextBlock Text="{Binding RestartBadgeText}"
+                                                                                       Foreground="{DynamicResource WarningBrush}"
+                                                                                       FontSize="11" FontWeight="SemiBold" />
+                                                                        </Border>
                                                                     </StackPanel>
                                                                 </Grid>
                                                             </Border>
