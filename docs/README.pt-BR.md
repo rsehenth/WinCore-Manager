@@ -50,6 +50,8 @@ O **WinCore Manager** é um utilitário gratuito e de código aberto para Window
 - **Atualizações:** controles revisados, diagnóstico de atualizações interrompidas e melhorias no atualizador instalado.
 - **Monitoramento e manutenção:** gráficos ampliáveis em tempo real, acesso ao Monitor de Confiabilidade e verificação de integridade WMI.
 - **Estabilidade e desempenho:** correção da métrica de memória e otimizações de RAM e desempenho.
+- **Notificações e atividade:** Uma central de notificações no rodapé da barra lateral guarda os resultados de operações concluídas, com notificações opcionais do Windows. Ícones 3D animados indicam quando um dos sete módulos está em execução.
+- **Cancelamento seguro:** Operações longas podem ser canceladas. Fechar o WinCore Manager durante uma operação pede confirmação, cancela o trabalho ativo e libera seus recursos, preservando o histórico e as configurações.
 
 ### Princípios do projeto
 
@@ -140,6 +142,7 @@ O WinCore Manager inicia com permissões padrão e pede elevação via UAC apena
 | **Monitor de Processos e Widget** | Visão geral, lista/grupos/árvore de processos, recomendações, encerramento verificado de apps, bandeja, instância única, gráficos ampliados em tempo real e widget flutuante **WinCore Monitor**. |
 | **Benchmark** | Testes de CPU, GPU, memória e disco com medidores e barras de pontuação (pontuação `WCS-1` em [BENCHMARK.md](BENCHMARK.md)) e testes de estresse de CPU/GPU com proteção térmica. |
 | **Central de Apps** | Catálogo com 86 aplicativos recomendados via `winget`, `msstore` ou fabricante, verificação de instalados, kits salvos e ativação de `.NET Framework 3.5`. |
+| **Notificações e Atividade** | Central de notificações no rodapé da barra lateral, com contador de não lidas e resultados de operações concluídas, notificações opcionais do Windows (ativar ou desativar em Configurações), ícones 3D de atividade para sete módulos e botões Cancelar em operações longas. |
 | **Configurações e Idiomas** | Histórico local pesquisável em SQLite, interface em **Português (Brasil)**, **English (US)** e **Español**, temas Claro, Escuro, Full Black e Full White, uma paleta de Alto Contraste que segue a configuração do Windows, tela de abertura animada e efeitos sonoros configuráveis. |
 
 <details>
@@ -151,12 +154,13 @@ O WinCore Manager inicia com permissões padrão e pede elevação via UAC apena
 - **Escopo de Rede e Internet:** A identificação de dispositivos locais depende dos dados e permissões disponíveis no Windows (ARP, mDNS/DNS, Registro e consulta OUI); alguns dispositivos podem aparecer sem nome, fabricante ou endereço MAC. Scanner, benchmark DNS e diagnóstico executam somente por ação explícita do usuário e não alteram configurações de rede do Windows automaticamente. As recomendações DNS são informativas.
 - **Sensores Avançados:** A instalação/reparo administrativos exigem build homologada com Authenticode e o runtime compartilhado .NET x64 10.0.16+; builds sem Authenticode mantêm esse caminho indisponível. As telas somente leitura de sensores continuam sujeitas ao runtime e ao hardware disponíveis.
 - **Escopo do Benchmark:** Os testes de estresse estão disponíveis para CPU e GPU.
+- **Notificações do Windows:** Exibidas na área de notificação do Windows quando operações relevantes terminam. Desative em **Configurações → Notificações**; a central de notificações continua disponível. O Foco de Assistência e as configurações de notificação do Windows podem ocultá-las.
 
 </details>
 
 ## Capturas de tela
 
-As capturas a seguir foram feitas com a interface em **inglês (Estados Unidos)** a partir de uma build de desenvolvimento da linha 1.1.x; a interface exibe a versão 1.1.1. Elas usam **dados de demonstração sintéticos**: hardware, aplicativos, processos, endereços de rede e volumes de disco são fictícios, e as barras de título nativas do Windows não são incluídas. Selecione uma imagem para vê-la em tamanho original.
+As capturas a seguir foram feitas com a interface em **inglês (Estados Unidos)** a partir de builds de desenvolvimento da linha 1.1.x. Cada imagem mostra a versão da build de onde foi capturada, por isso o rótulo de versão pode variar entre as imagens. Elas usam **dados de demonstração sintéticos**: hardware, aplicativos, processos, endereços de rede e volumes de disco são fictícios, e as barras de título nativas do Windows não são incluídas. Selecione uma imagem para vê-la em tamanho original.
 
 ![WinCore Manager — Painel com medidores 3D de CPU, memória, GPU e disco, estado do Windows, saúde dos discos e atividade recente](assets/screenshots/en/dashboard.webp)
 
@@ -171,6 +175,20 @@ As capturas a seguir foram feitas com a interface em **inglês (Estados Unidos)*
   <tr>
     <td width="50%" valign="top" align="center"><a href="assets/screenshots/en/maintenance-full-black.webp"><img src="assets/screenshots/en/maintenance-full-black.webp" alt="WinCore Manager — Manutenção no tema Full Black"></a><br><sub>Manutenção (tema Full Black)</sub></td>
     <td width="50%" valign="top" align="center"><a href="assets/screenshots/en/maintenance-full-white.webp"><img src="assets/screenshots/en/maintenance-full-white.webp" alt="WinCore Manager — Manutenção no tema Full White"></a><br><sub>Manutenção (tema Full White)</sub></td>
+  </tr>
+</table>
+</details>
+
+<details>
+<summary><b>Notificações e atividade</b></summary>
+<br>
+<table>
+  <tr>
+    <td width="50%" valign="top" align="center"><a href="assets/screenshots/en/notification-center.webp"><img src="assets/screenshots/en/notification-center.webp" alt="Central de notificações do WinCore Manager com operações concluídas"></a><br><sub>Central de notificações</sub></td>
+    <td width="50%" valign="top" align="center"><a href="assets/screenshots/en/cleanup-activity.webp"><img src="assets/screenshots/en/cleanup-activity.webp" alt="Análise de Limpeza em execução do WinCore Manager, com o ícone animado da barra lateral e o botão Cancelar"></a><br><sub>Ícone de atividade e Cancelar durante a análise</sub></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center" valign="top"><a href="assets/screenshots/en/settings-notifications.webp"><img src="assets/screenshots/en/settings-notifications.webp" alt="Configurações do WinCore Manager com a seção de Notificações"></a><br><sub>Configurações: notificações do Windows</sub></td>
   </tr>
 </table>
 </details>
@@ -324,6 +342,7 @@ As capturas a seguir foram feitas com a interface em **inglês (Estados Unidos)*
 - **Monitoramento e benchmarks:** Não há rede por processo; GPU por processo depende dos contadores do Windows; temperatura de CPU Intel exige administrador + PawnIO 2.2+; temperaturas da placa-mãe não são exibidas; não há teste de estresse de RAM ou disco.
 - **Lixeira em pasta protegida:** Pastas de resíduos vão para a Lixeira a partir da pasta de staging, portanto o **Restaurar** do Explorador as devolve para lá, não para a origem.
 - **Migração da `0.2.0-rc.5`:** A atualização a partir da `0.2.0-rc.5` é manual.
+- **Notificações do Windows:** A visibilidade depende das configurações de notificação do Windows e do Foco de Assistência, e ainda não foram validadas em todas as builds compatíveis do Windows.
 
 </details>
 
