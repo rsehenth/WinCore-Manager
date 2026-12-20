@@ -131,6 +131,18 @@
     <DrawingImage x:Key="TechGaugeNeedleImage" />
     <SolidColorBrush x:Key="TechGaugeFaceBrush" Color="{DynamicResource {x:Static SystemColors.WindowColorKey}}" />
 
+    <!-- ícones 3D dos módulos: camadas separadas para movimento leve por transformação WPF -->
+    <BitmapImage x:Key="ModuleArt.cleanup.body" />
+    <BitmapImage x:Key="ModuleArt.cleanup.sleeve" />
+    <BitmapImage x:Key="ModuleArt.cleanup.sparkles" />
+    <BitmapImage x:Key="ModuleArt.uninstaller.bin" />
+    <BitmapImage x:Key="ModuleArt.uninstaller.lid" />
+    <BitmapImage x:Key="ModuleArt.maintenance.wrench" />
+    <BitmapImage x:Key="ModuleArt.network.router" />
+    <BitmapImage x:Key="ModuleArt.network.waves" />
+    <BitmapImage x:Key="ModuleArt.apps.window" />
+    <BitmapImage x:Key="ModuleArt.apps.tiles" />
+
     <!-- barra de resultado do Benchmark -->
     <DrawingImage x:Key="ScoreBarFrameImage" />
     <DrawingImage x:Key="ScoreBarGlassImage" />

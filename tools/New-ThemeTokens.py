@@ -134,6 +134,19 @@ GAUGE = {
     "Light": ("light", ["#FFFFFF 0", "#F1F6FD 0.78", "#DCE6F4 1"]),
 }
 
+MODULE_ART = [
+    ("ModuleArt.cleanup.body", "cleanup-eraser-body"),
+    ("ModuleArt.cleanup.sleeve", "cleanup-eraser-sleeve"),
+    ("ModuleArt.cleanup.sparkles", "cleanup-sparkles"),
+    ("ModuleArt.uninstaller.bin", "uninstaller-bin"),
+    ("ModuleArt.uninstaller.lid", "uninstaller-lid"),
+    ("ModuleArt.maintenance.wrench", "maintenance-wrench"),
+    ("ModuleArt.network.router", "network-router"),
+    ("ModuleArt.network.waves", "network-waves"),
+    ("ModuleArt.apps.window", "apps-window"),
+    ("ModuleArt.apps.tiles", "apps-tiles"),
+]
+
 # Barra de resultado do Benchmark por skin: trilho (vertical), preenchimento, preenchimento neutro e brilho da ponta (horizontais).
 SCORE_BAR = {
     "Dark": ("dark", ["#040B1E 0,#0A1A38 1", "#0B3C9A 0,#1273C8 0.55,#22C3EC 1", "#3B4C69 0,#8CA0BE 1", "#0066E4FF 0,#3066E4FF 0.55,#C8E6FBFF 1"]),
@@ -250,6 +263,14 @@ for theme in ["Dark", "Light", "HighContrast", "FullBlack", "FullWhite"]:
             color, offset = stop.split()
             out.append(f'        <GradientStop Color="{color}" Offset="{offset}" />')
         out.append("    </RadialGradientBrush>")
+    out += ["", "    <!-- ícones 3D dos módulos: camadas separadas para movimento leve por transformação WPF -->"]
+    if contrast:
+        for key, _ in MODULE_ART:
+            out.append(f'    <BitmapImage x:Key="{key}" />')
+    else:
+        skin = ("dark", "light")[index]
+        for key, name in MODULE_ART:
+            out.append(f'    <BitmapImage x:Key="{key}" UriSource="{VISUAL}{name}-{skin}.png" />')
     out += ["", "    <!-- barra de resultado do Benchmark -->"]
     def solid(key, color):
         out.append(f'    <SolidColorBrush x:Key="ScoreBar{key}" Color="{color}" />')
