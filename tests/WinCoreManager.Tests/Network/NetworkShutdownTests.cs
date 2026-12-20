@@ -84,8 +84,8 @@ public sealed partial class StartupPresentationTests
         var main = new ScreenFixture().CreateMain(benchmark: benchmark, network: network);
         var expected = new ViewModelBase[]
         {
-            main.Dashboard, main.Updates, main.Maintenance, main.Uninstallers, main.Startup, main.Cleanup,
-            main.Tweaks, main.Hardware, main.Sensors, main.ProcessMonitor, benchmark, network,
+            main.Dashboard, main.Hardware, main.Updates, main.Maintenance, main.Uninstallers, main.Startup,
+            main.Cleanup, main.Tweaks, main.Sensors, main.ProcessMonitor, benchmark, network,
             main.Essentials, main.History, main.Settings,
         };
         Assert.Equal(expected, main.NavItems.Select(item => item.ViewModel));
