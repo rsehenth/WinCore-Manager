@@ -16092,6 +16092,12 @@ Reduce el tiempo de espera de los submenús compatibles. No aumenta el rendimien
   <data name="Dashboard.Thermal.Unavailable" xml:space="preserve">
     <value>Temperatura no disponible</value>
   </data>
+  <data name="Dashboard.Cpu.Reading" xml:space="preserve">
+    <value>Leyendo uso</value>
+  </data>
+  <data name="Dashboard.Thermal.Reading" xml:space="preserve">
+    <value>Leyendo temperatura…</value>
+  </data>
   <data name="Benchmark.Gauge.Estimated" xml:space="preserve">
     <value>Estimada</value>
   </data>

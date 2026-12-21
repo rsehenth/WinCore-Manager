@@ -9294,6 +9294,8 @@ Reduces the wait time for compatible submenus. It does not increase processor or
   <data name="Dashboard.Thermal.Unavailable" xml:space="preserve">
     <value>Temperature unavailable</value>
   </data>
+  <data name="Dashboard.Cpu.Reading" xml:space="preserve"><value>Reading usage</value></data>
+  <data name="Dashboard.Thermal.Reading" xml:space="preserve"><value>Reading temperature…</value></data>
   <data name="Benchmark.Gauge.Estimated" xml:space="preserve">
     <value>Estimated</value>
   </data>

@@ -134,6 +134,12 @@ public sealed partial class SensorPanelViewModel : ViewModelBase
     public DateTime? HostSampleTime => Host?.SampleAt?.LocalDateTime;
     public bool HasHostSample => HostSampleTime.HasValue;
     [ObservableProperty] private string _status = LocalizationService.Source("Message.WaitingForTheFirstReading");
+
+    // Counted in snapshots, not time: a CPU rate needs two samples and the first sensor read can come back empty.
+    internal const int WarmupSnapshotLimit = 3;
+    private int _warmupSnapshots;
+    /// <summary>Full monitoring started and its first few snapshots have not all arrived; ends on pause or failure.</summary>
+    [ObservableProperty] private bool _isWarmingUp;
     [ObservableProperty] private string _pauseLabel = LocalizationService.Source("Message.Pause");
 
     public void SetActive(bool active)
@@ -167,6 +173,8 @@ public sealed partial class SensorPanelViewModel : ViewModelBase
         var widget = _widgetSample is not null;
         var processes = _processSample is not null;
         var wasFull = ((SensorDemand)Volatile.Read(ref _demand) & SensorDemand.Full) != 0;
+        if (full && !wasFull) { _warmupSnapshots = 0; IsWarmingUp = true; }
+        else if (!full) IsWarmingUp = false;
         Volatile.Write(ref _demand, (int)(SensorDemand.Common | (full ? SensorDemand.Full : 0) |
             (widget ? SensorDemand.Widget : 0) | (processes ? SensorDemand.Processes : 0)));
         if (!full)
@@ -207,6 +215,7 @@ public sealed partial class SensorPanelViewModel : ViewModelBase
                 _processSample?.Invoke(snapshot);
                 if (!FullMonitoring) continue;
                 SnapshotAt = snapshot.UpdatedAt;
+                if (IsWarmingUp && ++_warmupSnapshots >= WarmupSnapshotLimit) IsWarmingUp = false;
                 Groups = _thermal.Annotate(snapshot.Groups, snapshot.UpdatedAt);
                 Notices = snapshot.Notices;
                 Host = snapshot.Host;
@@ -217,6 +226,7 @@ public sealed partial class SensorPanelViewModel : ViewModelBase
         catch (Exception e) when (e is not OutOfMemoryException)
         {
             DiagnosticTrace.Operation("sensors.monitor", e, "monitoring can be retried");
+            IsWarmingUp = false;
             if (!token.IsCancellationRequested) Status = LocalizationService.Source("Message.CouldNotStartOrRefreshMonitoringSelectPause");
         }
         finally
