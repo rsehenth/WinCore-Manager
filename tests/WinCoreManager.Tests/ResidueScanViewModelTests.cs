@@ -188,6 +188,18 @@ public partial class ResidueScanViewModelTests : IDisposable
         file.IsSelected = true;
         Assert.True(file.IsSelected);
         Assert.Equal(1, vm.SelectedCount);
+
+        // Filtering out the parent folder must not hide matching nested items.
+        vm.SelectedCategory = vm.CategoryOptions[1];
+        Assert.True(vm.FilterRow(file));
+        Assert.False(vm.FilterRow(folder));
+        vm.SelectedCategory = vm.CategoryOptions[0];
+
+        // Removing a nested item updates ancestor ContainedCount and ungroups orphans if a folder row is removed.
+        vm.Rows.Remove(file);
+        Assert.Equal((1, 0), (folder.ContainedCount, sub.ContainedCount));
+        vm.Rows.Remove(folder);
+        Assert.True(vm.FilterRow(sub));
     }
 
     [Fact]
