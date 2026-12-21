@@ -149,8 +149,8 @@ git rev-parse --verify --quiet 'refs/tags/v<version>^{commit}'          # must p
 git ls-remote --tags origin 'refs/tags/v<version>' 'refs/tags/v<version>^{}'
 ```
 
-The remote lines must resolve to `<approved-commit-sha>`. The publisher repeats this check and refuses publication if either tag is
-missing or points elsewhere.
+For an annotated tag, the remote `^{}` line must contain `<approved-commit-sha>`. The other line identifies the tag object.
+The publisher repeats the commit check and refuses publication if either tag is missing or points elsewhere.
 
 **If the tag is missing**, the scripts never create it. Create and push an annotated tag only after the owner explicitly authorizes it
 for this exact SHA:

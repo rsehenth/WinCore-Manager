@@ -50,7 +50,7 @@ O **WinCore Manager** é um utilitário gratuito e de código aberto para Window
 - **Atualizações:** controles revisados, diagnóstico de atualizações interrompidas e melhorias no atualizador instalado.
 - **Monitoramento e manutenção:** gráficos ampliáveis em tempo real, acesso ao Monitor de Confiabilidade e verificação de integridade WMI.
 - **Estabilidade e desempenho:** correção da métrica de memória e otimizações de RAM e desempenho.
-- **Notificações e atividade:** Uma central de notificações no rodapé da barra lateral guarda os resultados de operações concluídas, com notificações opcionais do Windows. Ícones 3D animados indicam quando um dos sete módulos está em execução.
+- **Notificações e atividade:** Uma central de notificações no rodapé da barra lateral guarda os resultados de operações concluídas, com notificações opcionais do Windows. Nos temas Claro e Escuro, os ícones 3D podem animar durante operações de Limpeza, Desinstalador, Manutenção, Benchmark, Rede, Central de Apps e Análise Avançada de Espaço.
 - **Cancelamento seguro:** Operações longas podem ser canceladas. Fechar o WinCore Manager durante uma operação pede confirmação, cancela o trabalho ativo e libera seus recursos, preservando o histórico e as configurações.
 
 ### Princípios do projeto
@@ -142,7 +142,7 @@ O WinCore Manager inicia com permissões padrão e pede elevação via UAC apena
 | **Monitor de Processos e Widget** | Visão geral, lista/grupos/árvore de processos, recomendações, encerramento verificado de apps, bandeja, instância única, gráficos ampliados em tempo real e widget flutuante **WinCore Monitor**. |
 | **Benchmark** | Testes de CPU, GPU, memória e disco com medidores e barras de pontuação (pontuação `WCS-1` em [BENCHMARK.md](BENCHMARK.md)) e testes de estresse de CPU/GPU com proteção térmica. |
 | **Central de Apps** | Catálogo com 86 aplicativos recomendados via `winget`, `msstore` ou fabricante, verificação de instalados, kits salvos e ativação de `.NET Framework 3.5`. |
-| **Notificações e Atividade** | Central de notificações no rodapé da barra lateral, com contador de não lidas e resultados de operações concluídas, notificações opcionais do Windows (ativar ou desativar em Configurações), ícones 3D de atividade para sete módulos e botões Cancelar em operações longas. |
+| **Notificações e Atividade** | Central de notificações no rodapé da barra lateral, com contador de não lidas e resultados de operações concluídas, notificações opcionais do Windows (ativar ou desativar em Configurações), ícones de atividade animados para seis módulos na barra lateral e no cartão de Análise Avançada de Espaço e botões Cancelar em operações longas. |
 | **Configurações e Idiomas** | Histórico local pesquisável em SQLite, interface em **Português (Brasil)**, **English (US)** e **Español**, temas Claro, Escuro, Full Black e Full White, uma paleta de Alto Contraste que segue a configuração do Windows, tela de abertura animada e efeitos sonoros configuráveis. |
 
 <details>

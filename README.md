@@ -50,7 +50,7 @@ English | [Português (Brasil)](docs/README.pt-BR.md)
 - **Updates:** revised update controls, diagnostics for interrupted updates, and improvements to the installed updater.
 - **Monitoring and maintenance:** enlargeable real-time charts, Reliability Monitor access, and WMI integrity verification.
 - **Stability and performance:** corrected memory metric and RAM and performance optimizations.
-- **Notifications and activity:** A notification center in the sidebar footer keeps the results of finished operations, with optional Windows notifications. Animated 3D icons show when one of seven modules is working.
+- **Notifications and activity:** A notification center in the sidebar footer keeps the results of finished operations, with optional Windows notifications. In Light and Dark, 3D icons can animate while Cleanup, Uninstaller, Maintenance, Benchmark, Network, App Center or Advanced Space Analysis is working.
 - **Safe cancellation:** Long operations can be cancelled. Closing WinCore Manager during an operation asks for confirmation, cancels the active work and releases its resources, preserving history and settings.
 
 ### Core principles
@@ -142,7 +142,7 @@ WinCore Manager starts with standard permissions and requests UAC elevation only
 | **Process Monitor & Widget** | Overview, app-grouped/tree process list, recommendations, verified app close/termination actions, tray mode, single-instance focus, enlargeable real-time charts, and floating **WinCore Monitor** widget. |
 | **Benchmark** | CPU, GPU, memory, and disk benchmarks with score gauges and bars (`WCS-1` score in [docs/BENCHMARK.md](docs/BENCHMARK.md)) plus thermal-protected CPU/GPU stress tests. |
 | **App Center** | 86 curated recommended apps across categories via `winget`, `msstore`, or publisher links, installed-status checks, saved kits, and `.NET Framework 3.5` toggle. |
-| **Notifications & Activity** | Notification center in the sidebar footer with an unread counter and the results of finished operations, optional Windows notifications (on or off in Settings), animated 3D activity icons for seven modules, and Cancel buttons in long operations. |
+| **Notifications & Activity** | Notification center in the sidebar footer with an unread counter and the results of finished operations, optional Windows notifications (on or off in Settings), animated activity icons for six modules in the sidebar, plus the Advanced Space Analysis card, and Cancel buttons in long operations. |
 | **Settings & Localization** | Searchable local SQLite operation history, **English (US)**, **Português (Brasil)**, and **Español** UI, Light, Dark, Full Black, and Full White themes, a High Contrast palette that follows the Windows setting, an animated startup screen, and optional sound effects. |
 
 <details>

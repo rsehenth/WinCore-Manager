@@ -2,10 +2,15 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Runtime.CompilerServices;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Threading;
 using WinCoreManager.Models;
 using WinCoreManager.Services.Hardware;
 using WinCoreManager.Services.ProcessMonitor;
 using WinCoreManager.ViewModels;
+using WinCoreManager.Views;
 
 namespace WinCoreManager.Tests;
 
@@ -234,25 +239,23 @@ public sealed class ProcessMonitorAuditTests
             Assert.All(monitor.CurrentRows, row => Assert.Null(row.Icon));
             var cards = monitor.Highlights.Where(card => card.Row is not null).ToArray();
             Assert.NotEmpty(cards);
-            var changes = 0;
-            cards[0].PropertyChanged += (_, e) =>
-            {
-                if (e.PropertyName == nameof(ProcessHighlight.Icon)) changes++;
-            };
+            var image = LoadHighlightIcon(cards[0]);
+            var fallback = image.Source;
+            Assert.NotNull(fallback);
 
             await monitor.WaitForIconsAsync().WaitAsync(TimeSpan.FromSeconds(15));
-            Assert.True(changes > 0);
-            var icon = Assert.IsAssignableFrom<System.Windows.Media.ImageSource>(cards[0].Icon);
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            var icon = Assert.IsAssignableFrom<System.Windows.Media.ImageSource>(image.Source);
+            Assert.NotSame(fallback, icon);
             Assert.True(icon.IsFrozen);
             var highlighted = cards.Select(card => card.Row!).Distinct().ToHashSet();
             Assert.All(highlighted, row => Assert.Same(icon, row.Icon));
             Assert.All(monitor.CurrentRows.Except(highlighted), row => Assert.Null(row.Icon));
 
-            var changesAfterLoad = changes;
             for (var frame = 2; frame <= 5; frame++)
                 monitor.Apply(new(now.AddSeconds(frame), frame, samples, true));
             await monitor.WaitForIconsAsync().WaitAsync(TimeSpan.FromSeconds(5));
-            Assert.Equal(changesAfterLoad, changes);
+            Assert.Same(icon, image.Source);
             Assert.All(monitor.CurrentRows.Except(highlighted), row => Assert.Null(row.Icon));
         }
         finally { await monitor.CloseAsync(); }
@@ -275,25 +278,34 @@ public sealed class ProcessMonitorAuditTests
             await monitor.WaitForIconsAsync().WaitAsync(TimeSpan.FromSeconds(15));
             var card = monitor.Highlights.First(item => item.Label == ProcessMonitorViewModel.L("CpuNow"));
             Assert.Equal(original.Id, card.Row?.Sample.Id);
-            Assert.NotNull(card.Icon);
+            var image = LoadHighlightIcon(card);
+            Assert.NotNull(card.Row!.Icon);
+            Assert.Same(card.Row.Icon, image.Source);
 
             var replacement = ProcessMonitorTests.Sample(53100, now.AddSeconds(-30).ToFileTime()) with { Path = path, Cpu = 95 };
-            var changes = 0;
-            card.PropertyChanged += (_, e) =>
-            {
-                if (e.PropertyName == nameof(ProcessHighlight.Icon)) changes++;
-            };
             monitor.Apply(new(now.AddSeconds(1), 2, [replacement, other], true));
             var cpuCard = monitor.Highlights.First(item => item.Label == ProcessMonitorViewModel.L("CpuNow"));
             Assert.Same(card, cpuCard);
             Assert.Equal(replacement.Id, cpuCard.Row?.Sample.Id);
+            Assert.Null(cpuCard.Row!.Icon);
+            Assert.NotNull(image.Source);
             await monitor.WaitForIconsAsync().WaitAsync(TimeSpan.FromSeconds(15));
-            Assert.NotNull(cpuCard.Icon);
-            Assert.True(changes > 0);
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            Assert.NotNull(cpuCard.Row.Icon);
+            Assert.Same(cpuCard.Row.Icon, image.Source);
             Assert.DoesNotContain(monitor.CurrentRows, row => row.Pid == 53100 && row.Sample.Id != replacement.Id);
         }
         finally { await monitor.CloseAsync(); }
     });
+
+    private static Image LoadHighlightIcon(ProcessHighlight card)
+    {
+        var page = new ProcessMonitorPage();
+        var template = Assert.IsType<DataTemplate>(page.Resources["ProcessIconSlot"]);
+        var presenter = new ContentPresenter { Content = card, ContentTemplate = template };
+        presenter.ApplyTemplate();
+        return Assert.IsType<Image>(VisualTreeHelper.GetChild(presenter, 0));
+    }
 
     [Fact]
     public async Task First_frame_gpu_attribution_applies_to_existing_processes_and_ignores_recent_pid_reuse()

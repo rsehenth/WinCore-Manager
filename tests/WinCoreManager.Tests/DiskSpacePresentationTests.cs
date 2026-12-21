@@ -380,6 +380,9 @@ public sealed class DiskSpacePresentationTests
             await Until(() => icon.Activity == ModuleActivity.Working);
             run.Completion.SetResult(new([Result(target.Volume)], [], true, null, TimeSpan.FromSeconds(1)));
             await Until(() => icon.Activity == ModuleActivity.Completed);
+
+            window.Close();
+            Assert.Equal(ModuleActivity.Idle, icon.Activity);
         }
         finally
         {

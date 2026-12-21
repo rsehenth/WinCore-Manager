@@ -206,9 +206,9 @@
 
         <!-- Ícone real quando disponível; símbolo neutro caso contrário. -->
         <DataTemplate x:Key="ProcessIconSlot">
-            <Image Width="28" Height="28" x:Name="Slot" Source="{Binding Icon}" />
+            <Image Width="28" Height="28" x:Name="Slot" Source="{Binding Row.Icon, FallbackValue={x:Null}}" />
             <DataTemplate.Triggers>
-                <DataTrigger Binding="{Binding Icon}" Value="{x:Null}">
+                <DataTrigger Binding="{Binding Row.Icon, FallbackValue={x:Null}}" Value="{x:Null}">
                     <Setter TargetName="Slot" Property="Source" Value="{StaticResource Art.performance_settings}" />
                     <Setter TargetName="Slot" Property="Opacity" Value="0.6" />
                 </DataTrigger>

@@ -132,13 +132,22 @@ public partial class CleanupPage : UserControl
     // Assina só enquanto a página está carregada: nada fica preso à janela depois.
     private void WatchSpaceAnalysis(DiskSpaceWindow? window)
     {
+        if (ReferenceEquals(_space, window)) return;
         if (_space is { } previous)
+        {
             previous.Activity.PropertyChanged -= OnSpaceActivityChanged;
+            previous.Closed -= OnSpaceClosed;
+        }
         _space = window;
         if (window is not null)
+        {
             window.Activity.PropertyChanged += OnSpaceActivityChanged;
+            window.Closed += OnSpaceClosed;
+        }
         DiskActivityIcon.Activity = window?.Activity.Value ?? ModuleActivity.Idle;
     }
+
+    private void OnSpaceClosed(object? sender, EventArgs e) => WatchSpaceAnalysis(null);
 
     private void OnSpaceActivityChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e) =>
         DiskActivityIcon.Activity = _space?.Activity.Value ?? ModuleActivity.Idle;
