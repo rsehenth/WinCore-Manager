@@ -7899,6 +7899,7 @@ Would you like to open the website?</value></data>
   <data name="Uninstaller.Investigation.Status.Canceled" xml:space="preserve"><value>Investigation of {0} canceled.</value></data>
   <data name="Uninstaller.Investigation.Empty" xml:space="preserve"><value>No leftovers were found in the sources examined.</value></data>
   <data name="Uninstaller.Investigation.Items" xml:space="preserve"><value>{0} items found. {1} available for cleanup review.</value></data>
+  <data name="Uninstaller.Investigation.NoneConfirmed" xml:space="preserve"><value>No leftovers confirmed: the items found have inconclusive ownership or are protected.</value></data>
   <data name="Uninstaller.Investigation.Source.Unavailable" xml:space="preserve"><value>{0} — source unavailable or outside the read scope.</value></data>
   <data name="Uninstaller.Investigation.Source.AccessDenied" xml:space="preserve"><value>{0} — access denied.</value></data>
   <data name="Uninstaller.Investigation.Source.Limited" xml:space="preserve"><value>{0} — investigation limit reached.</value></data>
@@ -7915,6 +7916,7 @@ Would you like to open the website?</value></data>
   <data name="Uninstaller.Investigation.Basis.ShortcutTarget" xml:space="preserve"><value>Target recorded in the shortcut. {0}</value></data>
   <data name="Uninstaller.Investigation.Basis.ContainingDirectory" xml:space="preserve"><value>Directory indicated by the file path. {0}</value></data>
   <data name="Uninstaller.Investigation.Basis.Descendant" xml:space="preserve"><value>Found within the candidate folder. {0}</value></data>
+  <data name="Uninstaller.Investigation.Basis.SimilarName" xml:space="preserve"><value>Similar name in a known folder; ownership is inconclusive. {0}</value></data>
   <data name="Uninstaller.Investigation.Flag.RestrictedPath" xml:space="preserve"><value>Location or item protected from changes.</value></data>
   <data name="Uninstaller.Investigation.Flag.Indirect" xml:space="preserve"><value>Link, redirection, or indirect target.</value></data>
   <data name="Uninstaller.Investigation.Flag.OtherProduct" xml:space="preserve"><value>Associated with another product in the inventory.</value></data>

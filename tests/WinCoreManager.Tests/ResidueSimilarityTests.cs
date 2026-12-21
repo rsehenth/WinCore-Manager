@@ -59,6 +59,12 @@ public class ResidueSimilarityTests
     [InlineData("Exemplo (x64)", "Exemplo")]
     [InlineData("Exemplo v2", "Exemplo")]
     [InlineData("Exemplo Application", "Exemplo")]
+    // Versions ending in letters used to survive and hid the real "<root>\Exemplo" folders.
+    [InlineData("Exemplo 6000.6.2f1", "Exemplo")]
+    [InlineData("Exemplo Studio 1.4.0-beta2 (x64)", "Exemplo Studio")]
+    [InlineData("Exemplo v2.1b", "Exemplo")]
+    [InlineData("Exemplo 4.2 LTS", "Exemplo 4.2 LTS")]
+    [InlineData("Exemplo X1", "Exemplo X")]
     public void TrimRemoveVersaoESufixos(string input, string expected)
     {
         Assert.Equal(expected, ResidueNameMatcher.TrimProductName(input));

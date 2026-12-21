@@ -7899,6 +7899,7 @@ Deseja acessar a página?</value></data>
   <data name="Uninstaller.Investigation.Status.Canceled" xml:space="preserve"><value>Investigação de {0} cancelada.</value></data>
   <data name="Uninstaller.Investigation.Empty" xml:space="preserve"><value>Nenhum resíduo encontrado nas fontes examinadas.</value></data>
   <data name="Uninstaller.Investigation.Items" xml:space="preserve"><value>{0} itens encontrados. {1} disponíveis para revisão de limpeza.</value></data>
+  <data name="Uninstaller.Investigation.NoneConfirmed" xml:space="preserve"><value>Nenhum resíduo confirmado: a propriedade dos itens encontrados é inconclusiva ou eles estão protegidos.</value></data>
   <data name="Uninstaller.Investigation.Source.Unavailable" xml:space="preserve"><value>{0} — fonte indisponível ou fora do escopo de leitura.</value></data>
   <data name="Uninstaller.Investigation.Source.AccessDenied" xml:space="preserve"><value>{0} — acesso negado.</value></data>
   <data name="Uninstaller.Investigation.Source.Limited" xml:space="preserve"><value>{0} — limite de investigação atingido.</value></data>
@@ -7915,6 +7916,7 @@ Deseja acessar a página?</value></data>
   <data name="Uninstaller.Investigation.Basis.ShortcutTarget" xml:space="preserve"><value>Alvo indicado pelo atalho. {0}</value></data>
   <data name="Uninstaller.Investigation.Basis.ContainingDirectory" xml:space="preserve"><value>Diretório indicado pelo caminho do arquivo. {0}</value></data>
   <data name="Uninstaller.Investigation.Basis.Descendant" xml:space="preserve"><value>Encontrado dentro da pasta candidata. {0}</value></data>
+  <data name="Uninstaller.Investigation.Basis.SimilarName" xml:space="preserve"><value>Nome semelhante em uma pasta conhecida; a propriedade é inconclusiva. {0}</value></data>
   <data name="Uninstaller.Investigation.Flag.RestrictedPath" xml:space="preserve"><value>Local ou item com proteção de alteração.</value></data>
   <data name="Uninstaller.Investigation.Flag.Indirect" xml:space="preserve"><value>Link, redirecionamento ou alvo indireto.</value></data>
   <data name="Uninstaller.Investigation.Flag.OtherProduct" xml:space="preserve"><value>Há vínculo com outro produto no inventário.</value></data>

@@ -14223,6 +14223,9 @@ También puede buscar WinPE Sergei Strelec con su motor de búsqueda preferido.
   <data name="Uninstaller.Investigation.Items" xml:space="preserve">
     <value>{0} elementos encontrados. {1} disponibles para revisión de limpieza.</value>
   </data>
+  <data name="Uninstaller.Investigation.NoneConfirmed" xml:space="preserve">
+    <value>Ningún residuo confirmado: la propiedad de los elementos encontrados no es concluyente o están protegidos.</value>
+  </data>
   <data name="Uninstaller.Investigation.Source.Unavailable" xml:space="preserve">
     <value>{0}: origen no disponible o fuera del ámbito de lectura.</value>
   </data>
@@ -14270,6 +14273,9 @@ También puede buscar WinPE Sergei Strelec con su motor de búsqueda preferido.
   </data>
   <data name="Uninstaller.Investigation.Basis.Descendant" xml:space="preserve">
     <value>Encontrado dentro de la carpeta candidata. {0}</value>
+  </data>
+  <data name="Uninstaller.Investigation.Basis.SimilarName" xml:space="preserve">
+    <value>Nombre similar en una carpeta conocida; la propiedad no es concluyente. {0}</value>
   </data>
   <data name="Uninstaller.Investigation.Flag.RestrictedPath" xml:space="preserve">
     <value>Ubicación o elemento protegido contra cambios.</value>

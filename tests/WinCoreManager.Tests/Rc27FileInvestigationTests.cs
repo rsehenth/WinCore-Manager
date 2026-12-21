@@ -156,6 +156,35 @@ public sealed class Rc27FileInvestigationTests(ITestOutputHelper output) : IDisp
     }
 
     [Fact]
+    public async Task VersionedNamesAndSeparatorVariantsAreFoundButNameAloneNeverConfirmsOwnership()
+    {
+        var roaming = Folder(_paths.Roaming, "Fixture Engine");
+        FileAt(roaming, "settings.json");
+        var local = Folder(_paths.Local, "Fixture Engine");
+        FileAt(local, "cache.bin");
+        var variant = Folder(_paths.Roaming, "fixture-engine");
+        FileAt(variant, "prefs.json");
+        var shared = Folder(_paths.ProgramData, "StudioCoast", "Shared");
+        FileAt(shared, "common.dat");
+        var other = Program("StudioCoast Other Tool", location: shared);
+        var scanner = Scanner();
+        // A display name whose version ends in a letter used to hide every "<root>\Fixture Engine" folder.
+        var target = Assert.Single(await scanner.CaptureAsync([Program("Fixture Engine 6000.6.2f1")], default));
+        var review = await scanner.ScanAsync(target with { InventoryBeforeUninstall = [target.Program, other] },
+            new FakeProgramInventory(other), default);
+
+        var found = review.Items.Concat(review.NonEligibleItems).ToDictionary(item => item.Location, StringComparer.OrdinalIgnoreCase);
+        Assert.Contains(roaming, found.Keys);
+        Assert.Contains(local, found.Keys);
+        Assert.Contains(variant, found.Keys);
+        Assert.DoesNotContain(found.Keys, path => ResiduePathRules.IsSameOrUnder(path, Path.GetDirectoryName(shared)!));
+        Assert.All(found.Values, item => Assert.NotEqual(ResidueOwnership.Exclusive, item.Policy?.Ownership));
+        Assert.All(found.Values, item => Assert.False(item.Policy?.CanSelectInBulk == true));
+        Assert.False(found[variant].Policy?.CanSelect == true);
+        Assert.Contains(WinCoreManager.Localization.LocalizationService.Current["Uninstaller.Investigation.NoneConfirmed"], review.Status);
+    }
+
+    [Fact]
     public async Task MsiProductCodeRecoversCustomInstallOnAssociatedVolume()
     {
         var secondVolume = Environment.GetEnvironmentVariable("WINCORE_INVESTIGATION_SECOND_VOLUME");

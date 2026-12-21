@@ -17,6 +17,7 @@ internal sealed partial class ResidueFileInvestigator(
     private const int ShortcutDepth = 4;
     private const int FocusDepth = 24;
     private const int CandidateLimit = 24_000;
+    private const int SimilarNameEntries = 4096;
     private const string DeepScan = "Uninstaller.Investigation.DeepScan";
     private const string DeepValidation = "Uninstaller.Investigation.DeepValidation";
     private static readonly StringComparer Paths = StringComparer.OrdinalIgnoreCase;
@@ -332,7 +333,37 @@ internal sealed partial class ResidueFileInvestigator(
                     if (Visit(path, directoryExpected: true, [evidence, basis], scan, TreeDepth, driverContext: false) is { } candidate)
                         ReadElectronManifest(candidate, scan);
                 }
+
+                // BCU-style pass over the direct children: finds "obs-studio" for "OBS Studio". The policy keeps
+                // these inconclusive and unselectable unless independent evidence proves ownership.
+                foreach (var parent in parents)
+                foreach (var path in SimilarChildren(parent, scan))
+                    Visit(path, directoryExpected: true,
+                        [new ResidueAssociation(source, ResidueDiscoveryBasis.SimilarName, Path.GetFileName(path))],
+                        scan, TreeDepth, driverContext: false);
             });
+        }
+
+        private List<string> SimilarChildren(string parent, Budget scan)
+        {
+            var found = new List<string>();
+            IEnumerable<string> children;
+            try
+            {
+                if (!Directory.Exists(parent)) return found;
+                children = Directory.EnumerateDirectories(parent).Take(SimilarNameEntries).ToArray();
+            }
+            catch (Exception error) when (Expected(error)) { scan.Note(ErrorState(error)); return found; }
+            foreach (var child in children)
+            {
+                scan.Check();
+                var name = Path.GetFileName(child);
+                if (_aliases.ContainsKey(name) || _otherNames.Contains(name) || !SafeSegment(name) ||
+                    ResidueNameMatcher.MatchesPublisherName(Program.Publisher, name)) continue;
+                if (_aliases.Keys.Any(alias => ResidueNameMatcher.MatchProduct(alias, name).Quality == ResidueNameMatcher.MatchQuality.Perfect))
+                    found.Add(child);
+            }
+            return found;
         }
 
         private Candidate? Visit(string path, bool? directoryExpected, IReadOnlyList<ResidueAssociation> evidence,
