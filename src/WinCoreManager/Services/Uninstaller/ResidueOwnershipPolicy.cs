@@ -34,9 +34,9 @@ internal sealed record ResiduePolicyDecision(ResiduePolicyClass Classification, 
     internal bool CanSelectInBulk => CanSelect && Classification == ResiduePolicyClass.Exclusive;
     internal bool RequiresAdditionalConsent => CanSelect && !CanSelectInBulk;
     // Selectable inconclusive items are "probable" (captured evidence) or "manual review" (name only).
-    internal string Label => LocalizationService.Source("Uninstaller.Ownership.Class." +
-        (Classification == ResiduePolicyClass.Inconclusive && CanSelect
-            ? Reason == ResiduePolicyReason.PlausibleName ? "ManualReview" : "Probable" : Classification.ToString()));
+    private string LabelClass => Classification == ResiduePolicyClass.Inconclusive && CanSelect
+        ? Reason == ResiduePolicyReason.PlausibleName ? "ManualReview" : "Probable" : Classification.ToString();
+    internal string Label => LocalizationService.Source($"Uninstaller.Ownership.Class.{LabelClass}");
     internal string Explanation => LocalizationService.Current[$"Uninstaller.Ownership.Reason.{Reason}"];
 }
 
