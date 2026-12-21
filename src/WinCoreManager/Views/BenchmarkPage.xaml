@@ -251,7 +251,7 @@
         <!-- Carregamento, execução, falha e avisos -->
         <StackPanel Grid.Row="1">
             <TextBlock Text="{loc:Loc Benchmark.Loading}" Style="{StaticResource Caption}" Margin="0,0,0,8"
-                       Visibility="{Binding IsLoading, Converter={StaticResource Show}}" AutomationProperties.LiveSetting="Polite" />
+                       Visibility="{Binding ShowRefreshing, Converter={StaticResource Show}}" AutomationProperties.LiveSetting="Polite" />
             <Border Style="{StaticResource Panel}" Visibility="{Binding IsBusy, Converter={StaticResource Show}}"
                     AutomationProperties.LiveSetting="Polite">
                 <StackPanel>
@@ -293,7 +293,17 @@
             </Grid>
         </Border>
 
-        <TabControl Grid.Row="3" SelectedIndex="{Binding SelectedTab}">
+        <!-- Primeira abertura: carregador no lugar de pontuações provisórias; ausência real e falha aparecem depois. -->
+        <StackPanel x:Name="InitialLoadingPanel" Grid.Row="3" VerticalAlignment="Center" HorizontalAlignment="Center"
+                    Visibility="{Binding ShowInitialLoading, Converter={StaticResource Show}}"
+                    AutomationProperties.LiveSetting="Polite" AutomationProperties.Name="{loc:Loc Benchmark.InitialLoading}">
+            <c:WinCoreLoader Variant="Large" Margin="0,0,0,14" />
+            <TextBlock Text="{loc:Loc Benchmark.InitialLoading}" Style="{StaticResource CaptionText}" TextWrapping="Wrap"
+                       TextAlignment="Center" />
+        </StackPanel>
+
+        <TabControl Grid.Row="3" SelectedIndex="{Binding SelectedTab}"
+                    Visibility="{Binding ShowInitialLoading, Converter={StaticResource Hide}}">
             <TabControl.ItemContainerStyle>
                 <Style TargetType="TabItem" BasedOn="{StaticResource {x:Type TabItem}}">
                     <Setter Property="Padding" Value="10,9" />

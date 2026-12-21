@@ -6283,6 +6283,7 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Benchmark.Explain.Rating" xml:space="preserve"><value>Rating “{0}”: the score band relative to the reference (1000 points = intermediate). It does not indicate performance in specific games nor identify bottlenecks, and is separate from the partial and provisional markings.</value></data>
   <data name="Benchmark.Coverage.Missing" xml:space="preserve"><value>Not measured</value></data>
   <data name="Benchmark.Loading" xml:space="preserve"><value>Reading history and hardware…</value></data>
+  <data name="Benchmark.InitialLoading" xml:space="preserve"><value>Loading hardware and benchmark history...</value></data>
   <data name="Benchmark.Compare.None" xml:space="preserve"><value>There is no earlier comparable measurement yet.</value></data>
   <data name="Benchmark.Cpu.PGroup" xml:space="preserve"><value>P-cores, built for performance</value></data>
   <data name="Benchmark.Cpu.EGroup" xml:space="preserve"><value>E-cores, built for efficiency</value></data>

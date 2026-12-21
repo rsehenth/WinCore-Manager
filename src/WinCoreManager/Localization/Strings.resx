@@ -6283,6 +6283,7 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="Benchmark.Explain.Rating" xml:space="preserve"><value>Classificação «{0}»: faixa da pontuação frente à referência (1000 pontos = intermediário). Não indica desempenho em jogos específicos nem identifica gargalos; é distinta da pontuação parcial e da provisória.</value></data>
   <data name="Benchmark.Coverage.Missing" xml:space="preserve"><value>Não avaliado</value></data>
   <data name="Benchmark.Loading" xml:space="preserve"><value>Lendo o histórico e o hardware…</value></data>
+  <data name="Benchmark.InitialLoading" xml:space="preserve"><value>Carregando hardware e histórico de benchmarks...</value></data>
   <data name="Benchmark.Compare.None" xml:space="preserve"><value>Ainda não há medição anterior compatível para comparar.</value></data>
   <data name="Benchmark.Cpu.PGroup" xml:space="preserve"><value>P-cores, voltados a desempenho</value></data>
   <data name="Benchmark.Cpu.EGroup" xml:space="preserve"><value>E-cores, voltados a eficiência</value></data>

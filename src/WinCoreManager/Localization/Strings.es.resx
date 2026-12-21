@@ -10035,6 +10035,9 @@ Carpeta sugerida
   <data name="Benchmark.Loading" xml:space="preserve">
     <value>Leyendo el historial y el hardware…</value>
   </data>
+  <data name="Benchmark.InitialLoading" xml:space="preserve">
+    <value>Cargando hardware e historial de benchmarks...</value>
+  </data>
   <data name="Benchmark.Compare.None" xml:space="preserve">
     <value>Aún no hay ninguna medición comparable anterior.</value>
   </data>

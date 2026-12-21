@@ -52,6 +52,31 @@ public sealed partial class BenchmarkPresentationTests
     }
 
     [Fact]
+    public async Task First_load_shows_a_loader_instead_of_placeholder_scores_and_a_failure_never_keeps_it()
+    {
+        var vm = ViewModel(History());
+        using var gate = new ManualResetEventSlim();
+        vm.ReadHardwareSnapshot = () => { gate.Wait(TimeSpan.FromSeconds(30)); return new(Hardware, [], Hardware.Gpu, Memory); };
+        Assert.True(vm.ShowInitialLoading);
+        var load = vm.LoadCommand.ExecuteAsync(null);
+        Assert.True(vm.ShowInitialLoading);
+        Assert.False(vm.ShowRefreshing);
+        Assert.False(vm.CanStartMeasurement);
+        gate.Set();
+        await load;
+        Assert.False(vm.ShowInitialLoading);
+        Assert.True(vm.HasScore);
+        Assert.True(vm.IsLoaded);
+
+        var failing = ViewModel(History());
+        failing.ReadHardwareSnapshot = () => throw new IOException("fixture");
+        await failing.LoadCommand.ExecuteAsync(null);
+        Assert.False(failing.ShowInitialLoading);
+        Assert.False(failing.IsLoaded);
+        Assert.NotEmpty(failing.Error);
+    }
+
+    [Fact]
     public async Task Incomplete_inventory_keeps_supported_estimate_and_reports_unavailable_components()
     {
         var vm = ViewModel(History());

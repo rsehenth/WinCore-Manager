@@ -75,7 +75,8 @@ public partial class BenchmarkPage : UserControl
             vm.Confirm = _confirm = (title, message, accept) => LocalizedDialog.Confirm(Window.GetWindow(this), title, message, accept);
             vm.PickSavePath = PickSavePath;
             vm.ConfirmFull = _confirmFull = () => new BenchmarkConfirmDialog(Window.GetWindow(this), vm.SelectedDrive?.Letter).ShowDialog() == true;
-            if (vm.LoadCommand.CanExecute(null)) vm.LoadCommand.Execute(null);
+            // Returning to the page reuses the loaded hardware and history; drives have their own refresh command.
+            if (!vm.IsLoaded && vm.LoadCommand.CanExecute(null)) vm.LoadCommand.Execute(null);
         };
         Unloaded += (_, _) =>
         {
