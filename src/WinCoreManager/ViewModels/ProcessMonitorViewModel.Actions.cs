@@ -112,7 +112,12 @@ public sealed partial class ProcessMonitorViewModel
         catch (OperationCanceledException) when (token.IsCancellationRequested) { }
         catch (Exception ex) when (ex is Win32Exception or UnauthorizedAccessException or System.Security.SecurityException)
         {
-            if (!token.IsCancellationRequested && Selected == row) ActionStatus = L("Outcome.AccessDenied");
+            if (!token.IsCancellationRequested && Selected == row)
+            {
+                SetActionVerdicts(ProcessOutcome.AccessDenied, ProcessOutcome.AccessDenied);
+                UpdateDetails(row);
+                ActionStatus = L("Outcome.AccessDenied");
+            }
         }
         finally
         {
