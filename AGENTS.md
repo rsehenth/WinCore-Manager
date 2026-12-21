@@ -117,3 +117,11 @@ Mandatory since 1.1.1, for stable releases and for pre-releases from that versio
 - Prefer simple, lightweight and reusable solutions.
 - Avoid unnecessary dependencies, files, reports and tests.
 - Do not expand a stage's scope without the owner's authorization.
+
+## 11. Autonomy and restrictions
+
+- Add a new operational restriction, block, confirmation requirement or limit on autonomy only with the owner's explicit authorization.
+- Every restriction needs a concrete, demonstrable technical justification. The mere possibility of misuse does not justify blocking a legitimate feature.
+- Prefer warnings proportional to the risk, informed selection, reversibility, quarantine and recovery over blanket blocks.
+- Preserve the essential protections of Windows, of security mechanisms and of data integrity.
+- During audits, report proposed new restrictions to the owner before implementing them. Change an approved operating policy only with the owner's approval, and state the change in the report.
