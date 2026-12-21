@@ -42,6 +42,24 @@ public sealed partial class Rc27SelectiveExecutionTests : IDisposable
         Assert.Equal(QuarantineRestoreStatus.Failed, reopened.Restore(receipt.Id, default).Status);
     }
 
+    [Fact]
+    public async Task LocalLowDataIsQuarantinedAndRestoredLikeOtherProfileData()
+    {
+        var localLow = Directory.CreateDirectory(Path.Combine(_env.Rules.UserProfile, "AppData", "LocalLow")).FullName;
+        var choice = FileChoice("prefs.dat", ResidueContentKind.Configuration, localLow);
+        var operation = await Run(Executor(), [choice], [choice.Item]);
+        Assert.Equal(1, operation.SuccessCount);
+        Assert.False(File.Exists(choice.Item.Location));
+        var receipt = Assert.Single(Journal.GetReceipts());
+        Assert.Equal(QuarantineRestoreStatus.Restored, Executor().Restore(receipt.Id, default).Status);
+        Assert.Equal("prefs.dat", File.ReadAllText(choice.Item.Location));
+        // The root and folders shared by Windows stay protected, as under Local and Roaming.
+        Assert.NotNull(_env.Rules.DescribeFileSystemProtection(localLow, false));
+        Assert.NotNull(_env.Rules.DescribeFileSystemProtection(Path.Combine(localLow, "Microsoft"), false));
+        Assert.Null(_env.Rules.DescribeFileSystemProtection(Path.Combine(localLow, "Fixture Studio"), false));
+        Assert.NotNull(_env.Rules.DescribeFileSystemProtection(Path.Combine(_env.Rules.UserProfile, "AppData", "Other"), false));
+    }
+
     [Theory]
     [InlineData("Configuration")]
     [InlineData("Backup")]

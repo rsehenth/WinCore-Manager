@@ -236,7 +236,7 @@ public sealed partial class StartupPresentationTests
         {
             var state = new ScreenFixture();
             var vm = state.CreateMain();
-            Assert.Equal(new[] { "Painel", "Atualizações", "Manutenção", "Desinstalador", "Inicializar", "Limpeza", "Tweaks", "Meu Computador", "Sensores", "Monitor de Processos", "Central de Apps", "Histórico", "Configurações" },
+            Assert.Equal(new[] { "Painel", "Meu Computador", "Atualizações", "Manutenção", "Desinstalador", "Inicializar", "Limpeza", "Tweaks", "Sensores", "Monitor de Processos", "Central de Apps", "Histórico", "Configurações" },
                 vm.NavItems.Select(item => item.Title));
             var window = new MainWindow(vm) { ShowActivated = false, ShowInTaskbar = false, Opacity = 0 };
             window.Show();
@@ -343,8 +343,8 @@ public sealed partial class StartupPresentationTests
             try
             {
                 window.Show();
-                var layout = new[] { typeof(DashboardPage), typeof(UpdatesPage), typeof(MaintenancePage), typeof(UninstallersPage),
-                    typeof(StartupPage), typeof(CleanupPage), typeof(TweaksPage), typeof(HardwarePage), typeof(SensorPanel), typeof(ProcessMonitorPage), typeof(BenchmarkPage), typeof(EssentialsPage),
+                var layout = new[] { typeof(DashboardPage), typeof(HardwarePage), typeof(UpdatesPage), typeof(MaintenancePage),
+                    typeof(UninstallersPage), typeof(StartupPage), typeof(CleanupPage), typeof(TweaksPage), typeof(SensorPanel), typeof(ProcessMonitorPage), typeof(BenchmarkPage), typeof(EssentialsPage),
                     typeof(HistoryPage), typeof(SettingsPage), typeof(AboutPage) };
                 var items = vm.NavItems.Append(vm.AboutNavItem).ToArray();
                 Assert.Equal(layout.Length, items.Length);
@@ -433,7 +433,7 @@ public sealed partial class StartupPresentationTests
         try
         {
             window.Show();
-            vm.NavItems[1].IsSelected = true;
+            vm.NavItems.Single(item => ReferenceEquals(item.ViewModel, vm.Updates)).IsSelected = true;
             await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
             await vm.Updates.RefreshCommand.ExecuteAsync(null);
             vm.Updates.AllSelected = true;
@@ -450,12 +450,13 @@ public sealed partial class StartupPresentationTests
             Assert.Equal(downloading, Assert.IsType<TextBlock>(page.FindName("UpdateOperationStatus")).Text);
             Assert.Contains(queuePosition, locale.Format("UpdateOperation.QueuePosition", "Fixture 1", 1, 2));
 
+            NavItem Nav(ViewModelBase page) => vm.NavItems.Single(item => ReferenceEquals(item.ViewModel, page));
             foreach (var (item, pageType) in new (NavItem, Type)[]
             {
-                (vm.NavItems[0], typeof(DashboardPage)), (vm.NavItems[9], typeof(ProcessMonitorPage)),
-                (vm.NavItems[10], typeof(EssentialsPage)),
-                (vm.NavItems[3], typeof(UninstallersPage)), (vm.NavItems[7], typeof(HardwarePage)),
-                (vm.NavItems[11], typeof(HistoryPage)), (vm.NavItems[12], typeof(SettingsPage)),
+                (Nav(vm.Dashboard), typeof(DashboardPage)), (Nav(vm.ProcessMonitor), typeof(ProcessMonitorPage)),
+                (Nav(vm.Essentials), typeof(EssentialsPage)),
+                (Nav(vm.Uninstallers), typeof(UninstallersPage)), (Nav(vm.Hardware), typeof(HardwarePage)),
+                (Nav(vm.History), typeof(HistoryPage)), (Nav(vm.Settings), typeof(SettingsPage)),
                 (vm.AboutNavItem, typeof(AboutPage)),
             })
             {

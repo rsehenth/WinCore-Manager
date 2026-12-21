@@ -244,7 +244,8 @@ public sealed partial class FunctionalRc4OperationsTests
                 model.Hardware.ShowListViewCommand.Execute(null);
                 hardwareView.UpdateLayout();
                 Assert.False(Assert.IsType<ItemsControl>(hardwareView.FindName("HardwareSummary")).IsVisible);
-                Assert.All(Visuals<Expander>(hardwareView), section => Assert.True(section.IsExpanded));
+                Assert.All(Visuals<Expander>(hardwareView).Where(section => section.IsVisible), section => Assert.True(section.IsExpanded));
+                Assert.Contains(Visuals<Expander>(hardwareView), section => section.IsVisible);
                 Assert.Same(sections, model.Hardware.Sections);
                 Assert.Contains(Visuals<TextBlock>(hardwareView), text => text.IsVisible && text.Text == "Teste");
                 Render(hardwareView);

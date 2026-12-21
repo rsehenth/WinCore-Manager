@@ -11,6 +11,10 @@ namespace WinCoreManager.ViewModels;
 public sealed record DashboardGauge(string Label, string IconKey, double Percent, string Value, string Detail,
     string Temperature = "", Helpers.ThermalBand? Band = null)
 {
+    /// <summary>Administrator mode only: the first usage or temperature reading is still on its way.</summary>
+    public bool ValuePending { get; init; }
+    public bool TemperaturePending { get; init; }
+
     public override string ToString()
     {
         var culture = Localization.LocalizationService.Current.Culture;
@@ -31,6 +35,8 @@ public partial class DashboardViewModel
     internal Func<(long Total, long Free, string Root)?> SystemVolume { get; set; } = ReadSystemVolume;
 
     private readonly ObservableCollection<DashboardGauge> _gaugeItems = [];
+    internal bool Administrator { get; set; } = Services.WindowsSessionCapabilities.IsAdministrator;
+    private bool _cpuUsageSeen, _cpuTemperatureSeen;
     [ObservableProperty] private IReadOnlyList<DashboardGauge> _gauges = [];
 
     internal void Attach(SensorPanelViewModel sensors, HardwareViewModel hardware)
@@ -39,7 +45,7 @@ public partial class DashboardViewModel
         Hardware = hardware;
         sensors.PropertyChanged += (_, args) =>
         {
-            if (args.PropertyName == nameof(SensorPanelViewModel.Groups)) UpdateGauges();
+            if (args.PropertyName is nameof(SensorPanelViewModel.Groups) or nameof(SensorPanelViewModel.IsWarmingUp)) UpdateGauges();
         };
         UpdateGauges();
     }
@@ -86,7 +92,24 @@ public partial class DashboardViewModel
         var gpu = graphics.FirstOrDefault(group => group.Readings.Any(reading => reading.Percentage.HasValue)) ?? graphics.FirstOrDefault();
         var gpuTemperature = gpu?.Readings.FirstOrDefault(reading => reading.Unit == "°C");
 
-        UpdateGauge(0, ThermalGauge("CPU", "Icon.Cpu", Load(cpu), package));
+        var cpuGauge = ThermalGauge("CPU", "Icon.Cpu", Load(cpu), package);
+        _cpuUsageSeen |= !double.IsNaN(cpuGauge.Percent);
+        _cpuTemperatureSeen |= cpuGauge.Band is not null;
+        // Elevated sessions open the CPU temperature driver first, which delays the first snapshot. Usage and temperature
+        // come from different sources, so each shows its own pending state until a valid value or a definite failure.
+        var warming = Administrator && Sensors is { IsWarmingUp: true };
+        var usagePending = warming && !_cpuUsageSeen && IsPending(cpu?.Readings.FirstOrDefault(reading => reading.Unit == "%"));
+        var temperaturePending = warming && !_cpuTemperatureSeen && IsPending(package);
+        if (usagePending || temperaturePending)
+            cpuGauge = cpuGauge with
+            {
+                ValuePending = usagePending,
+                TemperaturePending = temperaturePending,
+                Value = usagePending ? LocalizationService.Source("Dashboard.Cpu.Reading") : cpuGauge.Value,
+                Detail = temperaturePending ? LocalizationService.Source("Dashboard.Thermal.Reading") : cpuGauge.Detail,
+                Temperature = temperaturePending ? "" : cpuGauge.Temperature
+            };
+        UpdateGauge(0, cpuGauge);
         UpdateGauge(1, Gauge("RAM", "Icon.Ram", Load(ram), ram?.Readings.FirstOrDefault(reading => reading.Unit == "B") is { Value: ulong free }
             ? LocalizationService.Source("Dashboard.Free", HardwareReading.FormatBytes(free, LocalizationService.SourceCulture)) : ""));
         UpdateGauge(2, ThermalGauge("GPU", "Icon.Gpu", Load(gpu), gpuTemperature));
@@ -98,6 +121,8 @@ public partial class DashboardViewModel
             var thermal = Helpers.ThermalDisplay.From(reading);
             return Gauge(label, icon, percent, thermal.Detail) with { Temperature = thermal.Text, Band = thermal.Band };
         }
+
+        static bool IsPending(HardwareReading? reading) => reading is null or { State: ReadingState.NoReading };
 
         static double Load(SensorGroup? group) =>
             group?.Readings.FirstOrDefault(reading => reading.Percentage.HasValue)?.Percentage ?? double.NaN;

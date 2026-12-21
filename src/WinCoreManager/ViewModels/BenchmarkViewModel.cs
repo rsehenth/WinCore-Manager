@@ -197,7 +197,12 @@ public sealed partial class BenchmarkViewModel : ViewModelBase, IModuleActivityS
         {
             Error = L("Benchmark.Error.History", e.Message);
         }
-        finally { IsLoading = false; }
+        finally
+        {
+            // A failed first read shows the page with its error instead of an endless loader.
+            _loadFailed = _hardware is null;
+            IsLoading = false;
+        }
         Render();
     }
 

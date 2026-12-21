@@ -6,7 +6,7 @@
         Title="WinCore Manager"
         Language="{Binding Language, Source={x:Static loc:LocalizationService.Current}}"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
-        SizeToContent="Height" Width="540" MaxHeight="520"
+        SizeToContent="WidthAndHeight" MinWidth="380"
         ResizeMode="NoResize" Background="{DynamicResource WindowBgBrush}">
     <Window.Resources>
         <DataTemplate x:Key="ActionBackground">
@@ -28,10 +28,9 @@
             </StackPanel>
         </DataTemplate>
     </Window.Resources>
-    <DockPanel Margin="24" KeyboardNavigation.TabNavigation="Cycle">
-        <WrapPanel x:Name="Actions" DockPanel.Dock="Bottom" HorizontalAlignment="Right" Margin="0,20,0,0" />
-        <CheckBox x:Name="AlwaysClose" DockPanel.Dock="Bottom" Margin="0,14,0,0" Visibility="Collapsed"
-                  Content="{loc:Loc Tray.AlwaysClose}" />
+    <DockPanel x:Name="Root" Margin="24,22,24,20" KeyboardNavigation.TabNavigation="Cycle">
+        <!-- One row of actions; the code-behind sizes the content to it, so labels never clip in any language or DPI. -->
+        <WrapPanel x:Name="Actions" DockPanel.Dock="Bottom" HorizontalAlignment="Right" Margin="0,14,0,0" />
         <TextBlock x:Name="Question" DockPanel.Dock="Bottom" Margin="0,14,0,0" TextWrapping="Wrap" FontSize="14"
                    FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
         <ItemsControl x:Name="NoteList" DockPanel.Dock="Bottom" Focusable="False">
@@ -42,21 +41,24 @@
                 </DataTemplate>
             </ItemsControl.ItemTemplate>
         </ItemsControl>
-        <Grid x:Name="BackgroundIntroduction" DockPanel.Dock="Top" Visibility="Collapsed" Margin="0,0,0,16">
+        <Grid x:Name="BackgroundIntroduction" DockPanel.Dock="Top" Visibility="Collapsed" Margin="0,0,0,4">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition />
             </Grid.ColumnDefinitions>
-            <Border Width="48" Height="48" CornerRadius="14" VerticalAlignment="Top" Background="{DynamicResource AccentSubtleBrush}"
+            <Border Width="40" Height="40" CornerRadius="12" VerticalAlignment="Top" Background="{DynamicResource AccentSubtleBrush}"
                     BorderBrush="{DynamicResource AccentBorderBrush}" BorderThickness="1">
-                <Image Source="pack://application:,,,/WinCoreManager;component/Assets/app.ico" Width="30" Height="30"
+                <Image Source="pack://application:,,,/WinCoreManager;component/Assets/app.ico" Width="26" Height="26"
                        RenderOptions.BitmapScalingMode="HighQuality" />
             </Border>
-            <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Center">
+            <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Top">
                 <TextBlock x:Name="IntroTitle" Text="{loc:Loc Tray.CloseQuestion}" TextWrapping="Wrap"
                            FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
                 <TextBlock x:Name="IntroExplanation" Text="{loc:Loc Tray.CloseExplanation}" TextWrapping="Wrap" Margin="0,6,0,0" FontSize="13" LineHeight="19"
                            Foreground="{DynamicResource TextSecondaryBrush}" />
+                <!-- Belongs to the choice it remembers, aligned with the text it follows. -->
+                <CheckBox x:Name="AlwaysClose" Margin="0,12,0,0" Visibility="Collapsed" HorizontalAlignment="Left"
+                          Content="{loc:Loc Tray.AlwaysClose}" />
             </StackPanel>
         </Grid>
         <StackPanel x:Name="ConfirmIntroduction" DockPanel.Dock="Top" Visibility="Collapsed" Margin="0,0,0,12">
@@ -67,7 +69,7 @@
         </StackPanel>
         <TextBlock x:Name="Header" DockPanel.Dock="Top" TextWrapping="Wrap" FontSize="14" Margin="0,0,0,6"
                    Foreground="{DynamicResource TextPrimaryBrush}" AutomationProperties.LiveSetting="Polite" />
-        <ScrollViewer x:Name="ListScroll" VerticalScrollBarVisibility="Auto" MaxHeight="170" Focusable="False">
+        <ScrollViewer x:Name="ListScroll" VerticalScrollBarVisibility="Auto" MaxHeight="170" Margin="0,8,0,0" Focusable="False">
             <ItemsControl x:Name="OperationList" Focusable="False">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>

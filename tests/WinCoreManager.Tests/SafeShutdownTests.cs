@@ -43,7 +43,7 @@ public sealed partial class StartupPresentationTests
             try
             {
                 var buttons = dialog.Actions.Children.OfType<Button>().ToArray();
-                Assert.Equal([L("Tray.RunInBackground"), L("Shutdown.CancelOperationsAndClose"), L("Shutdown.ReturnToApp")],
+                Assert.Equal([L("Shutdown.Background"), L("Shutdown.CancelOperationsAndClose"), L("Shutdown.Back")],
                     buttons.Select(button => (string)button.Content));
                 Assert.All(buttons, button => Assert.True(button.IsEnabled));
 

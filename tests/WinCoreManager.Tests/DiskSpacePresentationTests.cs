@@ -4,10 +4,12 @@ using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Media;
+using WinCoreManager.Components;
 using WinCoreManager.Localization;
 using WinCoreManager.Models;
 using WinCoreManager.Services;
 using WinCoreManager.Services.DiskSpace;
+using WinCoreManager.ViewModels;
 using WinCoreManager.Views;
 
 namespace WinCoreManager.Tests;
@@ -335,6 +337,60 @@ public sealed class DiskSpacePresentationTests
         }
         finally { owner.Close(); }
         return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task Card_icon_follows_the_real_analysis_through_navigation_cancel_and_completion() => WpfTestThread.Run(async () =>
+    {
+        var target = new DiskScanTarget(new(@"C:\", "First", "fixture-c", 10_000, 2_000));
+        var runs = Channel.CreateUnbounded<ScanRun>();
+        using var release = new ManualResetEventSlim();
+        var page = new CleanupPage();
+        var owner = new Window { Content = page, Width = 780, Height = 600, ShowInTaskbar = false, ShowActivated = false };
+        owner.Show();
+        var icon = Assert.IsType<ModuleActivityIcon>(page.FindName("DiskActivityIcon"));
+        var window = new DiskSpaceWindow(new([target], true, false), (_, report, token) =>
+        {
+            var completion = new TaskCompletionSource<DiskAnalysisResult>(TaskCreationOptions.RunContinuationsAsynchronously);
+            runs.Writer.TryWrite(new(report, completion));
+            try { return completion.Task.WaitAsync(token).GetAwaiter().GetResult(); }
+            finally { if (token.IsCancellationRequested) release.Wait(TimeSpan.FromSeconds(6)); } // o worker demora a soltar
+        }) { Owner = owner, ShowActivated = false };
+        try
+        {
+            Assert.Equal(ModuleActivity.Idle, icon.Activity);
+            window.Show();
+            var run = await runs.Reader.ReadAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(5));
+            await Until(() => window.Activity.Value == ModuleActivity.Working);
+
+            // Voltar à página com a análise ainda aberta: o ícone relê o estado real.
+            owner.Content = null;
+            owner.Content = page;
+            await Until(() => icon.Activity == ModuleActivity.Working);
+
+            // Pedir cancelamento não encerra a atividade: ela termina quando o worker termina.
+            Click(window, "CancelButton");
+            await Until(() => !Control<Button>(window, "CancelButton").IsEnabled);
+            Assert.Equal(ModuleActivity.Working, icon.Activity);
+            release.Set();
+            await Until(() => icon.Activity == ModuleActivity.Stopped);
+
+            Click(window, "RefreshButton");
+            run = await runs.Reader.ReadAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(5));
+            await Until(() => icon.Activity == ModuleActivity.Working);
+            run.Completion.SetResult(new([Result(target.Volume)], [], true, null, TimeSpan.FromSeconds(1)));
+            await Until(() => icon.Activity == ModuleActivity.Completed);
+
+            window.Close();
+            Assert.Equal(ModuleActivity.Idle, icon.Activity);
+        }
+        finally
+        {
+            release.Set();
+            if (window.IsVisible)
+                window.Close();
+            owner.Close();
+        }
     });
 
     private static DiskScanResult Result(DiskVolume drive)

@@ -26,6 +26,8 @@ public sealed class ResiduePathRules
     public required string AppDataRoaming { get; init; }
     public required string AppDataLocal { get; init; }
     public required string AppBaseDirectory { get; init; }
+    /// <summary>AppData\LocalLow of the current profile: per-user data under the same rules as Local and Roaming.</summary>
+    public string AppDataLocalLow => UserProfile.Length > 0 ? Path.Combine(UserProfile, "AppData", "LocalLow") : string.Empty;
     /// <summary>Diretórios adicionais do aplicativo (dados, histórico e quarentena).</summary>
     public IReadOnlyList<string> AdditionalProtectedDirectories { get; init; } = [];
     public bool BlockMachineCleanup { get; init; }
@@ -146,6 +148,11 @@ public sealed class ResiduePathRules
             if (AppDataLocal.Length > 0)
             {
                 yield return AppDataLocal;
+            }
+
+            if (AppDataLocalLow.Length > 0)
+            {
+                yield return AppDataLocalLow;
             }
         }
     }
@@ -316,7 +323,8 @@ public sealed class ResiduePathRules
                 return LocalizationService.Source("Message.AnotherUserSData");
             }
 
-            if (!IsSameOrUnder(normalized, AppDataRoaming) && !IsSameOrUnder(normalized, AppDataLocal))
+            if (!IsSameOrUnder(normalized, AppDataRoaming) && !IsSameOrUnder(normalized, AppDataLocal) &&
+                !IsSameOrUnder(normalized, AppDataLocalLow))
             {
                 return LocalizationService.Source("Message.OutsideTheApprovedScopeUserProfile");
             }
@@ -351,7 +359,7 @@ public sealed class ResiduePathRules
 
     /// <summary>
     /// Escopo aprovado para elegibilidade de exclusão: estritamente dentro de uma das raízes
-    /// padrão (Program Files, Program Files (x86), ProgramData, AppData Roaming/Local)
+    /// padrão (Program Files, Program Files (x86), ProgramData, AppData Roaming/Local/LocalLow)
     /// ou dentro do diretório de instalação conhecido do programa.
     /// </summary>
     public bool IsInsideApprovedScope(string fullPath, string? installLocation)

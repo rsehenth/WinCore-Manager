@@ -144,6 +144,9 @@
     <DrawingImage x:Key="ModuleArt.apps.tiles" />
     <DrawingImage x:Key="ModuleArt.benchmark.gauge" />
     <DrawingImage x:Key="ModuleArt.benchmark.needle" />
+    <DrawingImage x:Key="ModuleArt.disk.body" />
+    <DrawingImage x:Key="ModuleArt.disk.platter" />
+    <DrawingImage x:Key="ModuleArt.disk.led" />
 
     <!-- barra de resultado do Benchmark -->
     <DrawingImage x:Key="ScoreBarFrameImage" />

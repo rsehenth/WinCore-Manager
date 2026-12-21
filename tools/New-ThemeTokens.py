@@ -147,6 +147,9 @@ MODULE_ART = [
     ("ModuleArt.apps.tiles", "apps-tiles"),
     ("ModuleArt.benchmark.gauge", "benchmark-gauge"),
     ("ModuleArt.benchmark.needle", "benchmark-needle"),
+    ("ModuleArt.disk.body", "disk-body"),
+    ("ModuleArt.disk.platter", "disk-platter"),
+    ("ModuleArt.disk.led", "disk-led"),
 ]
 
 # Barra de resultado do Benchmark por skin: trilho (vertical), preenchimento, preenchimento neutro e brilho da ponta (horizontais).

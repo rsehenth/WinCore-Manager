@@ -193,6 +193,9 @@
     <BitmapImage x:Key="ModuleArt.apps.tiles" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/apps-tiles-dark.png" />
     <BitmapImage x:Key="ModuleArt.benchmark.gauge" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/benchmark-gauge-dark.png" />
     <BitmapImage x:Key="ModuleArt.benchmark.needle" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/benchmark-needle-dark.png" />
+    <BitmapImage x:Key="ModuleArt.disk.body" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/disk-body-dark.png" />
+    <BitmapImage x:Key="ModuleArt.disk.platter" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/disk-platter-dark.png" />
+    <BitmapImage x:Key="ModuleArt.disk.led" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/disk-led-dark.png" />
 
     <!-- barra de resultado do Benchmark -->
     <BitmapImage x:Key="ScoreBarFrameImage" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/bar-rim-dark.png" />

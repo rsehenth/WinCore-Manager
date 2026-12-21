@@ -106,6 +106,44 @@ public sealed class ModuleActivityTests
     });
 
     [Fact]
+    public Task Disk_icon_spins_only_during_real_analysis_and_stays_still_without_system_animations() => WpfTestThread.Run(async () =>
+    {
+        var (system, active) = (Motion.SystemAllows, Motion.IsWindowActive);
+        Motion.SystemAllows = () => true;
+        Motion.IsWindowActive = _ => true;
+        var icon = new ModuleActivityIcon { Kind = ModuleIcon.Disk, Width = 56, Height = 56, FitToBounds = true };
+        var window = new Window { Content = icon, Width = 120, Height = 120, ShowInTaskbar = false };
+        try
+        {
+            window.Show();
+            await System.Windows.Threading.Dispatcher.CurrentDispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.Loaded);
+            Assert.Equal(MotionLoopState.Stopped, icon.LoopState);
+
+            icon.Activity = ModuleActivity.Working;
+            Assert.Equal(MotionLoopState.Running, icon.LoopState);
+
+            // Animações do Windows desligadas: o mesmo modelo fica parado, sem relógios.
+            Motion.SystemAllows = () => false;
+            MotionGate.Of(icon)!.Refresh();
+            Assert.Equal(MotionLoopState.Stopped, icon.LoopState);
+            Motion.SystemAllows = () => true;
+            MotionGate.Of(icon)!.Refresh();
+            Assert.Equal(MotionLoopState.Running, icon.LoopState);
+
+            icon.Activity = ModuleActivity.Stopped;
+            Assert.Equal(MotionLoopState.Stopped, icon.LoopState);
+            icon.Activity = ModuleActivity.Working;
+            icon.Activity = ModuleActivity.Completed;
+            Assert.Equal(MotionLoopState.Stopped, icon.LoopState);
+        }
+        finally
+        {
+            window.Close();
+            (Motion.SystemAllows, Motion.IsWindowActive) = (system, active);
+        }
+    });
+
+    [Fact]
     public Task Switching_all_five_visual_themes_never_throws_and_preserves_3d_and_static_module_icons() => WpfTestThread.Run(async () =>
     {
         var kinds = Enum.GetValues<ModuleIcon>();

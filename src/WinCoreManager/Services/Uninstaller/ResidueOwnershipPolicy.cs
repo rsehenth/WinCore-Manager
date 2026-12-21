@@ -16,6 +16,8 @@ internal enum ResiduePolicyReason
     Structural, Shared, OtherProduct, Installed, ActiveReference, UnverifiedShortcut, DriverActive, DriverDevice, DriverRegistration, DriverUnknown,
     Personal, Indirect, Changed, Incomplete, Mixed, SnapshotUnavailable, AbsenceUnverified, InsufficientEvidence,
     PlausibleAppData, PlausibleInstallation, PlausibleRegistry,
+    // Only the name of the item or of a folder above it, in a known root, links it to the app: manual review only.
+    PlausibleName,
 }
 
 internal sealed record ResiduePolicyDecision(ResiduePolicyClass Classification, ResidueConfidence IdentityConfidence,
@@ -28,10 +30,13 @@ internal sealed record ResiduePolicyDecision(ResiduePolicyClass Classification, 
             Classification is ResiduePolicyClass.Exclusive or ResiduePolicyClass.Review or ResiduePolicyClass.AppData ||
          Ownership == ResidueOwnership.Unknown && Classification == ResiduePolicyClass.Inconclusive &&
             Reason is ResiduePolicyReason.PlausibleAppData or ResiduePolicyReason.PlausibleInstallation or
-                ResiduePolicyReason.PlausibleRegistry);
+                ResiduePolicyReason.PlausibleRegistry or ResiduePolicyReason.PlausibleName);
     internal bool CanSelectInBulk => CanSelect && Classification == ResiduePolicyClass.Exclusive;
     internal bool RequiresAdditionalConsent => CanSelect && !CanSelectInBulk;
-    internal string Label => LocalizationService.Source($"Uninstaller.Ownership.Class.{Classification}");
+    // Selectable inconclusive items are "probable" (captured evidence) or "manual review" (name only).
+    private string LabelClass => Classification == ResiduePolicyClass.Inconclusive && CanSelect
+        ? Reason == ResiduePolicyReason.PlausibleName ? "ManualReview" : "Probable" : Classification.ToString();
+    internal string Label => LocalizationService.Source($"Uninstaller.Ownership.Class.{LabelClass}");
     internal string Explanation => LocalizationService.Current[$"Uninstaller.Ownership.Reason.{Reason}"];
 }
 
@@ -177,7 +182,7 @@ internal sealed class ResidueOwnershipPolicy
         (string.IsNullOrWhiteSpace(item.Executable?.Product) || VerifiedMetadata(item)));
 
     private bool IsAppDataRoot(string path) => Under(path, _rules.ProgramData) || Under(path, _rules.AppDataLocal) ||
-        Under(path, _rules.AppDataRoaming) || Under(path, Path.Combine(_rules.UserProfile, "AppData", "LocalLow"));
+        Under(path, _rules.AppDataRoaming) || Under(path, _rules.AppDataLocalLow);
 
     internal IReadOnlyDictionary<string, ResiduePolicyDecision> ClassifyFiles(ResidueRegistryInvestigation? registry,
         IReadOnlySet<string> running)
@@ -243,12 +248,14 @@ internal sealed class ResidueOwnershipPolicy
             children.Any(child => child!.Classification == ResiduePolicyClass.Inconclusive);
         var scopeProof = scope is null ? null : _scopes[scope];
         var capturedDataProof = uncertain && scopeProof is null ? FindPlausibleDataScope(item) : null;
-        if (uncertain && scopeProof is null && capturedDataProof is null) return Unknown(identity);
+        var nameProof = uncertain && scopeProof is null && capturedDataProof is null ? FindNameAnchor(item) : null;
+        if (uncertain && scopeProof is null && capturedDataProof is null && nameProof is null) return Unknown(identity);
 
         var classification = uncertain ? ResiduePolicyClass.Inconclusive :
             data ? ResiduePolicyClass.AppData : review ? ResiduePolicyClass.Review : ResiduePolicyClass.Exclusive;
         var reason = uncertain
-            ? capturedDataProof is not null ? ResiduePolicyReason.PlausibleAppData : ResiduePolicyReason.PlausibleInstallation :
+            ? capturedDataProof is not null ? ResiduePolicyReason.PlausibleAppData
+                : nameProof is not null ? ResiduePolicyReason.PlausibleName : ResiduePolicyReason.PlausibleInstallation :
             data ? ResiduePolicyReason.AppData : item.Content switch
         {
             ResidueContentKind.Directory => ResiduePolicyReason.WholeDirectory,
@@ -260,7 +267,7 @@ internal sealed class ResidueOwnershipPolicy
             reason, new
             {
                 item.Path, item.FileIdentity, item.DirectoryIdentity, item.ParentIdentity, item.Content, item.Executable, item.Flags,
-                item.ShortcutTarget, scopeProof, capturedDataProof, shortcut,
+                item.ShortcutTarget, scopeProof, capturedDataProof, nameProof, shortcut,
                 evidence = item.Associations.OrderBy(a => a.Basis).ThenBy(a => a.Source, StringComparer.Ordinal)
                     .ThenBy(a => a.Reference, Paths).ThenBy(a => a.OriginalSource),
                 children = children.Select(child => child!.Revision),
@@ -275,6 +282,22 @@ internal sealed class ResidueOwnershipPolicy
         for (var path = item.Path; path is not null; path = Path.GetDirectoryName(path))
             if (_plausibleDataScopes.TryGetValue(path, out var proof)) return proof;
         return null;
+    }
+
+    // The item or a folder above it was found by the product name in a known root (or its publisher folder).
+    // That is the minimum association for a manual review; it never proves ownership.
+    private string? FindNameAnchor(ResidueCandidateEvidence item)
+    {
+        // A live shortcut still points at it: something outside the review uses the item.
+        if (item.Associations.Any(a => a.Basis == ResidueDiscoveryBasis.ShortcutTarget)) return null;
+        for (var current = item; ; current = _files[current.Parent!])
+        {
+            if (current.Category == ResidueCategory.Folder && current.DirectoryIdentity is { } identity &&
+                current.Associations.FirstOrDefault(a => a.Basis is ResidueDiscoveryBasis.ExactName or
+                    ResidueDiscoveryBasis.SimilarName) is { } name)
+                return Stamp(new { current.Path, identity, name.Basis, name.Reference });
+            if (current.Parent is null || !_files.ContainsKey(current.Parent)) return null;
+        }
     }
 
     private bool IsAppDataContent(ResidueCandidateEvidence item, string? scope)
@@ -344,11 +367,8 @@ internal sealed class ResidueOwnershipPolicy
             return ResiduePolicyReason.Incomplete;
         if (flags.HasFlag(ResidueInspectionFlags.RestrictedPath) && item.Content != ResidueContentKind.Shortcut)
             return ResiduePolicyReason.Structural;
-        var restriction = _rules.DescribeFileSystemProtection(item.Path, false, allowMachineCleanup: true);
-        if (restriction is not null && !(restriction == LocalizationService.Source("Message.OutsideTheApprovedScopeUserProfile") &&
-            Under(item.Path, Path.Combine(_rules.UserProfile, "AppData", "LocalLow"))))
-            return ResiduePolicyReason.Structural;
-        return null;
+        return _rules.DescribeFileSystemProtection(item.Path, false, allowMachineCleanup: true) is null
+            ? null : ResiduePolicyReason.Structural;
     }
 
     internal ResiduePolicyDecision ClassifyRegistry(RegistryInvestigationFinding finding)

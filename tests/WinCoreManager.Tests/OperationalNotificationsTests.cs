@@ -1,5 +1,8 @@
 using System.Globalization;
 using System.Windows;
+using System.Windows.Automation.Peers;
+using System.Windows.Automation.Provider;
+using System.Windows.Input;
 using System.Windows.Threading;
 using WinCoreManager.Localization;
 using WinCoreManager.Models;
@@ -595,6 +598,93 @@ public sealed class OperationalNotificationsTests
                 Assert.True(absY >= 0 && absY + popupSize.Height <= rootH + 1,
                     $"Popup Y out of bounds ({absY}..{absY + popupSize.Height} vs {rootH}) for collapsed={collapsed} {width}x{height}");
             }
+        }
+        finally
+        {
+            window.Close();
+            try { Directory.Delete(Path.GetDirectoryName(settings.DataDirectory)!, recursive: true); } catch { }
+        }
+    });
+
+    [Fact]
+    public Task Notification_panel_bell_close_button_escape_and_outside_click_share_one_state() => WpfTestThread.Run(async () =>
+    {
+        var settings = new SettingsService(
+            Path.Combine(Path.GetTempPath(), "WinCoreManagerTests", Guid.NewGuid().ToString("N"), "app"),
+            Path.Combine(Path.GetTempPath(), "WinCoreManagerTests", Guid.NewGuid().ToString("N"), "local"));
+        var history = new TrackingHistoryService();
+        var notifications = new OperationNotificationService(settings);
+        notifications.Publish(ModuleNotificationFactory.ForCleanupFiles(
+            "op-toggle-1",
+            new CleanupFileResult([new CleanupCategoryResult("Temp", 4, 0, 0, 0, 2_048_000, [], 1)], Cancelled: false),
+            alreadyPlayedSound: false));
+        var main = CreateMinimalMainViewModel(settings, history, notifications);
+        var window = new MainWindow(main) { ShowActivated = false, ShowInTaskbar = false, Opacity = 0, Width = 1280, Height = 820 };
+        try
+        {
+            var dispatcher = System.Windows.Threading.Dispatcher.CurrentDispatcher;
+            window.Show();
+            await dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
+            var popup = Assert.IsType<System.Windows.Controls.Primitives.Popup>(window.FindName("NotificationCenterPopup"));
+            var bell = Assert.IsType<System.Windows.Controls.Primitives.ToggleButton>(window.FindName("NotificationBellButton"));
+            var close = Assert.IsType<System.Windows.Controls.Button>(window.FindName("CloseNotificationsButton"));
+            var popupRoot = Assert.IsType<System.Windows.Controls.Border>(window.FindName("NotificationPopupRoot"));
+            var root = Assert.IsAssignableFrom<FrameworkElement>(window.Content);
+            var notificationCount = main.NotificationCenter.Notifications.Count;
+            var unreadCount = main.NotificationCenter.UnreadCount;
+            Assert.True(notificationCount > 0 && unreadCount > 0);
+
+            async Task ToggleBellAsync()
+            {
+                var peer = new ToggleButtonAutomationPeer(bell);
+                ((IToggleProvider)peer.GetPattern(PatternInterface.Toggle)!).Toggle();
+                await dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
+            }
+
+            Assert.False(main.NotificationCenter.IsOpen);
+            await ToggleBellAsync();
+            Assert.True(main.NotificationCenter.IsOpen);
+            Assert.True(popup.IsOpen);
+            await ToggleBellAsync();
+            Assert.False(main.NotificationCenter.IsOpen);
+            Assert.False(popup.IsOpen);
+            await ToggleBellAsync();
+            Assert.True(main.NotificationCenter.IsOpen);
+            Assert.True(popup.IsOpen);
+
+            var invoke = (IInvokeProvider)new ButtonAutomationPeer(close).GetPattern(PatternInterface.Invoke)!;
+            invoke.Invoke();
+            await dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
+            Assert.False(main.NotificationCenter.IsOpen);
+            Assert.False(popup.IsOpen);
+
+            main.NotificationCenter.IsOpen = true;
+            await dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
+            Assert.True(popup.IsOpen);
+            root.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Left)
+            {
+                RoutedEvent = UIElement.PreviewMouseDownEvent,
+                Source = root,
+            });
+            await dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
+            Assert.False(main.NotificationCenter.IsOpen);
+            Assert.False(popup.IsOpen);
+
+            main.NotificationCenter.IsOpen = true;
+            await dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
+            Assert.True(popup.IsOpen);
+            var source = PresentationSource.FromVisual(popupRoot) ?? PresentationSource.FromVisual(window);
+            Assert.NotNull(source);
+            popupRoot.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, source!, 0, Key.Escape)
+            {
+                RoutedEvent = UIElement.PreviewKeyDownEvent,
+            });
+            await dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
+            Assert.False(main.NotificationCenter.IsOpen);
+            Assert.False(popup.IsOpen);
+
+            Assert.Equal(notificationCount, main.NotificationCenter.Notifications.Count);
+            Assert.Equal(unreadCount, main.NotificationCenter.UnreadCount);
         }
         finally
         {

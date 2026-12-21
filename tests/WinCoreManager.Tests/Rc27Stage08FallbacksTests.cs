@@ -225,8 +225,14 @@ public sealed class Rc27Stage08FallbacksTests(ITestOutputHelper output) : IDispo
         };
         var bareTarget = Assert.Single(await scanner.CaptureAsync([bareProgram], default));
         var bareReview = await scanner.ScanAsync(bareTarget, new FakeProgramInventory(), default);
-        Assert.Empty(bareReview.Items);
-        Assert.DoesNotContain(bareReview.Items, item => item.Location == randomFile || item.Location == bareUpdate);
+        // Its name only allows a manual review with explicit consent: never ownership or bulk selection.
+        Assert.All(bareReview.Items, item =>
+        {
+            Assert.Equal(ResiduePolicyReason.PlausibleName, item.Policy?.Reason);
+            Assert.NotEqual(ResidueOwnership.Exclusive, item.Policy?.Ownership);
+            Assert.False(item.Policy?.CanSelectInBulk);
+        });
+        Assert.Contains(bareReview.Items, item => item.Location == randomFile);
     }
 
     [Fact]

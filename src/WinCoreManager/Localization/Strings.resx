@@ -284,9 +284,6 @@ Guardar o item atual na quarentena e recuperar o anterior?</value>
   <data name="Message.AnOfficialUninstallerIsRegisteredForTheApp" xml:space="preserve">
     <value>Aplicativo com desinstalador oficial registrado.</value>
   </data>
-  <data name="Message.AnUpdateCheckHasYetToRun" xml:space="preserve">
-    <value>Nenhuma verificação de atualizações foi feita ainda.</value>
-  </data>
   <data name="Message.AnimateControls" xml:space="preserve">
     <value>Animações de controles</value>
   </data>
@@ -337,9 +334,6 @@ Guardar o item atual na quarentena e recuperar o anterior?</value>
   </data>
   <data name="Message.AvailableOnThisVolume" xml:space="preserve">
     <value>Disponível neste volume</value>
-  </data>
-  <data name="Message.AvailableUpdates0LastChecked1HHMm" xml:space="preserve">
-    <value>{0} atualização(ões) disponível(is) · último scan {1:HH:mm:ss}</value>
   </data>
   <data name="Message.AverageClockReportedByWindows" xml:space="preserve">
     <value>Frequência média informada pelo Windows</value>
@@ -1211,9 +1205,6 @@ Guardar o item atual na quarentena e recuperar o anterior?</value>
   <data name="Message.LastUpdated0HHMmSs" xml:space="preserve">
     <value>Última atualização {0:HH:mm:ss}</value>
   </data>
-  <data name="Message.LastWinGetCheckFailed0HHMmSs" xml:space="preserve">
-    <value>A última consulta ao WinGet falhou · {0:HH:mm:ss}</value>
-  </data>
   <data name="Message.LatestRestorePoint0G" xml:space="preserve">
     <value>Último ponto · {0:g}</value>
   </data>
@@ -1408,9 +1399,6 @@ Guardar o item atual na quarentena e recuperar o anterior?</value>
   </data>
   <data name="Message.NoUpdatesFound0HHMmSs" xml:space="preserve">
     <value>Nenhuma atualização identificada · {0:HH:mm:ss}</value>
-  </data>
-  <data name="Message.NoUpdatesFoundLastChecked0HHMm" xml:space="preserve">
-    <value>Nenhuma atualização identificada · último scan {0:HH:mm:ss}</value>
   </data>
   <data name="Message.NotActivated" xml:space="preserve">
     <value>Não ativado</value>
@@ -6283,6 +6271,7 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="Benchmark.Explain.Rating" xml:space="preserve"><value>Classificação «{0}»: faixa da pontuação frente à referência (1000 pontos = intermediário). Não indica desempenho em jogos específicos nem identifica gargalos; é distinta da pontuação parcial e da provisória.</value></data>
   <data name="Benchmark.Coverage.Missing" xml:space="preserve"><value>Não avaliado</value></data>
   <data name="Benchmark.Loading" xml:space="preserve"><value>Lendo o histórico e o hardware…</value></data>
+  <data name="Benchmark.InitialLoading" xml:space="preserve"><value>Carregando hardware e histórico de benchmarks...</value></data>
   <data name="Benchmark.Compare.None" xml:space="preserve"><value>Ainda não há medição anterior compatível para comparar.</value></data>
   <data name="Benchmark.Cpu.PGroup" xml:space="preserve"><value>P-cores, voltados a desempenho</value></data>
   <data name="Benchmark.Cpu.EGroup" xml:space="preserve"><value>E-cores, voltados a eficiência</value></data>
@@ -7006,7 +6995,7 @@ A classificação não indica desempenho em jogos específicos nem identifica ga
   <data name="ProcessMonitor.Action.Terminate" xml:space="preserve"><value>Finalizar processo</value></data>
   <data name="ProcessMonitor.Action.Tree" xml:space="preserve"><value>Finalizar árvore</value></data>
   <data name="ProcessMonitor.Action.Available" xml:space="preserve"><value>A identidade será verificada novamente ao solicitar uma ação.</value></data>
-  <data name="ProcessMonitor.Action.Policy" xml:space="preserve"><value>A política exige identidade e aplicativo reconhecidos, mesma sessão e usuário, e ausência de proteção ou operação incompatível.</value></data>
+  <data name="ProcessMonitor.Action.Policy" xml:space="preserve"><value>A política exige identidade e aplicativo reconhecidos, o mesmo usuário fora da sessão de serviços, e ausência de proteção ou operação incompatível.</value></data>
   <data name="ProcessMonitor.ConfirmRisk" xml:space="preserve"><value>Dados não salvos podem ser perdidos. Confirme os alvos abaixo. O conjunto será verificado de novo antes de agir.</value></data>
   <data name="ProcessMonitor.Outcome.Closed" xml:space="preserve"><value>Encerramento normal confirmado</value></data>
   <data name="ProcessMonitor.Outcome.Terminated" xml:space="preserve"><value>Encerramento forçado confirmado</value></data>
@@ -7087,6 +7076,8 @@ A classificação não indica desempenho em jogos específicos nem identifica ga
   <data name="ProcessMonitor.Confirm.CountOne" xml:space="preserve"><value>1 processo será encerrado.</value></data>
   <data name="ProcessMonitor.Confirm.Count" xml:space="preserve"><value>{0} processos serão encerrados, descendentes antes dos pais.</value></data>
   <data name="ProcessMonitor.Confirm.NoProtected" xml:space="preserve"><value>A política não encontrou processo protegido neste conjunto.</value></data>
+  <data name="ProcessMonitor.Confirm.Kept" xml:space="preserve"><value>Estes processos estão protegidos ou inacessíveis e continuarão em execução:</value></data>
+  <data name="ProcessMonitor.Action.EndWithoutWindow" xml:space="preserve"><value>O processo não tem janela para fechamento normal. Finalizar processo continua disponível.</value></data>
   <data name="ProcessMonitor.History.Result.Success" xml:space="preserve"><value>Concluído</value></data>
   <data name="ProcessMonitor.History.Result.Cancelled" xml:space="preserve"><value>Cancelado</value></data>
   <data name="ProcessMonitor.History.Result.Failed" xml:space="preserve"><value>Falhou</value></data>
@@ -7626,8 +7617,8 @@ Deseja acessar a página?</value></data>
   <data name="ProcessMonitor.Outcome.SecurityComponent" xml:space="preserve"><value>O processo pertence a um aplicativo de segurança protegido.</value></data>
   <data name="ProcessMonitor.Outcome.SecurityUnverified" xml:space="preserve"><value>Não foi possível verificar os aplicativos de segurança registrados no Windows.</value></data>
   <data name="ProcessMonitor.Outcome.DifferentOwner" xml:space="preserve"><value>O processo pertence a outro usuário.</value></data>
-  <data name="ProcessMonitor.Outcome.DifferentSession" xml:space="preserve"><value>O processo pertence a outra sessão ou a uma sessão de serviço.</value></data>
-  <data name="ProcessMonitor.Outcome.ElevatedTarget" xml:space="preserve"><value>O processo foi iniciado com elevação.</value></data>
+  <data name="ProcessMonitor.Outcome.DifferentSession" xml:space="preserve"><value>O processo pertence à sessão de serviços do Windows.</value></data>
+  <data name="ProcessMonitor.Outcome.ElevatedTarget" xml:space="preserve"><value>O processo foi iniciado com elevação. Execute o WinCore Manager como administrador para encerrá-lo.</value></data>
   <data name="Settings.Execution.Standard" xml:space="preserve"><value>Rodando em Modo Padrão</value></data>
   <data name="Settings.Execution.Admin" xml:space="preserve"><value>Rodando em Modo Administrador</value></data>
   <data name="About.FeatureProcessMonitorDetails" xml:space="preserve"><value>Acompanha CPU, RAM, GPU quando suportada e E/S em tempo real. Mostra detalhes dos processos e recomendações e permite encerrar aplicativos elegíveis com supervisão.</value></data>
@@ -7908,6 +7899,7 @@ Deseja acessar a página?</value></data>
   <data name="Uninstaller.Investigation.Status.Canceled" xml:space="preserve"><value>Investigação de {0} cancelada.</value></data>
   <data name="Uninstaller.Investigation.Empty" xml:space="preserve"><value>Nenhum resíduo encontrado nas fontes examinadas.</value></data>
   <data name="Uninstaller.Investigation.Items" xml:space="preserve"><value>{0} itens encontrados. {1} disponíveis para revisão de limpeza.</value></data>
+  <data name="Uninstaller.Investigation.NoneConfirmed" xml:space="preserve"><value>Nenhum resíduo confirmado: a propriedade dos itens encontrados é inconclusiva ou eles estão protegidos.</value></data>
   <data name="Uninstaller.Investigation.Source.Unavailable" xml:space="preserve"><value>{0} — fonte indisponível ou fora do escopo de leitura.</value></data>
   <data name="Uninstaller.Investigation.Source.AccessDenied" xml:space="preserve"><value>{0} — acesso negado.</value></data>
   <data name="Uninstaller.Investigation.Source.Limited" xml:space="preserve"><value>{0} — limite de investigação atingido.</value></data>
@@ -7924,6 +7916,7 @@ Deseja acessar a página?</value></data>
   <data name="Uninstaller.Investigation.Basis.ShortcutTarget" xml:space="preserve"><value>Alvo indicado pelo atalho. {0}</value></data>
   <data name="Uninstaller.Investigation.Basis.ContainingDirectory" xml:space="preserve"><value>Diretório indicado pelo caminho do arquivo. {0}</value></data>
   <data name="Uninstaller.Investigation.Basis.Descendant" xml:space="preserve"><value>Encontrado dentro da pasta candidata. {0}</value></data>
+  <data name="Uninstaller.Investigation.Basis.SimilarName" xml:space="preserve"><value>Nome semelhante em uma pasta conhecida; a propriedade é inconclusiva. {0}</value></data>
   <data name="Uninstaller.Investigation.Flag.RestrictedPath" xml:space="preserve"><value>Local ou item com proteção de alteração.</value></data>
   <data name="Uninstaller.Investigation.Flag.Indirect" xml:space="preserve"><value>Link, redirecionamento ou alvo indireto.</value></data>
   <data name="Uninstaller.Investigation.Flag.OtherProduct" xml:space="preserve"><value>Há vínculo com outro produto no inventário.</value></data>
@@ -8004,8 +7997,12 @@ Deseja acessar a página?</value></data>
   <data name="Uninstaller.Ownership.Class.Review" xml:space="preserve"><value>Confirmação adicional</value></data>
   <data name="Uninstaller.Ownership.Class.AppData" xml:space="preserve"><value>Dados do aplicativo</value></data>
   <data name="Uninstaller.Ownership.Class.Protected" xml:space="preserve"><value>Protegido</value></data>
-  <data name="Uninstaller.Ownership.Class.Inconclusive" xml:space="preserve"><value>Associação inconclusiva</value></data>
+  <data name="Uninstaller.Ownership.Class.Inconclusive" xml:space="preserve"><value>Sem evidência mínima de associação</value></data>
   <data name="Uninstaller.Ownership.Class.Unavailable" xml:space="preserve"><value>Operação indisponível</value></data>
+  <data name="Uninstaller.Ownership.Class.Probable" xml:space="preserve"><value>Resíduo provável</value></data>
+  <data name="Uninstaller.Ownership.Class.ManualReview" xml:space="preserve"><value>Inconclusivo · revisão manual</value></data>
+  <data name="Uninstaller.Ownership.Reason.PlausibleName" xml:space="preserve"><value>Somente o nome desta pasta, ou de uma pasta acima dela, em um local conhecido (AppData, ProgramData ou Program Files) liga o item ao aplicativo desinstalado. Nada mais comprova a propriedade: confira o caminho antes de selecionar. A remoção pode apagar dados de outro aplicativo com nome parecido; o item vai para a quarentena e pode ser recuperado.</value></data>
+  <data name="Uninstaller.Review.ContainedItems" xml:space="preserve"><value>{0} · {1} itens</value></data>
   <data name="Uninstaller.Selective.RegistryKtmNotice" xml:space="preserve"><value>As alterações no Registro exigem uma transação segura do Windows (KTM). Se o KTM estiver indisponível, as chaves de Software elegíveis podem receber um backup verificado e permanecem no Registro.</value></data>
   <data name="Uninstaller.Ownership.InconclusiveWarning" xml:space="preserve"><value>Alguns itens selecionados possuem associação inconclusiva com o aplicativo desinstalado. Revise cuidadosamente os arquivos, pastas e itens do Registro antes de continuar.</value></data>
   <data name="Uninstaller.Ownership.Reason.PlausibleAppData" xml:space="preserve"><value>A pasta de dados já existia antes da desinstalação e seu nome ou localização relaciona o item ao aplicativo. A propriedade exclusiva permanece incerta. A remoção pode afetar preferências, registros de atividade ou outros dados.</value></data>
@@ -9291,6 +9288,8 @@ Reduz o tempo de espera dos submenus compatíveis. Não aumenta o desempenho do 
   <data name="Dashboard.Thermal.Unavailable" xml:space="preserve">
     <value>Temperatura indisponível</value>
   </data>
+  <data name="Dashboard.Cpu.Reading" xml:space="preserve"><value>Lendo uso</value></data>
+  <data name="Dashboard.Thermal.Reading" xml:space="preserve"><value>Lendo temperatura…</value></data>
   <data name="Benchmark.Gauge.Estimated" xml:space="preserve">
     <value>Estimada</value>
   </data>
@@ -9685,6 +9684,7 @@ Reduz o tempo de espera dos submenus compatíveis. Não aumenta o desempenho do 
   <data name="Shutdown.ConfirmCancelQuestion" xml:space="preserve"><value>Deseja confirmar o cancelamento e encerrar o WinCore Manager completamente?</value></data>
   <data name="Shutdown.ConfirmCancelAction" xml:space="preserve"><value>Confirmar cancelamento e fechar</value></data>
   <data name="Shutdown.Back" xml:space="preserve"><value>Voltar</value></data>
+  <data name="Shutdown.Background" xml:space="preserve"><value>Segundo plano</value></data>
   <data name="Shutdown.ClosingSafely" xml:space="preserve"><value>Encerrando com segurança...</value></data>
   <data name="Shutdown.ClosingSafelyDetail" xml:space="preserve"><value>Cancelando operações ativas, liberando recursos e preservando o histórico e as configurações.</value></data>
   <data name="Shutdown.ClosingSafelyWaiting" xml:space="preserve"><value>Aguardando encerramento de: {0}</value></data>

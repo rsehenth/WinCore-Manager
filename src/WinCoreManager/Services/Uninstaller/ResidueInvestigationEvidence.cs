@@ -12,6 +12,8 @@ internal enum ResidueDiscoveryBasis
 {
     RegisteredDirectory, RegisteredBinary, Installer, Package, ExactName, HistoricalPath,
     HistoricalIdentity, BinaryMetadata, ElectronManifest, ShortcutTarget, ContainingDirectory, Descendant,
+    // Separator or case variant of the product name in a known root; never ownership evidence on its own.
+    SimilarName,
 }
 
 internal enum ResidueContentKind

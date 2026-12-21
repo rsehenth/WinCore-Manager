@@ -59,6 +59,10 @@ internal sealed record PostUninstallReview(PostUninstallTarget Target, IReadOnly
                     .Distinct();
                 if (Limitation is not (null or "Uninstaller.Residue.Metadata" or "Uninstaller.Investigation.Partial" or "Uninstaller.Residue.Canceled"))
                     details = details.Append(loc[Limitation]);
+                // Found is not confirmed: say so when no item has proven ownership.
+                if (Items.Count + NonEligibleItems.Count > 0 &&
+                    !Items.Any(item => item.Policy is null || item.Policy.Ownership == ResidueOwnership.Exclusive))
+                    outcomes += " " + loc["Uninstaller.Investigation.NoneConfirmed"];
                 return string.Join("\n", new[] { summary, outcomes }.Concat(details));
             }
             if (Items.Count + NonEligibleItems.Count > 0)

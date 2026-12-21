@@ -239,11 +239,11 @@
                             </DataGridTemplateColumn>
 
                             <DataGridTextColumn x:Name="FileProgramColumn" Header="{loc:Loc Uninstaller.Residue.ColumnApp}" Binding="{Binding ProgramName}" Width="140" IsReadOnly="True" Visibility="Collapsed" />
-                            <DataGridTextColumn Header="{loc:Loc Uninstaller.Review.Name}" Binding="{Binding ItemName}" Width="125" IsReadOnly="True">
+                            <DataGridTextColumn Header="{loc:Loc Uninstaller.Review.Name}" Binding="{Binding ItemTitle}" Width="125" IsReadOnly="True">
                                 <DataGridTextColumn.ElementStyle>
                                     <Style TargetType="TextBlock">
                                         <Setter Property="TextTrimming" Value="CharacterEllipsis" />
-                                        <Setter Property="ToolTip" Value="{Binding ItemName}" />
+                                        <Setter Property="ToolTip" Value="{Binding ItemTitle}" />
                                     </Style>
                                 </DataGridTextColumn.ElementStyle>
                             </DataGridTextColumn>

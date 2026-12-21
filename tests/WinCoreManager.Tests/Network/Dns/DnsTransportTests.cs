@@ -111,14 +111,30 @@ public sealed partial class DnsTransportTests
     [Fact]
     public async Task UDP_truncation_is_visible_and_never_falls_back_to_TCP()
     {
-        await using var server = new LoopbackDnsServer(DnsProtocol.Udp, request =>
+        LoopbackDnsServer server;
+        TcpListener tcp;
+        for (var attempt = 0; ; attempt++)
         {
-            var response = DnsPacketFixture.Reply(request);
-            response[2] |= 2;
-            return response;
-        });
-        var tcp = new TcpListener(IPAddress.Loopback, server.Port);
-        tcp.Start();
+            server = new LoopbackDnsServer(DnsProtocol.Udp, request =>
+            {
+                var response = DnsPacketFixture.Reply(request);
+                response[2] |= 2;
+                return response;
+            });
+            tcp = new TcpListener(IPAddress.Loopback, server.Port);
+            try
+            {
+                tcp.Start();
+                break;
+            }
+            // A free UDP port can fall in a TCP range Windows reserves (Hyper-V, WinNAT) or be taken on TCP.
+            catch (SocketException error)
+            {
+                await server.DisposeAsync();
+                if (attempt >= 15 || error.SocketErrorCode is not (SocketError.AccessDenied or SocketError.AddressAlreadyInUse)) throw;
+            }
+        }
+        await using var _ = server;
         try
         {
             using var transport = new DnsTransportFactory().Open(server.Candidate());

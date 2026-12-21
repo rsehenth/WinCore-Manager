@@ -54,6 +54,21 @@ public partial class ResidueItemRow : ObservableObject
         }
     }
 
+    private int _containedCount;
+
+    /// <summary>Investigated items listed under this folder and shown only when its contents are opened.</summary>
+    internal int ContainedCount
+    {
+        get => _containedCount;
+        set
+        {
+            if (SetProperty(ref _containedCount, value)) OnPropertyChanged(nameof(ItemTitle));
+        }
+    }
+
+    public string ItemTitle => ContainedCount > 0
+        ? LocalizationService.Current.Format("Uninstaller.Review.ContainedItems", ItemName, ContainedCount) : ItemName;
+
     public string CategoryGroupLabel => Item.Category switch
     {
         ResidueCategory.File => LocalizationService.Source("Uninstaller.Residue.GroupFiles"),
@@ -483,11 +498,17 @@ public partial class ResidueScanViewModel : ViewModelBase
         // No app: contexto do dispatcher da UI. Em testes: contexto imediato injetado.
         _ui = uiContext ?? new System.Windows.Threading.DispatcherSynchronizationContext(System.Windows.Threading.Dispatcher.CurrentDispatcher);
 
-        Rows.CollectionChanged += (_, _) => OnRowsChanged();
+        Rows.CollectionChanged += (_, e) => OnRowsChanged(e.Action != System.Collections.Specialized.NotifyCollectionChangedAction.Remove || !_deferGrouping);
     }
 
-    private void OnRowsChanged()
+    private Dictionary<string, ResidueItemRow> _listedFolderRows = new(StringComparer.OrdinalIgnoreCase);
+    private bool _deferGrouping;
+    private bool _groupingDirty;
+
+    private void OnRowsChanged(bool regroup)
     {
+        if (regroup) Regroup();
+        else _groupingDirty = true;
         OnPropertyChanged(nameof(HasRows));
         OnPropertyChanged(nameof(FileCount));
         OnPropertyChanged(nameof(RegistryCount));
@@ -495,6 +516,33 @@ public partial class ResidueScanViewModel : ViewModelBase
         OnPropertyChanged(nameof(ShowRegistryEmpty));
         OnPropertyChanged(nameof(FilesEmptyMessage));
         OnPropertyChanged(nameof(RegistryEmptyMessage));
+    }
+
+    // Batch removals defer regrouping until the loop ends; single removals refresh immediately.
+    private void Regroup()
+    {
+        _groupingDirty = false;
+        // Investigated contents are grouped under their folder row instead of thousands of top-level rows.
+        _listedFolderRows = new(StringComparer.OrdinalIgnoreCase);
+        foreach (var row in Rows)
+            if (!row.Item.IsRegistry && row.Category == ResidueCategory.Folder)
+                _listedFolderRows.TryAdd(row.Item.Location, row);
+        var contained = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        foreach (var row in Rows)
+            for (var parent = row.Item.Investigation?.Parent; parent is not null && _listedFolderRows.ContainsKey(parent);
+                 parent = Path.GetDirectoryName(parent))
+                contained[parent] = contained.GetValueOrDefault(parent) + 1;
+        foreach (var row in Rows)
+            row.ContainedCount = !row.Item.IsRegistry && row.Category == ResidueCategory.Folder
+                ? contained.GetValueOrDefault(row.Item.Location) : 0;
+    }
+
+    private void FlushDeferredGrouping()
+    {
+        _deferGrouping = false;
+        if (!_groupingDirty) return;
+        Regroup();
+        _filteredView?.Refresh();
     }
 
     /// <summary>Confirmação explícita antes de qualquer exclusão; null ou false cancela.</summary>
@@ -771,9 +819,8 @@ public partial class ResidueScanViewModel : ViewModelBase
         RecountSelected();
     }
 
-    private bool IsVisible(ResidueItemRow row) => _filteredView?.Filter?.Invoke(row) ?? FilterRow(row);
-
-    private IEnumerable<ResidueItemRow> VisibleEligibleRows => Rows.Where(row => row.CanSelect && IsVisible(row));
+    // Selection works on every row in scope, including contents collapsed under their folder.
+    private IEnumerable<ResidueItemRow> VisibleEligibleRows => Rows.Where(row => row.CanSelect && InScope(row));
     private IEnumerable<ResidueItemRow> VisibleBulkRows => VisibleEligibleRows.Where(row => row.CanSelectInBulk);
     private IEnumerable<ResidueItemRow> SelectedEligibleRows => registryTab is null
         ? VisibleEligibleRows.Where(row => row.IsSelected)
@@ -809,9 +856,24 @@ public partial class ResidueScanViewModel : ViewModelBase
         RefreshFilter();
     }
 
-    internal bool FilterRow(object item) => item is not ResidueItemRow row ||
+    internal bool FilterRow(object item) => item is not ResidueItemRow row || InScope(row) && IsListedLevel(row);
+
+    private bool InScope(ResidueItemRow row) =>
         (registryTab is null || row.Item.IsRegistry == registryTab) && MatchesFilters(row) &&
         (_directoryFilter is null || row.Item.IsRegistry || ResiduePathRules.IsSameOrUnder(row.Item.Location, _directoryFilter));
+
+    // A row whose folder is also listed and currently in scope appears only when that folder's contents are open.
+    // Filtering out the parent folder reveals matching nested items instead of hiding the whole branch.
+    private bool IsListedLevel(ResidueItemRow row)
+    {
+        if (_directoryFilter is { } open && (string.Equals(row.Item.Location, open, StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(row.Item.Investigation?.Parent, open, StringComparison.OrdinalIgnoreCase)))
+            return true;
+        for (var parent = row.Item.Investigation?.Parent; parent is not null; parent = Path.GetDirectoryName(parent))
+            if (_listedFolderRows.TryGetValue(parent, out var folder) && InScope(folder))
+                return false;
+        return true;
+    }
 
     private bool MatchesFilters(ResidueItemRow row)
     {
@@ -1255,10 +1317,15 @@ public partial class ResidueScanViewModel : ViewModelBase
                     }),
                     cancellationToken: ct), CancellationToken.None).ConfigureAwait(true);
 
-                foreach (var result in report.Results.Where(result => result.Outcome == ResidueCleanupItemOutcome.Success))
+                _deferGrouping = true;
+                try
                 {
-                    if (FindRow(result.Item) is { } row) Rows.Remove(row);
+                    foreach (var result in report.Results.Where(result => result.Outcome == ResidueCleanupItemOutcome.Success))
+                    {
+                        if (FindRow(result.Item) is { } row) Rows.Remove(row);
+                    }
                 }
+                finally { FlushDeferredGrouping(); }
                 RecountSelected();
 
                 _sessionRemovedCount += report.SuccessCount;
@@ -1356,34 +1423,39 @@ public partial class ResidueScanViewModel : ViewModelBase
         }
         finally
         {
-            foreach (var result in completed)
+            _deferGrouping = true;
+            try
             {
-                var row = rows.First(r => ReferenceEquals(r.Item, result.Item));
-                AppendLog($"{row.Location} · {result.Message}");
-                if (result.Outcome == ResidueCleanupItemOutcome.Success)
+                foreach (var result in completed)
                 {
-                    ++_sessionRemovedCount;
-                    Rows.Remove(row);
-                    if (row.Item.RegistryInvestigation?.TreeProof is not null)
+                    var row = rows.First(r => ReferenceEquals(r.Item, result.Item));
+                    AppendLog($"{row.Location} · {result.Message}");
+                    if (result.Outcome == ResidueCleanupItemOutcome.Success)
                     {
-                        foreach (var child in Rows.Where(child => ReferenceEquals(child.PostUninstallTarget, row.PostUninstallTarget) &&
-                            ResidueOwnershipPolicy.Overlaps(child.Item, row.Item)).ToArray())
-                            Rows.Remove(child);
+                        ++_sessionRemovedCount;
+                        Rows.Remove(row);
+                        if (row.Item.RegistryInvestigation?.TreeProof is not null)
+                        {
+                            foreach (var child in Rows.Where(child => ReferenceEquals(child.PostUninstallTarget, row.PostUninstallTarget) &&
+                                ResidueOwnershipPolicy.Overlaps(child.Item, row.Item)).ToArray())
+                                Rows.Remove(child);
+                        }
+                        if (row.Item.Policy is not null && row.Item.Investigation is { Category: ResidueCategory.Folder, Children.Count: > 0 })
+                        {
+                            foreach (var child in Rows.Where(child => !child.Item.IsRegistry &&
+                                ReferenceEquals(child.PostUninstallTarget, row.PostUninstallTarget) &&
+                                ResiduePathRules.IsSameOrUnder(child.Location, row.Location)).ToArray())
+                                Rows.Remove(child);
+                        }
                     }
-                    if (row.Item.Policy is not null && row.Item.Investigation is { Category: ResidueCategory.Folder, Children.Count: > 0 })
-                    {
-                        foreach (var child in Rows.Where(child => !child.Item.IsRegistry &&
-                            ReferenceEquals(child.PostUninstallTarget, row.PostUninstallTarget) &&
-                            ResiduePathRules.IsSameOrUnder(child.Location, row.Location)).ToArray())
-                            Rows.Remove(child);
-                    }
+                    else if (result.Outcome == ResidueCleanupItemOutcome.SkippedInvalid) ++_sessionBlockedCount;
+                    else if (result.Outcome == ResidueCleanupItemOutcome.SkippedCancelled) _sessionCanceled = true;
+                    // A partial tree stays listed: its remaining members were preserved and the removed ones are recoverable.
+                    else if (result.Outcome == ResidueCleanupItemOutcome.PartiallyRemoved) _sessionCanceled |= token.IsCancellationRequested;
+                    else ++_sessionFailedCount;
                 }
-                else if (result.Outcome == ResidueCleanupItemOutcome.SkippedInvalid) ++_sessionBlockedCount;
-                else if (result.Outcome == ResidueCleanupItemOutcome.SkippedCancelled) _sessionCanceled = true;
-                // A partial tree stays listed: its remaining members were preserved and the removed ones are recoverable.
-                else if (result.Outcome == ResidueCleanupItemOutcome.PartiallyRemoved) _sessionCanceled |= token.IsCancellationRequested;
-                else ++_sessionFailedCount;
             }
+            finally { FlushDeferredGrouping(); }
             RecountSelected();
         }
         StatusText = SelectiveResidueExecution.Summary(report);

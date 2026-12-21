@@ -7,6 +7,8 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <SatelliteResourceLanguages>en;en-US;es;es-ES</SatelliteResourceLanguages>
+    <!-- AFTER liga os estados do disco da Etapa 02 (1.1.6); uma cópia do harness sobre um build de base remove o símbolo. -->
+    <DefineConstants>$(DefineConstants);AFTER</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\WinCoreManager\WinCoreManager.csproj" />

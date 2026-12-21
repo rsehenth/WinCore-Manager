@@ -84,8 +84,12 @@ public sealed class ProcessMonitorTests
         Assert.Equal(ProcessOutcome.Blocked, Decide(row, ProcessProtection.Protected, own));
         Assert.Equal(ProcessOutcome.AccessDenied, Decide(row, ProcessProtection.Restricted, own));
         Assert.Equal(ProcessOutcome.DifferentOwner, Decide(row, ProcessProtection.Candidate, own with { Item1 = "S-1-5-21-2" }));
-        Assert.Equal(ProcessOutcome.DifferentSession, Decide(row, ProcessProtection.Candidate, own with { Item2 = 2 }));
+        Assert.Equal(ProcessOutcome.DifferentSession, Decide(row, ProcessProtection.Candidate, own with { Item2 = 0 }));
+        Assert.Equal(ProcessOutcome.Ready, Decide(row, ProcessProtection.Candidate, own with { Item2 = 2 }));
         Assert.Equal(ProcessOutcome.ElevatedTarget, Decide(row, ProcessProtection.Candidate, own with { Item3 = true }));
+        // Elevation alone is not a block when WinCore itself runs as administrator.
+        Assert.Equal(ProcessOutcome.Ready, ProcessActions.Decide(row, row.Path, ProcessProtection.Candidate,
+            own with { Item3 = true }, own with { Item3 = true }));
         Assert.Equal(ProcessOutcome.AccessDenied, Decide(row, ProcessProtection.Candidate, own with { Item3 = null }));
         Assert.Equal(ProcessOutcome.Blocked, Decide(row with { Path = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.Windows), "System32", "svchost.exe"), Executable = "svchost.exe" },

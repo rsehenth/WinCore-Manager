@@ -130,13 +130,13 @@ public partial class MainViewModel : ObservableObject
         var navigation = new List<NavItem>
         {
             new(LocalizationService.Source("Message.Dashboard"), "Art.dashboard", Dashboard, true, OnNavSelected),
+            new(LocalizationService.Source("Message.MyComputer"), "Art.my_computer", Hardware, false, OnNavSelected),
             new(LocalizationService.Source("Message.Updates"), "Art.updates", Updates, false, OnNavSelected),
             new(LocalizationService.Source("Message.Maintenance"), "Art.maintenance", Maintenance, false, OnNavSelected),
             new(LocalizationService.Source("Message.Uninstaller"), "Art.uninstaller", Uninstallers, false, OnNavSelected),
             new(LocalizationService.Source("Message.Startup"), "Art.startup", Startup, false, OnNavSelected),
             new(LocalizationService.Source("Message.Cleanup"), "Art.cleanup", Cleanup, false, OnNavSelected),
             new(LocalizationService.Source("Message.Tweaks"), "Art.tweaks", Tweaks, false, OnNavSelected),
-            new(LocalizationService.Source("Message.MyComputer"), "Art.my_computer", Hardware, false, OnNavSelected),
             new(LocalizationService.Source("UI.Sensors"), "Art.sensors", Sensors, false, OnNavSelected),
             new(LocalizationService.Source("ProcessMonitor.Title"), "Art.performance_settings", ProcessMonitor, false, OnNavSelected),
             new(LocalizationService.Source("Message.Essentials"), "Art.central_apps", Essentials, false, OnNavSelected),

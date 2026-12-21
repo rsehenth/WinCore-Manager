@@ -19,6 +19,81 @@ namespace WinCoreManager.Tests;
 /// <summary>Carrossel de desempenho do Painel, somente com hardware e histórico fictícios.</summary>
 public sealed partial class StartupPresentationTests
 {
+    [Fact]
+    public Task Administrator_cpu_gauge_marks_usage_and_temperature_pending_separately_and_never_indefinitely() =>
+        WpfTestThread.Run(() =>
+        {
+            var vm = new ScreenFixture().CreateMain();
+            var dashboard = vm.Dashboard;
+            var sensors = dashboard.Sensors!;
+            DashboardGauge Cpu() => dashboard.Gauges[0];
+            static SensorGroup Usage(double? value) => new("cpu/system", "CPU",
+                [HardwareReading.Create("cpu/system", "Total", value, "fixture", DateTimeOffset.Now, "%")]);
+            static SensorGroup Temperature(double? value, ReadingState absent = ReadingState.NoReading) => new("cpu/temperature", "CPU",
+                [HardwareReading.Create("cpu/temperature", "CPU Package", value, "fixture", DateTimeOffset.Now, "°C", absent)]);
+
+            // Standard mode keeps its behaviour.
+            dashboard.Administrator = false;
+            sensors.IsWarmingUp = true;
+            sensors.Groups = [Usage(null)];
+            Assert.False(Cpu().ValuePending || Cpu().TemperaturePending);
+
+            dashboard.Administrator = true;
+            sensors.Groups = [];
+            Assert.True(Cpu().ValuePending && Cpu().TemperaturePending);
+            sensors.Groups = [Usage(12), Temperature(null)];
+            Assert.False(Cpu().ValuePending);
+            Assert.False(double.IsNaN(Cpu().Percent));
+            Assert.True(Cpu().TemperaturePending);
+            Assert.Empty(Cpu().Temperature);
+            // A definite failure is shown as unavailable instead of loading.
+            sensors.Groups = [Usage(14), Temperature(null, ReadingState.Restricted)];
+            Assert.False(Cpu().TemperaturePending);
+            Assert.Equal("— °C", Cpu().Temperature);
+
+            // The warm-up is bounded: once it ends, missing readings show as unavailable.
+            var second = new ScreenFixture().CreateMain().Dashboard;
+            second.Administrator = true;
+            second.Sensors!.IsWarmingUp = true;
+            second.Sensors.Groups = [Usage(null), Temperature(null)];
+            Assert.True(second.Gauges[0].ValuePending && second.Gauges[0].TemperaturePending);
+            second.Sensors.IsWarmingUp = false;
+            Assert.False(second.Gauges[0].ValuePending || second.Gauges[0].TemperaturePending);
+            Assert.True(double.IsNaN(second.Gauges[0].Percent));
+            // RAM, GPU and disk never take the CPU loading state.
+            Assert.All(second.Gauges.Skip(1), gauge => Assert.False(gauge.ValuePending || gauge.TemperaturePending));
+            return Task.CompletedTask;
+        });
+
+    [Fact]
+    public Task Sensor_warmup_ends_after_its_snapshot_limit_and_on_pause() => WpfTestThread.Run(async () =>
+    {
+        var sensors = new SensorPanelViewModel(new SteppedScheduler());
+        sensors.SetActive(true);
+        Assert.True(sensors.IsWarmingUp);
+        for (var attempt = 0; attempt < 200 && sensors.IsWarmingUp; attempt++) await Task.Delay(10);
+        Assert.False(sensors.IsWarmingUp);
+        sensors.SetActive(false);
+        sensors.SetActive(true);
+        Assert.True(sensors.IsWarmingUp);
+        sensors.SetActive(false);
+        Assert.False(sensors.IsWarmingUp);
+        await sensors.CloseAsync();
+    });
+
+    private sealed class SteppedScheduler : ISensorScheduler
+    {
+        public async IAsyncEnumerable<SensorSnapshot> ObserveAsync([System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken token)
+        {
+            for (var index = 0; index < SensorPanelViewModel.WarmupSnapshotLimit; index++)
+            {
+                await Task.Yield();
+                yield return new(DateTimeOffset.Now, [], []);
+            }
+            await Task.Delay(Timeout.Infinite, token);
+        }
+    }
+
     [Theory]
     [InlineData("pt-BR", AppTheme.Dark, 840)]
     [InlineData("en-US", AppTheme.Light, 1280)]

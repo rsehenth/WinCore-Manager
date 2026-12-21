@@ -122,6 +122,13 @@ public static class ResidueNameMatcher
                 }
             }
 
+            // Versions ending in letters ("6000.6.2f1", "1.4.0-beta2") survive the digit trim below: drop the whole token.
+            var space = input.LastIndexOf(' ');
+            if (space >= 3 && IsVersionToken(input.AsSpan(space + 1)))
+            {
+                input = input[..space].TrimEnd();
+            }
+
             input = TrimEndAny(input, ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", ".", ",", "-", "_"]).TrimEnd();
 
             if (input.EndsWith(" v", StringComparison.InvariantCultureIgnoreCase))
@@ -135,6 +142,13 @@ public static class ResidueNameMatcher
         while (previous.Length != input.Length);
 
         return input;
+    }
+
+    private static bool IsVersionToken(ReadOnlySpan<char> token)
+    {
+        if (token.Length > 0 && token[0] is 'v' or 'V') token = token[1..];
+        return token.Length >= 3 && char.IsAsciiDigit(token[0]) && token.Contains('.') &&
+            !token.ContainsAnyExcept("0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ.-+_");
     }
 
     private static string TrimEndAny(string source, IReadOnlyList<string> trimmers)
