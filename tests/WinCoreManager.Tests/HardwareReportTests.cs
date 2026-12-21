@@ -31,22 +31,31 @@ public sealed class HardwareReportTests
             new OrderedProvider("Message.GraphicsCard"), new OrderedProvider("Message.MemoryRAM"),
             new OrderedProvider("Message.Storage"), new Complementary()), new HardwareTestScheduler());
         var page = new HardwarePage { DataContext = vm };
+        // Shown: the full list receives its items when first displayed.
+        var window = new System.Windows.Window { Content = page, Width = 1000, Height = 800, ShowInTaskbar = false, ShowActivated = false, Opacity = 0 };
+        window.Show();
+        try
+        {
         await vm.RefreshCommand.ExecuteAsync(null);
         await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
         var sections = Assert.IsType<ItemsControl>(page.FindName("HardwareSections"));
+        var fullList = Assert.IsType<ItemsControl>(page.FindName("HardwareFullList"));
         var categoryOrder = new[] { "Sistema Operacional", "Processador", "Placa-mãe e firmware",
             "Placa de vídeo", "Memória RAM", "Armazenamento", "Rede", "Monitores", "Áudio", "Bateria" };
-        string[] Titles() => sections.Items.Cast<HardwareSection>().Select(section => section.Title).ToArray();
+        static string[] Titles(ItemsControl view) => view.Items.Cast<HardwareSection>().Select(section => section.Title).ToArray();
 
-        Assert.Equal(categoryOrder, Titles());
+        Assert.Equal(categoryOrder, Titles(sections));
+        Assert.Empty(fullList.Items);
         vm.ShowListViewCommand.Execute(null);
         await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
-        Assert.Equal([..categoryOrder[..2], "Placa-mãe", "BIOS/UEFI", ..categoryOrder[3..]], Titles());
-        Assert.Equal(Titles().Length, Titles().Distinct().Count());
+        Assert.Equal([..categoryOrder[..2], "Placa-mãe", "BIOS/UEFI", ..categoryOrder[3..]], Titles(fullList));
+        Assert.Equal(Titles(fullList).Length, Titles(fullList).Distinct().Count());
         vm.ShowCategoryViewCommand.Execute(null);
         await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
-        Assert.Equal(categoryOrder, Titles());
+        Assert.Equal(categoryOrder, Titles(sections));
         Assert.True(Assert.IsType<Button>(page.FindName("SensorsButton")).IsEnabled);
+        }
+        finally { window.Close(); }
     });
 
     [Theory]

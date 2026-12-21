@@ -29,6 +29,43 @@
                 <ItemsControl ItemsSource="{Binding Children}" Margin="14,0,0,0" />
             </StackPanel>
         </DataTemplate>
+        <!-- Shared by both detailed views. Each view keeps its own items, so switching only changes visibility. -->
+        <DataTemplate x:Key="HardwareSectionTemplate">
+            <Border Style="{StaticResource CardBorder}" Margin="0,0,0,8" Padding="14,6">
+                <Expander Foreground="{DynamicResource TextPrimaryBrush}" AutomationProperties.Name="{loc:Localized Title}">
+                    <Expander.Style>
+                        <Style TargetType="Expander">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=ItemsControl}}" Value="FullList">
+                                    <Setter Property="IsExpanded" Value="True" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Expander.Style>
+                    <Expander.Header>
+                        <DockPanel Margin="4,7,6,7">
+                            <Image Source="{Binding Title, Converter={StaticResource HardwareIcon}}" Style="{StaticResource ArtIcon}" Width="28" Height="28" Margin="0,0,12,0" />
+                            <StackPanel>
+                                <TextBlock Text="{loc:Localized Title}" Style="{StaticResource SectionText}" TextWrapping="Wrap" />
+                                <TextBlock Text="{loc:Localized Status}" Style="{StaticResource OptionalCaptionText}" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Expander.Header>
+                    <StackPanel Margin="8,0,4,5">
+                        <ItemsControl ItemsSource="{Binding Devices}" />
+                        <Button x:Name="CopySectionButton" Content="{loc:Loc Hardware.CopySection}" Click="OnCopySection"
+                                HorizontalAlignment="Left" Margin="0,4,0,4" Visibility="Collapsed" />
+                        <TextBlock x:Name="CopyStatus" Style="{StaticResource OptionalCaptionText}" TextWrapping="Wrap"
+                                   AutomationProperties.LiveSetting="Polite" />
+                    </StackPanel>
+                </Expander>
+            </Border>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=ItemsControl}}" Value="FullList">
+                    <Setter TargetName="CopySectionButton" Property="Visibility" Value="Visible" />
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
     </UserControl.Resources>
     <ScrollViewer x:Name="HardwareScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
         <StackPanel Margin="{StaticResource PagePadding}" MaxWidth="1060">
@@ -364,52 +401,14 @@
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
 
-            <ItemsControl x:Name="HardwareSections" Visibility="{Binding ShowDetails, Converter={StaticResource VisibleWhenTrue}}">
-                <ItemsControl.Style>
-                    <Style TargetType="ItemsControl">
-                        <Setter Property="ItemsSource" Value="{Binding Sections}" />
-                        <Style.Triggers>
-                            <DataTrigger Binding="{Binding ShowFullList}" Value="True">
-                                <Setter Property="ItemsSource" Value="{Binding FullListSections}" />
-                            </DataTrigger>
-                        </Style.Triggers>
-                    </Style>
-                </ItemsControl.Style>
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate>
-                        <Border Style="{StaticResource CardBorder}" Margin="0,0,0,8" Padding="14,6">
-                            <Expander Foreground="{DynamicResource TextPrimaryBrush}" AutomationProperties.Name="{loc:Localized Title}">
-                                <Expander.Style>
-                                    <Style TargetType="Expander">
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding DataContext.ShowFullList, RelativeSource={RelativeSource AncestorType=v:HardwarePage}}" Value="True">
-                                                <Setter Property="IsExpanded" Value="True" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </Expander.Style>
-                                <Expander.Header>
-                                    <DockPanel Margin="4,7,6,7">
-                                        <Image Source="{Binding Title, Converter={StaticResource HardwareIcon}}" Style="{StaticResource ArtIcon}" Width="28" Height="28" Margin="0,0,12,0" />
-                                        <StackPanel>
-                                            <TextBlock Text="{loc:Localized Title}" Style="{StaticResource SectionText}" TextWrapping="Wrap" />
-                                            <TextBlock Text="{loc:Localized Status}" Style="{StaticResource OptionalCaptionText}" />
-                                        </StackPanel>
-                                    </DockPanel>
-                                </Expander.Header>
-                                <StackPanel Margin="8,0,4,5">
-                                    <ItemsControl ItemsSource="{Binding Devices}" />
-                                    <Button Content="{loc:Loc Hardware.CopySection}" Click="OnCopySection"
-                                            HorizontalAlignment="Left" Margin="0,4,0,4"
-                                            Visibility="{Binding DataContext.ShowFullList, RelativeSource={RelativeSource AncestorType=v:HardwarePage}, Converter={StaticResource VisibleWhenTrue}}" />
-                                    <TextBlock x:Name="CopyStatus" Style="{StaticResource OptionalCaptionText}" TextWrapping="Wrap"
-                                               AutomationProperties.LiveSetting="Polite" />
-                                </StackPanel>
-                            </Expander>
-                        </Border>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
+            <!-- Full list and categories keep separate, already built items: no rebuild on every switch.
+                 The full list gets its items on first display (see OnFullListVisibleChanged). -->
+            <ItemsControl x:Name="HardwareFullList" Tag="FullList" IsVisibleChanged="OnFullListVisibleChanged"
+                          ItemTemplate="{StaticResource HardwareSectionTemplate}"
+                          Visibility="{Binding ShowListTab, Converter={StaticResource VisibleWhenTrue}, FallbackValue=Collapsed}" />
+            <ItemsControl x:Name="HardwareSections" ItemsSource="{Binding Sections}"
+                          ItemTemplate="{StaticResource HardwareSectionTemplate}"
+                          Visibility="{Binding ShowCategoryTab, Converter={StaticResource VisibleWhenTrue}, FallbackValue=Collapsed}" />
 
             <!-- The card sets its own DataContext, so the page model is reached through the ancestor. -->
             <v:DiskHealthCard Compact="True" Margin="0,0,0,8"

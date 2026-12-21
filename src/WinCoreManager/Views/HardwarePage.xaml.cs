@@ -123,6 +123,13 @@ public partial class HardwarePage : UserControl
             viewModel.OpenSensors();
     }
 
+    // The page is recreated on every visit, so a hidden full list built up front would slow every open (~110 ms measured).
+    private void OnFullListVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
+    {
+        if (e.NewValue is true && sender is ItemsControl { ItemsSource: null } list)
+            list.SetBinding(ItemsControl.ItemsSourceProperty, new Binding(nameof(HardwareViewModel.FullListSections)));
+    }
+
     private void OnCopySection(object sender, RoutedEventArgs e)
     {
         if (sender is not Button { DataContext: HardwareSection section, Parent: StackPanel panel }) return;
