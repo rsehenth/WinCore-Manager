@@ -259,11 +259,22 @@ public sealed class Stage19BAuditTests
         var actions = new ProcessActions(inventory, new ProcessMetadata(), runtime);
         Assert.Equal((ProcessOutcome.NoWindow, ProcessOutcome.Ready), actions.CheckTarget(child, default));
 
-        runtime.SecurityDirectories = [@"C:\Users\Fixture\AppData\Local\Product"];
-        var blocked = actions.Prepare(root, ProcessAction.Tree, default);
-        Assert.Equal(ProcessOutcome.SecurityComponent, blocked.Outcome);
-        Assert.Equal(child, blocked.BlockedMember);
-        Assert.Empty(runtime.TerminatedPids);
+        // A security descendant is kept running; the ordinary root can still be ended on its own.
+        var keepingRuntime = new AuditRuntime([root, child, unrelated], new FileMetadata(null, null, null,
+            SignatureState.NoEmbeddedSignature, null) { Stamp = new(1, 12, 99, 700) })
+        { SecurityDirectories = [@"C:\Users\Fixture\AppData\Local\Product"] };
+        var keepingActions = new ProcessActions(inventory, new ProcessMetadata(), keepingRuntime);
+        var keeping = keepingActions.Prepare(root, ProcessAction.Tree, default);
+        Assert.Equal(ProcessOutcome.Ready, keeping.Outcome);
+        var kept = Assert.Single(keeping.Plan!.Kept);
+        Assert.Equal((child.Id, ProcessOutcome.SecurityComponent), (kept.Target.Id, kept.Outcome));
+        var keptRun = await keepingActions.ExecuteAsync(keeping.Plan!, run => Task.FromResult(run()), () => true, default);
+        Assert.Equal(ProcessOutcome.Terminated, Assert.Single(keptRun, r => r.Target.Id == root.Id).Outcome);
+        Assert.Equal(ProcessOutcome.SecurityComponent, Assert.Single(keptRun, r => r.Target.Id == child.Id).Outcome);
+        Assert.Equal([root.Id.Pid], keepingRuntime.TerminatedPids);
+        // The security check still runs for the selected process itself.
+        runtime.SecurityDirectories = [@"D:\Portable"];
+        Assert.Equal(ProcessOutcome.SecurityComponent, actions.Prepare(root, ProcessAction.Tree, default).Outcome);
         runtime.SecurityDirectories = null;
         Assert.Equal(ProcessOutcome.SecurityUnverified, actions.CheckTarget(root, default).Terminate);
         runtime.SecurityDirectories = [];
@@ -315,17 +326,29 @@ public sealed class Stage19BAuditTests
             var actLimit = new ProcessActions(new FixedInventory(tooMany), new ProcessMetadata(), rtLimit);
             Assert.Equal(ProcessOutcome.Blocked, actLimit.Prepare(root, ProcessAction.Tree, CancellationToken.None).Outcome);
 
-            // 2) Protected descendant refuses the entire tree.
+            // 2) A protected descendant and everything below it keep running; only the eligible root is ended.
             var protectedChild = ProcessMonitorTests.Sample(8101, 110, 8000) with
             {
                 Executable = "brave.exe",
                 Path = bravePath,
                 Protection = ProcessProtection.Protected
             };
-            var rtProt = new AuditRuntime([root, protectedChild], braveMeta);
+            var belowProtected = ProcessMonitorTests.Sample(8102, 115, 8101) with { Executable = "brave.exe", Path = bravePath };
+            var rtProt = new AuditRuntime([root, protectedChild, belowProtected], braveMeta);
             rtProt.ProtectionByPid[8101] = ProcessProtection.Protected;
-            var actProt = new ProcessActions(new FixedInventory([root, protectedChild]), new ProcessMetadata(), rtProt);
-            Assert.Equal(ProcessOutcome.Blocked, actProt.Prepare(root, ProcessAction.Tree, CancellationToken.None).Outcome);
+            var actProt = new ProcessActions(new FixedInventory([root, protectedChild, belowProtected]), new ProcessMetadata(), rtProt);
+            var protPlan = actProt.Prepare(root, ProcessAction.Tree, CancellationToken.None);
+            Assert.Equal(ProcessOutcome.Ready, protPlan.Outcome);
+            Assert.Equal(new[] { (8101, ProcessOutcome.Blocked), (8102, ProcessOutcome.Blocked) },
+                protPlan.Plan!.Kept.Select(r => (r.Target.Id.Pid, r.Outcome)).OrderBy(r => r.Item1));
+            var protResults = await actProt.ExecuteAsync(protPlan.Plan, cb => Task.FromResult(cb()), () => true, CancellationToken.None);
+            Assert.Equal([8000], rtProt.TerminatedPids);
+            Assert.Equal(ProcessOutcome.Partial, ProcessMonitorViewModel.Summarize(protResults, ProcessAction.Tree));
+            // A protected selected process still refuses the action.
+            var protRoot = new AuditRuntime([root], braveMeta);
+            protRoot.ProtectionByPid[8000] = ProcessProtection.Protected;
+            Assert.Equal(ProcessOutcome.Blocked, new ProcessActions(new FixedInventory([root]), new ProcessMetadata(), protRoot)
+                .Prepare(root, ProcessAction.Tree, CancellationToken.None).Outcome);
 
             // 3) Tree mutation between Prepare and ExecuteAsync returns Changed without terminating anything.
             var child1 = ProcessMonitorTests.Sample(8201, 110, 8000) with { Executable = "brave.exe", Path = bravePath };

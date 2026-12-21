@@ -16,6 +16,8 @@ internal sealed record ProcessActionResult(ProcessSample Target, ProcessOutcome 
 internal sealed record ProcessPlan(ProcessAction Action, ProcessIdentity Root, IReadOnlyList<ProcessSample> Members)
 {
     internal IReadOnlyDictionary<ProcessIdentity, ProcessTargetStamp>? Targets { get; init; }
+    // Tree members the policy will not end (protected, inaccessible or below such a member), with the reason.
+    internal IReadOnlyList<ProcessActionResult> Kept { get; init; } = [];
 }
 
 internal readonly record struct ProcessTargetStamp(ProcessImageStamp Image, string Owner, int Session, uint Integrity);
@@ -146,16 +148,30 @@ internal sealed class ProcessActions(IProcessInventory inventory, ProcessMetadat
             return new(null, ProcessOutcome.Changed);
         var securityDirectories = new Lazy<IReadOnlyCollection<string>?>(() => _runtime.ReadSecurityDirectories(token));
         var targets = new Dictionary<ProcessIdentity, ProcessTargetStamp>(plan.Members.Count);
-        foreach (var member in plan.Members)
+        var kept = new List<ProcessActionResult>();
+        var keptPids = new HashSet<int>();
+        // Parents first (the plan lists children first), so a kept member's descendants are kept with it.
+        for (var index = plan.Members.Count - 1; index >= 0; index--)
         {
+            var member = plan.Members[index];
+            var isRoot = index == plan.Members.Count - 1;
+            if (!isRoot && keptPids.Contains(member.ParentPid))
+            {
+                kept.Add(new(member, ProcessOutcome.Blocked));
+                keptPids.Add(member.Id.Pid);
+                continue;
+            }
             var (lease, outcome) = Open(member, action, securityDirectories, token);
             using (lease)
             {
-                if (lease is null) return new(null, outcome) { BlockedMember = member };
-                targets.Add(member.Id, lease.Stamp);
+                if (lease is not null) { targets.Add(member.Id, lease.Stamp); continue; }
+                // The selected process itself and identity changes still refuse the whole action.
+                if (isRoot || outcome == ProcessOutcome.Changed) return new(null, outcome) { BlockedMember = member };
+                kept.Add(new(member, outcome));
+                keptPids.Add(member.Id.Pid);
             }
         }
-        return new(plan with { Targets = targets }, ProcessOutcome.Ready);
+        return new(plan with { Targets = targets, Kept = kept }, ProcessOutcome.Ready);
     }
 
     // 'dispatch' runs the short decision and native request on the same Dispatcher that starts WinCore operations.
@@ -172,13 +188,15 @@ internal sealed class ProcessActions(IProcessInventory inventory, ProcessMetadat
         var leases = new List<(ProcessSample Member, TargetLease Lease)>();
         try
         {
+            if (plan.Targets is null) return [new(target, ProcessOutcome.Changed)];
             foreach (var member in state.Plan!.Members)
             {
+                // Members kept at preparation are never opened for termination, even if they look eligible now.
+                if (!plan.Targets.ContainsKey(member.Id)) continue;
                 var (lease, outcome) = Open(member, plan.Action, securityDirectories, token);
                 if (lease is null) return [new(member, outcome)];
                 leases.Add((member, lease));
-                if (plan.Targets?.TryGetValue(member.Id, out var stamp) != true || stamp != lease.Stamp)
-                    return [new(member, ProcessOutcome.Changed)];
+                if (plan.Targets[member.Id] != lease.Stamp) return [new(member, ProcessOutcome.Changed)];
             }
             if (plan.Action == ProcessAction.Tree)
             {
@@ -207,11 +225,11 @@ internal sealed class ProcessActions(IProcessInventory inventory, ProcessMetadat
                 return results;
             }).ConfigureAwait(false);
 
-            if (requests.All(result => result.Outcome != ProcessOutcome.Unconfirmed)) return requests;
+            if (requests.All(result => result.Outcome != ProcessOutcome.Unconfirmed)) return [.. requests, .. plan.Kept];
             // Waiting for real exit is bounded and happens after the dispatch, including on navigation away.
-            return (await Task.WhenAll(requests.Select(result => result.Outcome == ProcessOutcome.Unconfirmed
+            return [.. await Task.WhenAll(requests.Select(result => result.Outcome == ProcessOutcome.Unconfirmed
                 ? WatchAsync(result, leases.First(pair => pair.Member.Id == result.Target.Id).Lease.Handle, plan.Action)
-                : Task.FromResult(result))).ConfigureAwait(false));
+                : Task.FromResult(result))).ConfigureAwait(false), .. plan.Kept];
         }
         finally
         {

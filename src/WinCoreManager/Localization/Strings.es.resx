@@ -12415,6 +12415,12 @@ La valoración no indica el rendimiento en juegos concretos ni identifica cuello
   <data name="ProcessMonitor.Confirm.NoProtected" xml:space="preserve">
     <value>La directiva no encontró ningún proceso protegido en este conjunto.</value>
   </data>
+  <data name="ProcessMonitor.Confirm.Kept" xml:space="preserve">
+    <value>Estos procesos están protegidos o no son accesibles y seguirán en ejecución:</value>
+  </data>
+  <data name="ProcessMonitor.Action.EndWithoutWindow" xml:space="preserve">
+    <value>Este proceso no tiene ventana para cerrarlo normalmente. Finalizar proceso sigue disponible.</value>
+  </data>
   <data name="ProcessMonitor.History.Result.Success" xml:space="preserve">
     <value>Completada</value>
   </data>

@@ -153,6 +153,79 @@ public sealed class ProcessMonitorAuditTests
     }
 
     [Fact]
+    public async Task Tree_of_a_console_app_ends_the_app_and_keeps_its_protected_console_host()
+    {
+        // A console app outside the Windows directory gets a conhost.exe child, which stays protected.
+        var directory = Path.Combine(Path.GetTempPath(), "WinCoreTreeFixture-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        var image = Path.Combine(directory, "fixture cli é.exe");
+        File.Copy(Path.Combine(Environment.SystemDirectory, "PING.EXE"), image);
+        // A short-lived launcher makes the fixture an orphan: children of the own process are always protected.
+        using var launcher = Process.Start(new ProcessStartInfo("powershell.exe",
+            $"-NoProfile -NonInteractive -Command \"(Start-Process -FilePath '{image}' -ArgumentList '-n 60 127.0.0.1' -WindowStyle Hidden -PassThru).Id\"")
+        { CreateNoWindow = true, UseShellExecute = false, RedirectStandardOutput = true })!;
+        var launched = int.Parse(launcher.StandardOutput.ReadToEnd().Trim(), System.Globalization.CultureInfo.InvariantCulture);
+        Assert.True(launcher.WaitForExit(30_000));
+        using var lab = Process.GetProcessById(launched);
+        try
+        {
+            var inventory = new WindowsProcessInventory();
+            ProcessFrame frame = default!;
+            ProcessSample? host = null;
+            for (var attempt = 0; attempt < 50 && host is null; attempt++)
+            {
+                if (attempt > 0) Thread.Sleep(100);
+                frame = inventory.Read(CancellationToken.None, includeWindows: false);
+                host = frame.Samples.FirstOrDefault(s => s.ParentPid == lab.Id &&
+                    s.Executable.Equals("conhost.exe", StringComparison.OrdinalIgnoreCase));
+            }
+            Assert.NotNull(host);
+            var app = Assert.Single(frame.Samples, s => s.Id.Pid == lab.Id);
+            var actions = new ProcessActions(inventory, new ProcessMetadata());
+
+            using (var self = ProcessNative.Open(ProcessNative.Query, false, Environment.ProcessId))
+            {
+                // An elevated test host starts an elevated fixture, which the policy never ends.
+                if (ProcessNative.Identity(self).Elevated == true)
+                {
+                    Assert.Equal(ProcessOutcome.ElevatedTarget, actions.Prepare(app, ProcessAction.Tree, CancellationToken.None).Outcome);
+                    return;
+                }
+            }
+
+            // No window rules out only a normal close; the process itself can still be ended.
+            Assert.Equal(ProcessOutcome.NoWindow, actions.Prepare(app, ProcessAction.Close, CancellationToken.None).Outcome);
+            Assert.Equal(ProcessOutcome.Ready, actions.Prepare(app, ProcessAction.Terminate, CancellationToken.None).Outcome);
+            var prepared = actions.Prepare(app, ProcessAction.Tree, CancellationToken.None);
+            Assert.Equal(ProcessOutcome.Ready, prepared.Outcome);
+            var plan = prepared.Plan!;
+            var kept = Assert.Single(plan.Kept);
+            Assert.Equal(host!.Id, kept.Target.Id);
+            Assert.Equal(ProcessOutcome.Blocked, kept.Outcome);
+            var confirmation = ProcessMonitorViewModel.ConfirmationText(plan);
+            Assert.Contains(ProcessMonitorViewModel.L("Confirm.CountOne"), confirmation);
+            Assert.Contains($"conhost.exe (PID {host.Id.Pid})", confirmation);
+            Assert.DoesNotContain(ProcessMonitorViewModel.L("Confirm.NoProtected"), confirmation);
+
+            var results = await actions.ExecuteAsync(plan, request => Task.FromResult(request()), () => true, CancellationToken.None);
+            Assert.Equal(ProcessOutcome.Terminated, Assert.Single(results, r => r.Target.Id == app.Id).Outcome);
+            Assert.Equal(ProcessOutcome.Blocked, Assert.Single(results, r => r.Target.Id == host.Id).Outcome);
+            Assert.Equal(ProcessOutcome.Partial, ProcessMonitorViewModel.Summarize(results, ProcessAction.Tree));
+            Assert.True(lab.WaitForExit(5000));
+        }
+        finally
+        {
+            try { lab.Kill(entireProcessTree: true); } catch { }
+            try { lab.WaitForExit(3000); } catch { }
+            for (var attempt = 0; attempt < 20 && Directory.Exists(directory); attempt++)
+            {
+                try { Directory.Delete(directory, recursive: true); }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Thread.Sleep(100); }
+            }
+        }
+    }
+
+    [Fact]
     public void LocalImage_rejects_unc_non_canonical_ads_forward_slash_and_junctions()
     {
         Assert.Null(ProcessMetadata.LocalImage.Open(@"\\localhost\C$\Windows\System32\cmd.exe", CancellationToken.None));

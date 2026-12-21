@@ -7087,6 +7087,8 @@ A classificação não indica desempenho em jogos específicos nem identifica ga
   <data name="ProcessMonitor.Confirm.CountOne" xml:space="preserve"><value>1 processo será encerrado.</value></data>
   <data name="ProcessMonitor.Confirm.Count" xml:space="preserve"><value>{0} processos serão encerrados, descendentes antes dos pais.</value></data>
   <data name="ProcessMonitor.Confirm.NoProtected" xml:space="preserve"><value>A política não encontrou processo protegido neste conjunto.</value></data>
+  <data name="ProcessMonitor.Confirm.Kept" xml:space="preserve"><value>Estes processos estão protegidos ou inacessíveis e continuarão em execução:</value></data>
+  <data name="ProcessMonitor.Action.EndWithoutWindow" xml:space="preserve"><value>O processo não tem janela para fechamento normal. Finalizar processo continua disponível.</value></data>
   <data name="ProcessMonitor.History.Result.Success" xml:space="preserve"><value>Concluído</value></data>
   <data name="ProcessMonitor.History.Result.Cancelled" xml:space="preserve"><value>Cancelado</value></data>
   <data name="ProcessMonitor.History.Result.Failed" xml:space="preserve"><value>Falhou</value></data>

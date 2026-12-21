@@ -141,7 +141,9 @@ public sealed partial class ProcessMonitorViewModel
         DetailHistory = row.Window.Copy();
         Purpose = description;
         ActionHint = row.Exited ? L("Exited") : Paused ? L("Outcome.Busy") :
-            MayAct && MayClose ? L("Action.Available") : !MayAct ? TerminateActionHelp : CloseActionHelp;
+            MayAct && MayClose ? L("Action.Available") : !MayAct ? TerminateActionHelp :
+            // A missing window only rules out a normal close; ending the process stays available.
+            _closeVerdict == ProcessOutcome.NoWindow ? L("Action.EndWithoutWindow") : CloseActionHelp;
         string Unavailable(string? value) => string.IsNullOrWhiteSpace(value) ? L("Unavailable") : value;
         SyncFields(_essentials,
         [
@@ -277,17 +279,21 @@ public sealed partial class ProcessMonitorViewModel
 
     /// <summary>
     /// Everything the owner needs to authorise a forced end: the forced nature, who is targeted, how many processes are in
-    /// the set and in which order they end, and that the policy found no protected process in it.
+    /// the set and in which order they end, and which tree members the policy keeps running and why.
     /// </summary>
     internal static string ConfirmationText(ProcessPlan plan)
     {
         var nl = Environment.NewLine;
-        var members = plan.Members.Select(member => $"• {member.Executable} (PID {member.Id.Pid})");
-        var count = plan.Members.Count == 1
+        var kept = plan.Kept.Select(result => result.Target.Id).ToHashSet();
+        var ending = plan.Members.Where(member => !kept.Contains(member.Id)).ToArray();
+        var members = ending.Select(member => $"• {member.Executable} (PID {member.Id.Pid})");
+        var count = ending.Length == 1
             ? L("Confirm.CountOne")
-            : LocalizationService.Current.Format("ProcessMonitor.Confirm.Count", plan.Members.Count);
+            : LocalizationService.Current.Format("ProcessMonitor.Confirm.Count", ending.Length);
+        var policy = plan.Kept.Count == 0 ? L("Confirm.NoProtected") : L("Confirm.Kept") + nl + string.Join(nl,
+            plan.Kept.Select(result => $"• {result.Target.Executable} (PID {result.Target.Id.Pid}) — {L("Outcome." + result.Outcome)}"));
         return L("Confirm.Forced") + nl + L("ConfirmRisk") + nl + nl + count + nl +
-            string.Join(nl, members) + nl + nl + L("Confirm.NoProtected");
+            string.Join(nl, members) + nl + nl + policy;
     }
 
     internal static ProcessOutcome Summarize(IReadOnlyList<ProcessActionResult> results, ProcessAction action)
