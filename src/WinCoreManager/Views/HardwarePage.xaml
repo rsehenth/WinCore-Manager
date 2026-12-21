@@ -36,7 +36,7 @@
                     <Expander.Style>
                         <Style TargetType="Expander">
                             <Style.Triggers>
-                                <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=ItemsControl}}" Value="FullList">
+                                <DataTrigger Binding="{Binding Name, RelativeSource={RelativeSource AncestorType=ItemsControl}}" Value="HardwareFullList">
                                     <Setter Property="IsExpanded" Value="True" />
                                 </DataTrigger>
                             </Style.Triggers>
@@ -61,7 +61,7 @@
                 </Expander>
             </Border>
             <DataTemplate.Triggers>
-                <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=ItemsControl}}" Value="FullList">
+                <DataTrigger Binding="{Binding Name, RelativeSource={RelativeSource AncestorType=ItemsControl}}" Value="HardwareFullList">
                     <Setter TargetName="CopySectionButton" Property="Visibility" Value="Visible" />
                 </DataTrigger>
             </DataTemplate.Triggers>
@@ -403,7 +403,7 @@
 
             <!-- Full list and categories keep separate, already built items: no rebuild on every switch.
                  The full list gets its items on first display (see OnFullListVisibleChanged). -->
-            <ItemsControl x:Name="HardwareFullList" Tag="FullList" IsVisibleChanged="OnFullListVisibleChanged"
+            <ItemsControl x:Name="HardwareFullList" IsVisibleChanged="OnFullListVisibleChanged"
                           ItemTemplate="{StaticResource HardwareSectionTemplate}"
                           Visibility="{Binding ShowListTab, Converter={StaticResource VisibleWhenTrue}, FallbackValue=Collapsed}" />
             <ItemsControl x:Name="HardwareSections" ItemsSource="{Binding Sections}"
