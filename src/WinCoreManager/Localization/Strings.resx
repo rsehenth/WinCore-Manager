@@ -284,9 +284,6 @@ Guardar o item atual na quarentena e recuperar o anterior?</value>
   <data name="Message.AnOfficialUninstallerIsRegisteredForTheApp" xml:space="preserve">
     <value>Aplicativo com desinstalador oficial registrado.</value>
   </data>
-  <data name="Message.AnUpdateCheckHasYetToRun" xml:space="preserve">
-    <value>Nenhuma verificação de atualizações foi feita ainda.</value>
-  </data>
   <data name="Message.AnimateControls" xml:space="preserve">
     <value>Animações de controles</value>
   </data>
@@ -337,9 +334,6 @@ Guardar o item atual na quarentena e recuperar o anterior?</value>
   </data>
   <data name="Message.AvailableOnThisVolume" xml:space="preserve">
     <value>Disponível neste volume</value>
-  </data>
-  <data name="Message.AvailableUpdates0LastChecked1HHMm" xml:space="preserve">
-    <value>{0} atualização(ões) disponível(is) · último scan {1:HH:mm:ss}</value>
   </data>
   <data name="Message.AverageClockReportedByWindows" xml:space="preserve">
     <value>Frequência média informada pelo Windows</value>
@@ -1211,9 +1205,6 @@ Guardar o item atual na quarentena e recuperar o anterior?</value>
   <data name="Message.LastUpdated0HHMmSs" xml:space="preserve">
     <value>Última atualização {0:HH:mm:ss}</value>
   </data>
-  <data name="Message.LastWinGetCheckFailed0HHMmSs" xml:space="preserve">
-    <value>A última consulta ao WinGet falhou · {0:HH:mm:ss}</value>
-  </data>
   <data name="Message.LatestRestorePoint0G" xml:space="preserve">
     <value>Último ponto · {0:g}</value>
   </data>
@@ -1408,9 +1399,6 @@ Guardar o item atual na quarentena e recuperar o anterior?</value>
   </data>
   <data name="Message.NoUpdatesFound0HHMmSs" xml:space="preserve">
     <value>Nenhuma atualização identificada · {0:HH:mm:ss}</value>
-  </data>
-  <data name="Message.NoUpdatesFoundLastChecked0HHMm" xml:space="preserve">
-    <value>Nenhuma atualização identificada · último scan {0:HH:mm:ss}</value>
   </data>
   <data name="Message.NotActivated" xml:space="preserve">
     <value>Não ativado</value>

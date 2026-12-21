@@ -284,9 +284,6 @@ Quarantine the current item and restore the previous one?</value>
   <data name="Message.AnOfficialUninstallerIsRegisteredForTheApp" xml:space="preserve">
     <value>An official uninstaller is registered for the app.</value>
   </data>
-  <data name="Message.AnUpdateCheckHasYetToRun" xml:space="preserve">
-    <value>An update check has yet to run.</value>
-  </data>
   <data name="Message.AnimateControls" xml:space="preserve">
     <value>Animate controls</value>
   </data>
@@ -337,9 +334,6 @@ Quarantine the current item and restore the previous one?</value>
   </data>
   <data name="Message.AvailableOnThisVolume" xml:space="preserve">
     <value>Available on this volume</value>
-  </data>
-  <data name="Message.AvailableUpdates0LastChecked1HHMm" xml:space="preserve">
-    <value>Available updates: {0} · last checked {1:T}</value>
   </data>
   <data name="Message.AverageClockReportedByWindows" xml:space="preserve">
     <value>Average clock reported by Windows</value>
@@ -1211,9 +1205,6 @@ Quarantine the current item and restore the previous one?</value>
   <data name="Message.LastUpdated0HHMmSs" xml:space="preserve">
     <value>Last updated {0:T}</value>
   </data>
-  <data name="Message.LastWinGetCheckFailed0HHMmSs" xml:space="preserve">
-    <value>Last WinGet check failed · {0:T}</value>
-  </data>
   <data name="Message.LatestRestorePoint0G" xml:space="preserve">
     <value>Latest restore point · {0:g}</value>
   </data>
@@ -1408,9 +1399,6 @@ Quarantine the current item and restore the previous one?</value>
   </data>
   <data name="Message.NoUpdatesFound0HHMmSs" xml:space="preserve">
     <value>No updates found · {0:T}</value>
-  </data>
-  <data name="Message.NoUpdatesFoundLastChecked0HHMm" xml:space="preserve">
-    <value>No updates found · last checked {0:T}</value>
   </data>
   <data name="Message.NotActivated" xml:space="preserve">
     <value>Not activated</value>

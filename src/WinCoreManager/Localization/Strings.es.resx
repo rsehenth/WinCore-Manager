@@ -284,9 +284,6 @@ Restaurar   {1}</value>
   <data name="Message.AnOfficialUninstallerIsRegisteredForTheApp" xml:space="preserve">
     <value>Hay un desinstalador oficial registrado para la aplicación.</value>
   </data>
-  <data name="Message.AnUpdateCheckHasYetToRun" xml:space="preserve">
-    <value>Aún no se ha ejecutado ninguna comprobación de actualizaciones.</value>
-  </data>
   <data name="Message.AnimateControls" xml:space="preserve">
     <value>Animar los controles</value>
   </data>
@@ -337,9 +334,6 @@ Restaurar   {1}</value>
   </data>
   <data name="Message.AvailableOnThisVolume" xml:space="preserve">
     <value>Disponible en este volumen</value>
-  </data>
-  <data name="Message.AvailableUpdates0LastChecked1HHMm" xml:space="preserve">
-    <value>Actualizaciones disponibles: {0} · última comprobación {1:T}</value>
   </data>
   <data name="Message.AverageClockReportedByWindows" xml:space="preserve">
     <value>Reloj medio notificado por Windows</value>
@@ -1211,9 +1205,6 @@ Restaurar   {1}</value>
   <data name="Message.LastUpdated0HHMmSs" xml:space="preserve">
     <value>Última actualización {0:T}</value>
   </data>
-  <data name="Message.LastWinGetCheckFailed0HHMmSs" xml:space="preserve">
-    <value>La última comprobación de WinGet falló · {0:T}</value>
-  </data>
   <data name="Message.LatestRestorePoint0G" xml:space="preserve">
     <value>Punto de restauración más reciente · {0:g}</value>
   </data>
@@ -1408,9 +1399,6 @@ Restaurar   {1}</value>
   </data>
   <data name="Message.NoUpdatesFound0HHMmSs" xml:space="preserve">
     <value>No se encontraron actualizaciones · {0:T}</value>
-  </data>
-  <data name="Message.NoUpdatesFoundLastChecked0HHMm" xml:space="preserve">
-    <value>No se encontraron actualizaciones · última comprobación {0:T}</value>
   </data>
   <data name="Message.NotActivated" xml:space="preserve">
     <value>No activado</value>
