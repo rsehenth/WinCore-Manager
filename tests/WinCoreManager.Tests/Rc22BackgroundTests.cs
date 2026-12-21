@@ -251,7 +251,7 @@ public sealed partial class StartupPresentationTests
         {
             var actions = Assert.IsType<WrapPanel>(dialog.FindName("Actions"));
             var buttons = actions.Children.OfType<Button>().ToArray();
-            Assert.Equal([L("Tray.RunInBackground"), L("Tray.ExitCompletely"), L("Shutdown.ReturnToApp")],
+            Assert.Equal([L("Shutdown.Background"), L("Tray.ExitCompletely"), L("Shutdown.Back")],
                 buttons.Select(button => (string)button.Content));
             Assert.True(buttons[0].IsEnabled && !buttons[1].IsEnabled && buttons[2].IsCancel);
             blocked = false;

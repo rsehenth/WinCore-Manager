@@ -16498,6 +16498,7 @@ Reduce el tiempo de espera de los submenús compatibles. No aumenta el rendimien
   <data name="Shutdown.ConfirmCancelQuestion" xml:space="preserve"><value>¿Desea confirmar la cancelación y cerrar WinCore Manager completamente?</value></data>
   <data name="Shutdown.ConfirmCancelAction" xml:space="preserve"><value>Confirmar cancelación y cerrar</value></data>
   <data name="Shutdown.Back" xml:space="preserve"><value>Volver</value></data>
+  <data name="Shutdown.Background" xml:space="preserve"><value>Segundo plano</value></data>
   <data name="Shutdown.ClosingSafely" xml:space="preserve"><value>Cerrando de forma segura...</value></data>
   <data name="Shutdown.ClosingSafelyDetail" xml:space="preserve"><value>Cancelando operaciones activas, liberando recursos y preservando el historial y la configuración.</value></data>
   <data name="Shutdown.ClosingSafelyWaiting" xml:space="preserve"><value>Esperando la finalización de: {0}</value></data>

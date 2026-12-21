@@ -23,11 +23,9 @@ internal partial class ShutdownDialog : Window
         else WindowStartupLocation = WindowStartupLocation.CenterScreen;
         _collect = collect;
         _canBackground = canBackground;
-        if (_canBackground is not null)
-        {
-            BackgroundIntroduction.Visibility = Visibility.Visible;
-            Width = Math.Min(680, SystemParameters.WorkArea.Width);
-        }
+        if (_canBackground is not null) BackgroundIntroduction.Visibility = Visibility.Visible;
+        // Height follows the content (operations come and go while open), never beyond the screen.
+        MaxHeight = Math.Max(MinHeight, SystemParameters.WorkArea.Height - 48);
         Plan = collect();
         Render();
         // Lives only while the dialog is open: operations end or start while the person decides.
@@ -149,8 +147,8 @@ internal partial class ShutdownDialog : Window
                 Content = loc["Shutdown.ConfirmCancelAction"],
                 Tag = pending,
                 IsEnabled = Plan.Actions.Contains(pending),
-                Margin = new Thickness(10, 0, 0, 5),
-                MinWidth = 148,
+                Margin = Spacing(0),
+                MinWidth = ActionMinWidth,
                 ContentTemplate = (DataTemplate)FindResource("ActionExit"),
             };
             AutomationProperties.SetName(confirmButton, loc["Shutdown.ConfirmCancelAction"]);
@@ -160,8 +158,8 @@ internal partial class ShutdownDialog : Window
             var backButton = new Button
             {
                 Content = loc["Shutdown.Back"],
-                Margin = new Thickness(10, 0, 0, 5),
-                MinWidth = 118,
+                Margin = Spacing(1),
+                MinWidth = ActionMinWidth,
                 IsDefault = true,
                 ContentTemplate = (DataTemplate)FindResource("ActionCancel"),
             };
@@ -173,6 +171,7 @@ internal partial class ShutdownDialog : Window
                 FocusKeep();
             };
             Actions.Children.Add(backButton);
+            FitWidth();
             if (keepFocused) FocusKeep();
             return;
         }
@@ -184,7 +183,8 @@ internal partial class ShutdownDialog : Window
         {
             var label = Plan.OffersCloseWithoutWaiting && action == Plan.PrimaryAction ? "UpdateOperation.WaitAndExit"
                 : _canBackground is null ? action
-                : action == ShutdownPlan.Keep ? "Shutdown.ReturnToApp"
+                : action == ShutdownPlan.Keep ? "Shutdown.Back"
+                : action == ShutdownPlan.RunInBackground ? "Shutdown.Background"
                 : action == ShutdownPlan.CancelAndClose ? "Shutdown.CancelOperationsAndClose"
                 : action == (Plan.PrimaryAction ?? ShutdownPlan.Close) ? "Tray.ExitCompletely"
                 : action;
@@ -193,8 +193,8 @@ internal partial class ShutdownDialog : Window
                 Content = loc[label],
                 Tag = action,
                 IsEnabled = action == ShutdownPlan.RunInBackground ? canBackground : Plan.Actions.Contains(action),
-                Margin = new Thickness(10, 0, 0, 5),
-                MinWidth = _canBackground is null ? 0 : 118,
+                Margin = Spacing(Actions.Children.Count),
+                MinWidth = _canBackground is null ? 0 : ActionMinWidth,
                 IsCancel = action == ShutdownPlan.Keep,
                 IsDefault = action == ShutdownPlan.Keep,
             };
@@ -205,11 +205,31 @@ internal partial class ShutdownDialog : Window
                     : action == ShutdownPlan.RunInBackground ? "ActionBackground" : "ActionExit");
                 if (action == ShutdownPlan.RunInBackground) button.Style = (Style)FindResource("PrimaryButton");
                 AutomationProperties.SetName(button, loc[label]);
+                // The short label keeps its full meaning for assistive technology.
+                if (label is "Shutdown.Background" or "Shutdown.Back")
+                    AutomationProperties.SetHelpText(button, loc[label == "Shutdown.Back" ? "Shutdown.ReturnToApp" : ShutdownPlan.RunInBackground]);
             }
             button.Click += (_, _) => ClickAction(action);
             Actions.Children.Add(button);
         }
+        FitWidth();
         if (keepFocused) FocusKeep();
+    }
+
+    private const double ActionMinWidth = 104;
+
+    // Same gap between buttons; the top margin separates rows only if a very narrow screen wraps them.
+    private static Thickness Spacing(int index) => new(index == 0 ? 0 : 8, 6, 0, 0);
+
+    // The content takes the width its row of actions needs (labels differ by language and state), never
+    // narrower than the minimum nor wider than the screen, where the row wraps instead of clipping.
+    // It only grows while open, so switching to the shorter confirmation row does not make the window jump.
+    private void FitWidth()
+    {
+        Actions.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+        var available = Math.Max(MinWidth, SystemParameters.WorkArea.Width - 96) - Root.Margin.Left - Root.Margin.Right;
+        var width = Math.Min(Math.Max(Actions.DesiredSize.Width, MinWidth - Root.Margin.Left - Root.Margin.Right), available);
+        Root.Width = double.IsNaN(Root.Width) ? width : Math.Max(Root.Width, width);
     }
 
     private void FocusKeep() => Actions.Children.OfType<Button>().LastOrDefault()?.Focus();
