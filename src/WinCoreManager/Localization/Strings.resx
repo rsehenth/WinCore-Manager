@@ -7997,8 +7997,12 @@ Deseja acessar a página?</value></data>
   <data name="Uninstaller.Ownership.Class.Review" xml:space="preserve"><value>Confirmação adicional</value></data>
   <data name="Uninstaller.Ownership.Class.AppData" xml:space="preserve"><value>Dados do aplicativo</value></data>
   <data name="Uninstaller.Ownership.Class.Protected" xml:space="preserve"><value>Protegido</value></data>
-  <data name="Uninstaller.Ownership.Class.Inconclusive" xml:space="preserve"><value>Associação inconclusiva</value></data>
+  <data name="Uninstaller.Ownership.Class.Inconclusive" xml:space="preserve"><value>Sem evidência mínima de associação</value></data>
   <data name="Uninstaller.Ownership.Class.Unavailable" xml:space="preserve"><value>Operação indisponível</value></data>
+  <data name="Uninstaller.Ownership.Class.Probable" xml:space="preserve"><value>Resíduo provável</value></data>
+  <data name="Uninstaller.Ownership.Class.ManualReview" xml:space="preserve"><value>Inconclusivo · revisão manual</value></data>
+  <data name="Uninstaller.Ownership.Reason.PlausibleName" xml:space="preserve"><value>Somente o nome desta pasta, ou de uma pasta acima dela, em um local conhecido (AppData, ProgramData ou Program Files) liga o item ao aplicativo desinstalado. Nada mais comprova a propriedade: confira o caminho antes de selecionar. A remoção pode apagar dados de outro aplicativo com nome parecido; o item vai para a quarentena e pode ser recuperado.</value></data>
+  <data name="Uninstaller.Review.ContainedItems" xml:space="preserve"><value>{0} · {1} itens</value></data>
   <data name="Uninstaller.Selective.RegistryKtmNotice" xml:space="preserve"><value>As alterações no Registro exigem uma transação segura do Windows (KTM). Se o KTM estiver indisponível, as chaves de Software elegíveis podem receber um backup verificado e permanecem no Registro.</value></data>
   <data name="Uninstaller.Ownership.InconclusiveWarning" xml:space="preserve"><value>Alguns itens selecionados possuem associação inconclusiva com o aplicativo desinstalado. Revise cuidadosamente os arquivos, pastas e itens do Registro antes de continuar.</value></data>
   <data name="Uninstaller.Ownership.Reason.PlausibleAppData" xml:space="preserve"><value>A pasta de dados já existia antes da desinstalação e seu nome ou localização relaciona o item ao aplicativo. A propriedade exclusiva permanece incerta. A remoção pode afetar preferências, registros de atividade ou outros dados.</value></data>

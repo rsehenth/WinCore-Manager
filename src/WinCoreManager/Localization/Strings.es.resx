@@ -14518,10 +14518,22 @@ También puede buscar WinPE Sergei Strelec con su motor de búsqueda preferido.
     <value>Protegido</value>
   </data>
   <data name="Uninstaller.Ownership.Class.Inconclusive" xml:space="preserve">
-    <value>Asociación no concluyente</value>
+    <value>Sin evidencia mínima de asociación</value>
   </data>
   <data name="Uninstaller.Ownership.Class.Unavailable" xml:space="preserve">
     <value>Operación no disponible</value>
+  </data>
+  <data name="Uninstaller.Ownership.Class.Probable" xml:space="preserve">
+    <value>Residuo probable</value>
+  </data>
+  <data name="Uninstaller.Ownership.Class.ManualReview" xml:space="preserve">
+    <value>No concluyente · revisión manual</value>
+  </data>
+  <data name="Uninstaller.Ownership.Reason.PlausibleName" xml:space="preserve">
+    <value>Solo el nombre de esta carpeta, o de una carpeta superior, en una ubicación conocida (AppData, ProgramData o Program Files) vincula el elemento con la aplicación desinstalada. Nada más demuestra la propiedad: revise la ruta antes de seleccionarlo. La eliminación puede borrar datos de otra aplicación con un nombre parecido; el elemento va a la cuarentena y se puede recuperar.</value>
+  </data>
+  <data name="Uninstaller.Review.ContainedItems" xml:space="preserve">
+    <value>{0} · {1} elementos</value>
   </data>
   <data name="Uninstaller.Selective.RegistryKtmNotice" xml:space="preserve">
     <value>Los cambios del Registro requieren una transacción segura de Windows (KTM). Si KTM no está disponible, las claves Software aptas pueden recibir una copia de seguridad verificada y permanecer en el Registro.</value>

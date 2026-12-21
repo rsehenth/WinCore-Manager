@@ -7997,8 +7997,12 @@ Would you like to open the website?</value></data>
   <data name="Uninstaller.Ownership.Class.Review" xml:space="preserve"><value>Additional confirmation</value></data>
   <data name="Uninstaller.Ownership.Class.AppData" xml:space="preserve"><value>App data</value></data>
   <data name="Uninstaller.Ownership.Class.Protected" xml:space="preserve"><value>Protected</value></data>
-  <data name="Uninstaller.Ownership.Class.Inconclusive" xml:space="preserve"><value>Inconclusive association</value></data>
+  <data name="Uninstaller.Ownership.Class.Inconclusive" xml:space="preserve"><value>No minimum association evidence</value></data>
   <data name="Uninstaller.Ownership.Class.Unavailable" xml:space="preserve"><value>Operation unavailable</value></data>
+  <data name="Uninstaller.Ownership.Class.Probable" xml:space="preserve"><value>Probable leftover</value></data>
+  <data name="Uninstaller.Ownership.Class.ManualReview" xml:space="preserve"><value>Inconclusive · manual review</value></data>
+  <data name="Uninstaller.Ownership.Reason.PlausibleName" xml:space="preserve"><value>Only the name of this folder, or of a folder above it, in a known location (AppData, ProgramData or Program Files) links the item to the uninstalled app. Nothing else proves ownership: check the path before selecting. Removal may delete data of another app with a similar name; the item goes to quarantine and can be restored.</value></data>
+  <data name="Uninstaller.Review.ContainedItems" xml:space="preserve"><value>{0} · {1} items</value></data>
   <data name="Uninstaller.Selective.RegistryKtmNotice" xml:space="preserve"><value>Registry changes require a safe Windows transaction (KTM). If KTM is unavailable, eligible Software keys can receive a verified backup and stay in the Registry.</value></data>
   <data name="Uninstaller.Ownership.InconclusiveWarning" xml:space="preserve"><value>Some selected items have an inconclusive association with the uninstalled app. Review the files, folders and Registry items carefully before continuing.</value></data>
   <data name="Uninstaller.Ownership.Reason.PlausibleAppData" xml:space="preserve"><value>The data folder existed before uninstall, and its name or location links the item to the app. Exclusive ownership is uncertain. Removal may affect preferences, activity logs or other data.</value></data>

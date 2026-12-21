@@ -158,6 +158,39 @@ public partial class ResidueScanViewModelTests : IDisposable
     }
 
     [Fact]
+    public void InvestigatedContentsAreGroupedUnderTheirFolderAndStaySelectable()
+    {
+        const string root = @"C:\Data\Fixture", cache = @"C:\Data\Fixture\cache", blob = @"C:\Data\Fixture\cache\a.bin";
+        static ResidueItem Investigated(ResidueCategory category, string path, string? parent, params string[] children) =>
+            new ResidueCandidateEvidence(path, category, category == ResidueCategory.Folder ? ResidueContentKind.Directory
+                : ResidueContentKind.Unknown, "Fixture", Guid.Empty, null, parent, children, [], ResidueInspectionFlags.None,
+                1, null, null, null, null).ToReviewItem(policy: new(ResiduePolicyClass.Exclusive, ResidueConfidence.High,
+                    ResidueOwnership.Exclusive, ResidueRemovalRisk.Routine, ResiduePolicyReason.DirectOwnership,
+                    Guid.NewGuid().ToString("N"), DateTimeOffset.UtcNow.AddHours(1)));
+        var items = new[] { Investigated(ResidueCategory.Folder, root, null, cache),
+            Investigated(ResidueCategory.Folder, cache, root, blob), Investigated(ResidueCategory.File, blob, cache) };
+        var review = new PostUninstallReview(new(Program()), items);
+        var vm = CreateViewModel(new FakeResidueAnalysisService());
+        vm.InitializePostUninstallReview(review, _ => Task.FromResult(review), null);
+        var (folder, sub, file) = (vm.Rows.Single(r => r.Item == items[0]), vm.Rows.Single(r => r.Item == items[1]), vm.Rows.Single(r => r.Item == items[2]));
+
+        Assert.True(vm.FilterRow(folder));
+        Assert.False(vm.FilterRow(sub));
+        Assert.False(vm.FilterRow(file));
+        Assert.Equal((2, 1, 0), (folder.ContainedCount, sub.ContainedCount, file.ContainedCount));
+        vm.ShowFolderContentsCommand.Execute(folder);
+        Assert.True(vm.FilterRow(folder) && vm.FilterRow(sub));
+        Assert.False(vm.FilterRow(file));
+        vm.ShowFolderContentsCommand.Execute(sub);
+        Assert.True(vm.FilterRow(file));
+        vm.ClearFolderFilterCommand.Execute(null);
+        // Collapsed contents stay selectable and counted.
+        file.IsSelected = true;
+        Assert.True(file.IsSelected);
+        Assert.Equal(1, vm.SelectedCount);
+    }
+
+    [Fact]
     public void MixedFolderFilterKeepsSelectionsAndExcludesSimilarSiblingPaths()
     {
         var program = Program();

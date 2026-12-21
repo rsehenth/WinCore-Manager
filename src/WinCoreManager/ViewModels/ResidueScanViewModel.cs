@@ -54,6 +54,21 @@ public partial class ResidueItemRow : ObservableObject
         }
     }
 
+    private int _containedCount;
+
+    /// <summary>Investigated items listed under this folder and shown only when its contents are opened.</summary>
+    internal int ContainedCount
+    {
+        get => _containedCount;
+        set
+        {
+            if (SetProperty(ref _containedCount, value)) OnPropertyChanged(nameof(ItemTitle));
+        }
+    }
+
+    public string ItemTitle => ContainedCount > 0
+        ? LocalizationService.Current.Format("Uninstaller.Review.ContainedItems", ItemName, ContainedCount) : ItemName;
+
     public string CategoryGroupLabel => Item.Category switch
     {
         ResidueCategory.File => LocalizationService.Source("Uninstaller.Residue.GroupFiles"),
@@ -483,11 +498,14 @@ public partial class ResidueScanViewModel : ViewModelBase
         // No app: contexto do dispatcher da UI. Em testes: contexto imediato injetado.
         _ui = uiContext ?? new System.Windows.Threading.DispatcherSynchronizationContext(System.Windows.Threading.Dispatcher.CurrentDispatcher);
 
-        Rows.CollectionChanged += (_, _) => OnRowsChanged();
+        Rows.CollectionChanged += (_, e) => OnRowsChanged(e.Action != System.Collections.Specialized.NotifyCollectionChangedAction.Remove);
     }
 
-    private void OnRowsChanged()
+    private HashSet<string> _listedFolders = new(StringComparer.OrdinalIgnoreCase);
+
+    private void OnRowsChanged(bool regroup)
     {
+        if (regroup) Regroup();
         OnPropertyChanged(nameof(HasRows));
         OnPropertyChanged(nameof(FileCount));
         OnPropertyChanged(nameof(RegistryCount));
@@ -495,6 +513,21 @@ public partial class ResidueScanViewModel : ViewModelBase
         OnPropertyChanged(nameof(ShowRegistryEmpty));
         OnPropertyChanged(nameof(FilesEmptyMessage));
         OnPropertyChanged(nameof(RegistryEmptyMessage));
+    }
+
+    // Removals (cleaned items leave with their contents) keep the grouping; a replaced list is regrouped once.
+    private void Regroup()
+    {
+        // Investigated contents are grouped under their folder row instead of thousands of top-level rows.
+        _listedFolders = Rows.Where(row => !row.Item.IsRegistry && row.Category == ResidueCategory.Folder)
+            .Select(row => row.Item.Location).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var contained = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        foreach (var row in Rows)
+            for (var parent = row.Item.Investigation?.Parent; parent is not null && _listedFolders.Contains(parent);
+                 parent = Path.GetDirectoryName(parent))
+                contained[parent] = contained.GetValueOrDefault(parent) + 1;
+        foreach (var row in Rows)
+            row.ContainedCount = row.Category == ResidueCategory.Folder ? contained.GetValueOrDefault(row.Item.Location) : 0;
     }
 
     /// <summary>Confirmação explícita antes de qualquer exclusão; null ou false cancela.</summary>
@@ -771,9 +804,8 @@ public partial class ResidueScanViewModel : ViewModelBase
         RecountSelected();
     }
 
-    private bool IsVisible(ResidueItemRow row) => _filteredView?.Filter?.Invoke(row) ?? FilterRow(row);
-
-    private IEnumerable<ResidueItemRow> VisibleEligibleRows => Rows.Where(row => row.CanSelect && IsVisible(row));
+    // Selection works on every row in scope, including contents collapsed under their folder.
+    private IEnumerable<ResidueItemRow> VisibleEligibleRows => Rows.Where(row => row.CanSelect && InScope(row));
     private IEnumerable<ResidueItemRow> VisibleBulkRows => VisibleEligibleRows.Where(row => row.CanSelectInBulk);
     private IEnumerable<ResidueItemRow> SelectedEligibleRows => registryTab is null
         ? VisibleEligibleRows.Where(row => row.IsSelected)
@@ -809,9 +841,17 @@ public partial class ResidueScanViewModel : ViewModelBase
         RefreshFilter();
     }
 
-    internal bool FilterRow(object item) => item is not ResidueItemRow row ||
+    internal bool FilterRow(object item) => item is not ResidueItemRow row || InScope(row) && IsListedLevel(row);
+
+    private bool InScope(ResidueItemRow row) =>
         (registryTab is null || row.Item.IsRegistry == registryTab) && MatchesFilters(row) &&
         (_directoryFilter is null || row.Item.IsRegistry || ResiduePathRules.IsSameOrUnder(row.Item.Location, _directoryFilter));
+
+    // A row whose folder is also listed appears only when that folder's contents are open.
+    private bool IsListedLevel(ResidueItemRow row) =>
+        row.Item.Investigation?.Parent is not { } parent || !_listedFolders.Contains(parent) ||
+        _directoryFilter is { } open && (string.Equals(parent, open, StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(row.Item.Location, open, StringComparison.OrdinalIgnoreCase));
 
     private bool MatchesFilters(ResidueItemRow row)
     {

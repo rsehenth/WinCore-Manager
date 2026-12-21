@@ -49,7 +49,6 @@ internal sealed partial class ResidueFileInvestigator(
         private readonly HashSet<string> _otherContainers = new(Paths);
         private readonly HashSet<string> _otherNames = new(Paths);
         private readonly TimeProvider _clock = owner.Clock;
-        private string? _localLow;
         private string? _packageScope;
         private string? _virtualStoreScope;
         private bool _inventoryKnown = inventoryAvailable;
@@ -68,7 +67,6 @@ internal sealed partial class ResidueFileInvestigator(
         internal ResidueFileInvestigation Scan()
         {
             var duration = Stopwatch.StartNew();
-            _localLow = Normalize(Path.Combine(Rules.UserProfile, "AppData", "LocalLow"));
             AddAlias(Program.Name, new(Installation, ResidueDiscoveryBasis.ExactName, Program.Name));
             AddAlias(ResidueNameMatcher.TrimProductName(Program.Name), new(Installation, ResidueDiscoveryBasis.ExactName, Program.Name));
 
@@ -90,7 +88,7 @@ internal sealed partial class ResidueFileInvestigator(
 
             ScanKnownRoot(duration, Key + "ProgramData", Rules.ProgramData);
             ScanKnownRoot(duration, Key + "Local", Rules.AppDataLocal);
-            ScanKnownRoot(duration, Key + "LocalLow", _localLow);
+            ScanKnownRoot(duration, Key + "LocalLow", Rules.AppDataLocalLow);
             ScanKnownRoot(duration, Key + "Roaming", Rules.AppDataRoaming);
             var focus = target.InvestigationFocus;
             if (focus is not null)
@@ -101,8 +99,11 @@ internal sealed partial class ResidueFileInvestigator(
                     scan => CheckDirectObservations(scan, item => ResiduePathRules.IsSameOrUnder(item.Path, focus.Path)),
                     owner.FocusTime, ResidueQuarantineService.MaxTreeEntries);
             }
+            // One identity check per discovered candidate: the per-source budget (4,096) left the tail of a
+            // large discovery (up to CandidateLimit) unvalidated, so those items could never be selected.
             Run(duration, Key + "Validation", null,
-                scan => CheckDirectObservations(scan, item => focus is null || !ResiduePathRules.IsSameOrUnder(item.Path, focus.Path)));
+                scan => CheckDirectObservations(scan, item => focus is null || !ResiduePathRules.IsSameOrUnder(item.Path, focus.Path)),
+                owner.FocusTime, CandidateLimit);
 
             // Data and shortcut references can add provenance to an already visited resource.
             foreach (var (path, associations) in _references)
@@ -598,8 +599,6 @@ internal sealed partial class ResidueFileInvestigator(
             if (Rules.AdditionalProtectedDirectories.Append(Rules.AppBaseDirectory).Any(directory => directory.Length > 0 &&
                 (ResiduePathRules.IsSameOrUnder(path, directory) || ResiduePathRules.IsSameOrUnder(directory, path))))
                 return true;
-            if (_localLow is { } low && StrictlyUnder(path, low) &&
-                restriction == LocalizationService.Source("Message.OutsideTheApprovedScopeUserProfile")) return false;
             if (restriction == LocalizationService.Source("Message.AFolderSharedByWindowsOrMultipleApps") &&
                 (_packageScope is { } package && ResiduePathRules.IsSameOrUnder(path, package) ||
                  _virtualStoreScope is { } virtualStore && ResiduePathRules.IsSameOrUnder(path, virtualStore) ||
