@@ -64,7 +64,15 @@ public sealed partial class ProcessMonitorViewModel
         _detailsId = row.Sample.Id;
         if (previousId != _detailsId) _identity = default;
         UpdateDetails(row);
-        if (!_active || Tab != 1 || row.Exited || !row.Sample.Id.Verified) return;
+        if (!row.Exited && !row.Sample.Id.Verified)
+        {
+            // Windows refused even a limited query: report that denial instead of a check that never ends.
+            var refused = row.Sample.Protection == ProcessProtection.Restricted ? ProcessOutcome.AccessDenied : ProcessOutcome.Blocked;
+            SetActionVerdicts(refused, refused);
+            UpdateDetails(row);
+            return;
+        }
+        if (!_active || Tab != 1 || row.Exited) return;
         var detail = new CancellationTokenSource();
         _detail = detail;
         _readingDetail = ReadDetailAsync(_readingDetail, row, detail);

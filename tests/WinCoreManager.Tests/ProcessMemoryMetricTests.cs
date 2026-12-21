@@ -215,6 +215,12 @@ public sealed class ProcessMemoryMetricTests
                 Assert.Contains($"{ProcessMonitorViewModel.L("Private")}: {ProcessMonitorViewModel.Bytes(420UL << 20)}", monitor.Details);
                 Assert.Contains(monitor.Advanced, field => field.Label == ProcessMonitorViewModel.L("WorkingSet") && field.Value == browserRow.WorkingSetText);
                 Assert.Contains(monitor.Advanced, field => field.Label == ProcessMonitorViewModel.L("Private") && field.Value == ProcessMonitorViewModel.Bytes(420UL << 20));
+
+                // A process Windows refuses to inspect reports the denial, not a check that never ends.
+                monitor.Selected = byPid[103];
+                Assert.Equal(ProcessMonitorViewModel.L("Outcome.AccessDenied"), monitor.TerminateActionHelp);
+                Assert.Equal(ProcessMonitorViewModel.L("Outcome.AccessDenied"), monitor.CloseActionHelp);
+                Assert.False(monitor.MayAct);
             }
             finally { await monitor.CloseAsync(); }
         });
