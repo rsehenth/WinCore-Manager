@@ -79,7 +79,7 @@ internal static partial class Program
         log.Add(FormattableString.Invariant($"header: export {saveBounds.Width:F0} DIPs, contrast {contrast:F2}:1, Tab Export -> Sensors"));
         await Capture("02-categorias");
 
-        var board = Descendants<Expander>(page).Single(item => item.DataContext is HardwareSection section &&
+        var board = Descendants<Expander>(page).Single(item => item.IsVisible && item.DataContext is HardwareSection section &&
             section.Title == LocalizationService.Source("Message.MotherboardAndFirmware"));
         await Capture("02b-ordem-categorias", Expand("Message.Storage"));
         board.IsExpanded = true;
@@ -87,7 +87,7 @@ internal static partial class Program
 
         vm.ShowListViewCommand.Execute(null);
         await Settle(160);
-        var list = (ItemsControl)page.FindName("HardwareSections");
+        var list = (ItemsControl)page.FindName("HardwareFullList");
         var titles = list.Items.Cast<HardwareSection>().Select(section => section.Title).ToArray();
         if (titles.Distinct().Count() != titles.Length ||
             Array.IndexOf(titles, LocalizationService.Source("Hardware.Motherboard")) >=
@@ -129,7 +129,8 @@ internal static partial class Program
         log.Add("Sensors navigation and return preserved the inventory and selected view.");
         await File.WriteAllLinesAsync(Path.Combine(validation, $"{tag}-visual.log"), log);
 
-        Expander Expand(string key) => Descendants<Expander>(page).Single(item =>
+        // Category and full list keep their own cards; only the visible view counts.
+        Expander Expand(string key) => Descendants<Expander>(page).Single(item => item.IsVisible &&
             item.DataContext is HardwareSection section && section.Title == LocalizationService.Source(key));
     }
 
