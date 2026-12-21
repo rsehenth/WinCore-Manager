@@ -12180,7 +12180,7 @@ La valoración no indica el rendimiento en juegos concretos ni identifica cuello
     <value>La identidad se verificará de nuevo cuando solicite una acción.</value>
   </data>
   <data name="ProcessMonitor.Action.Policy" xml:space="preserve">
-    <value>La directiva exige una identidad y una aplicación verificadas, la misma sesión y usuario, y ninguna protección u operación en conflicto.</value>
+    <value>La directiva exige una identidad y una aplicación verificadas, el mismo usuario fuera de la sesión de servicios, y ninguna protección u operación en conflicto.</value>
   </data>
   <data name="ProcessMonitor.ConfirmRisk" xml:space="preserve">
     <value>Se pueden perder datos sin guardar. Confirme los destinos siguientes. El conjunto se comprobará de nuevo antes de actuar.</value>
@@ -13376,10 +13376,10 @@ También puede buscar WinPE Sergei Strelec con su motor de búsqueda preferido.
     <value>El proceso pertenece a otro usuario.</value>
   </data>
   <data name="ProcessMonitor.Outcome.DifferentSession" xml:space="preserve">
-    <value>El proceso pertenece a otra sesión o a una sesión de servicio.</value>
+    <value>El proceso pertenece a la sesión de servicios de Windows.</value>
   </data>
   <data name="ProcessMonitor.Outcome.ElevatedTarget" xml:space="preserve">
-    <value>El proceso se inició con elevación.</value>
+    <value>El proceso se inició con elevación. Ejecute WinCore Manager como administrador para finalizarlo.</value>
   </data>
   <data name="Settings.Execution.Standard" xml:space="preserve">
     <value>Ejecutándose en modo estándar</value>

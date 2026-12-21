@@ -123,11 +123,8 @@ public sealed class ProcessMonitorAuditTests
             var self = Assert.Single(frame.Samples, s => s.Id.Pid == Environment.ProcessId);
             var (selfPlan, selfOutcome) = actions.Prepare(self, ProcessAction.Terminate, CancellationToken.None);
             Assert.Null(selfPlan);
-            // The native token check rejects elevated targets before the executable policy.
-            using var selfHandle = ProcessNative.Open(ProcessNative.Query, false, self.Id.Pid);
-            Assert.False(selfHandle.IsInvalid);
-            var selfElevated = Assert.IsType<bool>(ProcessNative.Identity(selfHandle).Elevated);
-            Assert.Equal(selfElevated ? ProcessOutcome.ElevatedTarget : ProcessOutcome.Blocked, selfOutcome);
+            // Elevated or not, the own process is refused by policy.
+            Assert.Equal(ProcessOutcome.Blocked, selfOutcome);
 
             var labSample = Assert.Single(frame.Samples, s => s.Id.Pid == lab.Id);
             Assert.True(labSample.Id.Verified);
@@ -183,16 +180,7 @@ public sealed class ProcessMonitorAuditTests
             var app = Assert.Single(frame.Samples, s => s.Id.Pid == lab.Id);
             var actions = new ProcessActions(inventory, new ProcessMetadata());
 
-            using (var self = ProcessNative.Open(ProcessNative.Query, false, Environment.ProcessId))
-            {
-                // An elevated test host starts an elevated fixture, which the policy never ends.
-                if (ProcessNative.Identity(self).Elevated == true)
-                {
-                    Assert.Equal(ProcessOutcome.ElevatedTarget, actions.Prepare(app, ProcessAction.Tree, CancellationToken.None).Outcome);
-                    return;
-                }
-            }
-
+            // An elevated test host starts an elevated fixture of the same user, which is now ended like any other.
             // No window rules out only a normal close; the process itself can still be ended.
             Assert.Equal(ProcessOutcome.NoWindow, actions.Prepare(app, ProcessAction.Close, CancellationToken.None).Outcome);
             Assert.Equal(ProcessOutcome.Ready, actions.Prepare(app, ProcessAction.Terminate, CancellationToken.None).Outcome);

@@ -6995,7 +6995,7 @@ The rating does not indicate performance in specific games or identify bottlenec
   <data name="ProcessMonitor.Action.Terminate" xml:space="preserve"><value>End process</value></data>
   <data name="ProcessMonitor.Action.Tree" xml:space="preserve"><value>End tree</value></data>
   <data name="ProcessMonitor.Action.Available" xml:space="preserve"><value>The identity will be verified again when you request an action.</value></data>
-  <data name="ProcessMonitor.Action.Policy" xml:space="preserve"><value>Policy requires verified identity and app, the same session and user, and no protection or conflicting operation.</value></data>
+  <data name="ProcessMonitor.Action.Policy" xml:space="preserve"><value>Policy requires verified identity and app, the same user outside the service session, and no protection or conflicting operation.</value></data>
   <data name="ProcessMonitor.ConfirmRisk" xml:space="preserve"><value>Unsaved data can be lost. Confirm the targets below. The set will be checked again before acting.</value></data>
   <data name="ProcessMonitor.Outcome.Closed" xml:space="preserve"><value>Normal exit confirmed</value></data>
   <data name="ProcessMonitor.Outcome.Terminated" xml:space="preserve"><value>Forced exit confirmed</value></data>
@@ -7617,8 +7617,8 @@ Would you like to open the website?</value></data>
   <data name="ProcessMonitor.Outcome.SecurityComponent" xml:space="preserve"><value>The process belongs to a protected security application.</value></data>
   <data name="ProcessMonitor.Outcome.SecurityUnverified" xml:space="preserve"><value>The security applications registered with Windows could not be verified.</value></data>
   <data name="ProcessMonitor.Outcome.DifferentOwner" xml:space="preserve"><value>The process belongs to another user.</value></data>
-  <data name="ProcessMonitor.Outcome.DifferentSession" xml:space="preserve"><value>The process belongs to another session or to a service session.</value></data>
-  <data name="ProcessMonitor.Outcome.ElevatedTarget" xml:space="preserve"><value>The process was started with elevation.</value></data>
+  <data name="ProcessMonitor.Outcome.DifferentSession" xml:space="preserve"><value>The process belongs to the Windows service session.</value></data>
+  <data name="ProcessMonitor.Outcome.ElevatedTarget" xml:space="preserve"><value>The process was started with elevation. Run WinCore Manager as administrator to end it.</value></data>
   <data name="Settings.Execution.Standard" xml:space="preserve"><value>Running in Standard Mode</value></data>
   <data name="Settings.Execution.Admin" xml:space="preserve"><value>Running in Administrator Mode</value></data>
   <data name="About.FeatureProcessMonitorDetails" xml:space="preserve"><value>Monitors CPU, RAM, GPU where supported, and I/O in real time. Shows process details and recommendations and supports supervised termination of eligible apps.</value></data>

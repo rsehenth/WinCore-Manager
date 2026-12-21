@@ -6995,7 +6995,7 @@ A classificação não indica desempenho em jogos específicos nem identifica ga
   <data name="ProcessMonitor.Action.Terminate" xml:space="preserve"><value>Finalizar processo</value></data>
   <data name="ProcessMonitor.Action.Tree" xml:space="preserve"><value>Finalizar árvore</value></data>
   <data name="ProcessMonitor.Action.Available" xml:space="preserve"><value>A identidade será verificada novamente ao solicitar uma ação.</value></data>
-  <data name="ProcessMonitor.Action.Policy" xml:space="preserve"><value>A política exige identidade e aplicativo reconhecidos, mesma sessão e usuário, e ausência de proteção ou operação incompatível.</value></data>
+  <data name="ProcessMonitor.Action.Policy" xml:space="preserve"><value>A política exige identidade e aplicativo reconhecidos, o mesmo usuário fora da sessão de serviços, e ausência de proteção ou operação incompatível.</value></data>
   <data name="ProcessMonitor.ConfirmRisk" xml:space="preserve"><value>Dados não salvos podem ser perdidos. Confirme os alvos abaixo. O conjunto será verificado de novo antes de agir.</value></data>
   <data name="ProcessMonitor.Outcome.Closed" xml:space="preserve"><value>Encerramento normal confirmado</value></data>
   <data name="ProcessMonitor.Outcome.Terminated" xml:space="preserve"><value>Encerramento forçado confirmado</value></data>
@@ -7617,8 +7617,8 @@ Deseja acessar a página?</value></data>
   <data name="ProcessMonitor.Outcome.SecurityComponent" xml:space="preserve"><value>O processo pertence a um aplicativo de segurança protegido.</value></data>
   <data name="ProcessMonitor.Outcome.SecurityUnverified" xml:space="preserve"><value>Não foi possível verificar os aplicativos de segurança registrados no Windows.</value></data>
   <data name="ProcessMonitor.Outcome.DifferentOwner" xml:space="preserve"><value>O processo pertence a outro usuário.</value></data>
-  <data name="ProcessMonitor.Outcome.DifferentSession" xml:space="preserve"><value>O processo pertence a outra sessão ou a uma sessão de serviço.</value></data>
-  <data name="ProcessMonitor.Outcome.ElevatedTarget" xml:space="preserve"><value>O processo foi iniciado com elevação.</value></data>
+  <data name="ProcessMonitor.Outcome.DifferentSession" xml:space="preserve"><value>O processo pertence à sessão de serviços do Windows.</value></data>
+  <data name="ProcessMonitor.Outcome.ElevatedTarget" xml:space="preserve"><value>O processo foi iniciado com elevação. Execute o WinCore Manager como administrador para encerrá-lo.</value></data>
   <data name="Settings.Execution.Standard" xml:space="preserve"><value>Rodando em Modo Padrão</value></data>
   <data name="Settings.Execution.Admin" xml:space="preserve"><value>Rodando em Modo Administrador</value></data>
   <data name="About.FeatureProcessMonitorDetails" xml:space="preserve"><value>Acompanha CPU, RAM, GPU quando suportada e E/S em tempo real. Mostra detalhes dos processos e recomendações e permite encerrar aplicativos elegíveis com supervisão.</value></data>

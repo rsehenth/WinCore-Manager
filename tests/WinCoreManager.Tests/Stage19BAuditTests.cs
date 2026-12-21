@@ -229,15 +229,31 @@ public sealed class Stage19BAuditTests
         runtime.TargetIdentity = ("S-1-5-21-OTHER", 1, false);
         Assert.Equal(ProcessOutcome.DifferentOwner, actions.CheckTarget(appSample, CancellationToken.None).Terminate);
 
-        runtime.TargetIdentity = ("S-1-5-21-100", 2, false);
+        // Session 0 hosts services; another interactive session of the same user is not a reason to refuse.
+        runtime.TargetIdentity = ("S-1-5-21-100", 0, false);
         Assert.Equal(ProcessOutcome.DifferentSession, actions.CheckTarget(appSample, CancellationToken.None).Terminate);
+        runtime.TargetIdentity = ("S-1-5-21-100", 2, false);
+        Assert.Equal(ProcessOutcome.Ready, actions.CheckTarget(appSample, CancellationToken.None).Terminate);
 
+        // A standard WinCore cannot end an elevated process and says so.
         runtime.TargetIdentity = ("S-1-5-21-100", 1, true);
         Assert.Equal(ProcessOutcome.ElevatedTarget, actions.CheckTarget(appSample, CancellationToken.None).Terminate);
-
         runtime.TargetIdentity = ("S-1-5-21-100", 1, false);
         runtime.TargetIntegrity = 0x3000;
         Assert.Equal(ProcessOutcome.IntegrityMismatch, actions.CheckTarget(appSample, CancellationToken.None).Terminate);
+
+        // Run as administrator, an elevated app of the same user is a common target (close and end).
+        runtime.CurrentIdentity = ("S-1-5-21-100", 1, true);
+        runtime.CurrentIntegrity = 0x3000;
+        runtime.TargetIdentity = ("S-1-5-21-100", 1, true);
+        Assert.Equal((ProcessOutcome.Ready, ProcessOutcome.Ready), actions.CheckTarget(appSample, CancellationToken.None));
+        // System integrity stays out of reach even for an administrator.
+        runtime.TargetIntegrity = 0x4000;
+        Assert.Equal(ProcessOutcome.IntegrityMismatch, actions.CheckTarget(appSample, CancellationToken.None).Terminate);
+        runtime.TargetIntegrity = 0x3000;
+        // A real denial from Windows is reported as access denied, not as a policy block.
+        runtime.DenyOpenTerminate = true;
+        Assert.Equal(ProcessOutcome.AccessDenied, actions.CheckTarget(appSample, CancellationToken.None).Terminate);
     }
 
     [Fact]

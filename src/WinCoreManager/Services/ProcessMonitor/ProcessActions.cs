@@ -292,8 +292,10 @@ internal sealed class ProcessActions(IProcessInventory inventory, ProcessMetadat
         if (current.Owner is null || current.Session is null || target.Owner is null ||
             target.Session is null || target.Elevated is null) return ProcessOutcome.AccessDenied;
         if (target.Owner != current.Owner) return ProcessOutcome.DifferentOwner;
-        if (target.Session != current.Session || target.Session == 0) return ProcessOutcome.DifferentSession;
-        if (target.Elevated == true) return ProcessOutcome.ElevatedTarget;
+        // Session 0 hosts services; another interactive session of the same user is still that user's process.
+        if (target.Session == 0) return ProcessOutcome.DifferentSession;
+        // Elevation is only an obstacle when WinCore itself is not elevated: Windows would deny it anyway.
+        if (target.Elevated == true && current.Elevated != true) return ProcessOutcome.ElevatedTarget;
         if (member.Id.Pid == Environment.ProcessId || member.IsMemoryCompression ||
             ProtectedExecutable(member.Executable) || ProcessKnowledge.IsWindowsPath(livePath))
             return ProcessOutcome.Blocked;
@@ -317,7 +319,8 @@ internal sealed class ProcessActions(IProcessInventory inventory, ProcessMetadat
             _runtime.ReadCurrentIdentity(), identity);
         if (decision != ProcessOutcome.Ready) return decision;
         var (own, target) = _runtime.ReadIntegrity(handle);
-        if (own is null || target is null || target >= 0x3000 || target > own) return ProcessOutcome.IntegrityMismatch;
+        // High integrity (0x3000) is fine at or below the own level; System integrity (0x4000) is never a target.
+        if (own is null || target is null || target >= 0x4000 || target > own) return ProcessOutcome.IntegrityMismatch;
         stamp = new(default, identity.Owner!, identity.Session!.Value, target.Value);
         return ProcessOutcome.Ready;
     }
