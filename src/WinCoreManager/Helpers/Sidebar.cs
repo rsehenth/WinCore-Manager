@@ -37,7 +37,7 @@ public static class Sidebar
     public static bool GetIsFocusCueVisible(DependencyObject element) => (bool)element.GetValue(IsFocusCueVisibleProperty);
 
     // A press (even one cancelled by dragging away) hides the cue; it returns on the next keyboard focus change.
-    private static void OnPointerDown(object sender, EventArgs e)
+    private static void OnPointerDown(object? sender, EventArgs e)
     {
         if (sender is not DependencyObject item || !GetShowFocusLayer(item)) return;
         item.SetValue(PointerPressedProperty, true);
