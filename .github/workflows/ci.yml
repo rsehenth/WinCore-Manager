@@ -124,6 +124,10 @@ jobs:
               $baselineVersion = '1.1.4'
               $expected = 'F0B86D32715D284AE9722421A78920DD2102D6523D4774AD0B076C3744DB4510'
             }
+            '1.1.6' {
+              $baselineVersion = '1.1.5'
+              $expected = 'B4CE2EA249E73B84B46EF13C83A0BD4ABF7A52611B637018AACECD5E88913A86'
+            }
           }
           if ($baselineVersion) {
             $name = "WinCoreManager-$baselineVersion-win-x64-setup.exe"
