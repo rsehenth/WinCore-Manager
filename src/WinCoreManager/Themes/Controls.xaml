@@ -1019,6 +1019,8 @@
                         <MultiTrigger>
                             <MultiTrigger.Conditions>
                                 <Condition Property="h:Sidebar.ShowFocusLayer" Value="True" />
+                                <!-- Só foco vindo do teclado: um clique cancelado por arraste não deixa contorno. -->
+                                <Condition Property="h:Sidebar.IsFocusCueVisible" Value="True" />
                                 <Condition Property="IsKeyboardFocused" Value="True" />
                                 <Condition Property="ToggleButton.IsChecked" Value="False" />
                                 <Condition Property="IsPressed" Value="False" />

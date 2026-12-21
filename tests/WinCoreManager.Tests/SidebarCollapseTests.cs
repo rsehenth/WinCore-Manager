@@ -180,6 +180,56 @@ public sealed partial class StartupPresentationTests
     });
 
     [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task Pressing_and_dragging_off_a_nav_item_leaves_no_focus_ring_but_keyboard_focus_shows_it(bool collapsed) =>
+        WpfTestThread.Run(async () =>
+    {
+        LocalizationService.Current.Apply("pt-BR");
+        var screens = new ScreenFixture();
+        screens.Settings.Settings.SidebarCollapsed = collapsed;
+        var vm = screens.CreateMain();
+        var window = SidebarWindow(vm);
+        try
+        {
+            window.UpdateLayout();
+            var panel = Assert.IsType<Border>(window.FindName("SidebarPanel"));
+            var buttons = Descendants<RadioButton>(panel).ToList();
+            var selected = buttons.Single(button => button.IsChecked == true);
+            var pressed = buttons.Last(button => button.IsChecked != true);
+            // The last input device decides like WPF's own focus visual; synthetic events do not update it.
+            var device = typeof(InputManager).GetProperty(nameof(InputManager.MostRecentInputDevice))!;
+            var previous = InputManager.Current.MostRecentInputDevice;
+            try
+            {
+                // Mouse down, then focus, then the press is cancelled by dragging away: no click and no ring.
+                device.SetValue(InputManager.Current, Mouse.PrimaryDevice);
+                pressed.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Left) { RoutedEvent = Mouse.PreviewMouseDownEvent });
+                pressed.RaiseEvent(new KeyboardFocusChangedEventArgs(Keyboard.PrimaryDevice, 0, null, pressed) { RoutedEvent = Keyboard.GotKeyboardFocusEvent });
+                Assert.False(Sidebar.GetIsFocusCueVisible(pressed));
+                Assert.NotEqual(true, pressed.IsChecked);
+                Assert.True(selected.IsChecked);
+                pressed.RaiseEvent(new KeyboardFocusChangedEventArgs(Keyboard.PrimaryDevice, 0, pressed, null) { RoutedEvent = Keyboard.LostKeyboardFocusEvent });
+
+                // Returning with a mouse click restores focus without a ring as well.
+                pressed.RaiseEvent(new KeyboardFocusChangedEventArgs(Keyboard.PrimaryDevice, 0, null, pressed) { RoutedEvent = Keyboard.GotKeyboardFocusEvent });
+                Assert.False(Sidebar.GetIsFocusCueVisible(pressed));
+                pressed.RaiseEvent(new KeyboardFocusChangedEventArgs(Keyboard.PrimaryDevice, 0, pressed, null) { RoutedEvent = Keyboard.LostKeyboardFocusEvent });
+
+                // Real keyboard navigation keeps the visible focus cue.
+                device.SetValue(InputManager.Current, Keyboard.PrimaryDevice);
+                pressed.RaiseEvent(new KeyboardFocusChangedEventArgs(Keyboard.PrimaryDevice, 0, null, pressed) { RoutedEvent = Keyboard.GotKeyboardFocusEvent });
+                Assert.True(Sidebar.GetIsFocusCueVisible(pressed));
+                pressed.RaiseEvent(new KeyboardFocusChangedEventArgs(Keyboard.PrimaryDevice, 0, pressed, null) { RoutedEvent = Keyboard.LostKeyboardFocusEvent });
+                Assert.False(Sidebar.GetIsFocusCueVisible(pressed));
+            }
+            finally { device.SetValue(InputManager.Current, previous); }
+            await Task.CompletedTask;
+        }
+        finally { window.Close(); }
+    });
+
+    [Theory]
     [InlineData(420)] // janela mínima: a navegação não cabe e rolaria
     public Task Collapsed_icons_are_never_clipped_even_when_the_navigation_scrolls(double height) => WpfTestThread.Run(async () =>
     {
