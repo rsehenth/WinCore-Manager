@@ -26,7 +26,7 @@ public partial class DashboardPage : UserControl
         var language = LocalizationService.Current;
         dashboard.Activation.ActivateCommand.Execute(() =>
             LocalizedDialog.Confirm(Window.GetWindow(this), language["WindowsCard.Title"],
-                language["WindowsCard.Confirm"], "WindowsCard.OpenRepository"));
+                language["WindowsCard.Confirm"], "WindowsCard.OpenRepository", symbol: "external"));
     }
 
     private void OpenWindowsEvents(object sender, RoutedEventArgs e)

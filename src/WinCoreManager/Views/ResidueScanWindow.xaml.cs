@@ -27,13 +27,13 @@ public partial class ResidueScanWindow : Window
         Closing += OnClosing;
         _viewModel.ConfirmAdditionalConsent = row => LocalizedDialog.Confirm(this,
             LocalizationService.Current["Uninstaller.Ownership.ConfirmTitle"],
-            LocalizationService.Current.Format("Uninstaller.Ownership.ConfirmBody", row.Location, row.ConsentExplanation));
+            LocalizationService.Current.Format("Uninstaller.Ownership.ConfirmBody", row.Location, row.ConsentExplanation), symbol: "attention");
         _viewModel.ConfirmFolderEligibleConsent = (folder, eligibleCount, blockedCount, hasInconclusive) =>
             LocalizedDialog.Confirm(this,
                 LocalizationService.Current["Uninstaller.Review.ConfirmFolderEligibleTitle"],
                 LocalizationService.Current.Format(
                     hasInconclusive ? "Uninstaller.Review.ConfirmFolderEligibleBodyInconclusive" : "Uninstaller.Review.ConfirmFolderEligibleBody",
-                    folder, eligibleCount, blockedCount));
+                    folder, eligibleCount, blockedCount), symbol: "folder+inspect");
         Closed += (_, _) =>
         {
             _viewModel.ConfirmAdditionalConsent = null;
@@ -178,7 +178,7 @@ public partial class ResidueScanWindow : Window
     private static bool AskOpenLocation(Window owner, string path) =>
         LocalizedDialog.Confirm(owner,
             LocalizationService.Source("Message.Supervised.OpenLocationTitle"),
-            LocalizationService.Source("Message.Supervised.OpenLocationMessage0", path))
+            LocalizationService.Source("Message.Supervised.OpenLocationMessage0", path), symbol: "external")
         && App.Services.GetRequiredService<IExternalNavigation>().OpenFileLocation(path);
 
     private static bool ShowConfirmation(Window owner, ResidueCleanupConfirmationRequest request) =>
@@ -186,7 +186,7 @@ public partial class ResidueScanWindow : Window
 
     private static bool AskOverwrite(Window owner, QuarantineEntry entry) => LocalizedDialog.Confirm(owner,
         LocalizationService.Source("Message.RestoreFromQuarantine"),
-        LocalizationService.Source("Message.AnItemAlreadyExistsAtTheOriginalLocation2", entry.OriginalPath));
+        LocalizationService.Source("Message.AnItemAlreadyExistsAtTheOriginalLocation2", entry.OriginalPath), symbol: "archive+restore");
 
     private void OnResultTabChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
     {
@@ -231,7 +231,7 @@ public partial class ResidueScanWindow : Window
         catch (System.Runtime.InteropServices.ExternalException)
         {
             LocalizedDialog.Inform(this, LocalizationService.Source("Uninstaller.Review.CopyPath"),
-                LocalizationService.Source("Uninstaller.Review.CopyFailed"));
+                LocalizationService.Source("Uninstaller.Review.CopyFailed"), symbol: "failure");
         }
     }
 
@@ -244,7 +244,7 @@ public partial class ResidueScanWindow : Window
             : navigation.OpenFileLocation(row.Item.Location);
         if (!opened)
             LocalizedDialog.Inform(this, LocalizationService.Source("Uninstaller.Review.OpenLocation"),
-                LocalizationService.Source("Uninstaller.Review.OpenFailed"));
+                LocalizationService.Source("Uninstaller.Review.OpenFailed"), symbol: "failure");
     }
 
     private async void OnLoaded(object sender, RoutedEventArgs e)

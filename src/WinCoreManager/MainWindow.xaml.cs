@@ -89,7 +89,7 @@ public partial class MainWindow : Window
         viewModel.Updates.FailureReviewRequested += QueueFailureReview;
         viewModel.Startup.RequestAdministratorRestart = viewModel.Settings.RequestAdministratorRestart;
         viewModel.Maintenance.CancelConfirmHandler ??= (title, message) => Task.FromResult(
-            LocalizedDialog.Confirm(this, title, message, "Maintenance.CancelTerminate"));
+            LocalizedDialog.Confirm(this, title, message, "Maintenance.CancelTerminate", symbol: "attention"));
         var loc = LocalizationService.Current;
         viewModel.Essentials.ConfirmInstallation = packages => LocalizedDialog.Confirm(this, loc["Functional.AppConfirmTitle"],
             loc["Functional.AppConfirm"] + Environment.NewLine + Environment.NewLine +
@@ -98,7 +98,7 @@ public partial class MainWindow : Window
                 CuratedAppInstallation.FeatureSource => $"{package.Name} · {loc["AppHub.MethodFeature"]}",
                 CuratedAppInstallation.OfficialSource => $"{package.Name} {package.AvailableVersion} · {loc["AppHub.MethodOfficial"]}",
                 _ => $"{package.Name} ({package.Id} · {package.Source})",
-            })), "AppHub.Install");
+            })), "AppHub.Install", symbol: "download");
         viewModel.Essentials.AppHub?.UpdateAvailability();
         if (viewModel.Privacy is { } privacy)
         {
@@ -109,17 +109,17 @@ public partial class MainWindow : Window
                     loc[option.DeviceScope ? "Functional.ScopeDevice" : "Functional.ScopeUser"],
                     loc[undo ? "Privacy16.ConfirmRestore" : "Privacy16.ConfirmPolicy"],
                     option.Id == "advertising-id" ? loc["Privacy16.Impact.advertising-id"] : "",
-                    loc["Functional.PrivacyVerifyNote"]), undo ? "Common.Undo" : "Functional.ApplyPrivacy");
+                    loc["Functional.PrivacyVerifyNote"]), undo ? "Common.Undo" : "Functional.ApplyPrivacy", symbol: undo ? "shield+restore" : "shield+repair");
             privacy.ConfirmServiceChange = (service, target) => LocalizedDialog.Confirm(this,
                 $"{loc[$"Privacy.Service.{service.Name}.Name"]} ({service.Name})", string.Join(Environment.NewLine + Environment.NewLine,
                     loc[$"Privacy.ServiceStart.{service.StartMode}"] + " → " +
                         (target is { } mode ? loc[$"Privacy.ServiceStart.{mode}"] : loc["Privacy.Services.RestoreOriginal"]),
                     loc[$"Privacy.Service.{service.Name}.Effect"], loc["Privacy.Services.ConfirmNote"]),
-                target is null ? "Common.Undo" : "Privacy.Services.Apply");
+                target is null ? "Common.Undo" : "Privacy.Services.Apply", symbol: "system+repair");
             privacy.ConfirmServiceControl = (service, action) => LocalizedDialog.Confirm(this,
                 $"{loc[$"Privacy.Service.{service.Name}.Name"]} ({service.Name})", string.Join(Environment.NewLine + Environment.NewLine,
                     loc[$"Privacy.ServiceControlConfirm.{action}"], loc[$"Privacy.Service.{service.Name}.Effect"], loc["Privacy.Services.ControlNote"]),
-                $"Privacy.ServiceControl.{action}");
+                $"Privacy.ServiceControl.{action}", symbol: "power");
         }
         var workArea = SystemParameters.WorkArea;
         MinWidth = Math.Min(MinWidth, workArea.Width);
@@ -333,7 +333,7 @@ public partial class MainWindow : Window
             }
             if (confirmation.RememberAdministratorStartup && !viewModel.Settings.TrySetAlwaysRunAsAdministrator(true))
             {
-                LocalizedDialog.Inform(this, loc["Administrator.Restart"], loc["Administrator.PreferenceSaveFailed"]);
+                LocalizedDialog.Inform(this, loc["Administrator.Restart"], loc["Administrator.PreferenceSaveFailed"], symbol: "failure");
                 return;
             }
 
@@ -345,7 +345,7 @@ public partial class MainWindow : Window
 
         if (result == AdministratorRestartResult.Transferred) CloseWithReason(WindowCloseReason.AdministratorRestart);
         else if (result == AdministratorRestartResult.Failed)
-            LocalizedDialog.Inform(this, loc["Administrator.Required"], loc["Administrator.RestartFailed"]);
+            LocalizedDialog.Inform(this, loc["Administrator.Required"], loc["Administrator.RestartFailed"], symbol: "failure");
     }
 
     private void UpdateNotificationPopupMaxHeight()

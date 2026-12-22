@@ -3,20 +3,30 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:ClassModifier="internal"
         xmlns:loc="clr-namespace:WinCoreManager.Localization"
+        xmlns:c="clr-namespace:WinCoreManager.Components"
         Title="{loc:Localized DialogTitle}"
         Language="{Binding Language, Source={x:Static loc:LocalizationService.Current}}"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
-        SizeToContent="Height" Width="500" MaxHeight="420"
+        SizeToContent="Height" Width="500"
         ResizeMode="NoResize" Background="{DynamicResource WindowBgBrush}">
     <DockPanel Margin="20">
         <WrapPanel x:Name="Actions" DockPanel.Dock="Bottom" HorizontalAlignment="Right" Margin="0,20,0,0">
             <Button x:Name="CancelButton" Content="{loc:Loc UI.Cancel}" IsCancel="True" IsDefault="True" Margin="0,0,10,0" />
             <Button x:Name="AcceptButton" Click="Accept" />
         </WrapPanel>
-        <ScrollViewer VerticalScrollBarVisibility="Auto" MaxHeight="270">
-            <StackPanel>
-                <TextBlock Text="{loc:Localized Message}" Foreground="{DynamicResource TextPrimaryBrush}"
-                           TextWrapping="Wrap" FontSize="14" />
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <c:WcSymbol x:Name="Glyph" Width="40" Height="40" Margin="0,0,16,0" VerticalAlignment="Top" />
+                <StackPanel Grid.Column="1">
+                    <TextBlock Text="{loc:Localized DialogTitle}" Foreground="{DynamicResource TextPrimaryBrush}"
+                               FontFamily="{StaticResource FontDisplay}" FontSize="18" FontWeight="SemiBold"
+                               TextWrapping="Wrap" Margin="0,0,0,8" />
+                    <TextBlock Text="{loc:Localized Message}" Foreground="{DynamicResource TextPrimaryBrush}"
+                               TextWrapping="Wrap" FontSize="14" />
                 <StackPanel x:Name="AdministratorStartupOption" Margin="0,16,0,0" Visibility="Collapsed">
                     <CheckBox x:Name="RememberAdministratorOption"
                               AutomationProperties.HelpText="{loc:Loc Administrator.PreferenceHint}">
@@ -25,7 +35,8 @@
                     <TextBlock Text="{loc:Loc Administrator.PreferenceHint}" Style="{StaticResource CaptionText}"
                                Margin="0,5,0,0" TextWrapping="Wrap" />
                 </StackPanel>
-            </StackPanel>
+                </StackPanel>
+            </Grid>
         </ScrollViewer>
     </DockPanel>
 </Window>

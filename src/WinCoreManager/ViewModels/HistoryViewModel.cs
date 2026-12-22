@@ -176,7 +176,7 @@ public partial class HistoryViewModel : ViewModelBase
     {
         if (!LocalizedDialog.Confirm(Application.Current?.MainWindow,
             LocalizationService.Source("Message.ClearHistory"),
-            LocalizationService.Source("Message.PermanentlyRemoveAllHistoryRecords")))
+            LocalizationService.Source("Message.PermanentlyRemoveAllHistoryRecords"), symbol: "history+remove"))
         {
             return;
         }

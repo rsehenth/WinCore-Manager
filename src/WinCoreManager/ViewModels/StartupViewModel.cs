@@ -32,7 +32,7 @@ internal sealed class WindowsStartupConfirmation : IStartupConfirmation
         if (!Environment.IsPrivilegedProcess && intents.Any(intent => intent.Entry.RequiresElevation))
             message += "\n\n" + LocalizationService.Source("Startup.ElevationRequiredNote");
         return LocalizedDialog.Confirm(System.Windows.Application.Current.MainWindow,
-            LocalizationService.Source("Message.Startup"), message);
+            LocalizationService.Source("Message.Startup"), message, symbol: "power");
     }
 
     private static bool ConfirmMessage(string name, bool enable, string? changeNote, bool requiresElevation)
@@ -47,7 +47,7 @@ internal sealed class WindowsStartupConfirmation : IStartupConfirmation
             message += "\n\n" + changeNote;
         if (requiresElevation)
             message += "\n\n" + LocalizationService.Source("Startup.ElevationRequiredNote");
-        return LocalizedDialog.Confirm(owner, LocalizationService.Source("Message.Startup"), message);
+        return LocalizedDialog.Confirm(owner, LocalizationService.Source("Message.Startup"), message, symbol: "power");
     }
 }
 

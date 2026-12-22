@@ -179,6 +179,15 @@ public partial class ResidueItemRow : ObservableObject
         }
     }
 
+    /// <summary>WcSymbol kind shown beside <see cref="ProtectionStateLabel"/>.</summary>
+    public string StateSymbol => UnavailableReason is not null && Item.Policy?.CanSelect == true ? "unavailable"
+        : !Item.IsSelectable ? "locked" : Item.Confidence switch
+    {
+        ResidueConfidence.High => "success",
+        ResidueConfidence.Medium => "attention",
+        _ => "info",
+    };
+
     public Brush ConfidenceBrush => Item.Confidence switch
     {
         ResidueConfidence.High => BrushExtensions.SolidSuccess,

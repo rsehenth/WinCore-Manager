@@ -76,7 +76,7 @@ public partial class MaintenancePage : UserControl
 
     private Task<bool> CancelTerminateAsync(string title, string message) =>
         Task.FromResult(Window.GetWindow(this) is { } owner &&
-            LocalizedDialog.Confirm(owner, title, message, "Maintenance.CancelTerminate"));
+            LocalizedDialog.Confirm(owner, title, message, "Maintenance.CancelTerminate", symbol: "attention"));
 
     private void Detach()
     {

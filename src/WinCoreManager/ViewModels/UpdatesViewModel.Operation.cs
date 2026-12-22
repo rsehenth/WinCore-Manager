@@ -719,7 +719,7 @@ public partial class UpdatesViewModel
         var operation = _operation;
         return operation?.Control.State == WinGetControlState.NeedsDecision &&
             LocalizedDialog.Confirm(owner, LocalizationService.Source("UpdateOperation.Force"),
-                LocalizationService.Source("UpdateOperation.ForceWarning"), "UpdateOperation.Force") &&
+                LocalizationService.Source("UpdateOperation.ForceWarning"), "UpdateOperation.Force", symbol: "attention") &&
             ReferenceEquals(operation, _operation) && operation.Control.RequestForce();
     }
 
@@ -758,7 +758,7 @@ public partial class UpdatesViewModel
         var message = LocalizationService.Source("UpdateOperation.BattleNetUnknownMessage",
             installation.LauncherVersion, package.AvailableVersion, installation.Location);
         var confirmed = ConfirmUnknownBattleNetUpdate?.Invoke(title, message) ??
-            LocalizedDialog.Confirm(Application.Current?.MainWindow, title, message, "UpdateOperation.BattleNetChooseFolder");
+            LocalizedDialog.Confirm(Application.Current?.MainWindow, title, message, "UpdateOperation.BattleNetChooseFolder", symbol: "folder+inspect");
         token.ThrowIfCancellationRequested();
         if (!confirmed) return null;
 

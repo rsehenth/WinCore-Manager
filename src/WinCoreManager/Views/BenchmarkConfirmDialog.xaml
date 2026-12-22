@@ -3,6 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:ClassModifier="internal"
         xmlns:loc="clr-namespace:WinCoreManager.Localization"
+        xmlns:c="clr-namespace:WinCoreManager.Components"
         Title="{loc:Loc Benchmark.RunFull}"
         Language="{Binding Language, Source={x:Static loc:LocalizationService.Current}}"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False" ResizeMode="NoResize"
@@ -33,8 +34,11 @@
         </Border>
         <ScrollViewer VerticalScrollBarVisibility="Auto">
             <StackPanel Margin="24,20,24,16" TextElement.Foreground="{DynamicResource TextPrimaryBrush}">
-                <TextBlock Text="{loc:Loc Benchmark.RunFull}" FontFamily="{StaticResource FontDisplay}" FontSize="20"
-                           FontWeight="SemiBold" TextWrapping="Wrap" />
+                <DockPanel>
+                    <c:WcSymbol DockPanel.Dock="Left" Kind="gauge" Width="32" Height="32" Margin="0,0,12,0" />
+                    <TextBlock Text="{loc:Loc Benchmark.RunFull}" FontFamily="{StaticResource FontDisplay}" FontSize="20"
+                               FontWeight="SemiBold" TextWrapping="Wrap" VerticalAlignment="Center" />
+                </DockPanel>
                 <TextBlock Text="{loc:Loc Benchmark.FullConfirm.Intro}" Style="{StaticResource Body}" Margin="0,6,0,16" />
 
                 <!-- Na ordem em que o motor executa: processador, memória, disco, gráficos -->

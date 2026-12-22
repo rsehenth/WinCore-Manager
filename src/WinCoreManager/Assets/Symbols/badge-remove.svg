@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round">
+  <path class="gap" d="M17 9.4 A7.6 7.6 0 1 1 16.99 9.4 Z" fill="#FFFFFF"/>
+  <path class="solid" d="M17 11 A6 6 0 1 1 16.99 11 Z" fill="#B3261E"/>
+  <path class="mark" d="M14.2 14.4 H19.8 M15.9 14.2 V13.3 H18.1 V14.2 M15 14.8 L15.4 20 H18.6 L19 14.8" fill="none" stroke="#FFFFFF" stroke-width="1.4"/>
+</svg>

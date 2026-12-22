@@ -329,6 +329,9 @@
                                         <DataTrigger Binding="{Binding FinalSummary.Severity}" Value="Warning">
                                             <Setter Property="Kind" Value="attention" />
                                         </DataTrigger>
+                                        <DataTrigger Binding="{Binding FinalSummary.IsPartial}" Value="True">
+                                            <Setter Property="Kind" Value="partial" />
+                                        </DataTrigger>
                                         <DataTrigger Binding="{Binding FinalSummary.Severity}" Value="Error">
                                             <Setter Property="Kind" Value="failure" />
                                         </DataTrigger>

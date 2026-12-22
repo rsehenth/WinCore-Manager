@@ -85,7 +85,7 @@ public partial class MaintenanceViewModel
     {
         var loc = LocalizationService.Current;
         return LocalizedDialog.Confirm(Application.Current?.MainWindow, loc["Maintenance.Explorer.ConfirmTitle"],
-            loc["Maintenance.Explorer.ConfirmMessage"], "Message.Yes", "Message.No");
+            loc["Maintenance.Explorer.ConfirmMessage"], "Message.Yes", "Message.No", symbol: "power");
     }
 
     private async Task RecordShellActionAsync(string name, string executable, HistoryStatus status, string message)

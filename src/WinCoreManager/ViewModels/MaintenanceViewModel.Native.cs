@@ -27,7 +27,7 @@ public partial class MaintenanceViewModel
     {
         var loc = LocalizationService.Current;
         return LocalizedDialog.Confirm(Application.Current?.MainWindow, loc["Maintenance.AdvancedRecovery.ExternalTitle"],
-            loc["Maintenance.AdvancedRecovery.ExternalMessage"], "Message.Yes", "Message.No");
+            loc["Maintenance.AdvancedRecovery.ExternalMessage"], "Message.Yes", "Message.No", symbol: "external");
     }
 
     internal TryReserveNativeWindow? TryReserveNativeWindow { get; set; }

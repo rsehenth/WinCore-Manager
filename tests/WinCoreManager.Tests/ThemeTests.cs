@@ -5,6 +5,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Media;
+using WinCoreManager.Components;
 using WinCoreManager.Models;
 using WinCoreManager.Services;
 using WinCoreManager.ViewModels;
@@ -15,6 +16,32 @@ namespace WinCoreManager.Tests;
 /// <summary>Etapa 9: skins Dark/Light, persistência, tokens, contraste e troca em tempo de execução.</summary>
 public partial class ThemeTests
 {
+    // An unknown symbol kind throws while rendering, so every kind the app names must have a vector source.
+    [Fact]
+    public void EveryStatusSymbolReferenceResolvesToAVectorSource()
+    {
+        var app = Path.Combine(BenchmarkScoringTests.RepoRoot(), "src", "WinCoreManager");
+        var kinds = Directory.EnumerateFiles(app, "*.*", SearchOption.AllDirectories)
+            .Where(path => path.EndsWith(".xaml", StringComparison.Ordinal) || path.EndsWith(".cs", StringComparison.Ordinal))
+            .Where(path => !path.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
+            .Select(File.ReadAllText)
+            .SelectMany(source => Regex.Matches(source,
+                @"(?:<c:WcSymbol\b[^>]*?\bKind=|Property=""Kind"" Value=|\bsymbol: (?:undo \? )?|\bSymbol = )""([a-z]+(?:\+[a-z]+)?)""|""([a-z]+\+[a-z]+)""")
+                .Select(match => match.Groups[1].Success ? match.Groups[1].Value : match.Groups[2].Value))
+            .Concat(MaintenanceService.Tools.Select(tool => MaintenanceViewModel.SymbolFor(tool.Key)))
+            .Distinct()
+            .ToList();
+
+        Assert.Contains("files+inspect", kinds);
+        Assert.Contains("healthy", kinds);
+        foreach (var kind in kinds)
+        {
+            var parts = kind.Split('+');
+            Assert.NotEmpty(WcSymbol.Load(parts[0]));
+            foreach (var badge in parts[1..]) Assert.NotEmpty(WcSymbol.Load("badge-" + badge));
+        }
+    }
+
     [Fact]
     public Task PincelCSharpJaVinculadoAcompanhaTemasEAltoContraste() => WpfTestThread.Run(() =>
     {

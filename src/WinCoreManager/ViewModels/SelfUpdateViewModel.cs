@@ -513,7 +513,7 @@ public sealed partial class SelfUpdateViewModel : ObservableObject
         var loc = LocalizationService.Current;
         var message = offer.Distribution == DistributionKind.Installed ? "Updater.Installed.Confirm" : "Updater.Simple.Confirm";
         return LocalizedDialog.Confirm(window, loc["Updater.Simple.Title"], loc.Format(message, offer.Version),
-            "Updater.Simple.Install", "Updater.Later");
+            "Updater.Simple.Install", "Updater.Later", symbol: "download");
     }
 
     private static Task CloseMainWindowAsync() => Application.Current?.MainWindow is MainWindow window

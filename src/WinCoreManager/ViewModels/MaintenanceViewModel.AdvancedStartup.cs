@@ -30,6 +30,7 @@ public partial class MaintenanceViewModel
         var request = new MaintenanceConfirmationRequest
         {
             Title = loc["Maintenance.AdvancedStartup.Title"],
+            Symbol = "power",
             Description = loc["Maintenance.AdvancedStartup.ConfirmDescription"],
             CommandText = "shutdown.exe /r /o /t 0",
             Effects = loc["Maintenance.AdvancedStartup.ConfirmEffects"],

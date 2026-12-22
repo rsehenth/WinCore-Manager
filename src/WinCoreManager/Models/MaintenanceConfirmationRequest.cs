@@ -13,6 +13,9 @@ public sealed partial class MaintenanceConfirmationRequest : ObservableObject
 
     public required string Title { get; init; }
 
+    /// <summary>WcSymbol kind that identifies the operation (subject and intent).</summary>
+    public string Symbol { get; init; } = "question";
+
     public required string Description { get; init; }
 
     public required string CommandText
