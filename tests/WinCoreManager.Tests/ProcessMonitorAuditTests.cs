@@ -27,7 +27,8 @@ public sealed class ProcessMonitorAuditTests
             [new(child, ProcessOutcome.AlreadyExited), new(root, ProcessOutcome.Skipped)], ProcessAction.Tree));
         Assert.Equal(ProcessOutcome.AlreadyExited, ProcessMonitorViewModel.Summarize(
             [new(child, ProcessOutcome.AlreadyExited), new(root, ProcessOutcome.AlreadyExited)], ProcessAction.Tree));
-        Assert.Equal(ProcessOutcome.Partial, ProcessMonitorViewModel.Summarize(
+        // Every member is gone: nothing partial about it, so the person is not asked to repeat the action.
+        Assert.Equal(ProcessOutcome.Terminated, ProcessMonitorViewModel.Summarize(
             [new(child, ProcessOutcome.Terminated), new(root, ProcessOutcome.AlreadyExited)], ProcessAction.Tree));
         Assert.Equal(ProcessOutcome.Terminated, ProcessMonitorViewModel.Summarize(
             [new(child, ProcessOutcome.Terminated), new(root, ProcessOutcome.Terminated)], ProcessAction.Tree));
@@ -205,6 +206,87 @@ public sealed class ProcessMonitorAuditTests
         {
             try { lab.Kill(entireProcessTree: true); } catch { }
             try { lab.WaitForExit(3000); } catch { }
+            for (var attempt = 0; attempt < 20 && Directory.Exists(directory); attempt++)
+            {
+                try { Directory.Delete(directory, recursive: true); }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Thread.Sleep(100); }
+            }
+        }
+    }
+
+    [Fact]
+    public async Task Tree_of_an_app_that_keeps_replacing_its_helpers_ends_completely_in_one_action()
+    {
+        // Shaped like an Electron app: every helper is started again when it ends, and one ends on its own all the time.
+        const string source = """
+            using System; using System.Diagnostics; using System.Threading;
+            static class Lab
+            {
+                static void Keep(string role)
+                {
+                    var thread = new Thread(delegate() { while (true) {
+                        var start = new ProcessStartInfo(Process.GetCurrentProcess().MainModule.FileName, role) { UseShellExecute = false };
+                        using (var helper = Process.Start(start)) helper.WaitForExit(); } });
+                    thread.IsBackground = true;
+                    thread.Start();
+                }
+                static void Main(string[] args)
+                {
+                    var role = args.Length == 0 ? "root" : args[0];
+                    if (role == "brief") { Thread.Sleep(400); return; }
+                    if (role == "root") { Keep("nested"); Keep("plain"); Keep("plain"); Keep("brief"); }
+                    if (role == "nested") Keep("plain");
+                    Thread.Sleep(60000);
+                }
+            }
+            """;
+        var name = "treelab" + Guid.NewGuid().ToString("N")[..8];
+        var directory = Path.Combine(Path.GetTempPath(), "WinCoreTreeFixture-" + name);
+        Directory.CreateDirectory(directory);
+        var image = Path.Combine(directory, name + ".exe");
+        try
+        {
+            var code = Path.Combine(directory, "lab.cs");
+            File.WriteAllText(code, source);
+            var compiler = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows),
+                @"Microsoft.NET\Framework64\v4.0.30319\csc.exe");
+            using (var csc = Process.Start(new ProcessStartInfo(compiler, $"/nologo /target:winexe /out:\"{image}\" \"{code}\"")
+                { CreateNoWindow = true, UseShellExecute = false })!)
+            {
+                Assert.True(csc.WaitForExit(30_000));
+                Assert.Equal(0, csc.ExitCode);
+            }
+            // A short-lived launcher makes the fixture an orphan: children of the own process are always protected.
+            using var launcher = Process.Start(new ProcessStartInfo("powershell.exe",
+                $"-NoProfile -NonInteractive -Command \"(Start-Process -FilePath '{image}' -PassThru).Id\"")
+            { CreateNoWindow = true, UseShellExecute = false, RedirectStandardOutput = true })!;
+            var launched = int.Parse(launcher.StandardOutput.ReadToEnd().Trim(), System.Globalization.CultureInfo.InvariantCulture);
+            Assert.True(launcher.WaitForExit(30_000));
+
+            var inventory = new WindowsProcessInventory();
+            ProcessSample[] tree = [];
+            for (var attempt = 0; attempt < 100 && tree.Length < 6; attempt++)
+            {
+                await Task.Delay(100);
+                tree = inventory.Read(CancellationToken.None, includeWindows: false).Samples
+                    .Where(sample => sample.Executable == name + ".exe").ToArray();
+            }
+            var actions = new ProcessActions(inventory, new ProcessMetadata());
+            var prepared = actions.Prepare(Assert.Single(tree, sample => sample.Id.Pid == launched), ProcessAction.Tree, CancellationToken.None);
+            Assert.Equal(ProcessOutcome.Ready, prepared.Outcome);
+            await Task.Delay(1000); // The person reads the confirmation while the brief helper is replaced.
+
+            var results = await actions.ExecuteAsync(prepared.Plan!, request => Task.FromResult(request()), () => true, CancellationToken.None);
+            Assert.Equal(ProcessOutcome.Terminated, ProcessMonitorViewModel.Summarize(results, ProcessAction.Tree));
+            await Task.Delay(500);
+            Assert.Empty(Process.GetProcessesByName(name));
+        }
+        finally
+        {
+            // The root starts helpers again until it ends, so one pass may not be enough; each also ends by itself in a minute.
+            foreach (var pass in Enumerable.Range(0, 3))
+                foreach (var left in Process.GetProcessesByName(name))
+                    try { left.Kill(); left.WaitForExit(2000); } catch { }
             for (var attempt = 0; attempt < 20 && Directory.Exists(directory); attempt++)
             {
                 try { Directory.Delete(directory, recursive: true); }
