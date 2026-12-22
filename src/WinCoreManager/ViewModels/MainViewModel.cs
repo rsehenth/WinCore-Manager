@@ -195,7 +195,7 @@ public partial class MainViewModel : ObservableObject
                     }
                     limitation = historical?.Limitation ?? Services.Uninstaller.PostUninstallResidues.HistoricalEvidenceMissing;
                 }
-                else if (!Environment.IsPrivilegedProcess && !snapshot.Machine &&
+                else if (!snapshot.Machine &&
                     Views.LocalizedDialog.Confirm(owner, LocalizationService.Source("Uninstaller.Residue.HistoricalReviewTitle"),
                         LocalizationService.Source("Uninstaller.Residue.HistoricalReviewBody")))
                 {

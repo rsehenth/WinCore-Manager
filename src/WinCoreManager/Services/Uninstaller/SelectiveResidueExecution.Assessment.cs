@@ -22,10 +22,13 @@ internal sealed partial class SelectiveResidueExecution
 {
     private enum MemberEvidence { Removed, Preserved, Restored, Conflict, Missing }
 
-    internal SelectiveAssessment Assess(SelectiveResidueReceipt receipt, IReadOnlyList<SelectiveResidueReceipt>? members = null) =>
-        Assess(journal, registry, receipt, members ?? (receipt.Tree
-            ? journal.GetReceipts().Where(member => member.TreeId == receipt.Id).ToArray()
+    internal SelectiveAssessment Assess(SelectiveResidueReceipt receipt, IReadOnlyList<SelectiveResidueReceipt>? members = null)
+    {
+        var store = JournalFor(receipt) ?? journal;
+        return Assess(store, registry, receipt, members ?? (receipt.Tree
+            ? store.GetReceipts().Where(member => member.TreeId == receipt.Id).ToArray()
             : []));
+    }
 
     internal static SelectiveAssessment Assess(SelectiveResidueJournal journal, ResidueRegistryMutation registry,
         SelectiveResidueReceipt receipt, IReadOnlyList<SelectiveResidueReceipt> members)

@@ -46,7 +46,7 @@ internal sealed partial class ResidueRegistryMutation(ResiduePathRules rules, Sa
     {
         if (hive != ResidueRegistryHive.CurrentUser || !ValidPath(path))
             return false;
-        if (isolatedHive is null ? Environment.IsPrivilegedProcess : GetIsolatedHivePath() is null)
+        if (isolatedHive is not null && GetIsolatedHivePath() is null)
             return false;
         var fullPath = @"HKEY_CURRENT_USER\" + path;
         return rules.DescribeRegistryProtection(fullPath, ResiduePathRules.IsUninstallEntryPath(fullPath) ? [fullPath] : []) is null;

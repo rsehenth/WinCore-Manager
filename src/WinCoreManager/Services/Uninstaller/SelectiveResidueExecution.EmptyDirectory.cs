@@ -9,7 +9,7 @@ internal sealed partial class SelectiveResidueExecution
 {
     internal Action? BeforeEmptyDirectoryDeleteForTest { get; set; }
 
-    private void RemoveEmptyDirectory(ReviewedResidueSelection choice, ResidueItem current, SelectiveResidueReceipt receipt,
+    private void RemoveEmptyDirectory(SelectiveResidueJournal store, ReviewedResidueSelection choice, ResidueItem current, SelectiveResidueReceipt receipt,
         Action<SelectiveResidueReceipt> checkpoint, CancellationToken token)
     {
         var path = receipt.Path;
@@ -22,14 +22,14 @@ internal sealed partial class SelectiveResidueExecution
         var parent = Path.GetDirectoryName(path)!;
         using var pins = new WindowsStartupFileMove.DirectoryPins();
         pins.Pin(parent);
-        using var programData = PinProgramData(parent);
-        EnsureMachinePath(receipt, parent, path, programData: programData);
+        using var programData = PinProgramData(store, parent);
+        EnsureMachinePath(store, receipt, parent, path, programData: programData);
         ResidueFileGuard.VerifyCanRestoreFileIn(parent, restoreDirectory: true);
         if (ResidueFileGuard.ReadRecoveryIdentity(parent, directory: true) != parentIdentity)
             throw FolderChanged();
 
-        if (!journal.Machine) receipt = PreparePayloadLocation(receipt, pins);
-        if (journal.Machine)
+        if (!store.Machine) receipt = PreparePayloadLocation(store, receipt, pins);
+        if (store.Machine)
         {
             var metadata = EmptyResidueDirectory.Capture(path);
             SelectiveResidueReceipt initial;
@@ -44,15 +44,15 @@ internal sealed partial class SelectiveResidueExecution
                 };
             }
             // The inspection handle must be closed for NTFS to finish the deletion before the absence check.
-            RemoveDirectoryMetadata(choice, current, initial, metadata, checkpoint, token, programData);
+            RemoveDirectoryMetadata(store, choice, current, initial, metadata, checkpoint, token, programData);
             return;
         }
-        var payload = journal.Payload(receipt);
+        var payload = store.Payload(receipt);
         var alternate = receipt.AlternateVolume;
 
         using (var directory = ResidueFileGuard.OpenForMove(path, ResidueCategory.Folder, denyWrites: true))
         {
-            if (directory.VolumeSerial != ResidueFileGuard.GetVolumeSerial(journal.Root(alternate)) ||
+            if (directory.VolumeSerial != ResidueFileGuard.GetVolumeSerial(store.Root(alternate)) ||
                 ResidueFileGuard.ReadCleanupDirectoryIdentity(directory.Handle, path) != identity)
                 throw FolderChanged();
             var metadata = EmptyResidueDirectory.Capture(path);
@@ -82,13 +82,13 @@ internal sealed partial class SelectiveResidueExecution
         if (!IsAbsent(path)) throw new IOException(LocalizationService.Source(Unverified));
     }
 
-    private bool VerifyDirectoryBackup(SelectiveResidueReceipt receipt)
+    private bool VerifyDirectoryBackup(SelectiveResidueJournal store, SelectiveResidueReceipt receipt)
     {
         try
         {
             using var pins = new WindowsStartupFileMove.DirectoryPins();
-            journal.PinPayloadRoot(pins, receipt.AlternateVolume);
-            var payload = journal.Payload(receipt.Id, receipt.AlternateVolume);
+            store.PinPayloadRoot(pins, receipt.AlternateVolume);
+            var payload = store.Payload(receipt.Id, receipt.AlternateVolume);
             return EmptyResidueDirectory.BackupFingerprint(payload) == receipt.Integrity;
         }
         catch (Exception ex) when (Expected(ex))
@@ -97,17 +97,17 @@ internal sealed partial class SelectiveResidueExecution
         }
     }
 
-    private QuarantineRestoreResult RestoreEmptyDirectory(SelectiveResidueReceipt receipt, CancellationToken token)
+    private QuarantineRestoreResult RestoreEmptyDirectory(SelectiveResidueJournal store, SelectiveResidueReceipt receipt, CancellationToken token)
     {
         var path = receipt.Path;
         if (FileProtection(path) is { } protection)
             throw new IOException(LocalizationService.Source(protection));
         var parent = Path.GetDirectoryName(path)!;
-        var payload = journal.Payload(receipt.Id, receipt.AlternateVolume);
+        var payload = store.Payload(receipt.Id, receipt.AlternateVolume);
 
         using var pins = new WindowsStartupFileMove.DirectoryPins();
         pins.Pin(parent);
-        journal.PinPayloadRoot(pins, receipt.AlternateVolume);
+        store.PinPayloadRoot(pins, receipt.AlternateVolume);
         if (!IsAbsent(path) || ResidueFileGuard.ReadRecoveryIdentity(parent, directory: true) != receipt.ParentIdentity)
             return new(QuarantineRestoreStatus.ConflictDestinationExists, LocalizationService.Source(Conflict), null);
         ResidueFileGuard.VerifyCanRestoreFileIn(parent, restoreDirectory: true);
@@ -115,11 +115,11 @@ internal sealed partial class SelectiveResidueExecution
         if (EmptyResidueDirectory.BackupFingerprint(payload) != receipt.Integrity)
             throw new IOException(LocalizationService.Source("Message.TheQuarantinedContentChangedOrIsIncompleteRestore"));
         EnsureRecoveryContext(receipt, token);
-        journal.Save(receipt with { State = SelectiveResidueState.Restoring });
+        store.Save(receipt with { State = SelectiveResidueState.Restoring });
         ResidueFileGuard.RenameNoReplace(backup.Handle, path);
         if (EmptyResidueDirectory.BackupFingerprint(path) != receipt.Integrity || !IsAbsent(payload))
             throw new IOException(LocalizationService.Source(Unverified));
-        journal.Save(receipt with { State = SelectiveResidueState.Restored });
+        store.Save(receipt with { State = SelectiveResidueState.Restored });
         return new(QuarantineRestoreStatus.Restored, LocalizationService.Source("Message.ItemRestoredToItsOriginalLocation"), null);
     }
 

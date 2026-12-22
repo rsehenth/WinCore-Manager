@@ -68,6 +68,42 @@ public sealed partial class Rc27SelectiveExecutionTests
     }
 
     [Fact]
+    public async Task ElevatedDualStoreSessionCleansAndRestoresProfileAndMachineItemsInSeparateStores()
+    {
+        var profile = FileChoice("roaming-config.json", parentRoot: _env.Roaming);
+        var machine = FileChoice("machine.dll", parentRoot: _env.ProgramFiles);
+        var userStore = Journal;
+        var elevated = new SelectiveResidueExecution(MachineJournal, _env.Rules, new ResidueRegistryMutation(_env.Rules),
+            _history, (_, _) => true, elevated: true, machineEvidence: _ => true, userJournal: userStore);
+
+        Assert.Null(elevated.UnsupportedReason(profile.Item, _target));
+        Assert.Null(elevated.UnsupportedReason(machine.Item, _target));
+
+        var report = await Run(elevated, [profile, machine], [profile.Item, machine.Item]);
+        Assert.True(report.IsFullSuccess, string.Join(" | ", report.Results.Select(r => r.Message)));
+        Assert.False(File.Exists(profile.Item.Location));
+        Assert.False(File.Exists(machine.Item.Location));
+
+        // Machine receipt stays exclusively in the machine store; profile receipt stays exclusively in the user store.
+        var machineReceipt = Assert.Single(MachineJournal.GetReceipts());
+        var profileReceipt = Assert.Single(userStore.GetReceipts());
+        Assert.Equal(machine.Item.Location, machineReceipt.Path);
+        Assert.Equal(profile.Item.Location, profileReceipt.Path);
+        Assert.Equal(2, elevated.GetReceipts().Count);
+
+        // A standard session can see and restore the profile receipt, never the machine receipt.
+        var standard = Executor();
+        Assert.Single(standard.GetReceipts(), r => r.Id == profileReceipt.Id);
+        Assert.False(standard.IsRecoverable(machineReceipt));
+        Assert.Equal(QuarantineRestoreStatus.Restored, standard.Restore(profileReceipt.Id, default).Status);
+        Assert.Equal("roaming-config.json", File.ReadAllText(profile.Item.Location));
+
+        // The elevated session restores the machine receipt cleanly.
+        Assert.Equal(QuarantineRestoreStatus.Restored, elevated.Restore(machineReceipt.Id, default).Status);
+        Assert.Equal("machine.dll", File.ReadAllText(machine.Item.Location));
+    }
+
+    [Fact]
     public async Task EachModeRejectsTheOtherModesItems()
     {
         var profile = FileChoice("profile.dll");

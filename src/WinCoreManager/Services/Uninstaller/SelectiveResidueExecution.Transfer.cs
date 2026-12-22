@@ -12,15 +12,15 @@ internal sealed partial class SelectiveResidueExecution
     internal Action? DuringTransferForTest { get; set; }
     private const string TransferChanged = "Message.TheQuarantinedContentChangedOrIsIncompleteRestore";
 
-    private SelectiveResidueReceipt PreparePayloadLocation(SelectiveResidueReceipt receipt, WindowsStartupFileMove.DirectoryPins pins)
+    private SelectiveResidueReceipt PreparePayloadLocation(SelectiveResidueJournal store, SelectiveResidueReceipt receipt, WindowsStartupFileMove.DirectoryPins pins)
     {
-        if (!SameVolume(receipt.Path, journal.Root(false)))
+        if (!SameVolume(receipt.Path, store.Root(false)))
         {
-            if (journal.SourceVolumeStore(receipt.Path) is { } sourceStore)
+            if (store.SourceVolumeStore(receipt.Path) is { } sourceStore)
             {
                 try
                 {
-                    journal.PinSourceVolumeStore(pins, sourceStore);
+                    store.PinSourceVolumeStore(pins, sourceStore);
                     return receipt with { VolumeStore = sourceStore };
                 }
                 catch (Exception error) when (Expected(error))
@@ -30,27 +30,27 @@ internal sealed partial class SelectiveResidueExecution
                 }
             }
 
-            if (journal.HasAlternate && SameVolume(receipt.Path, journal.Root(true)))
+            if (store.HasAlternate && SameVolume(receipt.Path, store.Root(true)))
             {
-                journal.PinPayloadRoot(pins, alternate: true, create: true);
+                store.PinPayloadRoot(pins, alternate: true, create: true);
                 return receipt with { AlternateVolume = true };
             }
-            if (!journal.Machine)
+            if (!store.Machine)
                 throw new IOException(LocalizationService.Source("Message.QuarantineCrossVolume"));
         }
-        if (!ResidueRecoveryIntegrity.Supports(journal.Root(false)))
+        if (!ResidueRecoveryIntegrity.Supports(store.Root(false)))
             throw new IOException(LocalizationService.Source("Uninstaller.Selective.VolumeUnsupported"));
         return receipt;
     }
 
-    private void TransferToQuarantine(ReviewedResidueSelection choice, ResidueItem current, SelectiveResidueReceipt receipt,
+    private void TransferToQuarantine(SelectiveResidueJournal store, ReviewedResidueSelection choice, ResidueItem current, SelectiveResidueReceipt receipt,
         GuardedFile file, CleanupFileIdentity identity, Action<SelectiveResidueReceipt> checkpoint, CancellationToken token,
         ProgramDataResiduePath? programData)
     {
         var path = receipt.Path;
         var parent = Path.GetDirectoryName(path)!;
-        EnsureMachinePath(receipt, parent, path, requireProtectedPath: true, programData, file.Handle);
-        var payload = journal.Payload(receipt);
+        EnsureMachinePath(store, receipt, parent, path, requireProtectedPath: true, programData, file.Handle);
+        var payload = store.Payload(receipt);
         var staging = payload + ".transfer";
         var metadata = ResidueFileTransfer.CaptureMetadata(path);
         var digest = ResidueFileTransfer.Digest(path, token, staging, DuringTransferForTest);
@@ -65,7 +65,7 @@ internal sealed partial class SelectiveResidueExecution
         });
         AfterBackupForTest?.Invoke();
         EnsureCurrent(choice, current, token);
-        EnsureMachinePath(receipt, parent, path, requireProtectedPath: true, programData, file.Handle);
+        EnsureMachinePath(store, receipt, parent, path, requireProtectedPath: true, programData, file.Handle);
         if (ResidueFileTransfer.Digest(path, token) != digest ||
             !ResidueFileTransfer.MatchesMetadata(path, metadata) ||
             ResidueFileGuard.ReadCleanupIdentity(file.Handle, path) != identity)
@@ -80,13 +80,13 @@ internal sealed partial class SelectiveResidueExecution
             throw new IOException(LocalizationService.Source(Unverified));
     }
 
-    private QuarantineRestoreResult RestoreTransfer(SelectiveResidueReceipt receipt, CancellationToken token,
+    private QuarantineRestoreResult RestoreTransfer(SelectiveResidueJournal store, SelectiveResidueReceipt receipt, CancellationToken token,
         ProgramDataResiduePath? programData)
     {
         var path = receipt.Path;
         var parent = Path.GetDirectoryName(path)!;
         var metadata = receipt.Transfer!;
-        EnsureMachinePath(receipt, parent, null, requireProtectedPath: true, programData);
+        EnsureMachinePath(store, receipt, parent, null, requireProtectedPath: true, programData);
         if (programData is not null) ProgramDataResiduePath.VerifyRestoreDescriptor(metadata.Descriptor);
         if (ResidueFileGuard.ReadRecoveryIdentity(parent, directory: true) != receipt.ParentIdentity)
             return DestinationConflict();
@@ -103,11 +103,11 @@ internal sealed partial class SelectiveResidueExecution
                 ResidueFileTransfer.Digest(path, token) != receipt.Integrity)
                 return DestinationConflict();
             EnsureRecoveryContext(receipt, token);
-            journal.Save(receipt with { State = SelectiveResidueState.Restored });
+            store.Save(receipt with { State = SelectiveResidueState.Restored });
             return Restored();
         }
 
-        var payload = journal.Payload(receipt);
+        var payload = store.Payload(receipt);
         using var backup = ResidueFileGuard.OpenForMove(payload, ResidueCategory.File, denyWrites: true);
         if (ResidueFileGuard.ReadRecoveryIdentity(payload, directory: false) != receipt.BackupIdentity ||
             ResidueFileTransfer.Digest(payload, token) != receipt.Integrity)
@@ -124,7 +124,7 @@ internal sealed partial class SelectiveResidueExecution
         ResidueFileTransfer.ApplyMetadata(staging, metadata);
         using var restored = ResidueFileGuard.OpenForMove(staging, ResidueCategory.File, denyWrites: true,
             readSecurity: programData is not null);
-        EnsureMachinePath(receipt, parent, staging, requireProtectedPath: true, programData, restored.Handle);
+        EnsureMachinePath(store, receipt, parent, staging, requireProtectedPath: true, programData, restored.Handle);
         if (ResidueFileTransfer.Digest(staging, token) != receipt.Integrity ||
             !ResidueFileTransfer.MatchesMetadata(staging, metadata))
             throw new IOException(LocalizationService.Source(TransferChanged));
@@ -134,14 +134,14 @@ internal sealed partial class SelectiveResidueExecution
             State = SelectiveResidueState.Restoring,
             RestoredIdentity = ResidueFileGuard.ReadRecoveryIdentity(staging, directory: false),
         };
-        journal.Save(receipt);
+        store.Save(receipt);
         programData?.Verify(parent, staging, restored.Handle);
         ResidueFileGuard.RenameNoReplace(restored.Handle, path);
         if (ResidueFileGuard.ReadRecoveryIdentity(path, directory: false) != receipt.RestoredIdentity ||
             !ResidueFileTransfer.MatchesMetadata(path, metadata))
             throw new IOException(LocalizationService.Source(Unverified));
         // Keep the independently verified backup until the quarantine has an explicit purge operation.
-        journal.Save(receipt with { State = SelectiveResidueState.Restored });
+        store.Save(receipt with { State = SelectiveResidueState.Restored });
         return Restored();
     }
 
@@ -151,12 +151,12 @@ internal sealed partial class SelectiveResidueExecution
         ResidueFileTransfer.MatchesMetadata(actual, receipt.MovedMetadata!, includeDescriptor: false) &&
         ResidueFileTransfer.Digest(path, token) == receipt.Integrity;
 
-    private QuarantineRestoreResult RestoreMovedFile(SelectiveResidueReceipt receipt, CancellationToken token,
+    private QuarantineRestoreResult RestoreMovedFile(SelectiveResidueJournal store, SelectiveResidueReceipt receipt, CancellationToken token,
         ProgramDataResiduePath? programData)
     {
         var path = receipt.Path;
         var parent = Path.GetDirectoryName(path)!;
-        var payload = journal.Payload(receipt);
+        var payload = store.Payload(receipt);
         var metadata = receipt.MovedMetadata!;
         if (programData is not null) ProgramDataResiduePath.VerifyRestoreDescriptor(metadata.Descriptor);
         if (ResidueFileGuard.ReadRecoveryIdentity(parent, directory: true) != receipt.ParentIdentity)
@@ -167,7 +167,7 @@ internal sealed partial class SelectiveResidueExecution
         var current = resuming ? path : payload;
         using var file = ResidueFileGuard.OpenForMove(current, ResidueCategory.File, denyWrites: true,
             readSecurity: programData is not null);
-        EnsureMachinePath(receipt, Path.GetDirectoryName(current)!, current, requireProtectedPath: true,
+        EnsureMachinePath(store, receipt, Path.GetDirectoryName(current)!, current, requireProtectedPath: true,
             resuming ? programData : null, file.Handle);
         var observed = ResidueFileTransfer.CaptureMetadata(current, ordinaryOnly: false);
         if (!MatchesMovedFile(receipt, current, observed, token) ||
@@ -178,7 +178,7 @@ internal sealed partial class SelectiveResidueExecution
         if (!resuming)
         {
             receipt = receipt with { State = SelectiveResidueState.Restoring };
-            journal.Save(receipt);
+            store.Save(receipt);
             programData?.Verify(parent, null);
             ResidueFileGuard.RenameNoReplace(file.Handle, path);
         }
@@ -195,12 +195,12 @@ internal sealed partial class SelectiveResidueExecution
             {
                 ResidueFileGuard.RenameNoReplace(file.Handle, payload);
                 var parked = ResidueFileTransfer.CaptureMetadata(payload, ordinaryOnly: false);
-                journal.Save(receipt with { State = SelectiveResidueState.BackedUp, BackupDescriptorDigest = Digest(parked.Descriptor) });
+                store.Save(receipt with { State = SelectiveResidueState.BackedUp, BackupDescriptorDigest = Digest(parked.Descriptor) });
             }
             throw;
         }
         if (!IsAbsent(payload)) throw new IOException(LocalizationService.Source(Unverified));
-        journal.Save(receipt with { State = SelectiveResidueState.Restored });
+        store.Save(receipt with { State = SelectiveResidueState.Restored });
         return Restored();
     }
 

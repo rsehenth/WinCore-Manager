@@ -111,7 +111,7 @@ internal sealed class ResidueBackupInventory(
     internal ResidueBackupReport Enumerate()
     {
         var entries = new List<ResidueBackupEntry>();
-        if (!Environment.IsPrivilegedProcess) AddLegacy(entries);
+        AddLegacy(entries);
         var userAccessible = AddSelective(entries, machine: false, out var userProblem);
         var machineAccessible = AddSelective(entries, machine: true, out var machineProblem);
 
@@ -143,11 +143,6 @@ internal sealed class ResidueBackupInventory(
         {
             if (id.StartsWith("legacy:", StringComparison.Ordinal))
             {
-                if (Environment.IsPrivilegedProcess)
-                {
-                    skipped++;
-                    continue;
-                }
                 string? message = null;
                 if (!Guid.TryParse(id[7..], out var entryId) || !legacy.TryDiscard(entryId, out message))
                 {
@@ -328,7 +323,7 @@ internal sealed class ResidueBackupInventory(
 
     private static bool CanAccessSelective(bool machine) => machine
         ? MachineResidueProcessTrust.IsAvailable()
-        : !Environment.IsPrivilegedProcess;
+        : true;
 
     private (bool Deleted, string? Error) DiscardSelective(bool machine, Guid id)
     {

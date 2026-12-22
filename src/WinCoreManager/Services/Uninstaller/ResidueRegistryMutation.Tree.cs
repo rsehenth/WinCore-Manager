@@ -62,7 +62,7 @@ internal sealed partial class ResidueRegistryMutation
         isolatedHive is null && finding is { Source: RegistryInvestigationSource.Classes, ValueName: null,
             TreeProof.Length: 4 or 5, IsProtected: false, Scope.View: RegistryInvestigationView.Shared } &&
         RegistryProtocolReferences.Scheme(finding.Path) is { } scheme &&
-        finding.Scope.Machine == Environment.IsPrivilegedProcess &&
+        (!finding.Scope.Machine || Environment.IsPrivilegedProcess) &&
         (finding.Scope.Machine || finding.Scope.Sid == WindowsSessionCapabilities.CurrentUserSid()) &&
         PathsEqual(finding.PhysicalPath, RegistryProtocolReferences.Physical(finding.Scope, scheme));
 
@@ -75,7 +75,7 @@ internal sealed partial class ResidueRegistryMutation
             RegistryProtocolReferences.Scheme(logical) is not { } scheme)
             throw new UnauthorizedAccessException();
         var machine = hive == ResidueRegistryHive.LocalMachine;
-        if (machine != Environment.IsPrivilegedProcess ||
+        if (machine && !Environment.IsPrivilegedProcess ||
             !PathsEqual(receipt.PhysicalRegistryPath, RegistryProtocolReferences.Physical(
                 new(machine, sid, RegistryInvestigationView.Shared), scheme))) throw new UnauthorizedAccessException();
         view = Environment.Is64BitOperatingSystem ? 0x0100 : 0;
