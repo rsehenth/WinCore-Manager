@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round">
+  <path class="plate" d="M6 1 H18 C21.2 1 23 2.8 23 6 V18 C23 21.2 21.2 23 18 23 H6 C2.8 23 1 21.2 1 18 V6 C1 2.8 2.8 1 6 1 Z" fill="#DDEBFD"/>
+  <path class="line" d="M8.5 13.8 V4.5 M5.5 7.5 L8.5 4.5 L11.5 7.5 M15.5 4.5 V13.8 M12.5 10.8 L15.5 13.8 L18.5 10.8" fill="none" stroke="#0857AE" stroke-width="1.7"/>
+  <path class="solid" d="M4.5 16.8 H19.5 V20 H4.5 Z" fill="#0857AE"/>
+</svg>

@@ -29,6 +29,7 @@ public partial class ThemeTests
                 @"(?:<c:WcSymbol\b[^>]*?\bKind=|Property=""Kind"" Value=|\bsymbol: (?:undo \? )?|\bSymbol = )""([a-z]+(?:\+[a-z]+)?)""|""([a-z]+\+[a-z]+)""")
                 .Select(match => match.Groups[1].Success ? match.Groups[1].Value : match.Groups[2].Value))
             .Concat(MaintenanceService.Tools.Select(tool => MaintenanceViewModel.SymbolFor(tool.Key)))
+            .Concat(["cpu", "memory", "gpu", "drive", "traffic", "io"]) // hardware cards
             .Distinct()
             .ToList();
 

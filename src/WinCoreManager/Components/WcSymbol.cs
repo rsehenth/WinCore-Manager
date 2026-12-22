@@ -19,6 +19,10 @@ public class WcSymbol : FrameworkElement
         new FrameworkPropertyMetadata("", FrameworkPropertyMetadataOptions.AffectsRender,
             static (target, _) => ((WcSymbol)target).ApplyTone()));
 
+    public static readonly DependencyProperty AccentKeyProperty = DependencyProperty.Register(
+        nameof(AccentKey), typeof(string), typeof(WcSymbol),
+        new PropertyMetadata(null, static (target, _) => ((WcSymbol)target).ApplyTone()));
+
     private static readonly DependencyProperty InkProperty = Paint("Ink");
     private static readonly DependencyProperty PlateProperty = Paint("Plate");
     private static readonly DependencyProperty SurfaceProperty = Paint("Surface");
@@ -41,6 +45,9 @@ public class WcSymbol : FrameworkElement
     }
 
     public string Kind { get => (string)GetValue(KindProperty); set => SetValue(KindProperty, value); }
+
+    /// <summary>Token de cor do traço quando o símbolo acompanha a cor de um cartão; a placa fica neutra.</summary>
+    public string? AccentKey { get => (string?)GetValue(AccentKeyProperty); set => SetValue(AccentKeyProperty, value); }
 
     /// <summary>Tom semântico do símbolo: o selo manda no assunto; estados têm tom próprio.</summary>
     internal static string ToneOf(string kind) => kind.Split('+') switch
@@ -65,6 +72,7 @@ public class WcSymbol : FrameworkElement
             "neutral" => ("TextSecondaryBrush", "SubtleBgBrush"),
             _ => ("AccentTextBrush", "AccentSubtleBrush"),
         };
+        if (AccentKey is { } accent) (ink, plate) = (accent, "SubtleBgBrush");
         SetResourceReference(InkProperty, ink);
         SetResourceReference(PlateProperty, plate);
     }

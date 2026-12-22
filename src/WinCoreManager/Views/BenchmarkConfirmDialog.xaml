@@ -11,7 +11,9 @@
         Background="{DynamicResource WindowBgBrush}" Foreground="{DynamicResource TextPrimaryBrush}"
         FontFamily="{StaticResource FontUi}" FontSize="14">
     <Window.Resources>
-        <Style x:Key="Step" TargetType="Path" BasedOn="{StaticResource LineIcon}">
+        <Style x:Key="Step" TargetType="c:WcSymbol">
+            <Setter Property="Width" Value="24" />
+            <Setter Property="Height" Value="24" />
             <Setter Property="Margin" Value="0,2,14,0" />
             <Setter Property="VerticalAlignment" Value="Top" />
         </Style>
@@ -44,32 +46,28 @@
                 <!-- Na ordem em que o motor executa: processador, memória, disco, gráficos -->
                 <StackPanel x:Name="Steps">
                     <DockPanel Margin="0,0,0,12">
-                        <Path DockPanel.Dock="Left" Data="{StaticResource Icon.Cpu}" Style="{StaticResource Step}"
-                              TextElement.Foreground="{DynamicResource AccentTextBrush}" />
+                        <c:WcSymbol DockPanel.Dock="Left" Kind="cpu" Style="{StaticResource Step}" />
                         <StackPanel>
                             <TextBlock Text="{loc:Loc Benchmark.Component.Cpu}" FontWeight="SemiBold" />
                             <TextBlock Text="{loc:Loc Benchmark.FullConfirm.Cpu}" Style="{StaticResource Body}" />
                         </StackPanel>
                     </DockPanel>
                     <DockPanel Margin="0,0,0,12">
-                        <Path DockPanel.Dock="Left" Data="{StaticResource Icon.Ram}" Style="{StaticResource Step}"
-                              TextElement.Foreground="{DynamicResource AccentTextBrush}" />
+                        <c:WcSymbol DockPanel.Dock="Left" Kind="memory" Style="{StaticResource Step}" />
                         <StackPanel>
                             <TextBlock Text="{loc:Loc Benchmark.Component.Memory}" FontWeight="SemiBold" />
                             <TextBlock Text="{loc:Loc Benchmark.FullConfirm.Memory}" Style="{StaticResource Body}" />
                         </StackPanel>
                     </DockPanel>
                     <DockPanel Margin="0,0,0,12">
-                        <Path DockPanel.Dock="Left" Data="{StaticResource Icon.Disk}" Style="{StaticResource Step}"
-                              TextElement.Foreground="{DynamicResource AccentTextBrush}" />
+                        <c:WcSymbol DockPanel.Dock="Left" Kind="drive" Style="{StaticResource Step}" />
                         <StackPanel>
                             <TextBlock Text="{loc:Loc Benchmark.Component.Disk}" FontWeight="SemiBold" />
                             <TextBlock x:Name="DiskStep" Style="{StaticResource Body}" />
                         </StackPanel>
                     </DockPanel>
                     <DockPanel>
-                        <Path DockPanel.Dock="Left" Data="{StaticResource Icon.Gpu}" Style="{StaticResource Step}"
-                              TextElement.Foreground="{DynamicResource AccentTextBrush}" />
+                        <c:WcSymbol DockPanel.Dock="Left" Kind="gpu" Style="{StaticResource Step}" />
                         <StackPanel>
                             <TextBlock Text="{loc:Loc Benchmark.Component.Gpu}" FontWeight="SemiBold" />
                             <TextBlock Text="{loc:Loc Benchmark.FullConfirm.Gpu}" Style="{StaticResource Body}" />
