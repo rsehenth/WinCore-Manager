@@ -231,10 +231,9 @@ public partial class UpdatesPage : UserControl
         var compactTable = ActualWidth < 790;
         if (_compactTable == compactTable) return;
         _compactTable = compactTable;
-        PackageIdColumn.Visibility = compactTable ? Visibility.Collapsed : Visibility.Visible;
-        InstalledColumn.Width = new(compactTable ? 88 : 128);
-        AvailableColumn.Width = new(compactTable ? 90 : 104);
-        PackageStatusColumn.Width = new(compactTable ? 106 : 124);
+        InstalledColumn.Width = new(compactTable ? 88 : 150);
+        AvailableColumn.Width = new(compactTable ? 90 : 140);
+        PackageStatusColumn.Width = new(compactTable ? 106 : 140);
     }
 
     private void HideUpdateFromMenu(object sender, RoutedEventArgs e)

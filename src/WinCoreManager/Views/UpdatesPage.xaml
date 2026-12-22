@@ -420,7 +420,7 @@
                                     </Style>
                                 </DataGridTextColumn.ElementStyle>
                             </DataGridTextColumn>
-                            <DataGridTextColumn x:Name="InstalledColumn" Header="{loc:Loc UpdatesList.InstalledHeader}" Binding="{loc:Localized InstalledVersionText}" SortMemberPath="InstalledVersion" Width="128" IsReadOnly="True">
+                            <DataGridTextColumn x:Name="InstalledColumn" Header="{loc:Loc UpdatesList.InstalledHeader}" Binding="{loc:Localized InstalledVersionText}" SortMemberPath="InstalledVersion" Width="150" IsReadOnly="True">
                                 <DataGridTextColumn.ElementStyle>
                                     <Style TargetType="TextBlock">
                                         <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
@@ -429,7 +429,7 @@
                                     </Style>
                                 </DataGridTextColumn.ElementStyle>
                             </DataGridTextColumn>
-                            <DataGridTextColumn x:Name="AvailableColumn" Header="{loc:Loc UI.Available}" Binding="{loc:Localized AvailableVersionText}" SortMemberPath="AvailableVersion" Width="104" IsReadOnly="True">
+                            <DataGridTextColumn x:Name="AvailableColumn" Header="{loc:Loc UI.Available}" Binding="{loc:Localized AvailableVersionText}" SortMemberPath="AvailableVersion" Width="140" IsReadOnly="True">
                                 <DataGridTextColumn.ElementStyle>
                                     <Style TargetType="TextBlock">
                                         <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}" />
@@ -438,20 +438,9 @@
                                     </Style>
                                 </DataGridTextColumn.ElementStyle>
                             </DataGridTextColumn>
-                            <DataGridTextColumn x:Name="PackageIdColumn" Header="{loc:Loc UI.ID}" Binding="{Binding Id}" Width="130" IsReadOnly="True">
-                                <DataGridTextColumn.ElementStyle>
-                                    <Style TargetType="TextBlock">
-                                        <Setter Property="FontFamily" Value="{StaticResource FontMono}" />
-                                        <Setter Property="FontSize" Value="12" />
-                                        <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
-                                        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
-                                        <Setter Property="ToolTip" Value="{Binding Id}" />
-                                    </Style>
-                                </DataGridTextColumn.ElementStyle>
-                            </DataGridTextColumn>
 
                             <!-- Status: glifo + texto, cor vinda do ViewModel -->
-                            <DataGridTemplateColumn x:Name="PackageStatusColumn" Header="{loc:Loc UI.Status}" Width="124" SortMemberPath="StatusText" IsReadOnly="True">
+                            <DataGridTemplateColumn x:Name="PackageStatusColumn" Header="{loc:Loc UI.Status}" Width="140" SortMemberPath="StatusText" IsReadOnly="True">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <Grid>
