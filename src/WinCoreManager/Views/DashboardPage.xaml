@@ -36,81 +36,6 @@
             <Setter Property="TextTrimming" Value="CharacterEllipsis" />
         </Style>
 
-        <!-- Carrossel de desempenho: Hidden (não Collapsed) para as três visualizações contarem na medida do card. -->
-        <Style x:Key="LiveView" TargetType="Border">
-            <Setter Property="Visibility" Value="Hidden" />
-            <Style.Triggers>
-                <DataTrigger Binding="{Binding PerformancePage}" Value="0">
-                    <Setter Property="Visibility" Value="Visible" />
-                </DataTrigger>
-            </Style.Triggers>
-        </Style>
-        <Style x:Key="EstimateView" TargetType="Border">
-            <Setter Property="Visibility" Value="Hidden" />
-            <Style.Triggers>
-                <DataTrigger Binding="{Binding PerformancePage}" Value="1">
-                    <Setter Property="Visibility" Value="Visible" />
-                </DataTrigger>
-            </Style.Triggers>
-        </Style>
-        <Style x:Key="MeasuredView" TargetType="Border">
-            <Setter Property="Visibility" Value="Hidden" />
-            <Style.Triggers>
-                <DataTrigger Binding="{Binding PerformancePage}" Value="2">
-                    <Setter Property="Visibility" Value="Visible" />
-                </DataTrigger>
-            </Style.Triggers>
-        </Style>
-        <Style x:Key="ScoreViews" TargetType="Border">
-            <Style.Triggers>
-                <DataTrigger Binding="{Binding PerformancePage}" Value="0">
-                    <Setter Property="Visibility" Value="Hidden" />
-                </DataTrigger>
-            </Style.Triggers>
-        </Style>
-        <Style x:Key="CarouselArrow" TargetType="Button" BasedOn="{StaticResource GhostButton}">
-            <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets" />
-            <Setter Property="FontSize" Value="12" />
-            <Setter Property="Padding" Value="0" />
-            <Setter Property="MinWidth" Value="32" />
-            <Setter Property="MinHeight" Value="30" />
-        </Style>
-
-        <DataTemplate x:Key="ScoreGauge">
-            <!-- Reserva o espaço do anel e das linhas do resumo antes de carregar os dados. -->
-            <StackPanel HorizontalAlignment="Center" MaxWidth="440" MinHeight="240">
-                <c:TechGauge Width="132" Height="132" Maximum="1" Value="{Binding Fraction, Mode=OneWay}" HasReading="{Binding HasScore, Mode=OneWay}"
-                             Reference="{Binding Reference, Mode=OneWay}" Hollow="{Binding Estimated, Mode=OneWay}"
-                             Stroke="{DynamicResource ScoreGaugeBrush}" Text="{Binding Score}" Label="{loc:Loc Benchmark.Gauge.Points}">
-                    <c:TechGauge.Style>
-                        <Style TargetType="c:TechGauge">
-                            <Setter Property="CapsuleText" Value="{loc:Loc Benchmark.Gauge.Measured}" />
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding Estimated}" Value="True">
-                                    <Setter Property="CapsuleText" Value="{loc:Loc Benchmark.Gauge.Estimated}" />
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </c:TechGauge.Style>
-                </c:TechGauge>
-                <TextBlock Text="{Binding Method}" Style="{StaticResource CaptionText}" TextAlignment="Center" TextWrapping="Wrap" />
-                <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextAlignment="Center" TextWrapping="Wrap" />
-                <TextBlock Text="{Binding Rating}" TextAlignment="Center" TextWrapping="Wrap" />
-                <TextBlock Text="{Binding Detail}" Style="{StaticResource CaptionText}" TextAlignment="Center" TextWrapping="Wrap" />
-                <TextBlock Text="{Binding Note}" TextAlignment="Center" TextWrapping="Wrap">
-                    <TextBlock.Style>
-                        <Style TargetType="TextBlock" BasedOn="{StaticResource CaptionText}">
-                            <Setter Property="ToolTip" Value="{Binding Hint}" />
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding Hint}" Value="">
-                                    <Setter Property="ToolTip" Value="{x:Null}" />
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </TextBlock.Style>
-                </TextBlock>
-            </StackPanel>
-        </DataTemplate>
     </UserControl.Resources>
 
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
@@ -240,133 +165,79 @@
 
             <!-- Desempenho e sistema -->
             <h:SplitPanel Breakpoint="860" Ratio="0.58" Margin="0,0,0,14">
-                <!-- Carrossel manual. As três visualizações dividem a mesma célula e só ficam Hidden: o card não muda de tamanho. -->
                 <Border x:Name="PerformanceCard" Style="{StaticResource CardBorder}">
                     <DockPanel>
                         <DockPanel DockPanel.Dock="Top">
-                            <Grid DockPanel.Dock="Right" Margin="8,-6,-8,0">
-                                <Border Style="{StaticResource LiveView}">
-                                    <Button x:Name="PerformanceSensors" Style="{StaticResource GhostButton}" Content="{loc:Loc UI.Sensors}"
-                                            Command="{Binding OpenPageCommand}" CommandParameter="sensors" HorizontalAlignment="Right" />
-                                </Border>
-                                <Border Style="{StaticResource ScoreViews}">
-                                    <Button x:Name="PerformanceBenchmark" Style="{StaticResource GhostButton}" Content="{loc:Loc Benchmark.Title}"
-                                            Command="{Binding OpenPageCommand}" CommandParameter="benchmark" HorizontalAlignment="Right" />
-                                </Border>
-                            </Grid>
+                            <Button x:Name="PerformanceSensors" DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Content="{loc:Loc UI.Sensors}"
+                                    Command="{Binding OpenPageCommand}" CommandParameter="sensors" Margin="8,-6,-8,0" />
                             <Image Source="{StaticResource Art.health_scan}" Style="{StaticResource ArtIcon}" Width="22" Height="22" Margin="0,0,10,0" />
-                            <Grid VerticalAlignment="Center">
-                                <Border Style="{StaticResource LiveView}">
-                                    <TextBlock Text="{loc:Loc Dashboard.Performance}" Style="{StaticResource SectionText}" TextWrapping="Wrap" />
-                                </Border>
-                                <Border Style="{StaticResource EstimateView}">
-                                    <TextBlock Text="{loc:Loc Dashboard.Carousel.HardwareScore}" Style="{StaticResource SectionText}" TextWrapping="Wrap" />
-                                </Border>
-                                <Border Style="{StaticResource MeasuredView}">
-                                    <TextBlock Text="{loc:Loc Dashboard.Carousel.LastBenchmark}" Style="{StaticResource SectionText}" TextWrapping="Wrap" />
-                                </Border>
-                            </Grid>
+                            <TextBlock Text="{loc:Loc Dashboard.Performance}" Style="{StaticResource SectionText}" TextWrapping="Wrap" VerticalAlignment="Center" />
                         </DockPanel>
-                        <DockPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
-                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Bottom" Margin="8,0,-6,-4">
-                                <StackPanel.Style>
-                                    <Style TargetType="StackPanel">
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding Benchmark}" Value="{x:Null}">
-                                                <Setter Property="Visibility" Value="Collapsed" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </StackPanel.Style>
-                                <Button x:Name="PerformancePrevious" Style="{StaticResource CarouselArrow}" Content="&#xE76B;"
-                                        Command="{Binding PreviousPerformanceCommand}" Click="FadePerformance"
-                                        ToolTip="{loc:Loc Dashboard.Carousel.Previous}" AutomationProperties.Name="{loc:Loc Dashboard.Carousel.Previous}" />
-                                <TextBlock Text="{Binding PerformancePageText}" Style="{StaticResource CaptionText}" VerticalAlignment="Center"
-                                           MinWidth="30" TextAlignment="Center" AutomationProperties.LiveSetting="Polite" />
-                                <Button x:Name="PerformanceNext" Style="{StaticResource CarouselArrow}" Content="&#xE76C;"
-                                        Command="{Binding NextPerformanceCommand}" Click="FadePerformance"
-                                        ToolTip="{loc:Loc Dashboard.Carousel.Next}" AutomationProperties.Name="{loc:Loc Dashboard.Carousel.Next}" />
-                            </StackPanel>
-                            <!-- Estado e hora da leitura: valores de uma sessão pausada nunca parecem atuais. -->
-                            <Border Style="{StaticResource LiveView}" VerticalAlignment="Bottom">
-                                <StackPanel>
-                                    <TextBlock Text="{loc:Localized Sensors.Status}" Style="{StaticResource OptionalCaptionText}" />
-                                    <TextBlock Text="{loc:Localized Sensors.LastUpdate}" Style="{StaticResource OptionalCaptionText}" Foreground="{DynamicResource TextMutedBrush}" />
-                                </StackPanel>
-                            </Border>
-                        </DockPanel>
-                        <Grid x:Name="PerformanceViews" Margin="0,12,0,0">
-                            <Border Style="{StaticResource EstimateView}">
-                                <ContentControl Content="{Binding Benchmark.EstimateSummary}" ContentTemplate="{StaticResource ScoreGauge}"
-                                                Focusable="False" VerticalAlignment="Center" />
-                            </Border>
-                            <Border Style="{StaticResource MeasuredView}">
-                                <ContentControl Content="{Binding Benchmark.MeasuredSummary}" ContentTemplate="{StaticResource ScoreGauge}"
-                                                Focusable="False" VerticalAlignment="Center" />
-                            </Border>
-                            <Border Style="{StaticResource LiveView}">
-                                <ItemsControl ItemsSource="{Binding Gauges}" Focusable="False" VerticalAlignment="Center">
-                                    <ItemsControl.ItemsPanel>
-                                        <ItemsPanelTemplate>
-                                            <h:TileGrid MinItemWidth="140" />
-                                        </ItemsPanelTemplate>
-                                    </ItemsControl.ItemsPanel>
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate>
-                                            <StackPanel Margin="2,0,2,6">
-                                                <Grid HorizontalAlignment="Center">
-                                                <c:TechGauge Width="136" Height="136" HorizontalAlignment="Center" Value="{Binding Percent}"
-                                                             Label="{loc:Localized Label}" ToolTip="{loc:Localized Label}"
-                                                             CapsuleText="{Binding Temperature}">
-                                                    <!-- A cor do medidor é fixa por componente; a temperatura muda só a cor do texto da cápsula. -->
-                                                    <c:TechGauge.Style>
-                                                        <Style TargetType="c:TechGauge">
-                                                            <Setter Property="Stroke" Value="{DynamicResource GaugeCpuBrush}" />
-                                                            <Setter Property="Text" Value="{Binding Value}" />
-                                                            <Style.Triggers>
-                                                                <!-- Primeira leitura de uso a caminho (modo administrador): o carregador ocupa o lugar do número. -->
-                                                                <DataTrigger Binding="{Binding ValuePending}" Value="True">
-                                                                    <Setter Property="Text" Value="" />
-                                                                </DataTrigger>
-                                                                <DataTrigger Binding="{Binding IconKey}" Value="Icon.Ram">
-                                                                    <Setter Property="Stroke" Value="{DynamicResource GaugeRamBrush}" />
-                                                                </DataTrigger>
-                                                                <DataTrigger Binding="{Binding IconKey}" Value="Icon.Gpu">
-                                                                    <Setter Property="Stroke" Value="{DynamicResource GaugeGpuBrush}" />
-                                                                </DataTrigger>
-                                                                <DataTrigger Binding="{Binding IconKey}" Value="Icon.Disk">
-                                                                    <Setter Property="Stroke" Value="{DynamicResource GaugeDiskBrush}" />
-                                                                </DataTrigger>
-                                                                <DataTrigger Binding="{Binding Band}" Value="Cold">
-                                                                    <Setter Property="CapsuleForeground" Value="{DynamicResource ThermalColdTextBrush}" />
-                                                                </DataTrigger>
-                                                                <DataTrigger Binding="{Binding Band}" Value="Normal">
-                                                                    <Setter Property="CapsuleForeground" Value="{DynamicResource ThermalNormalTextBrush}" />
-                                                                </DataTrigger>
-                                                                <DataTrigger Binding="{Binding Band}" Value="Warm">
-                                                                    <Setter Property="CapsuleForeground" Value="{DynamicResource ThermalWarmTextBrush}" />
-                                                                </DataTrigger>
-                                                                <DataTrigger Binding="{Binding Band}" Value="Hot">
-                                                                    <Setter Property="CapsuleForeground" Value="{DynamicResource ThermalHotTextBrush}" />
-                                                                </DataTrigger>
-                                                            </Style.Triggers>
-                                                        </Style>
-                                                    </c:TechGauge.Style>
-                                                </c:TechGauge>
-                                                <c:WinCoreLoader Variant="Small" Visibility="{Binding ValuePending, Converter={StaticResource Show}}" />
-                                                </Grid>
-                                                <DockPanel HorizontalAlignment="Center" Margin="0,3,0,0">
-                                                    <c:WinCoreLoader Variant="Small" Margin="0,0,6,0" VerticalAlignment="Center"
-                                                                     Visibility="{Binding TemperaturePending, Converter={StaticResource Show}}" />
-                                                    <TextBlock Text="{loc:Localized Detail}" Style="{StaticResource CaptionText}" TextAlignment="Center" TextWrapping="Wrap"
-                                                               AutomationProperties.LiveSetting="Polite" />
-                                                </DockPanel>
-                                            </StackPanel>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-                            </Border>
-                        </Grid>
+                        <!-- Estado e hora da leitura: valores de uma sessão pausada nunca parecem atuais. -->
+                        <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+                            <TextBlock Text="{loc:Localized Sensors.Status}" Style="{StaticResource OptionalCaptionText}" />
+                            <TextBlock Text="{loc:Localized Sensors.LastUpdate}" Style="{StaticResource OptionalCaptionText}" Foreground="{DynamicResource TextMutedBrush}" />
+                        </StackPanel>
+                        <ItemsControl ItemsSource="{Binding Gauges}" Focusable="False" VerticalAlignment="Center" Margin="0,12,0,0">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <h:TileGrid MinItemWidth="140" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Margin="2,0,2,6">
+                                        <Grid HorizontalAlignment="Center">
+                                        <c:TechGauge Width="136" Height="136" HorizontalAlignment="Center" Value="{Binding Percent}"
+                                                     Label="{loc:Localized Label}" ToolTip="{loc:Localized Label}"
+                                                     CapsuleText="{Binding Temperature}">
+                                            <!-- A cor do medidor é fixa por componente; a temperatura muda só a cor do texto da cápsula. -->
+                                            <c:TechGauge.Style>
+                                                <Style TargetType="c:TechGauge">
+                                                    <Setter Property="Stroke" Value="{DynamicResource GaugeCpuBrush}" />
+                                                    <Setter Property="Text" Value="{Binding Value}" />
+                                                    <Style.Triggers>
+                                                        <!-- Primeira leitura de uso a caminho (modo administrador): o carregador ocupa o lugar do número. -->
+                                                        <DataTrigger Binding="{Binding ValuePending}" Value="True">
+                                                            <Setter Property="Text" Value="" />
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding IconKey}" Value="Icon.Ram">
+                                                            <Setter Property="Stroke" Value="{DynamicResource GaugeRamBrush}" />
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding IconKey}" Value="Icon.Gpu">
+                                                            <Setter Property="Stroke" Value="{DynamicResource GaugeGpuBrush}" />
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding IconKey}" Value="Icon.Disk">
+                                                            <Setter Property="Stroke" Value="{DynamicResource GaugeDiskBrush}" />
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding Band}" Value="Cold">
+                                                            <Setter Property="CapsuleForeground" Value="{DynamicResource ThermalColdTextBrush}" />
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding Band}" Value="Normal">
+                                                            <Setter Property="CapsuleForeground" Value="{DynamicResource ThermalNormalTextBrush}" />
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding Band}" Value="Warm">
+                                                            <Setter Property="CapsuleForeground" Value="{DynamicResource ThermalWarmTextBrush}" />
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding Band}" Value="Hot">
+                                                            <Setter Property="CapsuleForeground" Value="{DynamicResource ThermalHotTextBrush}" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </c:TechGauge.Style>
+                                        </c:TechGauge>
+                                        <c:WinCoreLoader Variant="Small" Visibility="{Binding ValuePending, Converter={StaticResource Show}}" />
+                                        </Grid>
+                                        <DockPanel HorizontalAlignment="Center" Margin="0,3,0,0">
+                                            <c:WinCoreLoader Variant="Small" Margin="0,0,6,0" VerticalAlignment="Center"
+                                                             Visibility="{Binding TemperaturePending, Converter={StaticResource Show}}" />
+                                            <TextBlock Text="{loc:Localized Detail}" Style="{StaticResource CaptionText}" TextAlignment="Center" TextWrapping="Wrap"
+                                                       AutomationProperties.LiveSetting="Polite" />
+                                        </DockPanel>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
                     </DockPanel>
                 </Border>
 

@@ -10832,36 +10832,6 @@ La valoración no indica el rendimiento en juegos concretos ni identifica cuello
   <data name="Benchmark.Tip.Provisional" xml:space="preserve">
     <value>La referencia del procesador es provisional.</value>
   </data>
-  <data name="Dashboard.Carousel.HardwareScore" xml:space="preserve">
-    <value>Puntuación de hardware</value>
-  </data>
-  <data name="Dashboard.Carousel.LastBenchmark" xml:space="preserve">
-    <value>Última evaluación</value>
-  </data>
-  <data name="Dashboard.Carousel.Previous" xml:space="preserve">
-    <value>Vista anterior</value>
-  </data>
-  <data name="Dashboard.Carousel.Next" xml:space="preserve">
-    <value>Vista siguiente</value>
-  </data>
-  <data name="Dashboard.Carousel.Loading" xml:space="preserve">
-    <value>Leyendo los datos de Benchmark…</value>
-  </data>
-  <data name="Dashboard.Carousel.EstimateNote" xml:space="preserve">
-    <value>Estimado a partir del hardware detectado; no es una medición.</value>
-  </data>
-  <data name="Dashboard.Carousel.NoMeasurement" xml:space="preserve">
-    <value>Aún no hay ninguna evaluación compatible con este PC. Mida el rendimiento en la página Benchmark.</value>
-  </data>
-  <data name="Dashboard.Carousel.MeasuredAt" xml:space="preserve">
-    <value>Medido el {0}</value>
-  </data>
-  <data name="Dashboard.Carousel.LatestComponent" xml:space="preserve">
-    <value>Última medición de la composición: {0}</value>
-  </data>
-  <data name="Dashboard.Carousel.Provisional" xml:space="preserve">
-    <value>Puntuación provisional</value>
-  </data>
   <data name="Maintenance.Summary.Tab" xml:space="preserve">
     <value>Resumen</value>
   </data>

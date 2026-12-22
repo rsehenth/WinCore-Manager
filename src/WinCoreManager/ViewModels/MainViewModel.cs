@@ -293,7 +293,6 @@ public partial class MainViewModel : ObservableObject
         Maintenance.ApplicationUpdateRunning = Updates.PackageChangesBlockedNow;
         Dashboard.NavigateRequested += OnNavigateRequested;
         Dashboard.Attach(Sensors, Hardware);
-        Dashboard.Benchmark = benchmark;
         Dashboard.Activation.PropertyChanged += (_, args) =>
         {
             if (args.PropertyName == nameof(WindowsActivationViewModel.Snapshot) &&
@@ -306,7 +305,6 @@ public partial class MainViewModel : ObservableObject
             "tweaks" => Tweaks,
             "hardware" => Hardware,
             "sensors" => Sensors,
-            "benchmark" => (ViewModelBase?)benchmark ?? Dashboard,
             _ => Dashboard,
         });
         Maintenance.PropertyChanged += (_, args) =>
