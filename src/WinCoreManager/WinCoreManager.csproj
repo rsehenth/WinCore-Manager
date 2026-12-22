@@ -59,6 +59,8 @@
     <Resource Include="Assets\Visual\*.png" />
     <Resource Include="Assets\AppLogos\*.png" />
     <EmbeddedResource Include="Assets\AppCenter\vscodium.ico" />
+    <!-- Símbolos vetoriais: os SVGs são a fonte do desenho e do app (WcSymbol). -->
+    <EmbeddedResource Include="Assets\Symbols\*.svg" LogicalName="WinCoreManager.Symbols.%(Filename).svg" />
     <EmbeddedResource Include="Assets\Network\ieee-oui.tsv.br" LogicalName="WinCoreManager.Network.ieee-oui.tsv.br" />
     <EmbeddedResource Include="Assets\Network\dns-catalog.json" LogicalName="WinCoreManager.Network.dns-catalog.json" />
     <None Update="ThirdParty\VSCodium.LICENSE.txt" TargetPath="Licencas\VSCodium.LICENSE.txt" CopyToPublishDirectory="PreserveNewest" />

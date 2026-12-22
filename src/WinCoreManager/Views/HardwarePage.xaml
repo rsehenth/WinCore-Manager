@@ -241,7 +241,7 @@
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <DockPanel VerticalAlignment="Center" Margin="0,0,6,0" ToolTip="{Binding StateText}">
-                                                <TextBlock x:Name="Glyph" Text="&#xE946;" Style="{StaticResource IconText}" FontSize="12" Margin="0,0,7,0" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                <c:WcSymbol x:Name="Glyph" Kind="info" Width="14" Height="14" Margin="0,0,7,0" />
                                                 <TextBlock Text="{Binding StateText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                                             </DockPanel>
                                             <DataTemplate.Triggers>
@@ -250,16 +250,13 @@
                                                         <Condition Binding="{Binding Present}" Value="True" />
                                                         <Condition Binding="{Binding ProblemCode}" Value="0" />
                                                     </MultiDataTrigger.Conditions>
-                                                    <Setter TargetName="Glyph" Property="Text" Value="&#xE73E;" />
-                                                    <Setter TargetName="Glyph" Property="Foreground" Value="{DynamicResource SuccessBrush}" />
+                                                    <Setter TargetName="Glyph" Property="Kind" Value="success" />
                                                 </MultiDataTrigger>
                                                 <DataTrigger Binding="{Binding HasProblem}" Value="True">
-                                                    <Setter TargetName="Glyph" Property="Text" Value="&#xE7BA;" />
-                                                    <Setter TargetName="Glyph" Property="Foreground" Value="{DynamicResource WarningBrush}" />
+                                                    <Setter TargetName="Glyph" Property="Kind" Value="attention" />
                                                 </DataTrigger>
                                                 <DataTrigger Binding="{Binding MissingDriver}" Value="True">
-                                                    <Setter TargetName="Glyph" Property="Text" Value="&#xEA39;" />
-                                                    <Setter TargetName="Glyph" Property="Foreground" Value="{DynamicResource DangerTextBrush}" />
+                                                    <Setter TargetName="Glyph" Property="Kind" Value="failure" />
                                                 </DataTrigger>
                                             </DataTemplate.Triggers>
                                         </DataTemplate>

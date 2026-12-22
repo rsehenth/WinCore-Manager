@@ -269,15 +269,13 @@
             </Border>
             <Border Style="{StaticResource DangerBanner}" Margin="0,0,0,10" Visibility="{Binding Error, Converter={StaticResource HasText}}">
                 <DockPanel>
-                    <TextBlock Text="&#xEA39;" Style="{StaticResource IconText}" Margin="0,2,10,0" VerticalAlignment="Top"
-                               Foreground="{DynamicResource DangerTextBrush}" />
+                    <c:WcSymbol Kind="failure" Margin="0,2,10,0" VerticalAlignment="Top" />
                     <TextBlock Text="{Binding Error}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Assertive" />
                 </DockPanel>
             </Border>
             <Border Style="{StaticResource InfoBanner}" Margin="0,0,0,10" Visibility="{Binding Message, Converter={StaticResource HasText}}">
                 <DockPanel>
-                    <TextBlock Text="&#xE946;" Style="{StaticResource IconText}" Margin="0,2,10,0" VerticalAlignment="Top"
-                               Foreground="{DynamicResource AccentTextBrush}" />
+                    <c:WcSymbol Kind="info" Margin="0,2,10,0" VerticalAlignment="Top" />
                     <TextBlock Text="{Binding Message}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
                 </DockPanel>
             </Border>
@@ -351,15 +349,13 @@
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate>
                                                 <StackPanel Orientation="Horizontal" Margin="0,0,16,4">
-                                                    <TextBlock x:Name="Glyph" Text="&#xE73E;" Style="{StaticResource IconText}" FontSize="12"
-                                                               Margin="0,0,6,0" Foreground="{DynamicResource SuccessBrush}" />
+                                                    <c:WcSymbol x:Name="Glyph" Kind="success" Width="14" Height="14" Margin="0,0,6,0" />
                                                     <TextBlock Text="{Binding Name}" Style="{StaticResource CaptionText}" />
                                                     <TextBlock Text="{Binding Status}" Style="{StaticResource OptionalCaptionText}" Margin="5,0,0,0" />
                                                 </StackPanel>
                                                 <DataTemplate.Triggers>
                                                     <DataTrigger Binding="{Binding Covered}" Value="False">
-                                                        <Setter TargetName="Glyph" Property="Text" Value="&#xE738;" />
-                                                        <Setter TargetName="Glyph" Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+                                                        <Setter TargetName="Glyph" Property="Kind" Value="unavailable" />
                                                     </DataTrigger>
                                                 </DataTemplate.Triggers>
                                             </DataTemplate>
@@ -608,8 +604,7 @@
                         </Border>
                         <Border Style="{StaticResource WarningBanner}" Margin="0,0,0,12" Visibility="{Binding GpuWarning, Converter={StaticResource HasText}}">
                             <DockPanel>
-                                <TextBlock Text="&#xE7BA;" Style="{StaticResource IconText}" Margin="0,2,10,0" VerticalAlignment="Top"
-                                           Foreground="{DynamicResource WarningBrush}" />
+                                <c:WcSymbol Kind="attention" Margin="0,2,10,0" VerticalAlignment="Top" />
                                 <TextBlock Text="{Binding GpuWarning}" TextWrapping="Wrap" />
                             </DockPanel>
                         </Border>
