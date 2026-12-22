@@ -206,6 +206,81 @@ public sealed class Rc27FileInvestigationTests(ITestOutputHelper output) : IDisp
     }
 
     [Fact]
+    public async Task MultiWordNameVariationsAndTrimmedPublisherSubfoldersAreDiscoveredWithoutTouchingOtherApps()
+    {
+        var hyphen = Folder(_paths.Local, "visual-studio-fixture");
+        FileAt(hyphen, "settings.json");
+        var collapsed = Folder(_paths.Roaming, "VisualStudioFixture");
+        FileAt(collapsed, "state.bin");
+        var publisherProduct = Folder(_paths.ProgramData, "Acme", "Visual Studio Fixture");
+        FileAt(publisherProduct, "config.json");
+        var otherApp = Folder(_paths.ProgramData, "Acme", "Other Tool");
+        FileAt(otherApp, "other.json");
+        var other = new InstalledProgram
+        {
+            Name = "Other Tool", Publisher = "Acme Corp", InstallLocation = otherApp,
+            RegistryPath = @"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\OtherTool",
+            RegistryKeyName = "OtherTool", Is64Bit = true,
+        };
+        var program = new InstalledProgram
+        {
+            Name = "Visual Studio Fixture 2.4.1-beta2", Publisher = "Acme Corp",
+            RegistryPath = @"HKEY_CURRENT_USER\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\VSFixture",
+            RegistryKeyName = "VSFixture", Is64Bit = true,
+        };
+        var scanner = Scanner();
+        var target = Assert.Single(await scanner.CaptureAsync([program], default));
+        var review = await scanner.ScanAsync(target with { InventoryBeforeUninstall = [program, other] },
+            new FakeProgramInventory(other), default);
+        var found = review.Items.Concat(review.NonEligibleItems).ToDictionary(item => item.Location, StringComparer.OrdinalIgnoreCase);
+
+        Assert.Equal(ResiduePolicyReason.PlausibleName, found[hyphen].Policy?.Reason);
+        Assert.True(found[hyphen].IsSelectable);
+        Assert.Equal(ResiduePolicyReason.PlausibleName, found[collapsed].Policy?.Reason);
+        Assert.True(found[collapsed].IsSelectable);
+        Assert.Equal(ResiduePolicyReason.PlausibleAppData, found[publisherProduct].Policy?.Reason);
+        Assert.True(found[publisherProduct].IsSelectable);
+        Assert.DoesNotContain(otherApp, found.Keys);
+    }
+
+    [Fact]
+    public async Task InUseFileAndAccessDeniedSubfolderReportSpecificReasonsWhileSiblingsStaySelectable()
+    {
+        var root = Folder(_paths.Roaming, "LockFixture");
+        var okFile = FileAt(root, "prefs.json", "ok");
+        var lockedExe = FileAt(root, "worker.exe", "MZ");
+        var deniedDir = Folder(root, "Denied");
+        FileAt(deniedDir, "secret.dat", "secret");
+        var info = new DirectoryInfo(deniedDir);
+        using var current = WindowsIdentity.GetCurrent();
+        var acl = info.GetAccessControl();
+        var deny = new FileSystemAccessRule(current.User!, FileSystemRights.ListDirectory, AccessControlType.Deny);
+        acl.AddAccessRule(deny);
+        info.SetAccessControl(acl);
+        try
+        {
+            using var exclusiveLock = new FileStream(lockedExe, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+            var scanner = Scanner();
+            var target = Assert.Single(await scanner.CaptureAsync([Program("LockFixture")], default));
+            var review = await scanner.ScanAsync(target, new FakeProgramInventory(), default);
+            var found = review.Items.Concat(review.NonEligibleItems).ToDictionary(item => item.Location, StringComparer.OrdinalIgnoreCase);
+
+            Assert.True(found[okFile].IsSelectable);
+            Assert.Equal(ResiduePolicyReason.InUse, found[lockedExe].Policy?.Reason);
+            Assert.Equal(ResiduePolicyClass.Unavailable, found[lockedExe].Policy?.Classification);
+            Assert.Equal(ResiduePolicyReason.AccessDenied, found[deniedDir].Policy?.Reason);
+            Assert.Equal(ResiduePolicyClass.Unavailable, found[deniedDir].Policy?.Classification);
+            Assert.Equal(ResiduePolicyReason.Mixed, found[root].Policy?.Reason);
+            Assert.False(found[root].IsSelectable);
+        }
+        finally
+        {
+            acl.RemoveAccessRuleSpecific(deny);
+            info.SetAccessControl(acl);
+        }
+    }
+
+    [Fact]
     public async Task MsiProductCodeRecoversCustomInstallOnAssociatedVolume()
     {
         var secondVolume = Environment.GetEnvironmentVariable("WINCORE_INVESTIGATION_SECOND_VOLUME");

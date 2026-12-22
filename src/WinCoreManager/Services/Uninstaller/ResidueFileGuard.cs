@@ -81,7 +81,14 @@ internal static class ResidueFileGuard
         {
             var error = Marshal.GetLastPInvokeError();
             handle.Dispose();
-            throw new InvalidOperationException(LocalizationService.Source("Message.CouldNotSafelyOpenTheItem0", new Win32Exception(error).Message));
+            var win32Message = new Win32Exception(error).Message;
+            var key = error switch
+            {
+                5 => "Uninstaller.Selective.AccessDenied",
+                32 or 33 => "Uninstaller.Selective.FileInUse",
+                _ => "Message.CouldNotSafelyOpenTheItem0",
+            };
+            throw new InvalidOperationException(LocalizationService.Source(key, win32Message));
         }
 
         try

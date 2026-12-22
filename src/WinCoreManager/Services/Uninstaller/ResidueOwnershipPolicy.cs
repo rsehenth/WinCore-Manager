@@ -15,6 +15,7 @@ internal enum ResiduePolicyReason
     DirectOwnership, ExactReference, AppData, Installer, Shortcut, WholeDirectory, WholeKey, RegistryTree, PruneEmptyKey, OrphanArp,
     Structural, Shared, OtherProduct, Installed, ActiveReference, UnverifiedShortcut, DriverActive, DriverDevice, DriverRegistration, DriverUnknown,
     Personal, Indirect, Changed, Incomplete, Mixed, SnapshotUnavailable, AbsenceUnverified, InsufficientEvidence,
+    AccessDenied, InUse,
     PlausibleAppData, PlausibleInstallation, PlausibleRegistry,
     // Only the name of the item or of a folder above it, in a known root, links it to the app: manual review only.
     PlausibleName,
@@ -34,8 +35,20 @@ internal sealed record ResiduePolicyDecision(ResiduePolicyClass Classification, 
     internal bool CanSelectInBulk => CanSelect && Classification == ResiduePolicyClass.Exclusive;
     internal bool RequiresAdditionalConsent => CanSelect && !CanSelectInBulk;
     // Selectable inconclusive items are "probable" (captured evidence) or "manual review" (name only).
+    // Unavailable items carry a specific operational state rather than a generic fallback whenever a cause is known.
     private string LabelClass => Classification == ResiduePolicyClass.Inconclusive && CanSelect
-        ? Reason == ResiduePolicyReason.PlausibleName ? "ManualReview" : "Probable" : Classification.ToString();
+        ? Reason == ResiduePolicyReason.PlausibleName ? "ManualReview" : "Probable"
+        : Classification == ResiduePolicyClass.Unavailable
+            ? Reason switch
+            {
+                ResiduePolicyReason.AccessDenied => "AccessDenied",
+                ResiduePolicyReason.InUse => "InUse",
+                ResiduePolicyReason.Changed => "Changed",
+                ResiduePolicyReason.Incomplete => "Partial",
+                ResiduePolicyReason.SnapshotUnavailable or ResiduePolicyReason.AbsenceUnverified => "InsufficientData",
+                _ => "Unavailable",
+            }
+            : Classification.ToString();
     internal string Label => LocalizationService.Source($"Uninstaller.Ownership.Class.{LabelClass}");
     internal string Explanation => LocalizationService.Current[$"Uninstaller.Ownership.Reason.{Reason}"];
 }
@@ -229,8 +242,10 @@ internal sealed class ResidueOwnershipPolicy
         if (item.Flags.HasFlag(ResidueInspectionFlags.ContainsOtherProduct) ||
             children.Any(child => child?.Classification == ResiduePolicyClass.Protected))
             return Block(ResiduePolicyReason.Mixed, identity);
-        if (children.Any(child => child is null || child.Classification == ResiduePolicyClass.Unavailable))
+        if (children.Any(child => child is null || child.Reason == ResiduePolicyReason.Incomplete))
             return Block(ResiduePolicyReason.Incomplete, identity);
+        if (children.Any(child => child!.Classification == ResiduePolicyClass.Unavailable))
+            return Block(ResiduePolicyReason.Mixed, identity);
         if (children.Any(child => child?.CanSelect != true))
             return scope is null ? Unknown(identity) : Block(ResiduePolicyReason.Mixed, identity);
 
@@ -362,6 +377,8 @@ internal sealed class ResidueOwnershipPolicy
         if (flags.HasFlag(ResidueInspectionFlags.OtherProduct)) return ResiduePolicyReason.OtherProduct;
         if (flags.HasFlag(ResidueInspectionFlags.Shared)) return ResiduePolicyReason.Shared;
         if (flags.HasFlag(ResidueInspectionFlags.Referenced)) return ResiduePolicyReason.ActiveReference;
+        if (flags.HasFlag(ResidueInspectionFlags.AccessDenied)) return ResiduePolicyReason.AccessDenied;
+        if (flags.HasFlag(ResidueInspectionFlags.InUse)) return ResiduePolicyReason.InUse;
         if (flags.HasFlag(ResidueInspectionFlags.Unreadable) ||
             item.Category == ResidueCategory.File && flags.HasFlag(ResidueInspectionFlags.Incomplete))
             return ResiduePolicyReason.Incomplete;
@@ -518,7 +535,8 @@ internal sealed class ResidueOwnershipPolicy
 
     private static ResiduePolicyDecision Block(ResiduePolicyReason reason, ResidueConfidence identity) =>
         new(reason is ResiduePolicyReason.Incomplete or ResiduePolicyReason.Changed or
-                ResiduePolicyReason.SnapshotUnavailable or ResiduePolicyReason.AbsenceUnverified
+                ResiduePolicyReason.SnapshotUnavailable or ResiduePolicyReason.AbsenceUnverified or
+                ResiduePolicyReason.AccessDenied or ResiduePolicyReason.InUse
             ? ResiduePolicyClass.Unavailable : ResiduePolicyClass.Protected, identity, reason switch
         {
             ResiduePolicyReason.Shared => ResidueOwnership.Shared,

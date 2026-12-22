@@ -42,15 +42,18 @@ internal sealed partial class PostUninstallResidues
         var localPrograms = Normalize(rules.AppDataLocal) is { } localRoot ? Path.Combine(localRoot, "Programs") : string.Empty;
         var localLow = Normalize(rules.UserProfile) is { } profileRoot ? Path.Combine(profileRoot, "AppData", "LocalLow") : string.Empty;
         var knownRoots = new[] { rules.AppDataLocal, rules.AppDataRoaming, localPrograms, localLow, rules.ProgramData, rules.ProgramFiles, rules.ProgramFilesX86 };
-        var safePublisher = program.Publisher.Trim();
+        var safePublishers = new[] { program.Publisher.Trim(), ResidueNameMatcher.TrimPublisherName(program.Publisher) }
+            .Where(SafeProductSegment)
+            .Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
         foreach (var name in productNames)
         {
             foreach (var root in knownRoots)
                 if (Normalize(root) is { } knownRoot)
                 {
                     ObserveDirectory(ResidueIdentitySource.KnownDirectory, Path.Combine(knownRoot, name));
-                    if (SafeProductSegment(safePublisher) && !SamePath(safePublisher, name))
-                        ObserveDirectory(ResidueIdentitySource.KnownDirectory, Path.Combine(knownRoot, safePublisher, name));
+                    foreach (var safePublisher in safePublishers)
+                        if (!SamePath(safePublisher, name))
+                            ObserveDirectory(ResidueIdentitySource.KnownDirectory, Path.Combine(knownRoot, safePublisher, name));
                 }
         }
         if (program.DisplayIconRegistration.Length <= 4096 && RegisteredProgramIcon.TryParse(program.DisplayIconRegistration, out var icon, out _))
@@ -94,12 +97,12 @@ internal sealed partial class PostUninstallResidues
         // Progressive fallback: probe Configuration keys and App Paths even when DisplayIcon/InstallLocation were absent.
         foreach (var (hive, view) in IdentityViews())
         {
-            var publisher = program.Publisher.Trim();
             foreach (var name in productNames)
             {
                 ObserveRegistry(ResidueIdentitySource.Configuration, hive, view, $@"SOFTWARE\{name}", null);
-                if (SafeProductSegment(publisher) && !SamePath(publisher, name))
-                    ObserveRegistry(ResidueIdentitySource.Configuration, hive, view, $@"SOFTWARE\{publisher}\{name}", null);
+                foreach (var publisher in safePublishers)
+                    if (!SamePath(publisher, name))
+                        ObserveRegistry(ResidueIdentitySource.Configuration, hive, view, $@"SOFTWARE\{publisher}\{name}", null);
             }
         }
 

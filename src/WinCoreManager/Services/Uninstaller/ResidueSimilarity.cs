@@ -241,13 +241,63 @@ public static class ResidueNameMatcher
         return false;
     }
 
-    private static bool IsGenericName(string name) =>
+    internal static bool IsGenericName(string name) =>
         name is "app" or "bin" or "git" or "java" or "lib" or "net" or "win" or "player" or "setup";
+
+    internal static bool IsNameVariationMatch(string productAlias, string candidate)
+    {
+        if (MatchProduct(productAlias, candidate).Quality == MatchQuality.Perfect)
+            return true;
+
+        var left = NormalizeSeparators(TrimProductName(productAlias));
+        var right = NormalizeSeparators(candidate);
+        if (left.Length < 3 || right.Length < 3 || IsGenericName(left) || IsGenericName(right))
+            return false;
+        if (left.Equals(right, StringComparison.Ordinal))
+            return true;
+
+        var compactLeft = left.Replace(" ", "");
+        var compactRight = right.Replace(" ", "");
+        return compactLeft.Length >= 5 && compactRight.Length >= 5 &&
+            !IsGenericName(compactLeft) && !IsGenericName(compactRight) &&
+            compactLeft.Equals(compactRight, StringComparison.Ordinal);
+    }
+
+    private static string NormalizeSeparators(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return string.Empty;
+        var chars = value.Trim().ToLowerInvariant().ToCharArray();
+        var sb = new System.Text.StringBuilder(chars.Length);
+        var lastSpace = false;
+        foreach (var c in chars)
+        {
+            if (c is '-' or '_' or ' ')
+            {
+                if (!lastSpace && sb.Length > 0)
+                {
+                    sb.Append(' ');
+                    lastSpace = true;
+                }
+            }
+            else
+            {
+                sb.Append(c);
+                lastSpace = false;
+            }
+        }
+        return sb.ToString().TrimEnd();
+    }
+
+    internal static string TrimPublisherName(string? publisher)
+    {
+        if (string.IsNullOrWhiteSpace(publisher)) return string.Empty;
+        string[] suffixes = [" Incorporated", " Corporation", " Limited", " s.r.o", " GmbH", " Inc", " LLC", " Ltd", " Corp"];
+        return TrimEndAny(publisher, suffixes);
+    }
 
     internal static bool MatchesPublisherName(string publisher, string candidate)
     {
-        string[] suffixes = [" Incorporated", " Corporation", " Limited", " s.r.o", " GmbH", " Inc", " LLC", " Ltd", " Corp"];
-        var normalized = TrimEndAny(publisher, suffixes);
-        return normalized.Length > 3 && normalized.Equals(TrimEndAny(candidate, suffixes), StringComparison.OrdinalIgnoreCase);
+        var normalized = TrimPublisherName(publisher);
+        return normalized.Length > 3 && normalized.Equals(TrimPublisherName(candidate), StringComparison.OrdinalIgnoreCase);
     }
 }

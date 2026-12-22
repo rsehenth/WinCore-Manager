@@ -9709,4 +9709,15 @@ Reduz o tempo de espera dos submenus compatíveis. Não aumenta o desempenho do 
   <data name="Maintenance.WmiReport.CheckedAt" xml:space="preserve"><value>Última verificação às {0:HH:mm:ss}</value></data>
   <data name="Essentials.App.rustyfiles" xml:space="preserve"><value>Gerenciador de arquivos rápido e de código aberto, escrito em Rust, com abas, painel duplo e arquivos compactados abertos como pastas. Os instaladores ainda não têm assinatura de código e podem gerar alertas do antivírus.</value></data>
   <data name="Essentials.App.framerust" xml:space="preserve"><value>Papéis de parede animados leves e de código aberto, com vídeo, web, Live2D e cenas do Wallpaper Engine. Só para Windows de 64 bits (x64).</value></data>
+  <data name="Uninstaller.Ownership.Class.AccessDenied" xml:space="preserve"><value>Acesso negado</value></data>
+  <data name="Uninstaller.Ownership.Class.InUse" xml:space="preserve"><value>Arquivo em uso</value></data>
+  <data name="Uninstaller.Ownership.Class.Changed" xml:space="preserve"><value>Alvo alterado</value></data>
+  <data name="Uninstaller.Ownership.Class.Partial" xml:space="preserve"><value>Análise parcial</value></data>
+  <data name="Uninstaller.Ownership.Class.InsufficientData" xml:space="preserve"><value>Dados insuficientes</value></data>
+  <data name="Uninstaller.Ownership.Reason.AccessDenied" xml:space="preserve"><value>O Windows negou acesso durante a inspeção deste item. As permissões nativas foram preservadas.</value></data>
+  <data name="Uninstaller.Ownership.Reason.InUse" xml:space="preserve"><value>O arquivo está em uso por outro processo no momento. Feche o aplicativo que o mantém aberto e tente novamente.</value></data>
+  <data name="Uninstaller.Investigation.Flag.AccessDenied" xml:space="preserve"><value>Acesso negado pelo sistema</value></data>
+  <data name="Uninstaller.Investigation.Flag.InUse" xml:space="preserve"><value>Arquivo em uso por outro processo</value></data>
+  <data name="Uninstaller.Selective.AccessDenied" xml:space="preserve"><value>Acesso negado pelo Windows ao abrir o item: {0}</value></data>
+  <data name="Uninstaller.Selective.FileInUse" xml:space="preserve"><value>O arquivo está em uso por outro processo e não pôde ser movido: {0}</value></data>
 </root>

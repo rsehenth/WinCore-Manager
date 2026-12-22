@@ -26,6 +26,7 @@ internal enum ResidueInspectionFlags
 {
     None = 0, RestrictedPath = 1, Indirect = 2, OtherProduct = 4, Shared = 8, Referenced = 16,
     Sensitive = 32, Changed = 64, Unreadable = 128, Mixed = 256, Incomplete = 512, ContainsOtherProduct = 1024,
+    AccessDenied = 2048, InUse = 4096,
 }
 
 internal sealed record ResidueAssociation(string Source, ResidueDiscoveryBasis Basis, string Reference,

@@ -181,6 +181,8 @@ internal sealed partial class ResidueFileInvestigator(
                 _expanded.Remove(path);
                 if (!Paths.Equals(path, focus.Path)) _candidates.Remove(path);
             }
+            if (previous is not null)
+                previous.Flags &= ~(ResidueInspectionFlags.Incomplete | ResidueInspectionFlags.Mixed);
             _focusedRoot = focus;
             try
             {
@@ -272,7 +274,7 @@ internal sealed partial class ResidueFileInvestigator(
 
             void MarkUnreadable(Candidate item, Exception error)
             {
-                item.Flags |= ResidueInspectionFlags.Unreadable;
+                item.Flags |= ErrorFlags(error);
                 item.Length = null;
                 scan.Note(ErrorState(error));
             }
@@ -323,8 +325,12 @@ internal sealed partial class ResidueFileInvestigator(
             {
                 if (Normalize(value) is not { } root) { scan.Note(ResidueSourceState.Unavailable); return; }
                 var parents = new List<string> { root };
-                if (SafeSegment(Program.Publisher) && !_aliases.ContainsKey(Program.Publisher))
-                    parents.Add(Path.Combine(root, Program.Publisher));
+                foreach (var publisher in new[] { Program.Publisher.Trim(), ResidueNameMatcher.TrimPublisherName(Program.Publisher) }
+                    .Where(SafeSegment).Distinct(Paths))
+                {
+                    if (!_aliases.ContainsKey(publisher))
+                        parents.Add(Path.Combine(root, publisher));
+                }
 
                 foreach (var parent in parents)
                 foreach (var (name, basis) in _aliases.ToArray())
@@ -335,8 +341,8 @@ internal sealed partial class ResidueFileInvestigator(
                         ReadElectronManifest(candidate, scan);
                 }
 
-                // BCU-style pass over the direct children: finds "obs-studio" for "OBS Studio". The policy keeps
-                // these inconclusive and unselectable unless independent evidence proves ownership.
+                // BCU-style pass over the direct children: finds separator and spacing variants. The policy keeps
+                // these inconclusive and for manual review unless independent evidence proves ownership.
                 foreach (var parent in parents)
                 foreach (var path in SimilarChildren(parent, scan))
                     Visit(path, directoryExpected: true,
@@ -361,7 +367,7 @@ internal sealed partial class ResidueFileInvestigator(
                 var name = Path.GetFileName(child);
                 if (_aliases.ContainsKey(name) || _otherNames.Contains(name) || !SafeSegment(name) ||
                     ResidueNameMatcher.MatchesPublisherName(Program.Publisher, name)) continue;
-                if (_aliases.Keys.Any(alias => ResidueNameMatcher.MatchProduct(alias, name).Quality == ResidueNameMatcher.MatchQuality.Perfect))
+                if (_aliases.Keys.Any(alias => ResidueNameMatcher.IsNameVariationMatch(alias, name)))
                     found.Add(child);
             }
             return found;
@@ -428,7 +434,11 @@ internal sealed partial class ResidueFileInvestigator(
                 if (missing && seen is null && !parentPinned) return null;
                 var state = missing ? ResidueSourceState.Changed : ErrorState(error);
                 if (_candidates.TryGetValue(path, out var candidate))
-                    candidate.Flags |= missing ? ResidueInspectionFlags.Changed : ResidueInspectionFlags.Unreadable;
+                {
+                    candidate.Flags |= missing ? ResidueInspectionFlags.Changed : ErrorFlags(error);
+                    scan.Note(state);
+                    return state is ResidueSourceState.AccessDenied or ResidueSourceState.Busy ? candidate : null;
+                }
                 scan.Note(state);
                 return null;
             }
@@ -672,9 +682,16 @@ internal sealed partial class ResidueFileInvestigator(
         {
             UnauthorizedAccessException or SecurityException or System.ComponentModel.Win32Exception { NativeErrorCode: 5 }
                 => ResidueSourceState.AccessDenied,
-            System.ComponentModel.Win32Exception { NativeErrorCode: 32 or 33 } or IOException { HResult: unchecked((int)0x80070020) }
+            System.ComponentModel.Win32Exception { NativeErrorCode: 32 or 33 } or IOException { HResult: unchecked((int)0x80070020) or unchecked((int)0x80070021) }
                 => ResidueSourceState.Busy,
             _ => ResidueSourceState.Unavailable,
+        };
+
+        private static ResidueInspectionFlags ErrorFlags(Exception error) => ErrorState(error) switch
+        {
+            ResidueSourceState.AccessDenied => ResidueInspectionFlags.Unreadable | ResidueInspectionFlags.AccessDenied,
+            ResidueSourceState.Busy => ResidueInspectionFlags.Unreadable | ResidueInspectionFlags.InUse,
+            _ => ResidueInspectionFlags.Unreadable,
         };
 
         private sealed class Candidate(string path, ResidueCategory category, ResidueContentKind content)
