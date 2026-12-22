@@ -86,6 +86,7 @@ public partial class MainWindow : Window
         ShutdownAccepted += viewModel.Uninstallers.DiscardScheduledForShutdown;
         ShutdownAccepted += viewModel.Updates.StopInterruptionPolling;
         ShutdownStarted += viewModel.Updates.StopInterruptionPolling;
+        viewModel.Updates.FailureReviewRequested += QueueFailureReview;
         viewModel.Startup.RequestAdministratorRestart = viewModel.Settings.RequestAdministratorRestart;
         viewModel.Maintenance.CancelConfirmHandler ??= (title, message) => Task.FromResult(
             LocalizedDialog.Confirm(this, title, message, "Maintenance.CancelTerminate"));
@@ -194,6 +195,7 @@ public partial class MainWindow : Window
             _windowSource = null;
             BeginAnimation(SidebarWidthProperty, null);
             viewModel.PropertyChanged -= OnNavigationChanged;
+            viewModel.Updates.FailureReviewRequested -= QueueFailureReview;
             if (observeSession) SystemEvents.SessionSwitch -= OnSessionSwitch;
             viewModel.Privacy?.StopReads();
             ReleaseBackgroundResources();
@@ -238,6 +240,7 @@ public partial class MainWindow : Window
             viewModel.Tweaks.RefreshAfterNativeSettings();
             if (viewModel.CurrentViewModel == viewModel.Settings)
                 viewModel.Settings.RefreshWindowsStartup();
+            QueueFailureReview();
         };
         Closing += async (_, e) =>
         {

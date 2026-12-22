@@ -16516,4 +16516,8 @@ Reduce el tiempo de espera de los submenús compatibles. No aumenta el rendimien
   <data name="Shutdown.CriticalReason.SelfUpdate" xml:space="preserve"><value>El actualizador de WinCore Manager está aplicando una nueva versión y debe completar esta etapa de forma segura.</value></data>
   <data name="Shutdown.CriticalReason.ProcessAction" xml:space="preserve"><value>Una acción confirmada del Monitor de Procesos está finalizando.</value></data>
   <data name="Shutdown.CriticalReason.ExternalReservation" xml:space="preserve"><value>Una reserva de cambios de paquetes sigue activa y debe terminar de forma segura antes de cerrar. Puede esperar en segundo plano.</value></data>
+  <data name="UpdatesDiagnostics.AlwaysShow" xml:space="preserve"><value>Mostrar siempre esta ventana cuando falle una actualización</value></data>
+  <data name="UpdatesDiagnostics.FailedCount" xml:space="preserve"><value>{0} actualizaciones fallaron. Seleccione una aplicación para ver los detalles.</value></data>
+  <data name="Settings.UpdateFailureReview" xml:space="preserve"><value>Mostrar la revisión cuando falle una actualización</value></data>
+  <data name="Settings.UpdateFailureReviewDescription" xml:space="preserve"><value>Abre la ventana con el motivo y la recomendación al terminar las actualizaciones. Si está desactivada, abra la revisión desde el estado de fallo en la lista de Actualizaciones.</value></data>
 </root>

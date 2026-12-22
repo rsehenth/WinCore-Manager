@@ -10,6 +10,8 @@
         <StackPanel DockPanel.Dock="Bottom" Margin="0,14,0,0">
             <TextBlock Text="{Binding Feedback}" Style="{StaticResource OptionalCaptionText}"
                        TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" Margin="0,0,0,8" />
+            <CheckBox x:Name="AlwaysShowCheckBox" Content="{loc:Loc UpdatesDiagnostics.AlwaysShow}"
+                      IsChecked="{Binding ShowUpdateFailureReview, Mode=TwoWay}" Margin="0,0,0,12" />
             <WrapPanel HorizontalAlignment="Right">
                 <Button x:Name="CopyButton" Content="{loc:Loc UpdatesDiagnostics.CopyDetails}"
                         Command="{Binding CopyDetailsCommand}" Margin="0,0,8,0" />
@@ -18,6 +20,11 @@
                 <Button x:Name="CloseButton" Content="{loc:Loc UI.Close}" IsCancel="True"
                         Style="{StaticResource PrimaryButton}" MinWidth="88" />
             </WrapPanel>
+        </StackPanel>
+        <StackPanel x:Name="FailedAppsPanel" DockPanel.Dock="Top" Margin="0,0,0,14" Visibility="Collapsed">
+            <TextBlock x:Name="FailedAppsText" TextWrapping="Wrap" Margin="0,0,0,8" />
+            <ListBox x:Name="FailedApps" MaxHeight="132" DisplayMemberPath="Name" SelectionChanged="FailedAppChanged"
+                     AutomationProperties.LabeledBy="{Binding ElementName=FailedAppsText}" />
         </StackPanel>
         <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                       AutomationProperties.Name="{loc:Loc UpdatesDiagnostics.FailureTitle}"

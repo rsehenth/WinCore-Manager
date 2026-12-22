@@ -544,7 +544,7 @@ public partial class MainViewModel : ObservableObject
         OnNavigateRequested(History);
     }
 
-    private void OnNavigateRequested(ViewModelBase target)
+    internal void OnNavigateRequested(ViewModelBase target)
     {
         var item = NavItems.FirstOrDefault(n => n.ViewModel == target);
         if (item is not null)

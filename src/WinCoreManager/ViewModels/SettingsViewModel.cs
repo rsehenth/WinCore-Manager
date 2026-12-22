@@ -145,6 +145,19 @@ public partial class SettingsViewModel : ViewModelBase
         }
     }
 
+    public bool ShowUpdateFailureReview
+    {
+        get => _settings.Settings.ShowUpdateFailureReview;
+        set
+        {
+            var previous = ShowUpdateFailureReview;
+            if (value == previous) return;
+            _settings.Settings.ShowUpdateFailureReview = value;
+            if (!SaveWithNote(string.Empty)) _settings.Settings.ShowUpdateFailureReview = previous;
+            OnPropertyChanged();
+        }
+    }
+
     public bool CanOpenWindowsNotificationSettings => _windowsTools?.IsAvailable(WindowsTool.Notifications) == true;
 
     [RelayCommand(CanExecute = nameof(CanOpenWindowsNotificationSettings))]

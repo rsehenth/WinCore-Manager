@@ -69,14 +69,8 @@ public partial class UpdatesPage : UserControl
         if (attempt is not { HasDiagnosticDetails: true }) return;
 
         var viewModel = _viewModel;
-        bool CanRetry() => viewModel is { IsBusy: false } && ReferenceEquals(viewModel, _viewModel) &&
-            row is { CanSelect: true, Status: UpdateRowStatus.Failed } &&
-            ReferenceEquals(row.LastAttempt, attempt) && viewModel.Rows.Contains(row);
-
-        if (!UpdateFailureWindow.Open(owner, attempt, button, CanRetry()) || !CanRetry() || viewModel is null) return;
-        foreach (var item in viewModel.Rows) item.IsSelected = ReferenceEquals(item, row);
-        if (viewModel.UpdateSelectedCommand.CanExecute(null))
-            await viewModel.UpdateSelectedCommand.ExecuteAsync(null);
+        var retry = UpdateFailureWindow.Open(owner, [attempt], item => row is null ? null : viewModel?.RetryableRow(item), button);
+        if (retry is not null && viewModel is not null) await viewModel.RetryAsync(retry);
     }
 
     private void UpdateSubscription()

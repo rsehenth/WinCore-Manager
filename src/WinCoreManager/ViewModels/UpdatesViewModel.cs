@@ -304,6 +304,7 @@ public partial class UpdatesViewModel : ViewModelBase
             IsCancelRequested = false;
             PrepareBatchPanel(selected.Count);
             Results.Clear();
+            _failuresToReview = [];
             PendingBatch = selected.Select(row => row.Package).ToArray();
             AppendLog(LocalizationService.Source("Message.UpdateStartedSelectedApps0", selected.Count));
             StatusText = L("Message.Updating");
@@ -484,6 +485,9 @@ public partial class UpdatesViewModel : ViewModelBase
                 BatchFinished?.Invoke(HasInterruptedUpdate || inconclusive > 0 ? UpdateQueueOutcome.Uncertain
                     : ct.IsCancellationRequested || cancelled > 0 || processed < selected.Count ? UpdateQueueOutcome.Stopped
                     : failures > 0 ? UpdateQueueOutcome.Failed : UpdateQueueOutcome.Completed);
+                // An item that ended while the person was cancelling is not reported as a failure to review.
+                _failuresToReview = Results.Where(item => item.IsFailure && !item.CancellationRequested).ToArray();
+                if (_failuresToReview.Count > 0) FailureReviewRequested?.Invoke();
             }
         }
     }

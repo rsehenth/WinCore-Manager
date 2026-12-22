@@ -26,6 +26,8 @@ internal sealed partial class UpdateFailureViewModel : ObservableObject
             : attempt.DiagnosticKind ?? UpdateDiagnosticKind.ResultUndetermined;
     }
 
+    internal UpdatePackageResult Attempt => attempt;
+    public override string ToString() => Name;
     public string Name => Display(attempt.Name);
     public string Installed => Display(attempt.Installed);
     public string Target => Display(attempt.TargetVersion);

@@ -220,6 +220,13 @@
                             HorizontalAlignment="Left"
                             Margin="0,14,0,0"
                             Visibility="{Binding CanOpenWindowsNotificationSettings, Converter={StaticResource UpdateVisibility}}" />
+                    <Border Style="{StaticResource Divider}" Margin="0,14,0,14" />
+                    <CheckBox x:Name="UpdateFailureReviewToggle"
+                              Content="{loc:Loc Settings.UpdateFailureReview}"
+                              IsChecked="{Binding ShowUpdateFailureReview, Mode=TwoWay}"
+                              AutomationProperties.HelpText="{loc:Loc Settings.UpdateFailureReviewDescription}" />
+                    <TextBlock Text="{loc:Loc Settings.UpdateFailureReviewDescription}" Style="{StaticResource CaptionText}"
+                               TextWrapping="Wrap" Margin="20,4,0,0" />
                 </StackPanel>
             </Border>
 

@@ -9702,4 +9702,8 @@ Reduces the wait time for compatible submenus. It does not increase processor or
   <data name="Shutdown.CriticalReason.SelfUpdate" xml:space="preserve"><value>The WinCore Manager updater is applying a new version and must complete this step safely.</value></data>
   <data name="Shutdown.CriticalReason.ProcessAction" xml:space="preserve"><value>A confirmed Process Monitor action is completing.</value></data>
   <data name="Shutdown.CriticalReason.ExternalReservation" xml:space="preserve"><value>A package change reservation is still active and must finish safely before closing. You can wait in the background.</value></data>
+  <data name="UpdatesDiagnostics.AlwaysShow" xml:space="preserve"><value>Always show this window when an update fails</value></data>
+  <data name="UpdatesDiagnostics.FailedCount" xml:space="preserve"><value>{0} updates failed. Select an app to see its details.</value></data>
+  <data name="Settings.UpdateFailureReview" xml:space="preserve"><value>Show the review when an update fails</value></data>
+  <data name="Settings.UpdateFailureReviewDescription" xml:space="preserve"><value>Opens the window with the reason and recommendation once the updates finish. When off, open the review from the Failed status in the Updates list.</value></data>
 </root>
