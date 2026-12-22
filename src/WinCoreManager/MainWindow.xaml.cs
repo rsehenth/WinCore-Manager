@@ -43,7 +43,7 @@ public partial class MainWindow : Window
 
     private static bool LocalWritesIdle(MainViewModel viewModel) =>
         !viewModel.Startup.ApplyCommand.IsRunning && !viewModel.Cleanup.EmptyCommand.IsRunning && !viewModel.Cleanup.EmptyNativeCommand.IsRunning &&
-        viewModel.Settings.Advanced?.IsBusy != true &&
+        viewModel.Settings.Advanced?.IsChanging != true &&
         !viewModel.Tweaks.IsChanging && viewModel.Benchmark?.IsBusy != true &&
         !viewModel.Settings.ClearHistoryCommand.IsRunning && !viewModel.Essentials.InstallSelectedAppsCommand.IsRunning &&
         viewModel.Privacy?.IsChanging != true && viewModel.WindowsApps?.IsRemoving != true;
@@ -300,7 +300,8 @@ public partial class MainWindow : Window
                 viewModel.Network?.Scanner.ShutdownAsync() ?? Task.CompletedTask,
                 App.Services?.GetService<DnsBenchmarkEngine>()?.ShutdownAsync() ?? Task.CompletedTask,
                 viewModel.Network?.Diagnostics?.ShutdownAsync() ?? Task.CompletedTask,
-                viewModel.Sensors.CloseAsync(), viewModel.ProcessMonitor.CloseAsync()).WaitAsync(TimeSpan.FromSeconds(15));
+                viewModel.Sensors.CloseAsync(), viewModel.ProcessMonitor.CloseAsync(),
+                viewModel.Settings.Advanced?.StopCheckingAsync() ?? Task.CompletedTask).WaitAsync(TimeSpan.FromSeconds(15));
         }
         catch (Exception error) when (error is not OutOfMemoryException)
         {

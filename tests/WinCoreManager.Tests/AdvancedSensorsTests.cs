@@ -453,6 +453,67 @@ public sealed partial class HardwareSensorTests : IDisposable
         finally { owner.Close(); }
     });
 
+    [Fact]
+    public Task A_read_only_check_never_holds_the_close_and_ends_with_it_while_a_change_still_does() => WpfTestThread.Run(async () =>
+    {
+        var portable = Directory.CreateDirectory(Path.Combine(_directory, "portable")).FullName;
+        var settings = new SettingsService(portable, Path.Combine(_directory, "local"));
+        var answer = new TaskCompletionSource<AdvancedSetupResult>();
+        var sensors = Open(new GatedProvider(answer.Task));
+        var advanced = new AdvancedSensorsViewModel(sensors);
+        var update = new SelfUpdateViewModel(settings, StartupPresentationTests.NoReleaseChecks,
+            GitHubReleases.InstalledVersion, portable);
+        var main = StartupPresentationTests.CreateFixtureMain(new SettingsViewModel(settings, new FakeHistoryService(),
+            new StartupPresentationTests.OfflineWinGet(), theme: null, advanced: advanced, selfUpdate: update));
+        var window = new MainWindow(main) { ShowActivated = false, ShowInTaskbar = false, Opacity = 0, Left = -4500 };
+        var asked = false;
+        window.ChooseCloseAction = _ => { asked = true; return null; };
+        var closed = new TaskCompletionSource();
+        window.Closed += (_, _) => closed.TrySetResult();
+        var owner = new Window { Width = 300, Height = 200, ShowInTaskbar = false, Left = -4000 };
+        owner.Show();
+        try
+        {
+            window.Show();
+
+            // A change the person asked for keeps the close protected until it finishes.
+            _ = Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, () =>
+            {
+                var welcome = Application.Current.Windows.OfType<AdvancedOnboardingWindow>().Single();
+                ((Button)welcome.FindName("EnableAdvanced")!).RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+                welcome.Close();
+            });
+            var change = advanced.RunFirstUseAsync(owner, showOutcome: false);
+            await Task.Delay(100);
+            Assert.Contains(window.CollectShutdownPlan().Operations, operation => operation.Id == "settings.advanced");
+            Assert.False(window.CanCloseNormally);
+            answer.SetResult(AdvancedSetupResult.Prepared);
+            await change.WaitAsync(TimeSpan.FromSeconds(10));
+
+            // The check only reads: it is not an operation, and closing ends it instead of waiting for it.
+            _endpoint.Inspecting = async token =>
+            {
+                await Task.Delay(Timeout.Infinite, token);
+                return Connected();
+            };
+            var check = advanced.CheckCommand.ExecuteAsync(null);
+            Assert.True(advanced.IsBusy);
+            Assert.DoesNotContain(window.CollectShutdownPlan().Operations, operation => operation.Id is "settings.advanced" or "unknown");
+            Assert.True(window.CanCloseNormally);
+            window.Close();
+            await closed.Task.WaitAsync(TimeSpan.FromSeconds(10));
+            await check.WaitAsync(TimeSpan.FromSeconds(5));
+            Assert.False(asked);
+            Assert.False(advanced.IsBusy);
+            Assert.DoesNotContain("Advanced.SetupFailed", advanced.LastError.Keys);
+        }
+        finally
+        {
+            owner.Close();
+            if (!closed.Task.IsCompleted) { window.PrepareApplicationShutdown(WindowCloseReason.Application); window.Close(); }
+        }
+    });
+
     private sealed class GatedProvider(Task<AdvancedSetupResult> answer) : IAdvancedSetupProvider
     {
         public Task<AdvancedSetupResult> ApplyAsync(AdvancedAction action, CancellationToken token) => answer;
