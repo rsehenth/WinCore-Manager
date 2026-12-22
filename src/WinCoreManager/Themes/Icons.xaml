@@ -151,6 +151,8 @@
     <BitmapImage x:Key="Art.app.cpuz" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/cpuz.png" />
     <BitmapImage x:Key="Art.app.appflowy" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/appflowy.png" />
     <BitmapImage x:Key="Art.app.concat" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/concat.png" />
+    <BitmapImage x:Key="Art.app.rustyfiles" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/rustyfiles.png" />
+    <BitmapImage x:Key="Art.app.framerust" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/framerust.png" />
     <BitmapImage x:Key="Art.app.penpot" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/penpot.png" />
     <BitmapImage x:Key="Art.app.excalidraw" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/excalidraw.png" />
 </ResourceDictionary>

@@ -1,4 +1,5 @@
 using WinCoreManager.Localization;
+using System.Collections.ObjectModel;
 using System.Globalization;
 using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -32,7 +33,7 @@ internal sealed class WindowsStartupConfirmation : IStartupConfirmation
         if (!Environment.IsPrivilegedProcess && intents.Any(intent => intent.Entry.RequiresElevation))
             message += "\n\n" + LocalizationService.Source("Startup.ElevationRequiredNote");
         return LocalizedDialog.Confirm(System.Windows.Application.Current.MainWindow,
-            LocalizationService.Source("Message.Startup"), message);
+            LocalizationService.Source("Message.Startup"), message, symbol: "power");
     }
 
     private static bool ConfirmMessage(string name, bool enable, string? changeNote, bool requiresElevation)
@@ -47,7 +48,7 @@ internal sealed class WindowsStartupConfirmation : IStartupConfirmation
             message += "\n\n" + changeNote;
         if (requiresElevation)
             message += "\n\n" + LocalizationService.Source("Startup.ElevationRequiredNote");
-        return LocalizedDialog.Confirm(owner, LocalizationService.Source("Message.Startup"), message);
+        return LocalizedDialog.Confirm(owner, LocalizationService.Source("Message.Startup"), message, symbol: "power");
     }
 }
 
@@ -202,10 +203,10 @@ public partial class StartupViewModel : ViewModelBase
     public IReadOnlyList<StartupSourceOption> SourceOptions { get; } = new[] { new StartupSourceOption(LocalizationService.Source("Message.AllSources"), null) }
         .Concat(Enum.GetValues<StartupSource>().Select(source => new StartupSourceOption(source.Label(), source))).ToArray();
 
+    public ObservableCollection<StartupRow> Rows { get; } = [];
     [ObservableProperty] private string _searchText = "";
     [ObservableProperty] private StartupStatusOption _selectedStatus;
     [ObservableProperty] private StartupSourceOption _selectedSource;
-    [ObservableProperty] private IReadOnlyList<StartupRow> _rows = [];
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasSelection))]
     private StartupRow? _selectedRow;
@@ -411,6 +412,10 @@ public partial class StartupViewModel : ViewModelBase
             if (session != _readSession || !IsReading || report.Total <= 0) return;
             ReadProgressValue = Math.Max(ReadProgressValue, Math.Clamp(report.Completed * 100 / report.Total, 0, 99));
             ReadProgressDeterminate = true;
+            // Only the first read shows sources as they finish; a refresh keeps the complete list until the new one is ready.
+            if (InventoryRead || report.Found is not { Count: > 0 } found) return;
+            _current = new(found, []);
+            Filter();
         });
         try
         {
@@ -431,12 +436,29 @@ public partial class StartupViewModel : ViewModelBase
         Filter();
     }
 
+    /// <summary>Touches only the rows that changed. Replacing the list made the table rebuild every visible row, icons
+    /// included, once per source during the first read.</summary>
+    private void ShowRows(StartupEntry[] shown)
+    {
+        var kept = shown.ToHashSet();
+        for (var i = Rows.Count - 1; i >= 0; i--)
+            if (!kept.Contains(Rows[i].Entry)) Rows.RemoveAt(i);
+        for (var i = 0; i < shown.Length; i++)
+        {
+            var at = i;
+            while (at < Rows.Count && Rows[at].Entry != shown[i]) at++;
+            if (at == Rows.Count) Rows.Insert(i, new StartupRow(shown[i]));
+            else if (at != i) Rows.Move(at, i);
+        }
+        while (Rows.Count > shown.Length) Rows.RemoveAt(Rows.Count - 1);
+    }
+
     private void Filter()
     {
         var selectedId = SelectedRow?.Entry.Id;
         var search = SearchText.Trim();
         var compare = LocalizationService.Current.Culture.CompareInfo;
-        Rows = _current.Entries.Where(entry =>
+        var shown = _current.Entries.Where(entry =>
             (SelectedSource.Value is null || SelectedSource.Value == entry.Source)
             && (SelectedStatus.Value switch
             {
@@ -446,14 +468,15 @@ public partial class StartupViewModel : ViewModelBase
                 _ => true,
             })
             && (search.Length == 0 || Matches(entry.Name) || Matches(entry.DisplayName) || Matches(entry.Publisher)
-                || Matches(entry.FilePath) || Matches(entry.Location)))
-            .Select(entry => new StartupRow(entry).WithPending(_pending.GetValueOrDefault(entry.Id)?.Enabled)).ToArray();
+                || Matches(entry.FilePath) || Matches(entry.Location))).ToArray();
+        ShowRows(shown);
+        foreach (var row in Rows) row.WithPending(_pending.GetValueOrDefault(row.Entry.Id)?.Enabled);
         SelectedRow = Rows.FirstOrDefault(row => row.Entry.Id == selectedId);
         var total = _current.Entries.Count;
         TotalCount = total;
         EnabledCount = _current.Entries.Count(entry => entry.Status == StartupStatus.Enabled);
         DisabledCount = _current.Entries.Count(entry => entry.Status == StartupStatus.Disabled);
-        CountText = !InventoryRead ? LocalizationService.Source("Message.NoEntriesChecked")
+        CountText = !InventoryRead && total == 0 ? LocalizationService.Source("Message.NoEntriesChecked")
             : total == 1 ? LocalizationService.Source("Message.1EntryFound") : LocalizationService.Source("Message.0EntriesFound", total);
         if (Rows.Count != total) CountText += LocalizationService.Source("Message.0Shown", Rows.Count);
 

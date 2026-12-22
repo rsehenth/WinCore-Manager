@@ -891,9 +891,12 @@ internal sealed class WindowsRecycleRemover : IResidueRecycleRemover
         return true;
     }
 
-    internal static void CreateProtectedDirectory(string path)
+    internal static void CreateProtectedDirectory(string path) =>
+        CreateProtectedDirectory(path, Environment.IsPrivilegedProcess);
+
+    internal static void CreateProtectedDirectory(string path, bool adminOnly)
     {
-        var security = BuildProtectedStagingSecurity();
+        var security = BuildProtectedStagingSecurity(adminOnly);
         FileSystemAclExtensions.CreateDirectory(security, path);
     }
 
@@ -903,11 +906,11 @@ internal sealed class WindowsRecycleRemover : IResidueRecycleRemover
         var existing = info.GetAccessControl(AccessControlSections.Access);
         if (!existing.AreAccessRulesProtected)
         {
-            info.SetAccessControl(BuildProtectedStagingSecurity());
+            info.SetAccessControl(BuildProtectedStagingSecurity(Environment.IsPrivilegedProcess));
         }
     }
 
-    private static DirectorySecurity BuildProtectedStagingSecurity()
+    private static DirectorySecurity BuildProtectedStagingSecurity(bool adminOnly)
     {
         var security = new DirectorySecurity();
         security.SetAccessRuleProtection(isProtected: true, preserveInheritance: false);
@@ -919,10 +922,13 @@ internal sealed class WindowsRecycleRemover : IResidueRecycleRemover
             new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null),
             FileSystemRights.FullControl, Inherit, PropagationFlags.None, AccessControlType.Allow));
 
-        if (Environment.IsPrivilegedProcess)
+        if (adminOnly)
         {
-            // An elevated token may default the owner to the user SID, whose standard token could rewrite the DACL.
-            security.SetOwner(new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null));
+            if (Environment.IsPrivilegedProcess)
+            {
+                // An elevated token may default the owner to the user SID, whose standard token could rewrite the DACL.
+                security.SetOwner(new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null));
+            }
         }
         else
         {

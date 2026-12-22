@@ -12,7 +12,7 @@ The full component licenses and notices accompany the Windows installer and port
 | SQLitePCLRaw bundle, config, core and provider | 3.0.5 | Apache-2.0. Copyright 2014–2026 SourceGear, LLC, per package metadata. See `SQLitePCLRaw-LICENSE.txt`. |
 | SQLite (`e_sqlite3.dll`) | 3.53.4 | Public domain. See `SQLite-NuGet-LICENSE.txt`. |
 | Microsoft.Web.WebView2 SDK | 1.0.4370.26 | BSD-3-Clause-style package license. Copyright Microsoft Corporation. See `Microsoft-Web-WebView2-LICENSE.txt` and `Microsoft-Web-WebView2-NOTICE.txt`. The system WebView2 Runtime is supplied separately. |
-| YamlDotNet | 18.1.0 | MIT. Copyright Antoine Aubry and contributors. See `YamlDotNet.LICENSE.txt`. |
+| YamlDotNet | 18.1.2 | MIT. Copyright Antoine Aubry and contributors. See `YamlDotNet.LICENSE.txt`. |
 | LibreHardwareMonitorLib and sensor dependencies | See `THIRD-PARTY-NOTICES.md` | Preserve the LibreHardwareMonitorLib, PawnIO.Modules, BlackSharp.Core, DiskInfoToolkit, RAMSPDToolkit-NDD, HidSharp and Mono.Posix.NETStandard texts and notices. The optional PawnIO driver is supplied separately. |
 | StellarHub | `b06b84b5a55f82d1e78fdf18640dd835d957fe30`; benchmark tag `v3.0.0` | GPL-3.0. Esteban Arosemena and contributors. See `StellarHub.LICENSE.txt` and `NOTICE-StellarHub.md` for the driver inventory, App Center, icons and Benchmark ports. |
 | Bulk Crap Uninstaller | Reference 6.3.0 | Apache-2.0. Marcin Szeniak (Klocman). See `LICENSE-BCUninstaller.txt` and `NOTICE-BCUninstaller.md` next to the executable. |

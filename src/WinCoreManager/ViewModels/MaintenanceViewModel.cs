@@ -84,6 +84,7 @@ public partial class MaintenanceViewModel : ViewModelBase, IModuleActivitySource
     [NotifyCanExecuteChangedFor(nameof(RestartAdvancedStartupCommand))]
     [NotifyCanExecuteChangedFor(nameof(CancelCommand))]
     [NotifyPropertyChangedFor(nameof(ShowCancelButton))]
+    [NotifyPropertyChangedFor(nameof(IsCheckingWmi))]
     private bool _isRunning;
 
     [ObservableProperty]
@@ -464,6 +465,7 @@ public partial class MaintenanceViewModel : ViewModelBase, IModuleActivitySource
         var request = new MaintenanceConfirmationRequest
         {
             Title = LocalizationService.Source("Message.FullRepair"),
+            Symbol = "system+repair",
             Description = LocalizationService.Source("Message.RunsDISMRestoreHealthToRepairTheWindowsImage"),
             CommandText = $"{dism.ExecutableName} {dism.Arguments}\n{sfc.ExecutableName} {sfc.Arguments}",
             Effects = LocalizationService.Source("Message.ChangesComponentsInTheWindowsImageAndMay"),
@@ -779,6 +781,7 @@ public partial class MaintenanceViewModel : ViewModelBase, IModuleActivitySource
         return new MaintenanceConfirmationRequest
         {
             Title = tool.DisplayName,
+            Symbol = SymbolFor(tool.Key),
             Description = tool.Description,
             CommandText = tool.DisplayCommand,
             DriveCommandPreview = tool.Key == "chkdsk_scan"
@@ -792,6 +795,19 @@ public partial class MaintenanceViewModel : ViewModelBase, IModuleActivitySource
             SelectedDrive = _selectedDrive,
         };
     }
+
+    // chkdsk_scan may fix errors, so it is shown as a repair rather than a read-only check.
+    internal static string SymbolFor(string toolKey) => toolKey switch
+    {
+        "sfc_verifyonly" => "files+inspect",
+        "sfc_scannow" => "files+repair",
+        "dism_checkhealth" or "dism_scanhealth" => "image+inspect",
+        "dism_restorehealth" => "image+repair",
+        "chkdsk_scan" => "drive+repair",
+        "flushdns" => "network+repair",
+        MaintenanceService.WmiVerifyRepositoryKey => "database+inspect",
+        _ => "question",
+    };
 
     private async Task<bool> ConfirmAsync(MaintenanceConfirmationRequest request)
     {

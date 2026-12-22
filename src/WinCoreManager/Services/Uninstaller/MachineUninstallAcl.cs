@@ -133,6 +133,27 @@ internal static class MachineUninstallAcl
         return true;
     }
 
+    /// <summary>Whether the user's standard token could create entries in the folder itself. True when the account has
+    /// no separate standard token (UAC disabled), because elevation then adds nothing.</summary>
+    internal static bool StandardTokenCanAddTo(string directory)
+    {
+        SafeAccessTokenHandle token;
+        try { token = OpenStandardToken(); }
+        catch (Win32Exception ex) when (ex.NativeErrorCode == 5) { return true; }
+        using (token)
+        {
+            var descriptor = ReadFile(directory);
+            var bytes = new byte[descriptor.BinaryLength];
+            descriptor.GetBinaryForm(bytes, 0);
+            if (!AuthzInitializeResourceManager(1 /* NO_AUDIT */, 0, 0, 0, 0, out var manager)) throw new Win32Exception();
+            using (manager)
+            {
+                if (!AuthzInitializeContextFromToken(0, token, manager, 0, 0, 0, out var context)) throw new Win32Exception();
+                using (context) return !DeniesWrites(context, bytes, 0x6 /* FILE_ADD_FILE | FILE_ADD_SUBDIRECTORY */);
+            }
+        }
+    }
+
     internal static SafeAccessTokenHandle OpenStandardToken()
     {
         const int TokenElevationType = 18, TokenLinkedToken = 19, TokenElevation = 20;

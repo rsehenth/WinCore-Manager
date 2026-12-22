@@ -31,23 +31,29 @@ internal partial class LocalizedDialog : Window
             Source = LocalizationService.Current,
             Mode = BindingMode.OneWay,
         });
+        Glyph.Kind = confirmation ? "question" : "info";
+        MaxHeight = Math.Min(640, SystemParameters.WorkArea.Height - 32);
         SourceInitialized += (_, _) => WindowEffects.Apply(this);
     }
 
     public string DialogTitle { get; }
     public string Message { get; }
 
-    public static bool Confirm(Window? owner, string title, string message, string acceptKey = "Common.Confirm", string? dismissKey = null) =>
-        CreateConfirmation(owner, title, message, acceptKey, dismissKey).ShowDialog() == true;
+    public static bool Confirm(Window? owner, string title, string message, string acceptKey = "Common.Confirm", string? dismissKey = null, string? symbol = null) =>
+        CreateConfirmation(owner, title, message, acceptKey, dismissKey, symbol).ShowDialog() == true;
 
-    internal static LocalizedDialog CreateConfirmation(Window? owner, string title, string message, string acceptKey, string? dismissKey = null) =>
-        new(owner, title, message, acceptKey, true, dismissKey);
+    internal static LocalizedDialog CreateConfirmation(Window? owner, string title, string message, string acceptKey, string? dismissKey = null, string? symbol = null)
+    {
+        var dialog = new LocalizedDialog(owner, title, message, acceptKey, true, dismissKey);
+        if (symbol is not null) dialog.Glyph.Kind = symbol;
+        return dialog;
+    }
 
     internal static LocalizedDialog CreateAdministratorConfirmation(Window? owner, bool offerPreference)
     {
         var loc = LocalizationService.Current;
         var dialog = CreateConfirmation(owner, loc["Administrator.Restart"], loc["Administrator.RestartPrompt"],
-            "Administrator.Restart", "Common.Cancel");
+            "Administrator.Restart", "Common.Cancel", "shield");
         dialog.AdministratorStartupOption.Visibility = offerPreference ? Visibility.Visible : Visibility.Collapsed;
         return dialog;
     }
@@ -55,8 +61,12 @@ internal partial class LocalizedDialog : Window
     internal bool RememberAdministratorStartup =>
         AdministratorStartupOption.Visibility == Visibility.Visible && RememberAdministratorOption.IsChecked == true;
 
-    public static void Inform(Window? owner, string title, string message) =>
-        new LocalizedDialog(owner, title, message, "Common.OK", false).ShowDialog();
+    public static void Inform(Window? owner, string title, string message, string? symbol = null)
+    {
+        var dialog = new LocalizedDialog(owner, title, message, "Common.OK", false);
+        if (symbol is not null) dialog.Glyph.Kind = symbol;
+        dialog.ShowDialog();
+    }
 
     public static string? Choose(Window owner, string title, string message, string dismissKey, IReadOnlyList<string> choices)
     {

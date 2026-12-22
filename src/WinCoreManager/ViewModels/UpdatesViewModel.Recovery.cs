@@ -84,7 +84,7 @@ public partial class UpdatesViewModel
         var confirmLabel = presented.Verified ? "UpdateOperation.VerifiedRecoveryConfirmClosure" : "UpdateOperation.AcceptResidualRisk";
         var message = $"{Localize(InterruptionTarget)}{Environment.NewLine}{Environment.NewLine}{T(confirmation, inventory)}";
         var confirmed = ConfirmInterruptionReview?.Invoke(title, message) ??
-            LocalizedDialog.Confirm(Application.Current?.MainWindow, title, message, confirmLabel);
+            LocalizedDialog.Confirm(Application.Current?.MainWindow, title, message, confirmLabel, symbol: "update+restore");
         if (!confirmed)
             RecoveryFeedback = $"{L("UpdateOperation.RecoveryReviewDeclined")}\n{InterruptionNote}";
         else if (ReferenceEquals(presented, _presentedReview))
@@ -354,7 +354,7 @@ public partial class UpdatesViewModel
         var title = T("UpdateOperation.DismissWarning");
         message = $"{Localize(InterruptionTarget)}{Environment.NewLine}{Environment.NewLine}{message}";
         return ConfirmInterruptionReview?.Invoke(title, message) ??
-            LocalizedDialog.Confirm(Application.Current?.MainWindow, title, message, "UpdateOperation.AcceptResidualRisk");
+            LocalizedDialog.Confirm(Application.Current?.MainWindow, title, message, "UpdateOperation.AcceptResidualRisk", symbol: "attention");
     }
 
     private const string ExpectedVersionLabel = "UpdateOperation.RecoveryInventoryExpectedVersion";

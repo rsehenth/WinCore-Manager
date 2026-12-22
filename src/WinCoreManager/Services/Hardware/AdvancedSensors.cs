@@ -80,6 +80,7 @@ internal sealed class AdvancedSensors
     private readonly IAdvancedSensorEndpoint _endpoint;
     private readonly IAdvancedSetupProvider _provider;
     private readonly SemaphoreSlim _operations = new(1, 1);
+    private volatile bool _saving;
     private AdvancedPreference _preference = new(AdvancedChoice.NotConfigured);
     private AdvancedStatus _status = new(AdvancedSetupState.NotConfigured, null, PawnIoAvailability.Checking);
 
@@ -106,6 +107,8 @@ internal sealed class AdvancedSensors
     public AdvancedStatus Current => Volatile.Read(ref _status);
     public bool NeedsOnboarding => Preference.Choice == AdvancedChoice.NotConfigured;
     public bool CanConfigure => _provider.CanConfigure;
+    // A check can write too (it adopts an existing installation), so writes are reported apart from reads.
+    public bool IsSaving => _saving;
     public event EventHandler? StatusChanged;
 
     public Task CheckAsync(CancellationToken token = default) => RunAsync(null, token);
@@ -311,6 +314,7 @@ internal sealed class AdvancedSensors
         if (Preference == preference) return true;
         try
         {
+            _saving = true;
             await Task.Run(() =>
             {
                 using var fileLock = _store.Lock();
@@ -320,6 +324,7 @@ internal sealed class AdvancedSensors
             return true;
         }
         catch (Exception ex) when (IsStorageError(ex)) { return false; }
+        finally { _saving = false; }
     }
 
     private static bool IsStorageError(Exception ex) =>

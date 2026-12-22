@@ -13,15 +13,16 @@ internal sealed record ReviewedResidueSelection(PostUninstallTarget Target, Resi
 
 /// <summary>
 /// Selective execution and recovery. The standard instance handles profile items with the user journal. The elevated
-/// instance handles only machine items (Program Files, Program Files (x86), ProgramData and HKLM) with the
-/// administrator-only journal, and only when the reviewed snapshot carries the machine evidence record. Each mode
-/// rejects the other's items, so elevation never promotes a profile item and a standard token never mutates the machine.
+/// instance handles machine items (Program Files, Program Files (x86), ProgramData and HKLM) with the
+/// administrator-only journal when attested by machine evidence, and may also handle the same user's profile items
+/// through a separate user-scope journal without ever mixing machine and user stores.
 /// </summary>
 internal sealed partial class SelectiveResidueExecution(
     SelectiveResidueJournal journal, ResiduePathRules rules, ResidueRegistryMutation registry, IHistoryService history,
     Func<PostUninstallTarget, string, bool> canMutate, bool elevated = false,
     Func<ResidueIdentitySnapshot?, bool>? machineEvidence = null, Func<bool>? trustedMachineProcess = null,
-    Func<SelectiveResidueReceipt, InstalledProgram, CancellationToken, bool>? recoveryInventoryCheck = null)
+    Func<SelectiveResidueReceipt, InstalledProgram, CancellationToken, bool>? recoveryInventoryCheck = null,
+    SelectiveResidueJournal? userJournal = null)
 {
     private const string Changed = "Message.TheItemSContentsOrIdentityChangedSince";
     private const string Conflict = "Uninstaller.Selective.Conflict";
@@ -60,190 +61,201 @@ internal sealed partial class SelectiveResidueExecution(
         Func<ReviewedResidueSelection, PostUninstallReview, CancellationToken, Task<ResidueCleanupItemResult>> executeLegacy,
         Action<ResidueCleanupItemResult> completed, CancellationToken token)
     {
-        if (journal.Machine && trustedMachineProcess?.Invoke() == false)
+        var itemStores = selection.Select(choice => JournalFor(IsMachine(choice.Item, choice.Target)) ?? journal).ToArray();
+        var activeStores = itemStores.Distinct().OrderByDescending(store => store.Machine).ToArray();
+        if (activeStores.Any(store => store.Machine) && trustedMachineProcess?.Invoke() == false)
             throw new UnauthorizedAccessException(LocalizationService.Source("Uninstaller.Selective.MachineSource"));
-        using var lease = journal.Acquire();
-        var operation = Guid.NewGuid();
-        var sid = WindowsSessionCapabilities.CurrentUserSid();
-        if (sid.Length == 0) throw new UnauthorizedAccessException();
-        var receipts = selection.Select(choice => NewReceipt(choice, operation, sid)).ToArray();
-        for (var i = 0; i < selection.Count; i++)
-            journal.Save(receipts[i], first: true);
+        var leases = new List<IDisposable>(activeStores.Length);
+        try
+        {
+            foreach (var store in activeStores) leases.Add(store.Acquire());
+            var operation = Guid.NewGuid();
+            var sid = WindowsSessionCapabilities.CurrentUserSid();
+            if (sid.Length == 0) throw new UnauthorizedAccessException();
+            var receipts = selection.Select(choice => NewReceipt(choice, operation, sid)).ToArray();
+            for (var i = 0; i < selection.Count; i++)
+                itemStores[i].Save(receipts[i], first: true);
 
-        var program = string.Join(", ", selection.Select(choice => choice.Target.Program.Name).Distinct());
-        var details = LocalizationService.Source("Uninstaller.Selective.History", operation.ToString("N"));
-        var historyRecord = new HistoryRecord
-        {
-            Timestamp = DateTimeOffset.Now, Type = HistoryType.ResidueCleanup, Target = program, Details = details,
-            Status = HistoryStatus.Interrupted,
-            Message = LocalizationService.Source("Uninstaller.Selective.State.Selected"),
-        };
-        if (history is HistoryService)
-            await history.AddAsync(historyRecord).ConfigureAwait(false);
-        var results = new List<ResidueCleanupItemResult>(selection.Count);
-        var partialCancel = false;
-        for (var i = 0; i < selection.Count; i++)
-        {
-            var choice = selection[i];
-            var receipt = receipts[i];
-            var item = choice.Item;
-            var result = default(ResidueCleanupItemResult);
-            string? technical = null;
-            var inconclusive = false;
-            // E15A-B02: a key backup without its system ACL is never reported as whole.
-            var partialKeyMetadata = false;
-            FileStream? verifiedRegistryBackup = null;
-            using var emptyProof = new EmptyKeyHandle();
-            try
+            var program = string.Join(", ", selection.Select(choice => choice.Target.Program.Name).Distinct());
+            var details = LocalizationService.Source("Uninstaller.Selective.History", operation.ToString("N"));
+            var historyRecord = new HistoryRecord
             {
-                token.ThrowIfCancellationRequested();
-                if (!choice.ConsentGranted || selection.Where((_, index) => index != i)
-                        .Any(other => ResidueOwnershipPolicy.Overlaps(other.Item, item)))
+                Timestamp = DateTimeOffset.Now, Type = HistoryType.ResidueCleanup, Target = program, Details = details,
+                Status = HistoryStatus.Interrupted,
+                Message = LocalizationService.Source("Uninstaller.Selective.State.Selected"),
+            };
+            if (history is HistoryService)
+                await history.AddAsync(historyRecord).ConfigureAwait(false);
+            var results = new List<ResidueCleanupItemResult>(selection.Count);
+            var partialCancel = false;
+            for (var i = 0; i < selection.Count; i++)
+            {
+                var choice = selection[i];
+                var store = itemStores[i];
+                var receipt = receipts[i];
+                var item = choice.Item;
+                var result = default(ResidueCleanupItemResult);
+                string? technical = null;
+                var inconclusive = false;
+                // E15A-B02: a key backup without its system ACL is never reported as whole.
+                var partialKeyMetadata = false;
+                FileStream? verifiedRegistryBackup = null;
+                using var emptyProof = new EmptyKeyHandle();
+                try
                 {
-                    result = Result(item, ResidueCleanupItemOutcome.SkippedInvalid, Changed);
-                }
-                else if ((item.Policy is null ? elevated || journal.Machine ? ElevatedUserScope : null
-                             : UnsupportedReason(item, choice.Target)) is { } unsupported)
-                {
-                    result = Result(item, ResidueCleanupItemOutcome.SkippedInvalid, unsupported);
-                }
-                else
-                {
-                    Checkpoint(receipt with { State = SelectiveResidueState.Checking });
-                    var review = await revalidate(choice.Target, token).ConfigureAwait(false);
                     token.ThrowIfCancellationRequested();
-                    var current = review.Items.SingleOrDefault(candidate => PostUninstallReview.SameCandidate(item, candidate));
-                    var orphanArpExecution = current?.RegistryInvestigation is { Source: RegistryInvestigationSource.Arp, OrphanArpVerified: true } &&
-                        review.OrphanArpVerified;
-                    if (!ReferenceEquals(choice.Target, review.Target) || (!review.AbsenceVerified && !orphanArpExecution) ||
-                        current is null || current.Policy is { } decision &&
-                        (!decision.CanSelect || decision.ExpiresAt <= DateTimeOffset.UtcNow))
+                    if (!choice.ConsentGranted || selection.Where((_, index) => index != i)
+                            .Any(other => ResidueOwnershipPolicy.Overlaps(other.Item, item)))
                     {
-                        var currentProtection = review.NonEligibleItems.FirstOrDefault(candidate => SameLocation(item, candidate))?.Policy;
-                        var focusCoverage = review.Investigation?.Coverage.LastOrDefault(source =>
-                            source.Scope is { } scope && source.State == ResidueSourceState.Limited && source.Limit is not null &&
-                            ResiduePathRules.IsSameOrUnder(item.Location, scope));
-                        result = Result(item, ResidueCleanupItemOutcome.SkippedInvalid,
-                            review.Limitation is "Uninstaller.Residue.InstallationUnverified" or "Uninstaller.Residue.Reboot"
-                                ? review.Limitation : focusCoverage is not null ? "Uninstaller.Selective.RevalidationCoverage" :
-                                currentProtection is null ? Changed : $"Uninstaller.Ownership.Reason.{currentProtection.Reason}");
+                        result = Result(item, ResidueCleanupItemOutcome.SkippedInvalid, Changed);
                     }
-                    else if (current.Policy is null)
+                    else if ((item.Policy is null ? ModeReason(false)
+                                 : UnsupportedReason(item, choice.Target)) is { } unsupported)
                     {
-                        EnsureCurrent(choice, current, token);
-                        result = await executeLegacy(choice, review, token).ConfigureAwait(false);
-                    }
-                    else if (current.IsRegistry)
-                    {
-                        var stamp = registry.RemoveSelective(receipt, current.RegistryInvestigation ?? throw new IOException(), backup =>
-                        {
-                            partialKeyMetadata = backup.Key is { Complete: false };
-                            var bytes = JsonSerializer.SerializeToUtf8Bytes(backup);
-                            var digest = Digest(bytes);
-                            journal.SavePayload(receipt.Id, bytes);
-                            // Deny replacement or writes to the verified payload until the Registry operation returns.
-                            verifiedRegistryBackup = ReadPayload(receipt, digest, maxLength: 2 * 1024 * 1024);
-                            Checkpoint(receipt with { State = SelectiveResidueState.BackedUp, Integrity = digest });
-                            AfterBackupForTest?.Invoke();
-                            EnsureCurrent(choice, current, token);
-                        }, token,
-                            (handle, _) => emptyProof.Handle = handle);
-                        AfterRegistryCommitForTest?.Invoke();
-                        receipt = receipt with { RegistryGuardStamp = stamp };
-                    }
-                    else if (current.Category == ResidueCategory.Folder)
-                    {
-                        if (current.Investigation is { Children.Count: > 0 })
-                            RemoveTree(choice, current, review, receipt, Checkpoint, token);
-                        else
-                            RemoveEmptyDirectory(choice, current, receipt, Checkpoint, token);
+                        result = Result(item, ResidueCleanupItemOutcome.SkippedInvalid, unsupported);
                     }
                     else
                     {
-                        MoveFile(choice, current, receipt, Checkpoint, token);
+                        Checkpoint(receipt with { State = SelectiveResidueState.Checking });
+                        var review = await revalidate(choice.Target, token).ConfigureAwait(false);
+                        token.ThrowIfCancellationRequested();
+                        var current = review.Items.SingleOrDefault(candidate => PostUninstallReview.SameCandidate(item, candidate));
+                        var orphanArpExecution = current?.RegistryInvestigation is { Source: RegistryInvestigationSource.Arp, OrphanArpVerified: true } &&
+                            review.OrphanArpVerified;
+                        if (!ReferenceEquals(choice.Target, review.Target) || (!review.AbsenceVerified && !orphanArpExecution) ||
+                            current is null || current.Policy is { } decision &&
+                            (!decision.CanSelect || decision.ExpiresAt <= DateTimeOffset.UtcNow))
+                        {
+                            var currentProtection = review.NonEligibleItems.FirstOrDefault(candidate => SameLocation(item, candidate))?.Policy;
+                            var focusCoverage = review.Investigation?.Coverage.LastOrDefault(source =>
+                                source.Scope is { } scope && source.State == ResidueSourceState.Limited && source.Limit is not null &&
+                                ResiduePathRules.IsSameOrUnder(item.Location, scope));
+                            result = Result(item, ResidueCleanupItemOutcome.SkippedInvalid,
+                                review.Limitation is "Uninstaller.Residue.InstallationUnverified" or "Uninstaller.Residue.Reboot"
+                                    ? review.Limitation : focusCoverage is not null ? "Uninstaller.Selective.RevalidationCoverage" :
+                                    currentProtection is null ? Changed : $"Uninstaller.Ownership.Reason.{currentProtection.Reason}");
+                        }
+                        else if (current.Policy is null)
+                        {
+                            EnsureCurrent(choice, current, token);
+                            result = await executeLegacy(choice, review, token).ConfigureAwait(false);
+                        }
+                        else if (current.IsRegistry)
+                        {
+                            var stamp = registry.RemoveSelective(receipt, current.RegistryInvestigation ?? throw new IOException(), backup =>
+                            {
+                                partialKeyMetadata = backup.Key is { Complete: false };
+                                var bytes = JsonSerializer.SerializeToUtf8Bytes(backup);
+                                var digest = Digest(bytes);
+                                store.SavePayload(receipt.Id, bytes);
+                                // Deny replacement or writes to the verified payload until the Registry operation returns.
+                                verifiedRegistryBackup = ReadPayload(store, receipt, digest, maxLength: 2 * 1024 * 1024);
+                                Checkpoint(receipt with { State = SelectiveResidueState.BackedUp, Integrity = digest });
+                                AfterBackupForTest?.Invoke();
+                                EnsureCurrent(choice, current, token);
+                            }, token,
+                                (handle, _) => emptyProof.Handle = handle);
+                            AfterRegistryCommitForTest?.Invoke();
+                            receipt = receipt with { RegistryGuardStamp = stamp };
+                        }
+                        else if (current.Category == ResidueCategory.Folder)
+                        {
+                            if (current.Investigation is { Children.Count: > 0 })
+                                RemoveTree(store, choice, current, review, receipt, Checkpoint, token);
+                            else
+                                RemoveEmptyDirectory(store, choice, current, receipt, Checkpoint, token);
+                        }
+                        else
+                        {
+                            MoveFile(store, choice, current, receipt, Checkpoint, token);
+                        }
+                        result ??= Result(item, ResidueCleanupItemOutcome.Success,
+                            partialKeyMetadata ? "Uninstaller.Selective.RegistryRemovedSaclNotRead" : "Message.RemovedAfterBackup", receipt.Id);
                     }
-                    result ??= Result(item, ResidueCleanupItemOutcome.Success,
-                        partialKeyMetadata ? "Uninstaller.Selective.RegistryRemovedSaclNotRead" : "Message.RemovedAfterBackup", receipt.Id);
+                }
+                catch (SelectiveTreePartialException ex)
+                {
+                    // Some members left with a verified backup: neither "cancelled" nor "removed" describes the item.
+                    partialCancel |= ex.Canceled;
+                    result = new() { Item = item, Outcome = ResidueCleanupItemOutcome.PartiallyRemoved, Message = ex.Message, QuarantineEntryId = receipt.Id };
+                }
+                catch (OperationCanceledException) when (token.IsCancellationRequested)
+                {
+                    result = Result(item, ResidueCleanupItemOutcome.SkippedCancelled, Canceled);
+                }
+                catch (SelectiveRegistryKtmUnavailableException ex)
+                {
+                    // Refused before any mutation; another attempt can succeed once KTM is available again.
+                    result = new()
+                    {
+                        Item = item, Outcome = ResidueCleanupItemOutcome.SkippedInvalid, Message = ex.Message,
+                        QuarantineEntryId = receipt.Integrity is null ? null : receipt.Id,
+                    };
+                }
+                catch (Exception ex) when (Expected(ex))
+                {
+                    inconclusive = ex is SelectiveRegistryInconclusiveException;
+                    var technicalException = ex.InnerException ?? ex;
+                    result = new()
+                    {
+                        Item = item,
+                        Outcome = inconclusive ? ResidueCleanupItemOutcome.Inconclusive : ResidueCleanupItemOutcome.Failed,
+                        // Keep the cause visible: a changed key and an unreadable one need different reviews.
+                        Message = inconclusive ? $"{ex.Message} {technicalException.Message}" : ex.Message,
+                    };
+                    technical = technicalException is Win32Exception win32 ? $"Win32 {win32.NativeErrorCode}" : $"HRESULT 0x{technicalException.HResult:X8}";
+                }
+
+                finally { verifiedRegistryBackup?.Dispose(); }
+
+                Checkpoint(receipt with
+                {
+                    State = inconclusive ? SelectiveResidueState.Inconclusive : result.Outcome switch
+                    {
+                        ResidueCleanupItemOutcome.Success => SelectiveResidueState.Removed,
+                        ResidueCleanupItemOutcome.PartiallyRemoved => SelectiveResidueState.PartiallyRemoved,
+                        ResidueCleanupItemOutcome.SkippedInvalid => SelectiveResidueState.Blocked,
+                        ResidueCleanupItemOutcome.SkippedCancelled => SelectiveResidueState.Canceled,
+                        _ => SelectiveResidueState.Failed,
+                    },
+                    Message = technical is null ? result.Message : $"{result.Message} ({technical})",
+                    LegacyBackupId = item.Policy is null ? result.QuarantineEntryId : null,
+                });
+                if (receipt.State == SelectiveResidueState.Removed && receipt.PhysicalRegistryPath is { } physical)
+                {
+                    if (emptyProof.Handle is { } handle && receipt.RegistryGuardStamp is { } recordedStamp)
+                    {
+                        choice.Target.RegistryPruning.Save(physical, receipt.Id, recordedStamp, handle);
+                        emptyProof.Handle = null;
+                    }
+                    else if (receipt.PrunedFromValue is not null) choice.Target.RegistryPruning.Forget(physical);
+                }
+                results.Add(result);
+                completed(result);
+
+                void Checkpoint(SelectiveResidueReceipt next)
+                {
+                    store.Save(next);
+                    receipt = next;
                 }
             }
-            catch (SelectiveTreePartialException ex)
-            {
-                // Some members left with a verified backup: neither "cancelled" nor "removed" describes the item.
-                partialCancel |= ex.Canceled;
-                result = new() { Item = item, Outcome = ResidueCleanupItemOutcome.PartiallyRemoved, Message = ex.Message, QuarantineEntryId = receipt.Id };
-            }
-            catch (OperationCanceledException) when (token.IsCancellationRequested)
-            {
-                result = Result(item, ResidueCleanupItemOutcome.SkippedCancelled, Canceled);
-            }
-            catch (SelectiveRegistryKtmUnavailableException ex)
-            {
-                // Refused before any mutation; another attempt can succeed once KTM is available again.
-                result = new()
-                {
-                    Item = item, Outcome = ResidueCleanupItemOutcome.SkippedInvalid, Message = ex.Message,
-                    QuarantineEntryId = receipt.Integrity is null ? null : receipt.Id,
-                };
-            }
-            catch (Exception ex) when (Expected(ex))
-            {
-                inconclusive = ex is SelectiveRegistryInconclusiveException;
-                var technicalException = ex.InnerException ?? ex;
-                result = new()
-                {
-                    Item = item,
-                    Outcome = inconclusive ? ResidueCleanupItemOutcome.Inconclusive : ResidueCleanupItemOutcome.Failed,
-                    // Keep the cause visible: a changed key and an unreadable one need different reviews.
-                    Message = inconclusive ? $"{ex.Message} {technicalException.Message}" : ex.Message,
-                };
-                technical = technicalException is Win32Exception win32 ? $"Win32 {win32.NativeErrorCode}" : $"HRESULT 0x{technicalException.HResult:X8}";
-            }
 
-            finally { verifiedRegistryBackup?.Dispose(); }
-
-            Checkpoint(receipt with
+            var report = new ResidueCleanupReport
             {
-                State = inconclusive ? SelectiveResidueState.Inconclusive : result.Outcome switch
-                {
-                    ResidueCleanupItemOutcome.Success => SelectiveResidueState.Removed,
-                    ResidueCleanupItemOutcome.PartiallyRemoved => SelectiveResidueState.PartiallyRemoved,
-                    ResidueCleanupItemOutcome.SkippedInvalid => SelectiveResidueState.Blocked,
-                    ResidueCleanupItemOutcome.SkippedCancelled => SelectiveResidueState.Canceled,
-                    _ => SelectiveResidueState.Failed,
-                },
-                Message = technical is null ? result.Message : $"{result.Message} ({technical})",
-                LegacyBackupId = item.Policy is null ? result.QuarantineEntryId : null,
-            });
-            if (receipt.State == SelectiveResidueState.Removed && receipt.PhysicalRegistryPath is { } physical)
-            {
-                if (emptyProof.Handle is { } handle && receipt.RegistryGuardStamp is { } recordedStamp)
-                {
-                    choice.Target.RegistryPruning.Save(physical, receipt.Id, recordedStamp, handle);
-                    emptyProof.Handle = null;
-                }
-                else if (receipt.PrunedFromValue is not null) choice.Target.RegistryPruning.Forget(physical);
-            }
-            results.Add(result);
-            completed(result);
-
-            void Checkpoint(SelectiveResidueReceipt next)
-            {
-                journal.Save(next);
-                receipt = next;
-            }
+                OperationId = operation, ProgramName = program, Results = results,
+                WasCancelledByUser = partialCancel || results.Any(r => r.Outcome == ResidueCleanupItemOutcome.SkippedCancelled),
+            };
+            historyRecord.Status = HistoryStatusOf(report);
+            historyRecord.Message = Summary(report);
+            if (history is not HistoryService persistent ||
+                await persistent.UpdateResidueOperationAsync(details, historyRecord.Status, historyRecord.Message).ConfigureAwait(false) == 0)
+                await history.AddAsync(historyRecord).ConfigureAwait(false);
+            return report;
         }
-
-        var report = new ResidueCleanupReport
+        finally
         {
-            OperationId = operation, ProgramName = program, Results = results,
-            WasCancelledByUser = partialCancel || results.Any(r => r.Outcome == ResidueCleanupItemOutcome.SkippedCancelled),
-        };
-        historyRecord.Status = HistoryStatusOf(report);
-        historyRecord.Message = Summary(report);
-        if (history is not HistoryService persistent ||
-            await persistent.UpdateResidueOperationAsync(details, historyRecord.Status, historyRecord.Message).ConfigureAwait(false) == 0)
-            await history.AddAsync(historyRecord).ConfigureAwait(false);
-        return report;
+            for (var i = leases.Count - 1; i >= 0; i--) leases[i].Dispose();
+        }
     }
 
     internal static string Summary(ResidueCleanupReport report) =>
@@ -261,11 +273,15 @@ internal sealed partial class SelectiveResidueExecution(
     internal static MachineResidueEvidence MachineEvidence(ResiduePathRules rules) =>
         new(Path.Combine(rules.MachineQuarantineDirectory, "Evidence"), MachineResidueProcessTrust.IsAvailable);
 
-    internal static SelectiveResidueExecution ForEnvironment(ISettingsService settings, ResiduePathRules rules, IHistoryService history) =>
-        new(Environment.IsPrivilegedProcess
-                ? new SelectiveResidueJournal(Path.Combine(rules.MachineQuarantineDirectory, "Selective"), null, machine: true)
-                : new SelectiveResidueJournal(Path.Combine(settings.DataDirectory, "Quarantine", "Selective"),
-                    Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WinCoreManager", "Quarantine", "Selective")),
+    internal static SelectiveResidueExecution ForEnvironment(ISettingsService settings, ResiduePathRules rules, IHistoryService history)
+    {
+        var profileStore = new SelectiveResidueJournal(
+            Path.Combine(settings.DataDirectory, "Quarantine", "Selective"),
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WinCoreManager", "Quarantine", "Selective"));
+        var primary = Environment.IsPrivilegedProcess
+            ? new SelectiveResidueJournal(Path.Combine(rules.MachineQuarantineDirectory, "Selective"), null, machine: true)
+            : profileStore;
+        return new(primary,
             rules, new ResidueRegistryMutation(rules), history,
             (target, path) => (target.HistoricalAnchor is null
                 ? MachineUninstallPolicy.EntryExists(target.Program) == false
@@ -275,7 +291,9 @@ internal sealed partial class SelectiveResidueExecution(
                 (!ResiduePathRules.TryNormalize(path, out _) || !PostUninstallResidues.HasPendingFileOperations(path)),
             elevated: Environment.IsPrivilegedProcess, MachineEvidence(rules).IsAttested,
             trustedMachineProcess: MachineResidueProcessTrust.IsAvailable,
-            recoveryInventoryCheck: VerifyRecoveryInventory);
+            recoveryInventoryCheck: VerifyRecoveryInventory,
+            userJournal: Environment.IsPrivilegedProcess ? profileStore : null);
+    }
 
     private static bool VerifyRecoveryInventory(SelectiveResidueReceipt receipt, InstalledProgram program, CancellationToken token)
     {
@@ -301,7 +319,10 @@ internal sealed partial class SelectiveResidueExecution(
         if (journal.Machine && trustedMachineProcess?.Invoke() == false)
             throw new UnauthorizedAccessException(LocalizationService.Source("Uninstaller.Selective.MachineSource"));
         var sid = WindowsSessionCapabilities.CurrentUserSid();
-        return journal.GetReceipts().Where(receipt => receipt.OwnerSid == sid &&
+        IEnumerable<SelectiveResidueReceipt> all = journal.GetReceipts();
+        if (userJournal is { Machine: false } profile)
+            all = all.Concat(profile.GetReceipts());
+        return all.Where(receipt => receipt.OwnerSid == sid &&
             (includeTreeMembers || receipt.TreeId is null)).ToArray();
     }
 
@@ -311,14 +332,16 @@ internal sealed partial class SelectiveResidueExecution(
     /// </summary>
     internal bool IsRecoverable(SelectiveResidueReceipt receipt, IReadOnlyList<SelectiveResidueReceipt>? receipts = null)
     {
-        if (elevated != journal.Machine || receipt.TreeId is not null) return false;
+        if (receipt.TreeId is not null) return false;
+        var store = JournalFor(receipt);
+        if (store is null) return false;
         var members = receipt.Tree
-            ? (receipts ?? journal.GetReceipts()).Where(member => member.TreeId == receipt.Id).ToArray()
+            ? (receipts ?? store.GetReceipts()).Where(member => member.TreeId == receipt.Id).ToArray()
             : [];
-        var assessment = Assess(receipt, members);
+        var assessment = Assess(store, registry, receipt, members);
         return (assessment.CanRecover || assessment.State == ResidueBackupState.Conflict) &&
             (receipt.Tree || receipt.Category != ResidueCategory.Folder || receipt.DirectoryMetadata is not null ||
-                receipt.State == SelectiveResidueState.Restoring || VerifyDirectoryBackup(receipt));
+                receipt.State == SelectiveResidueState.Restoring || VerifyDirectoryBackup(store, receipt));
     }
 
     internal async Task<QuarantineRestoreResult> RestoreWithHistoryAsync(Guid id, string program, CancellationToken token)
@@ -340,29 +363,33 @@ internal sealed partial class SelectiveResidueExecution(
     {
         try
         {
-            if (journal.Machine && trustedMachineProcess?.Invoke() == false)
+            var store = ResolveStoreForRestore(id);
+            if (store is null)
+                return new(QuarantineRestoreStatus.Failed, LocalizationService.Source(Unverified), null);
+            if (store.Machine && trustedMachineProcess?.Invoke() == false)
                 return new(QuarantineRestoreStatus.Failed, LocalizationService.Source("Uninstaller.Selective.MachineSource"), null);
-            using var lease = journal.Acquire(create: false);
-            var receipt = journal.Read(id);
+            using var lease = store.Acquire(create: false);
+            var receipt = store.Read(id);
             if (receipt.OwnerSid != WindowsSessionCapabilities.CurrentUserSid() ||
-                !IsRecoverable(receipt, receipt.Tree ? journal.ReadReceipts() : null))
+                !ReferenceEquals(JournalFor(receipt), store) ||
+                !IsRecoverable(receipt, receipt.Tree ? store.ReadReceipts() : null))
                 return new(QuarantineRestoreStatus.Failed, LocalizationService.Source(Unverified), null);
             token.ThrowIfCancellationRequested();
 
-            if (receipt.Tree) return RestoreTree(receipt, token);
-            if (receipt.Category == ResidueCategory.File) return RestoreFile(receipt, token);
+            if (receipt.Tree) return RestoreTree(store, receipt, token);
+            if (receipt.Category == ResidueCategory.File) return RestoreFile(store, receipt, token);
             if (receipt.Category == ResidueCategory.Folder)
-                return receipt.DirectoryMetadata is null ? RestoreEmptyDirectory(receipt, token) : RestoreDirectoryMetadata(receipt, token);
+                return receipt.DirectoryMetadata is null ? RestoreEmptyDirectory(store, receipt, token) : RestoreDirectoryMetadata(store, receipt, token);
 
-            using var content = ReadPayload(receipt, receipt.Integrity!, maxLength: 2 * 1024 * 1024);
+            using var content = ReadPayload(store, receipt, receipt.Integrity!, maxLength: 2 * 1024 * 1024);
             var backup = JsonSerializer.Deserialize<SelectiveRegistryBackup>(content) ?? throw new IOException();
-            var assessment = Assess(receipt);
+            var assessment = Assess(store, registry, receipt, []);
             switch (assessment)
             {
                 // Reconciliation: the journal records the restore and the Registry holds exactly the backup. Complete
                 // the receipt without repeating any mutation.
                 case { State: ResidueBackupState.Recovered }:
-                    journal.Save(receipt with { State = SelectiveResidueState.Restored });
+                    store.Save(receipt with { State = SelectiveResidueState.Restored });
                     return Restored();
                 case { State: ResidueBackupState.Conflict }:
                     return DestinationConflict();
@@ -373,28 +400,28 @@ internal sealed partial class SelectiveResidueExecution(
                 registry.RestoreSelective(receipt, backup, () =>
                 {
                     EnsureRecoveryContext(current, token);
-                    journal.Save(current = current with { State = SelectiveResidueState.Restoring });
+                    store.Save(current = current with { State = SelectiveResidueState.Restoring });
                 });
             }
             catch (SelectiveRegistryInconclusiveException ex)
             {
-                journal.Save(current with
+                store.Save(current with
                 {
                     State = SelectiveResidueState.Inconclusive, Message = $"{ex.Message} {ex.InnerException?.Message}",
                 });
                 throw;
             }
-            journal.Save(current with { State = SelectiveResidueState.Restored, Message = null });
+            store.Save(current with { State = SelectiveResidueState.Restored, Message = null });
             if (receipt.PrunedFromValue is { } previous && receipt.PhysicalRegistryPath is { } physical)
             {
                 // Recovery of the empty key and its value are still separate operations. Rebind the earlier
                 // value receipt only after verified publication, under the same journal lease.
                 try
                 {
-                    var predecessor = journal.Read(previous);
+                    var predecessor = store.Read(previous);
                     if (IsPrunePredecessor(predecessor, receipt.SnapshotId, receipt.Path, physical, receipt.BeforePruneStamp) &&
-                        ReadRegistryBackup(journal, predecessor) is not null)
-                        journal.Save(predecessor with { RegistryGuardStamp = registry.RestoredPruneStamp(receipt, backup) });
+                        ReadRegistryBackup(store, predecessor) is not null)
+                        store.Save(predecessor with { RegistryGuardStamp = registry.RestoredPruneStamp(receipt, backup) });
                 }
                 catch (Exception ex) when (Expected(ex))
                 {
@@ -413,7 +440,15 @@ internal sealed partial class SelectiveResidueExecution(
         }
     }
 
-    private void MoveFile(ReviewedResidueSelection choice, ResidueItem current, SelectiveResidueReceipt receipt,
+    private SelectiveResidueJournal? ResolveStoreForRestore(Guid id)
+    {
+        if (userJournal is not { Machine: false } profile) return journal;
+        if (File.Exists(Path.Combine(journal.Root(false), $"{id:N}.json"))) return journal;
+        if (File.Exists(Path.Combine(profile.Root(false), $"{id:N}.json"))) return profile;
+        return null;
+    }
+
+    private void MoveFile(SelectiveResidueJournal store, ReviewedResidueSelection choice, ResidueItem current, SelectiveResidueReceipt receipt,
         Action<SelectiveResidueReceipt> checkpoint, CancellationToken token)
     {
         var path = receipt.Path;
@@ -424,10 +459,10 @@ internal sealed partial class SelectiveResidueExecution(
         var parent = Path.GetDirectoryName(path)!;
         using var pins = new WindowsStartupFileMove.DirectoryPins();
         pins.Pin(parent);
-        using var programData = PinProgramData(parent);
-        EnsureMachinePath(receipt, parent, path, requireProtectedPath: true, programData);
+        using var programData = PinProgramData(store, parent);
+        EnsureMachinePath(store, receipt, parent, path, requireProtectedPath: true, programData);
         ResidueFileGuard.VerifyCanRestoreFileIn(parent);
-        receipt = PreparePayloadLocation(receipt, pins);
+        receipt = PreparePayloadLocation(store, receipt, pins);
 
         using var file = ResidueFileGuard.OpenForMove(path, ResidueCategory.File, denyWrites: true,
             readSecurity: programData is not null);
@@ -441,10 +476,10 @@ internal sealed partial class SelectiveResidueExecution(
         {
             ParentIdentity = parentIdentity, OriginalIdentity = ResidueFileGuard.ReadRecoveryIdentity(path, directory: false),
         };
-        var payload = journal.Payload(receipt);
-        if (file.VolumeSerial != ResidueFileGuard.GetVolumeSerial(journal.PayloadRoot(receipt)))
+        var payload = store.Payload(receipt);
+        if (file.VolumeSerial != ResidueFileGuard.GetVolumeSerial(store.PayloadRoot(receipt)))
         {
-            TransferToQuarantine(choice, current, receipt, file, identity.Value, checkpoint, token, programData);
+            TransferToQuarantine(store, choice, current, receipt, file, identity.Value, checkpoint, token, programData);
             return;
         }
         var metadata = ResidueFileTransfer.CaptureMetadata(path, ordinaryOnly: false);
@@ -453,7 +488,7 @@ internal sealed partial class SelectiveResidueExecution(
         checkpoint(receipt);
         AfterBackupForTest?.Invoke();
         EnsureCurrent(choice, current, token);
-        EnsureMachinePath(receipt, parent, path, requireProtectedPath: true, programData, file.Handle);
+        EnsureMachinePath(store, receipt, parent, path, requireProtectedPath: true, programData, file.Handle);
         if (ResidueFileTransfer.Digest(path, token) != fingerprint ||
             !ResidueFileTransfer.MatchesMetadata(path, metadata) ||
             ResidueFileGuard.ReadCleanupIdentity(file.Handle, path) != identity)
@@ -468,27 +503,27 @@ internal sealed partial class SelectiveResidueExecution(
         AfterFileMoveForTest?.Invoke();
     }
 
-    private QuarantineRestoreResult RestoreFile(SelectiveResidueReceipt receipt, CancellationToken token)
+    private QuarantineRestoreResult RestoreFile(SelectiveResidueJournal store, SelectiveResidueReceipt receipt, CancellationToken token)
     {
         var path = receipt.Path;
         if (FileProtection(path, receipt.MachineScope) is { } protection)
             throw new IOException(LocalizationService.Source(protection));
         var parent = Path.GetDirectoryName(path)!;
-        var payload = journal.Payload(receipt);
+        var payload = store.Payload(receipt);
         using var pins = new WindowsStartupFileMove.DirectoryPins();
         pins.Pin(parent);
-        using var programData = PinProgramData(parent);
-        journal.PinPayloadRoot(pins, receipt);
-        EnsureMachinePath(receipt, parent, null, requireProtectedPath: receipt.MovedMetadata is not null, programData);
-        if (receipt.Transfer is not null) return RestoreTransfer(receipt, token, programData);
-        if (receipt.MovedMetadata is not null) return RestoreMovedFile(receipt, token, programData);
+        using var programData = PinProgramData(store, parent);
+        store.PinPayloadRoot(pins, receipt);
+        EnsureMachinePath(store, receipt, parent, null, requireProtectedPath: receipt.MovedMetadata is not null, programData);
+        if (receipt.Transfer is not null) return RestoreTransfer(store, receipt, token, programData);
+        if (receipt.MovedMetadata is not null) return RestoreMovedFile(store, receipt, token, programData);
         if (receipt.State == SelectiveResidueState.Restoring && IsAbsent(payload) &&
             !IsAbsent(path) && ResidueFileGuard.ReadRecoveryIdentity(parent, true) == receipt.ParentIdentity)
         {
             using var restored = ResidueFileGuard.OpenForMove(path, ResidueCategory.File, denyWrites: true);
             if (ResidueRecoveryIntegrity.Capture(path, false, token) == receipt.Integrity)
             {
-                journal.Save(receipt with { State = SelectiveResidueState.Restored });
+                store.Save(receipt with { State = SelectiveResidueState.Restored });
                 return Restored();
             }
         }
@@ -501,12 +536,12 @@ internal sealed partial class SelectiveResidueExecution(
         if (ResidueRecoveryIntegrity.Capture(payload, false, token) != receipt.Integrity)
             throw new IOException(LocalizationService.Source("Message.TheQuarantinedContentChangedOrIsIncompleteRestore"));
         EnsureRecoveryContext(receipt, token);
-        journal.Save(receipt with { State = SelectiveResidueState.Restoring });
+        store.Save(receipt with { State = SelectiveResidueState.Restoring });
         programData?.Verify(parent, null);
         ResidueFileGuard.RenameNoReplace(file.Handle, path);
         if (!IsAbsent(payload) || ResidueRecoveryIntegrity.Capture(path, false, CancellationToken.None) != receipt.Integrity)
             throw new IOException(LocalizationService.Source(Unverified));
-        journal.Save(receipt with { State = SelectiveResidueState.Restored });
+        store.Save(receipt with { State = SelectiveResidueState.Restored });
         return new(QuarantineRestoreStatus.Restored, LocalizationService.Source("Message.ItemRestoredToItsOriginalLocation"), null);
     }
 
@@ -534,7 +569,8 @@ internal sealed partial class SelectiveResidueExecution(
         }
         if (item.RegistryInvestigation is { PruneAfterValue: { } prior, PhysicalPath: var physical, LastWrite: var stamp } &&
             (choice.Target.RegistryPruning.Match(physical, stamp) != prior ||
-                !IsPrunePredecessor(journal.Read(prior), choice.Target.IdentitySnapshot?.Id, item.Location, physical, stamp)))
+                JournalFor(IsMachine(item, choice.Target)) is not { } pruneStore ||
+                !IsPrunePredecessor(pruneStore.Read(prior), choice.Target.IdentitySnapshot?.Id, item.Location, physical, stamp)))
             throw new IOException(LocalizationService.Source(Changed));
         if (!canMutate(choice.Target, item.Location))
             throw new IOException(LocalizationService.Source("Uninstaller.Residue.InstallationUnverified"));
@@ -554,8 +590,7 @@ internal sealed partial class SelectiveResidueExecution(
             if (!ResidueRecoveryIntegrity.Supports(path) || new DriveInfo(root).DriveType != DriveType.Fixed)
                 return "Uninstaller.Selective.VolumeUnsupported";
             return ResiduePathRules.TryNormalize(path, out var normalized) && PathsEqual(path, normalized) &&
-                !ResiduePathRules.IsSameOrUnder(path, journal.Root(false)) &&
-                (!journal.HasAlternate || !ResiduePathRules.IsSameOrUnder(path, journal.Root(true))) &&
+                !IsInsideJournal(path, journal) && (userJournal is null || !IsInsideJournal(path, userJournal)) &&
                 rules.DescribeFileSystemProtection(path, false, allowMachineCleanup: machine) is null ? null : unavailable;
         }
         catch (Exception ex) when (Expected(ex))
@@ -564,9 +599,25 @@ internal sealed partial class SelectiveResidueExecution(
         }
     }
 
-    // Machine items need the elevated instance and its administrator-only journal; profile items need the opposite.
+    private static bool IsInsideJournal(string path, SelectiveResidueJournal store) =>
+        ResiduePathRules.IsSameOrUnder(path, store.Root(false)) ||
+        store.HasAlternate && ResiduePathRules.IsSameOrUnder(path, store.Root(true));
+
+    private SelectiveResidueJournal? JournalFor(bool machine) => machine
+        ? (elevated && journal.Machine ? journal : null)
+        : (!elevated && !journal.Machine ? journal : elevated && userJournal is { Machine: false } ? userJournal : null);
+
+    private SelectiveResidueJournal? JournalFor(SelectiveResidueReceipt receipt) =>
+        JournalFor(IsMachineReceipt(receipt));
+
+    private bool IsMachineReceipt(SelectiveResidueReceipt receipt) =>
+        receipt.Category is ResidueCategory.RegistryKey or ResidueCategory.RegistryValue
+            ? ResidueRegistryMutation.IsMachineReceipt(receipt)
+            : rules.IsMachineCleanupPath(receipt.Path) || receipt.MachineScope is not null;
+
+    // Machine items strictly require elevation and the admin-only store; profile items require a user-scope store.
     private string? ModeReason(bool machine) =>
-        machine == elevated && machine == journal.Machine ? null : machine ? MachineElevation : ElevatedUserScope;
+        JournalFor(machine) is not null ? null : machine ? MachineElevation : ElevatedUserScope;
 
     private bool IsMachine(ResidueItem item, PostUninstallTarget target) => item.IsRegistry
         ? item.RegistryInvestigation?.Scope.Machine ?? item.Location.StartsWith("HKEY_LOCAL_MACHINE", StringComparison.OrdinalIgnoreCase)
@@ -586,14 +637,14 @@ internal sealed partial class SelectiveResidueExecution(
             o.Source is ResidueIdentitySource.InstallLocation or ResidueIdentitySource.WindowsInstaller &&
             PathsEqual(o.Location, scope) && o.DirectoryIdentity is not null) ? scope : null;
 
-    private ProgramDataResiduePath? PinProgramData(string parent) =>
-        journal.Machine && !journal.TrustCurrentUserForTest &&
+    private ProgramDataResiduePath? PinProgramData(SelectiveResidueJournal store, string parent) =>
+        store.Machine && !store.TrustCurrentUserForTest &&
         ResiduePathRules.TryNormalize(rules.ProgramData, out var programData) &&
         ResiduePathRules.IsSameOrUnder(parent, programData)
             ? ProgramDataResiduePath.Open(programData)
             : null;
 
-    private void EnsureMachinePath(SelectiveResidueReceipt receipt, string parent, string? path,
+    private void EnsureMachinePath(SelectiveResidueJournal store, SelectiveResidueReceipt receipt, string parent, string? path,
         bool requireProtectedPath = false, ProgramDataResiduePath? programData = null, SafeFileHandle? target = null)
     {
         if (programData is not null)
@@ -602,7 +653,15 @@ internal sealed partial class SelectiveResidueExecution(
             return;
         }
 
-        if (!journal.Machine || journal.TrustCurrentUserForTest || receipt.MachineScope is null && !requireProtectedPath) return;
+        if (!store.Machine)
+        {
+            // A standard token can edit the profile store and HKCU, so elevation adds no reach outside the profile.
+            if (elevated && !rules.IsInsideApprovedScope(parent, installLocation: null) &&
+                !MachineUninstallAcl.StandardTokenCanAddTo(parent))
+                throw new UnauthorizedAccessException(LocalizationService.Source("Uninstaller.Selective.VolumeTrust"));
+            return;
+        }
+        if (store.TrustCurrentUserForTest || receipt.MachineScope is null && !requireProtectedPath) return;
         const uint writeOrReplace = 0x000D0156;
         if (!WindowsRecycleRemover.IsAdministratorControlledChain(parent) ||
             path is not null && !MachineUninstallAcl.IsAdministratorControlled(MachineUninstallAcl.ReadFile(path),
@@ -610,9 +669,9 @@ internal sealed partial class SelectiveResidueExecution(
             throw new UnauthorizedAccessException(LocalizationService.Source("Uninstaller.Selective.VolumeTrust"));
     }
 
-    private FileStream ReadPayload(SelectiveResidueReceipt receipt, string digest, int maxLength)
+    private FileStream ReadPayload(SelectiveResidueJournal store, SelectiveResidueReceipt receipt, string digest, int maxLength)
     {
-        var stream = SelectiveResidueJournal.OpenPlain(journal.Payload(receipt.Id));
+        var stream = SelectiveResidueJournal.OpenPlain(store.Payload(receipt.Id));
         if (stream.Length <= maxLength && Convert.ToHexString(SHA256.HashData(stream)) == digest)
         {
             stream.Position = 0;

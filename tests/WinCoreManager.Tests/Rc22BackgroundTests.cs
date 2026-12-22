@@ -4,7 +4,9 @@ using System.Windows.Controls;
 using System.Windows.Interop;
 using System.Windows.Threading;
 using WinCoreManager.Localization;
+using WinCoreManager.Models;
 using WinCoreManager.Services;
+using WinCoreManager.ViewModels;
 using WinCoreManager.Views;
 
 namespace WinCoreManager.Tests;
@@ -87,6 +89,137 @@ public sealed partial class StartupPresentationTests
             Assert.True(window.IsVisible && window.ShowInTaskbar && !window.IsInBackground);
             Assert.Equal(0, tray.Notifications);
             Assert.Equal(1, tray.Disposals);
+        }
+        finally { CloseFixtureWindow(window); }
+    });
+
+    private static readonly WinGetPackage[] FailingUpdates =
+    [
+        new() { Id = "Fixture.One", Name = "One", Source = "winget", InstalledVersion = "1.0", AvailableVersion = "2.0" },
+        new() { Id = "Fixture.Two", Name = "Two", Source = "winget", InstalledVersion = "1.0", AvailableVersion = "2.0" },
+    ];
+
+    private static void EndUpdatesWith(ConcurrentModules fixture, ProcessRunResult result) => fixture.WinGet.Run = (_, control, _) =>
+    {
+        control.RootIdentity = new(int.MaxValue, 1);
+        return Task.FromResult(result);
+    };
+
+    private static ProcessRunResult FailedUpdate => new()
+    {
+        ExitCode = unchecked((int)0x8A150006), Observation = WinGetOperationFixture.Complete,
+    };
+
+    /// <summary>Delivers WM_ACTIVATE itself: Windows may refuse the foreground to a test process.</summary>
+    private static void BringPersonTo(Window window)
+    {
+        var handle = new WindowInteropHelper(window).Handle;
+        _ = SendWindowCommand(handle, 0x0006, 0, 0);
+        _ = SendWindowCommand(handle, 0x0006, 1, 0);
+    }
+
+    /// <summary>Runs one batch and returns every review window it opened, inspected while open and then closed.</summary>
+    private static async Task<int> CountReviews(ConcurrentModules fixture, Func<Task> act, Action<UpdateFailureWindow>? inspect = null)
+    {
+        var opened = 0;
+        Exception? failure = null;
+        var watcher = new DispatcherTimer(TimeSpan.FromMilliseconds(20), DispatcherPriority.ApplicationIdle, (_, _) =>
+        {
+            var reviews = Application.Current.Windows.OfType<UpdateFailureWindow>().Where(window => window.IsVisible).ToArray();
+            if (reviews.Length == 0) return;
+            opened += reviews.Length;
+            try { inspect?.Invoke(reviews[0]); }
+            catch (Exception error) { failure = error; }
+            foreach (var review in reviews) review.Close();
+        }, Dispatcher.CurrentDispatcher);
+        watcher.Start();
+        try
+        {
+            await act();
+            // Someone using this computer can take the focus back at any moment, so an expected review is called again.
+            for (var wait = 0; inspect is not null && opened == 0 && wait < 50; wait++)
+            {
+                BringPersonTo(fixture.Window);
+                await Task.Delay(100);
+            }
+            await Task.Delay(200);
+        }
+        finally { watcher.Stop(); }
+        if (failure is not null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
+        return opened;
+    }
+
+    [Fact]
+    public Task A_failed_batch_opens_one_consolidated_review_until_the_person_turns_it_off() => WpfTestThread.Run(async () =>
+    {
+        var fixture = await ConcurrentModules.CreateAsync(FailingUpdates);
+        var updates = fixture.Main.Updates;
+        EndUpdatesWith(fixture, FailedUpdate);
+        fixture.Window.Show();
+        try
+        {
+            BringPersonTo(fixture.Window);
+            Assert.Equal(1, await CountReviews(fixture, () => updates.UpdateSelectedCommand.ExecuteAsync(null), review =>
+            {
+                Assert.Equal(2, review.FailedApps.Items.Count);
+                Assert.Equal(["One", "Two"], review.FailedApps.Items.Cast<UpdateFailureViewModel>().Select(item => item.Name));
+                review.FailedApps.SelectedIndex = 1;
+                Assert.Equal("Two", Assert.IsType<UpdateFailureViewModel>(review.DataContext).Name);
+                Assert.True(review.RetryButton.IsVisible);
+                // The open review holds nothing: the batch is over and other modules can change packages.
+                Assert.False(updates.IsBusy || updates.PackageChangesBlockedNow || updates.UpdateSelectedCommand.IsRunning);
+                Assert.True(review.AlwaysShowCheckBox.IsVisible && review.AlwaysShowCheckBox.IsChecked == true);
+                review.AlwaysShowCheckBox.IsChecked = false;
+            }));
+            Assert.All(updates.Rows, row => Assert.Equal(UpdateRowStatus.Failed, row.Status));
+            Assert.Equal(2, (await fixture.History.RecentAsync(5)).Count(record => record.Status == HistoryStatus.Failure));
+            Assert.False(fixture.Main.Settings.ShowUpdateFailureReview);
+            Assert.False(fixture.Shell.Settings.Settings.ShowUpdateFailureReview);
+
+            Assert.Equal(0, await CountReviews(fixture, () => updates.UpdateSelectedCommand.ExecuteAsync(null)));
+            Assert.Equal(4, (await fixture.History.RecentAsync(5)).Count(record => record.Status == HistoryStatus.Failure));
+            fixture.Main.Settings.ShowUpdateFailureReview = true;
+            Assert.Equal(0, await CountReviews(fixture, () => Task.CompletedTask));
+
+            updates.Rows[1].IsSelected = false;
+            BringPersonTo(fixture.Window);
+            Assert.Equal(1, await CountReviews(fixture, () => updates.UpdateSelectedCommand.ExecuteAsync(null),
+                review => Assert.False(review.FailedApps.IsVisible)));
+        }
+        finally { CloseFixtureWindow(fixture.Window); }
+    });
+
+    [Fact]
+    public Task Cancelled_updates_open_no_review_and_failures_in_the_tray_wait_for_the_person() => WpfTestThread.Run(async () =>
+    {
+        var fixture = await ConcurrentModules.CreateAsync(FailingUpdates);
+        var window = fixture.Window;
+        var updates = fixture.Main.Updates;
+        window.EnableBackground(() => new FakeTray());
+        window.ChooseWindowCloseAction = _ => ShutdownPlan.RunInBackground;
+        window.Show();
+        try
+        {
+            BringPersonTo(window);
+            EndUpdatesWith(fixture, new() { ExitCode = 1602, Cancelled = true, Observation = WinGetOperationFixture.Complete });
+            Assert.Equal(0, await CountReviews(fixture, () => updates.UpdateSelectedCommand.ExecuteAsync(null)));
+            Assert.DoesNotContain(updates.Results, result => result.IsFailure);
+
+            updates.AllSelected = true;
+            EndUpdatesWith(fixture, FailedUpdate);
+            window.Close();
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            Assert.True(window.IsInBackground);
+            Assert.Equal(0, await CountReviews(fixture, () => updates.UpdateSelectedCommand.ExecuteAsync(null)));
+            Assert.True(window.IsInBackground);
+            Assert.False(window.IsVisible);
+
+            Assert.Equal(1, await CountReviews(fixture, () =>
+            {
+                window.ExecuteTrayCommand(TrayCommand.Open);
+                BringPersonTo(window);
+                return Task.CompletedTask;
+            }, review => Assert.Equal(2, review.FailedApps.Items.Count)));
         }
         finally { CloseFixtureWindow(window); }
     });

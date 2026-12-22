@@ -25,7 +25,7 @@ public sealed partial class Rc3CarbonAuditTests
         using var userSoftware = Registry.CurrentUser.OpenSubKey("SOFTWARE")!;
         using var machineSoftware = Registry.LocalMachine.OpenSubKey("SOFTWARE")!;
         var production = new ResidueRegistryMutation(environment.Rules);
-        Assert.Equal(!Environment.IsPrivilegedProcess, production.CanWrite(ResidueRegistryHive.CurrentUser, path));
+        Assert.True(production.CanWrite(ResidueRegistryHive.CurrentUser, path));
         Assert.False(production.CanWrite(ResidueRegistryHive.LocalMachine, path));
         Assert.False(new ResidueRegistryMutation(environment.Rules, userSoftware.Handle)
             .CanWrite(ResidueRegistryHive.CurrentUser, path));

@@ -128,7 +128,9 @@ internal sealed class PortableFileSystem : IDisposable
 
     private static SafeFileHandle Open(string path, uint access, FileShare share, uint flags)
     {
-        var file = CreateFileW(path, access, share, IntPtr.Zero, 3, flags, IntPtr.Zero);
+        // The updater has no long-path manifest, so Windows refuses a plain path of 260 characters or more.
+        var target = path.Length >= 260 && !path.StartsWith(@"\\", StringComparison.Ordinal) ? @"\\?\" + Path.GetFullPath(path) : path;
+        var file = CreateFileW(target, access, share, IntPtr.Zero, 3, flags, IntPtr.Zero);
         if (!file.IsInvalid) return file;
         var error = Marshal.GetLastWin32Error();
         file.Dispose();

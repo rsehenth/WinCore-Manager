@@ -55,7 +55,7 @@ internal sealed partial class PostUninstallResidues
     public async Task<PostUninstallReview?> ReviewHistoricalUserAsync(ResidueIdentitySnapshot hint,
         IProgramInventoryService inventory, CancellationToken token)
     {
-        if (Environment.IsPrivilegedProcess || hint.Machine ||
+        if (hint.Machine ||
             hint.OwnerSid != WindowsSessionCapabilities.CurrentUserSid())
             return null;
         var folder = hint.Observations.FirstOrDefault(o => o.Kind == ResidueIdentityKind.Directory &&
@@ -74,7 +74,6 @@ internal sealed partial class PostUninstallResidues
     public async Task<PostUninstallReview?> ReviewHistoricalUserAsync(InstalledProgram clue,
         IProgramInventoryService inventory, CancellationToken token)
     {
-        if (Environment.IsPrivilegedProcess) return null;
         var target = await Task.Run(() => ReconstructHistoricalUserTarget(clue, token), token).ConfigureAwait(false);
         if (target is null) return null;
         var review = await ScanAsync(target, inventory, token).ConfigureAwait(false);

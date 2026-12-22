@@ -183,7 +183,7 @@ public partial class MainViewModel : ObservableObject
                 string? limitation = null;
                 if (Environment.IsPrivilegedProcess && snapshot.Machine &&
                     Views.LocalizedDialog.Confirm(owner, LocalizationService.Source("Uninstaller.Residue.HistoricalReviewTitle"),
-                        LocalizationService.Source("Uninstaller.Residue.HistoricalReviewBody")))
+                        LocalizationService.Source("Uninstaller.Residue.HistoricalReviewBody"), symbol: "folder+inspect"))
                 {
                     var historical = await Uninstallers.ReviewHistoricalMachineAsync(snapshot);
                     if (!Uninstallers.CanOpenManualResidue || !ReferenceEquals(record, History.SelectedRecord)) return;
@@ -195,9 +195,9 @@ public partial class MainViewModel : ObservableObject
                     }
                     limitation = historical?.Limitation ?? Services.Uninstaller.PostUninstallResidues.HistoricalEvidenceMissing;
                 }
-                else if (!Environment.IsPrivilegedProcess && !snapshot.Machine &&
+                else if (!snapshot.Machine &&
                     Views.LocalizedDialog.Confirm(owner, LocalizationService.Source("Uninstaller.Residue.HistoricalReviewTitle"),
-                        LocalizationService.Source("Uninstaller.Residue.HistoricalReviewBody")))
+                        LocalizationService.Source("Uninstaller.Residue.HistoricalReviewBody"), symbol: "folder+inspect"))
                 {
                     var historical = await Uninstallers.ReviewHistoricalUserAsync(snapshot);
                     if (!Uninstallers.CanOpenManualResidue || !ReferenceEquals(record, History.SelectedRecord)) return;
@@ -227,7 +227,7 @@ public partial class MainViewModel : ObservableObject
             if (program is null) return;
             if (Environment.IsPrivilegedProcess && (program.InstallLocation.Length > 0 || program.Name.Length > 0) &&
                 Views.LocalizedDialog.Confirm(owner, LocalizationService.Source("Uninstaller.Residue.HistoricalReviewTitle"),
-                    LocalizationService.Source("Uninstaller.Residue.HistoricalReviewBody")))
+                    LocalizationService.Source("Uninstaller.Residue.HistoricalReviewBody"), symbol: "folder+inspect"))
             {
                 var historical = await Uninstallers.ReviewHistoricalMachineAsync(program);
                 if (!Uninstallers.CanOpenManualResidue) return;
@@ -242,7 +242,7 @@ public partial class MainViewModel : ObservableObject
             }
             else if (!Environment.IsPrivilegedProcess && program.InstallLocation.Length > 0 &&
                 Views.LocalizedDialog.Confirm(owner, LocalizationService.Source("Uninstaller.Residue.HistoricalReviewTitle"),
-                    LocalizationService.Source("Uninstaller.Residue.HistoricalReviewBody")))
+                    LocalizationService.Source("Uninstaller.Residue.HistoricalReviewBody"), symbol: "folder+inspect"))
             {
                 var historical = await Uninstallers.ReviewHistoricalUserAsync(program);
                 if (!Uninstallers.CanOpenManualResidue) return;
@@ -293,7 +293,6 @@ public partial class MainViewModel : ObservableObject
         Maintenance.ApplicationUpdateRunning = Updates.PackageChangesBlockedNow;
         Dashboard.NavigateRequested += OnNavigateRequested;
         Dashboard.Attach(Sensors, Hardware);
-        Dashboard.Benchmark = benchmark;
         Dashboard.Activation.PropertyChanged += (_, args) =>
         {
             if (args.PropertyName == nameof(WindowsActivationViewModel.Snapshot) &&
@@ -306,7 +305,6 @@ public partial class MainViewModel : ObservableObject
             "tweaks" => Tweaks,
             "hardware" => Hardware,
             "sensors" => Sensors,
-            "benchmark" => (ViewModelBase?)benchmark ?? Dashboard,
             _ => Dashboard,
         });
         Maintenance.PropertyChanged += (_, args) =>
@@ -544,7 +542,7 @@ public partial class MainViewModel : ObservableObject
         OnNavigateRequested(History);
     }
 
-    private void OnNavigateRequested(ViewModelBase target)
+    internal void OnNavigateRequested(ViewModelBase target)
     {
         var item = NavItems.FirstOrDefault(n => n.ViewModel == target);
         if (item is not null)

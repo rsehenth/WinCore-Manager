@@ -176,7 +176,7 @@
 
     <!-- ============ 11. BOTÕES (padrão / primário / outline-perigo) ============ -->
     <!-- Camada de estado = cor do texto em baixa opacidade (hover 8%, pressed 16%). -->
-    <ControlTemplate x:Key="AppButtonTemplate" TargetType="Button">
+    <ControlTemplate x:Key="AppButtonTemplate" TargetType="ButtonBase">
         <Grid x:Name="layoutRoot">
             <VisualStateManager.CustomVisualStateManager>
                 <h:MotionVisualStateManager />
@@ -221,7 +221,7 @@
         </Grid>
     </ControlTemplate>
 
-    <Style x:Key="AppButton" TargetType="Button">
+    <Style x:Key="AppButton" TargetType="ButtonBase">
         <Setter Property="Background" Value="{DynamicResource ButtonBgBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource BorderStrongBrush}" />
         <Setter Property="BorderThickness" Value="1" />

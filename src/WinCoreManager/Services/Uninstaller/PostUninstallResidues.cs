@@ -170,7 +170,7 @@ internal sealed partial class PostUninstallResidues(
         }
 
         using var identityBudget = CancellationTokenSource.CreateLinkedTokenSource(token);
-        identityBudget.CancelAfter(ScanBudget);
+        identityBudget.CancelAfter(TimeSpan.FromSeconds(Math.Min(15, ScanBudget.TotalSeconds * Math.Max(1, targets.Count))));
         var identityToken = identityBudget.Token;
         for (var i = 0; i < targets.Count; i++)
         {
@@ -793,8 +793,8 @@ internal sealed partial class PostUninstallResidues(
     }
 
     private static bool EligibleSegment(string name) =>
-        name.Length is >= 4 and <= 100 && name.All(ch => char.IsLetterOrDigit(ch) || ch is ' ' or '.' or '-' or '_') &&
-        name.Any(char.IsLetterOrDigit);
+        name.Length is >= 3 and <= 100 && name.All(ch => char.IsLetterOrDigit(ch) || ch is ' ' or '.' or '-' or '_') &&
+        name.Any(char.IsLetterOrDigit) && !ResidueNameMatcher.IsGenericName(name.ToLowerInvariant());
 
     private static string? ReadString(RegistryRawValue value) => value.Kind == RegistryValueKind.String ? DecodeText(value) : null;
 

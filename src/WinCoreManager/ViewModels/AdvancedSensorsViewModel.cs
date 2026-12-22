@@ -18,6 +18,9 @@ public sealed partial class AdvancedSensorsViewModel : ObservableObject
 {
     private readonly AdvancedSensors _advanced;
     private bool _syncInterval;
+    private bool _changing;
+    private readonly CancellationTokenSource _closing = new();
+    private Task _check = Task.CompletedTask;
 
     internal AdvancedSensorsViewModel(AdvancedSensors advanced)
     {
@@ -41,6 +44,16 @@ public sealed partial class AdvancedSensorsViewModel : ObservableObject
     public string SetupPlanKey => CanConfigure ? "Advanced.Plan" : "Advanced.SignatureRequired";
     public bool CanInteract => !IsBusy;
 
+    /// <summary>True only while something is being changed or written; a read-only check never holds the close.</summary>
+    internal bool IsChanging => _changing || _advanced.IsSaving;
+
+    /// <summary>The app is closing: ends the check in flight and ignores later ones. Changes are not cancelled.</summary>
+    internal Task StopCheckingAsync()
+    {
+        _closing.Cancel();
+        return _check;
+    }
+
     [ObservableProperty] private LocalizedMessages _setup = new();
     [ObservableProperty] private LocalizedMessages _host = new();
     [ObservableProperty] private LocalizedMessages _pawnIo = new();
@@ -59,7 +72,7 @@ public sealed partial class AdvancedSensorsViewModel : ObservableObject
 
     private async Task SaveIntervalAsync(int milliseconds)
     {
-        IsBusy = true;
+        IsBusy = _changing = true;
         try
         {
             if (!await _advanced.SetIntervalAsync(milliseconds))
@@ -68,7 +81,7 @@ public sealed partial class AdvancedSensorsViewModel : ObservableObject
                 LastError = new("Advanced.PreferenceSaveFailed");
             }
         }
-        finally { IsBusy = false; }
+        finally { IsBusy = _changing = false; }
     }
 
     internal async Task RunFirstUseAsync(Window owner, bool showOutcome = true)
@@ -94,25 +107,27 @@ public sealed partial class AdvancedSensorsViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private Task CheckAsync() => RunAsync(null);
+    private Task CheckAsync() => IsBusy ? Task.CompletedTask : _check = RunAsync(null);
 
     private async Task RunAsync(AdvancedAction? action)
     {
         if (IsBusy) return;
         IsBusy = true;
+        _changing = action is not null;
         try
         {
             if (action is { } requested) await _advanced.ChangeAsync(requested);
-            else await _advanced.CheckAsync();
+            else await _advanced.CheckAsync(_closing.Token);
             Update();
         }
+        catch (OperationCanceledException) when (action is null && _closing.IsCancellationRequested) { }
         // Callers are fire-and-forget UI paths; an unexpected fault must end as a visible error, not a lost exception.
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             Update();
             LastError = new("Advanced.SetupFailed");
         }
-        finally { IsBusy = false; }
+        finally { IsBusy = _changing = false; }
     }
 
     private void Update()

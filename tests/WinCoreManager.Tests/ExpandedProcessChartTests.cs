@@ -26,7 +26,7 @@ public sealed class ExpandedProcessChartTests
     [Fact]
     public void Metric_retains_real_sample_times_and_discards_previous_device_history()
     {
-        var metric = new ProcessMetric("Disk", "WidgetDiskBrush", "");
+        var metric = new ProcessMetric("Disk", "WidgetDiskBrush", "drive");
         var now = DateTimeOffset.UtcNow;
         metric.SetDevice("disk/0");
         metric.Apply(20, now);
@@ -48,7 +48,7 @@ public sealed class ExpandedProcessChartTests
     public void Metric_shows_utc_sensor_times_as_local_wall_clock()
     {
         // GPU engine counters stamp readings with DateTimeOffset.UtcNow; the window formats the value with {0:G}.
-        var metric = new ProcessMetric("Gpu", "WidgetGpuBrush", "");
+        var metric = new ProcessMetric("Gpu", "WidgetGpuBrush", "gpu");
         var utc = new DateTimeOffset(2026, 12, 17, 19, 7, 5, TimeSpan.Zero);
         metric.Apply(40, utc);
         metric.Apply(60, utc.AddSeconds(2));
@@ -141,7 +141,7 @@ public sealed class ExpandedProcessChartTests
     [Fact]
     public void Device_change_starts_a_new_series_and_says_so_until_it_fills()
     {
-        var metric = new ProcessMetric("Disk", "WidgetDiskBrush", "");
+        var metric = new ProcessMetric("Disk", "WidgetDiskBrush", "drive");
         var now = DateTimeOffset.UtcNow;
         metric.SetDevice("disk/0");
         metric.Apply(20, now);

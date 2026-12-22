@@ -30,7 +30,7 @@ public partial class ResidueBackupWindow : Window
         viewModel.ConfirmDiscard = (count, bytes, recoverable) => Task.FromResult(LocalizedDialog.Confirm(window,
             LocalizationService.Source("Uninstaller.Backup.DiscardConfirmTitle"),
             LocalizationService.Source("Uninstaller.Backup.DiscardConfirmBody", count,
-                StorageSize.Format(bytes, LocalizationService.Current.Culture), recoverable)));
+                StorageSize.Format(bytes, LocalizationService.Current.Culture), recoverable), symbol: "archive+remove"));
         window.ShowDialog();
     }
 }

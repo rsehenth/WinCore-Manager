@@ -369,12 +369,13 @@ public sealed class Stage19BAuditTests
             // 3) Tree mutation between Prepare and ExecuteAsync returns Changed without terminating anything.
             var child1 = ProcessMonitorTests.Sample(8201, 110, 8000) with { Executable = "brave.exe", Path = bravePath };
             var child2 = ProcessMonitorTests.Sample(8202, 120, 8000) with { Executable = "brave.exe", Path = bravePath };
+            var foreign = child2 with { Executable = "other.exe", Path = @"D:\Other\other.exe" };
             var mutInv = new MutableInventory([root, child1]);
             var rtMut = new AuditRuntime([root, child1, child2], braveMeta);
             var actMut = new ProcessActions(mutInv, new ProcessMetadata(), rtMut);
             var prepared = actMut.Prepare(root, ProcessAction.Tree, CancellationToken.None);
             Assert.Equal(ProcessOutcome.Ready, prepared.Outcome);
-            mutInv.Samples = [root, child1, child2]; // Tree mutated during confirmation!
+            mutInv.Samples = [root, child1, foreign]; // Another program joined the tree during confirmation!
             var mutResults = await actMut.ExecuteAsync(prepared.Plan!, cb => Task.FromResult(cb()), () => true, CancellationToken.None);
             Assert.Equal(ProcessOutcome.Changed, Assert.Single(mutResults).Outcome);
             Assert.Empty(rtMut.TerminatedPids);
@@ -406,6 +407,54 @@ public sealed class Stage19BAuditTests
             Assert.DoesNotContain(8000, rtPartial.TerminatedPids);
         }
         finally { TryDelete(temp); }
+    }
+
+    [Fact]
+    public async Task ProcessMonitor_tree_ends_helpers_replaced_during_the_action_and_nothing_outside_the_approved_program()
+    {
+        const string path = @"D:\Editor\editor.exe";
+        static ProcessSample App(int pid, long created, int parent = 0) =>
+            ProcessMonitorTests.Sample(pid, created, parent) with { Executable = "editor.exe", Path = path };
+        var root = App(8500, 100);
+        var leaving = App(8501, 110, 8500);
+        var orphaned = App(8502, 115, 8501);
+        var falling = App(8503, 120, 8500);
+        var replaced = App(8504, 130, 8500);
+        var late = App(8505, 200, 8500);
+        var lateChild = App(8506, 210, 8505);
+        var link = App(8507, 220, 8500) with { Executable = "browser.exe", Path = @"D:\Browser\browser.exe" };
+        var bystander = App(8508, 230);
+        var inventory = new MutableInventory([root, leaving, orphaned, falling, replaced, bystander]);
+        var runtime = new AuditRuntime([root, leaving, orphaned, falling, replaced, late, lateChild, link, bystander],
+            new FileMetadata(null, null, null, SignatureState.NoEmbeddedSignature, null) { Stamp = new(1, 12, 99, 700) });
+        var actions = new ProcessActions(inventory, new ProcessMetadata(), runtime);
+        var plan = Assert.IsType<ProcessPlan>(actions.Prepare(root, ProcessAction.Tree, default).Plan);
+
+        // While the person reads the confirmation one helper ends, leaving its own child behind.
+        inventory.Samples = [root, orphaned, falling, replaced, bystander];
+        runtime.Terminated = pid =>
+        {
+            // The app answers a lost helper with a new one, another helper goes down with it, and a link opens a browser.
+            if (pid == replaced.Id.Pid) runtime.Exit(falling.Id.Pid);
+            if (pid == root.Id.Pid) inventory.Samples = [late, lateChild, link, bystander];
+        };
+        var results = await actions.ExecuteAsync(plan, run => Task.FromResult(run()), () => true, default);
+
+        Assert.Equal([8500, 8502, 8504, 8505, 8506], runtime.TerminatedPids.Order());
+        Assert.Equal([8501, 8503], results.Where(result => result.Outcome == ProcessOutcome.AlreadyExited)
+            .Select(result => result.Target.Id.Pid).Order());
+        Assert.Equal(7, results.Count);
+        Assert.Equal(ProcessOutcome.Terminated, ProcessMonitorViewModel.Summarize(results, ProcessAction.Tree));
+
+        // A tree that never stops growing is abandoned after a fixed number of rounds, never chased forever.
+        var next = 8600;
+        var growing = new AuditRuntime([root, .. Enumerable.Range(8600, 50).Select(pid => App(pid, pid, 8500))],
+            new FileMetadata(null, null, null, SignatureState.NoEmbeddedSignature, null) { Stamp = new(1, 12, 99, 700) });
+        inventory.Samples = [root];
+        growing.Terminated = _ => inventory.Samples = [App(next, next++, 8500)];
+        actions = new ProcessActions(inventory, new ProcessMetadata(), growing);
+        plan = Assert.IsType<ProcessPlan>(actions.Prepare(root, ProcessAction.Tree, default).Plan);
+        Assert.Equal(4, (await actions.ExecuteAsync(plan, run => Task.FromResult(run()), () => true, default)).Count);
     }
 
     [Fact]
@@ -637,6 +686,8 @@ public sealed class Stage19BAuditTests
         public Dictionary<int, int> TerminateErrorByPid { get; } = [];
         public HashSet<int> TerminatedPids { get; } = [];
         private readonly HashSet<int> _exited = [];
+        public Action<int>? Terminated { get; set; }
+        public void Exit(int pid) => _exited.Add(pid);
 
         public AuditRuntime(ProcessSample single, FileMetadata meta) : this([single], meta) { }
         public AuditRuntime(IReadOnlyList<ProcessSample> samples, FileMetadata meta)
@@ -679,6 +730,7 @@ public sealed class Stage19BAuditTests
             errorCode = 0;
             TerminatedPids.Add(pid);
             _exited.Add(pid);
+            Terminated?.Invoke(pid);
             return true;
         }
     }

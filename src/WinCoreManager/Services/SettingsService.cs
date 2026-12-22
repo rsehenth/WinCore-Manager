@@ -217,6 +217,11 @@ public sealed class SettingsService : ISettingsService
             {
                 loaded.WindowsNotificationsEnabled = windowsNotifications.GetBoolean();
             }
+            if (root.TryGetProperty(nameof(AppSettings.ShowUpdateFailureReview), out var failureReview)
+                && failureReview.ValueKind is JsonValueKind.True or JsonValueKind.False)
+            {
+                loaded.ShowUpdateFailureReview = failureReview.GetBoolean();
+            }
             if (root.TryGetProperty(nameof(AppSettings.UpdatesListRatio), out var ratio)
                 && ratio.ValueKind == JsonValueKind.Number && ratio.TryGetDouble(out var weight)
                 && double.IsFinite(weight) && weight > 0 && weight < 1)

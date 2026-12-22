@@ -6546,16 +6546,6 @@ The rating does not indicate performance in specific games or identify bottlenec
   <data name="Benchmark.Tip.Limit.memory" xml:space="preserve"><value>Compare only with other WCS-1 results.</value></data>
   <data name="Benchmark.Tip.Limit.disk" xml:space="preserve"><value>Compare only with WCS-1 results on the same drive with the same file size.</value></data>
   <data name="Benchmark.Tip.Provisional" xml:space="preserve"><value>The processor reference is provisional.</value></data>
-  <data name="Dashboard.Carousel.HardwareScore" xml:space="preserve"><value>Hardware score</value></data>
-  <data name="Dashboard.Carousel.LastBenchmark" xml:space="preserve"><value>Last benchmark</value></data>
-  <data name="Dashboard.Carousel.Previous" xml:space="preserve"><value>Previous view</value></data>
-  <data name="Dashboard.Carousel.Next" xml:space="preserve"><value>Next view</value></data>
-  <data name="Dashboard.Carousel.Loading" xml:space="preserve"><value>Reading Benchmark data…</value></data>
-  <data name="Dashboard.Carousel.EstimateNote" xml:space="preserve"><value>Estimated from the detected hardware; not a measurement.</value></data>
-  <data name="Dashboard.Carousel.NoMeasurement" xml:space="preserve"><value>There is no benchmark compatible with this PC yet. Measure performance on the Benchmark page.</value></data>
-  <data name="Dashboard.Carousel.MeasuredAt" xml:space="preserve"><value>Measured on {0}</value></data>
-  <data name="Dashboard.Carousel.LatestComponent" xml:space="preserve"><value>Latest measurement in the composition: {0}</value></data>
-  <data name="Dashboard.Carousel.Provisional" xml:space="preserve"><value>Provisional score</value></data>
   <data name="Maintenance.Summary.Tab" xml:space="preserve"><value>Summary</value></data>
   <data name="Maintenance.Summary.AnalysisLabel" xml:space="preserve"><value>Analysis performed</value></data>
   <data name="Maintenance.Summary.ResultLabel" xml:space="preserve"><value>Result</value></data>
@@ -9702,4 +9692,40 @@ Reduces the wait time for compatible submenus. It does not increase processor or
   <data name="Shutdown.CriticalReason.SelfUpdate" xml:space="preserve"><value>The WinCore Manager updater is applying a new version and must complete this step safely.</value></data>
   <data name="Shutdown.CriticalReason.ProcessAction" xml:space="preserve"><value>A confirmed Process Monitor action is completing.</value></data>
   <data name="Shutdown.CriticalReason.ExternalReservation" xml:space="preserve"><value>A package change reservation is still active and must finish safely before closing. You can wait in the background.</value></data>
+  <data name="UpdatesDiagnostics.AlwaysShow" xml:space="preserve"><value>Always show this window when an update fails</value></data>
+  <data name="UpdatesDiagnostics.FailedCount" xml:space="preserve"><value>{0} updates failed. Select an app to see its details.</value></data>
+  <data name="Settings.UpdateFailureReview" xml:space="preserve"><value>Show the review when an update fails</value></data>
+  <data name="Settings.UpdateFailureReviewDescription" xml:space="preserve"><value>Opens the window with the reason and recommendation once the updates finish. When off, open the review from the Failed status in the Updates list.</value></data>
+  <data name="Maintenance.WmiReport.CheckedAt" xml:space="preserve"><value>Last checked at {0:HH:mm:ss}</value></data>
+  <data name="Essentials.App.rustyfiles" xml:space="preserve"><value>Fast, open-source file manager written in Rust, with tabs, dual panes, and archives opened as folders. Its installers are not code-signed yet and may trigger antivirus alerts.</value></data>
+  <data name="Essentials.App.framerust" xml:space="preserve"><value>Lightweight, open-source animated wallpapers with video, web, Live2D, and Wallpaper Engine scenes. For 64-bit (x64) Windows only.</value></data>
+  <data name="Uninstaller.Ownership.Class.AccessDenied" xml:space="preserve"><value>Access denied</value></data>
+  <data name="Uninstaller.Ownership.Class.InUse" xml:space="preserve"><value>File in use</value></data>
+  <data name="Uninstaller.Ownership.Class.Changed" xml:space="preserve"><value>Target changed</value></data>
+  <data name="Uninstaller.Ownership.Class.Partial" xml:space="preserve"><value>Partial analysis</value></data>
+  <data name="Uninstaller.Ownership.Class.InsufficientData" xml:space="preserve"><value>Insufficient data</value></data>
+  <data name="Uninstaller.Ownership.Reason.AccessDenied" xml:space="preserve"><value>Windows denied access while inspecting this item. Native permissions were respected.</value></data>
+  <data name="Uninstaller.Ownership.Reason.InUse" xml:space="preserve"><value>The file is currently in use by another process. Close the process holding it and try again.</value></data>
+  <data name="Uninstaller.Investigation.Flag.AccessDenied" xml:space="preserve"><value>Access denied by Windows</value></data>
+  <data name="Uninstaller.Investigation.Flag.InUse" xml:space="preserve"><value>File in use by another process</value></data>
+  <data name="Uninstaller.Selective.AccessDenied" xml:space="preserve"><value>Windows denied access when opening the item: {0}</value></data>
+  <data name="Uninstaller.Selective.FileInUse" xml:space="preserve"><value>The file is in use by another process and could not be moved: {0}</value></data>
+  <data name="Uninstaller.Ownership.Class.RequiresAdmin" xml:space="preserve"><value>Requires administrator</value></data>
+  <data name="Uninstaller.Ownership.Class.MissingEvidence" xml:space="preserve"><value>Missing elevated evidence</value></data>
+  <data name="Uninstaller.Ownership.Class.UserSessionRequired" xml:space="preserve"><value>Requires user session</value></data>
+  <data name="Uninstaller.Review.SelectFolderEligible" xml:space="preserve"><value>Select eligible in this folder</value></data>
+  <data name="Uninstaller.Review.FolderPartialSummary" xml:space="preserve"><value>{0} eligible item(s) · {1} protected or unavailable — open contents or select only eligible items</value></data>
+  <data name="Uninstaller.Review.ConfirmFolderEligibleTitle" xml:space="preserve"><value>Select eligible folder items</value></data>
+  <data name="Uninstaller.Review.ConfirmFolderEligibleBody" xml:space="preserve"><value>{0}
+
+{1} eligible item(s) inside this folder will be selected. {2} protected or unavailable item(s) will remain untouched. Removed items go to quarantine and can be restored.
+
+Select these items in this review?</value></data>
+  <data name="Uninstaller.Review.ConfirmFolderEligibleBodyInconclusive" xml:space="preserve"><value>{0}
+
+{1} eligible item(s) with inconclusive or app-data association inside this folder will be selected. {2} protected or unavailable item(s) will remain untouched. Check the path before continuing; removed items go to quarantine and can be restored.
+
+Select these items in this review?</value></data>
+  <data name="Uninstaller.Review.FilesUnavailableOnly" xml:space="preserve"><value>No file or folder is selectable in this session ({0} unavailable — check each item's reason in the list).</value></data>
+  <data name="Sensors.Reading.Loading" xml:space="preserve"><value>Reading…</value></data>
 </root>

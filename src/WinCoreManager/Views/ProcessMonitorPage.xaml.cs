@@ -352,7 +352,7 @@ public partial class ProcessMonitorPage : UserControl
     private async void EndTree(object sender, RoutedEventArgs e) => await RunAction(ProcessAction.Tree);
 
     private Task RunAction(ProcessAction action) => _model?.ActAsync(action, (key, message) =>
-        LocalizedDialog.Confirm(Window.GetWindow(this), LocalizationService.Current[key], message, key)) ?? Task.CompletedTask;
+        LocalizedDialog.Confirm(Window.GetWindow(this), LocalizationService.Current[key], message, key, symbol: "app+remove")) ?? Task.CompletedTask;
 }
 
 internal sealed partial class ProcessTreeNode : ObservableObject, IDisposable

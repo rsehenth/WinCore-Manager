@@ -2,9 +2,10 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:loc="clr-namespace:WinCoreManager.Localization"
+             xmlns:c="clr-namespace:WinCoreManager.Components"
         Language="{Binding Language, Source={x:Static loc:LocalizationService.Current}}"
         Title="{loc:Loc UI.ConfirmOperation}"
-        Width="580"
+        Width="560"
         SizeToContent="Height"
         MaxWidth="640"
         WindowStartupLocation="CenterOwner"
@@ -26,7 +27,7 @@
                 Background="{DynamicResource SidebarBgBrush}"
                 BorderBrush="{DynamicResource GridLineBrush}"
                 BorderThickness="0,1,0,0"
-                Padding="28,16">
+                Padding="24,14">
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                 <Button x:Name="CancelButton"
                         Content="{loc:Loc UI.Cancel}"
@@ -43,29 +44,26 @@
         </Border>
 
         <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <StackPanel Margin="28,28,28,24">
-            <!-- Título -->
-            <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
-                <Border Style="{StaticResource IconTile}" Background="{DynamicResource WarningSubtleBrush}" Margin="0,0,14,0">
-                    <TextBlock Text="&#xE7BA;"
-                               Style="{StaticResource IconText}"
-                               FontSize="18"
-                               Foreground="{DynamicResource WarningBrush}"
-                               HorizontalAlignment="Center" />
-                </Border>
-                <TextBlock Text="{loc:Localized Title}"
-                           FontFamily="{StaticResource FontDisplay}"
-                           FontSize="20"
-                           FontWeight="SemiBold"
-                           TextWrapping="Wrap"
-                           VerticalAlignment="Center" />
-            </StackPanel>
-
-            <!-- Descrição -->
-            <TextBlock Text="{loc:Localized Description}"
-                       Foreground="{DynamicResource TextSecondaryBrush}"
-                       TextWrapping="Wrap"
-                       Margin="0,0,0,20" />
+        <StackPanel Margin="24,24,24,20">
+            <!-- Símbolo, título e descrição -->
+            <Grid Margin="0,0,0,20">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <c:WcSymbol Kind="{Binding Symbol}" Width="44" Height="44" Margin="0,0,16,0" VerticalAlignment="Top" />
+                <StackPanel Grid.Column="1">
+                    <TextBlock Text="{loc:Localized Title}"
+                               FontFamily="{StaticResource FontDisplay}"
+                               FontSize="20"
+                               FontWeight="SemiBold"
+                               TextWrapping="Wrap" />
+                    <TextBlock Text="{loc:Localized Description}"
+                               Foreground="{DynamicResource TextSecondaryBrush}"
+                               TextWrapping="Wrap"
+                               Margin="0,6,0,0" />
+                </StackPanel>
+            </Grid>
 
             <!-- Comando -->
             <TextBlock Text="{loc:Loc UI.CommandToRun}" Style="{StaticResource LabelText}" Margin="0,0,0,8" />
@@ -74,7 +72,7 @@
                     BorderThickness="1"
                     CornerRadius="{StaticResource RadiusSm}"
                     Padding="14,10"
-                    Margin="0,0,0,20">
+                    Margin="0,0,0,16">
                 <TextBlock Text="{Binding CommandText}"
                            FontFamily="{StaticResource FontMono}"
                            FontSize="12.5"
@@ -86,7 +84,7 @@
             <TextBlock Text="{loc:Loc UI.PossibleEffects}" Style="{StaticResource LabelText}" Margin="0,0,0,6" />
             <TextBlock Text="{loc:Localized Effects}"
                        TextWrapping="Wrap"
-                       Margin="0,0,0,20" />
+                       Margin="0,0,0,16" />
 
             <!-- Duração e elevação -->
             <Border Background="{DynamicResource SubtleBgBrush}"
@@ -94,23 +92,20 @@
                     BorderThickness="1"
                     CornerRadius="{StaticResource RadiusMd}"
                     Padding="14,10">
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                        <TextBlock Text="&#xE121;" Style="{StaticResource IconText}" FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,8,0" />
-                        <TextBlock Text="{loc:Loc UI.TypicalDuration}" Style="{StaticResource CaptionText}" />
-                        <TextBlock Text="{loc:Localized TypicalDuration}" Style="{StaticResource CaptionText}" Foreground="{DynamicResource TextPrimaryBrush}" />
-                    </StackPanel>
-                    <TextBlock Grid.Column="1"
-                               Text="{loc:Loc UI.RequiresAdministratorApprovalUAC}"
+                <StackPanel>
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Left" Text="&#xE121;" Style="{StaticResource IconText}" FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,8,0" />
+                        <TextBlock Style="{StaticResource CaptionText}" TextWrapping="Wrap">
+                            <Run Text="{loc:Loc UI.TypicalDuration}" /><Run Text="{loc:Localized TypicalDuration}" Foreground="{DynamicResource TextPrimaryBrush}" />
+                        </TextBlock>
+                    </DockPanel>
+                    <TextBlock Text="{loc:Loc UI.RequiresAdministratorApprovalUAC}"
                                Style="{StaticResource CaptionText}"
                                Foreground="{DynamicResource WarningBrush}"
-                               VerticalAlignment="Center"
+                               TextWrapping="Wrap"
+                               Margin="0,4,0,0"
                                Visibility="{Binding RequiresElevation, Converter={StaticResource BoolToVis}}" />
-                </Grid>
+                </StackPanel>
             </Border>
 
             <!-- Unidade (CHKDSK) -->

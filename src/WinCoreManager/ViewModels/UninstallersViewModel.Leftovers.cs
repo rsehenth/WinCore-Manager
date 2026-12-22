@@ -536,6 +536,7 @@ public partial class UninstallersViewModel
         return new PostUninstallSummary
         {
             Severity = severity,
+            IsPartial = titleKey == "Uninstaller.Summary.TitlePartial",
             TitleKey = titleKey,
             AppsText = appsText,
             UninstallStatusText = uninstallStatus,

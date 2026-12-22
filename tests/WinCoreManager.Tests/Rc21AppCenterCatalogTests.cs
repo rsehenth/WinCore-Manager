@@ -58,6 +58,16 @@ public sealed partial class AppCenter2Tests
                     card.IsSelected = true;
                     Assert.False(card.IsSelected);
                 }
+                // Neither has a WinGet package: the card opens the official repository and is never queued for installation.
+                foreach (var (id, search, page) in new[] { ("rustyfiles", "RustyFiles", "https://github.com/gelenmedya/rustyfiles"),
+                    ("framerust", "frame rust", "https://github.com/aliumutidiz/frame-rust") })
+                {
+                    model.SearchText = search;
+                    var card = new AppHubCard(model, Assert.Single(model.Results));
+                    Assert.Equal((id, page), (card.Key, EssentialAppCatalog.Apps.Single(app => app.Id == id).Page.AbsoluteUri));
+                    Assert.True(card.ManualOnly && card.CanOpenOfficial && !card.CanSelect);
+                    model.SearchText = "";
+                }
                 foreach (var id in new[] { "penpot", "excalidraw" })
                 {
                     var card = new AppHubCard(model, model.Results.Single(row => row.App.Id == id));

@@ -29,6 +29,9 @@ public sealed class AppSettings
     // Operational notifications delivered via Windows tray; enabled by default.
     public bool WindowsNotificationsEnabled { get; set; } = true;
 
+    // Opens the failure review after a batch; absent in settings saved before 1.1.7, where it counts as enabled.
+    public bool ShowUpdateFailureReview { get; set; } = true;
+
     // A portable settings file can be shared by several Windows accounts.
     public HashSet<string> AdministratorStartupAccounts { get; set; } = new(StringComparer.Ordinal);
 

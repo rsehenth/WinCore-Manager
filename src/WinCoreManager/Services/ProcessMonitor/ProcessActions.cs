@@ -182,75 +182,159 @@ internal sealed class ProcessActions(IProcessInventory inventory, ProcessMetadat
         var target = plan.Members[^1];
         var state = Capture(plan.Root, plan.Action, token);
         if (state.Outcome != ProcessOutcome.Ready) return [new(target, state.Outcome)];
-        if (!SamePlan(state.Plan!, plan)) return [new(target, ProcessOutcome.Changed)];
+        if (plan.Targets is not { } approved || !Covers(state.Plan!, plan)) return [new(target, ProcessOutcome.Changed)];
 
         var securityDirectories = new Lazy<IReadOnlyCollection<string>?>(() => _runtime.ReadSecurityDirectories(token));
         var leases = new List<(ProcessSample Member, TargetLease Lease)>();
+        var kept = plan.Kept.ToList();
+        var results = new List<ProcessActionResult>();
         try
         {
-            if (plan.Targets is null) return [new(target, ProcessOutcome.Changed)];
-            foreach (var member in state.Plan!.Members)
+            // A helper that ended while the person was confirming is done; its own children are still approved by identity.
+            foreach (var member in plan.Members.Where(member => approved.ContainsKey(member.Id)))
             {
-                // Members kept at preparation are never opened for termination, even if they look eligible now.
-                if (!plan.Targets.ContainsKey(member.Id)) continue;
+                if (!state.Live!.Contains(member.Id))
+                {
+                    results.Add(new(member, ProcessOutcome.AlreadyExited));
+                    continue;
+                }
                 var (lease, outcome) = Open(member, plan.Action, securityDirectories, token);
-                if (lease is null) return [new(member, outcome)];
+                if (lease is null)
+                {
+                    if (outcome != ProcessOutcome.AlreadyExited || member.Id == plan.Root) return [new(member, outcome)];
+                    results.Add(new(member, outcome));
+                    continue;
+                }
                 leases.Add((member, lease));
-                if (plan.Targets[member.Id] != lease.Stamp) return [new(member, ProcessOutcome.Changed)];
+                if (approved[member.Id] != lease.Stamp) return [new(member, ProcessOutcome.Changed)];
             }
             if (plan.Action == ProcessAction.Tree)
             {
                 var last = Capture(plan.Root, plan.Action, token);
                 if (last.Outcome != ProcessOutcome.Ready) return [new(target, last.Outcome)];
-                if (!SamePlan(last.Plan!, plan)) return [new(target, ProcessOutcome.Changed)];
+                if (!Covers(last.Plan!, plan)) return [new(target, ProcessOutcome.Changed)];
             }
             token.ThrowIfCancellationRequested();
-            var requests = await dispatch(() =>
+            var ended = await EndAsync([.. leases]).ConfigureAwait(false);
+            // Nothing was ended: the reason stands alone.
+            if (!ended.Any(result => Gone(result) || result.Outcome == ProcessOutcome.Unconfirmed)) return [.. ended, .. plan.Kept];
+            results.AddRange(ended);
+
+            // Apps such as Electron replace helpers while they are being ended. The leases keep every ended PID reserved,
+            // so a child found under one was born inside the approved tree. Three rounds bound a tree that keeps growing.
+            for (var round = 0; round < 3 && plan.Action == ProcessAction.Tree && !token.IsCancellationRequested &&
+                results.Any(result => result.Target.Id == plan.Root && Gone(result)); round++)
             {
-                if (token.IsCancellationRequested) return [new(target, ProcessOutcome.Cancelled)];
-                if (!operationsIdle()) return [new(target, ProcessOutcome.Busy)];
-                // Refuse before the first action if any view of the bound handles has changed.
-                foreach (var (member, lease) in leases)
-                    if (RecheckLease(lease, member) is var eligibility && eligibility != ProcessOutcome.Ready)
-                        return [new(member, eligibility)];
-
-                var results = new List<ProcessActionResult>(leases.Count);
-                var proceed = true;
-                foreach (var (member, lease) in leases)
+                var late = LateMembers();
+                if (late.Count == 0) break;
+                var batch = new List<(ProcessSample Member, TargetLease Lease)>();
+                var refused = new HashSet<int>();
+                try
                 {
-                    var outcome = proceed ? Request(lease, member, plan.Action) : ProcessOutcome.Skipped;
-                    proceed &= outcome == ProcessOutcome.Unconfirmed;
-                    results.Add(new(member, outcome));
+                    // Parents first, so what a refused process started is kept with it, as in the preparation.
+                    foreach (var member in late)
+                    {
+                        var below = refused.Contains(member.ParentPid);
+                        var (lease, outcome) = below ? (null, ProcessOutcome.Blocked) : Open(member, plan.Action, securityDirectories, token);
+                        if (lease is not null)
+                        {
+                            leases.Add((member, lease));
+                            batch.Insert(0, (member, lease));
+                        }
+                        else if (outcome != ProcessOutcome.AlreadyExited)
+                        {
+                            refused.Add(member.Id.Pid);
+                            kept.Add(new(member, outcome));
+                        }
+                    }
                 }
-                return results;
-            }).ConfigureAwait(false);
-
-            if (requests.All(result => result.Outcome != ProcessOutcome.Unconfirmed)) return [.. requests, .. plan.Kept];
-            // Waiting for real exit is bounded and happens after the dispatch, including on navigation away.
-            return [.. await Task.WhenAll(requests.Select(result => result.Outcome == ProcessOutcome.Unconfirmed
-                ? WatchAsync(result, leases.First(pair => pair.Member.Id == result.Target.Id).Lease.Handle, plan.Action)
-                : Task.FromResult(result))).ConfigureAwait(false), .. plan.Kept];
+                catch (OperationCanceledException) { break; } // What already ended is still reported.
+                if (batch.Count > 0) results.AddRange(await EndAsync(batch).ConfigureAwait(false));
+            }
+            return [.. results, .. kept];
         }
         finally
         {
             foreach (var (_, lease) in leases) lease.Dispose();
         }
+
+        static bool Gone(ProcessActionResult result) => result.Outcome is ProcessOutcome.Terminated or ProcessOutcome.AlreadyExited;
+
+        // Only the program the person confirmed: anything else it managed to start meanwhile was never shown to them.
+        List<ProcessSample> LateMembers()
+        {
+            ProcessFrame frame;
+            try { frame = inventory.Read(token, includeWindows: false); }
+            catch (Exception error) when (error is Win32Exception or OperationCanceledException) { return []; }
+            if (!frame.Complete) return [];
+            var hierarchy = new ProcessHierarchy(frame.Samples);
+            var images = ApprovedImages(plan);
+            var known = results.Concat(kept).Select(result => result.Target.Id).ToHashSet();
+            var parents = new Queue<ProcessSample>(leases.Select(pair => pair.Member)
+                .Where(member => results.Any(result => result.Target.Id == member.Id && Gone(result))));
+            var late = new List<ProcessSample>();
+            while (parents.TryDequeue(out var parent))
+                foreach (var child in hierarchy.Children(parent))
+                {
+                    if (late.Count >= MaximumTree || child.Path is null || !images.Contains(child.Path) || !known.Add(child.Id)) continue;
+                    late.Add(child);
+                    parents.Enqueue(child);
+                }
+            return late;
+        }
+
+        async Task<IReadOnlyList<ProcessActionResult>> EndAsync(IReadOnlyList<(ProcessSample Member, TargetLease Lease)> batch)
+        {
+            var requests = await dispatch(() =>
+            {
+                if (token.IsCancellationRequested) return [new(batch[^1].Member, ProcessOutcome.Cancelled)];
+                if (!operationsIdle()) return [new(batch[^1].Member, ProcessOutcome.Busy)];
+                // Refuse before the first action if any view of the bound handles has changed. Having ended is not a change.
+                foreach (var (member, lease) in batch)
+                    if (RecheckLease(lease, member) is var eligibility and not (ProcessOutcome.Ready or ProcessOutcome.AlreadyExited))
+                        return [new(member, eligibility)];
+
+                var requested = new List<ProcessActionResult>(batch.Count);
+                var proceed = true;
+                foreach (var (member, lease) in batch)
+                {
+                    var outcome = proceed ? Request(lease, member, plan.Action) : ProcessOutcome.Skipped;
+                    // Ending one helper often takes others with it; that must not spare the rest of the tree.
+                    proceed &= outcome is ProcessOutcome.Unconfirmed or ProcessOutcome.AlreadyExited;
+                    requested.Add(new(member, outcome));
+                }
+                return requested;
+            }).ConfigureAwait(false);
+
+            // Waiting for real exit is bounded and happens after the dispatch, including on navigation away.
+            return await Task.WhenAll(requests.Select(result => result.Outcome == ProcessOutcome.Unconfirmed
+                ? WatchAsync(result, batch.First(pair => pair.Member.Id == result.Target.Id).Lease.Handle, plan.Action)
+                : Task.FromResult(result))).ConfigureAwait(false);
+        }
     }
 
-    private (ProcessPlan? Plan, ProcessOutcome Outcome) Capture(ProcessIdentity id, ProcessAction action, CancellationToken token)
+    private (ProcessPlan? Plan, ProcessOutcome Outcome, HashSet<ProcessIdentity>? Live) Capture(ProcessIdentity id, ProcessAction action,
+        CancellationToken token, int attempts = 4)
     {
         ProcessFrame frame;
         try { frame = inventory.Read(token, includeWindows: false); }
-        catch (Win32Exception) { return (null, ProcessOutcome.Failed); }
-        if (!frame.Complete) return (null, ProcessOutcome.Blocked);
+        catch (Win32Exception) { return (null, ProcessOutcome.Failed, null); }
+        if (!frame.Complete) return (null, ProcessOutcome.Blocked, null);
         var root = frame.Samples.FirstOrDefault(p => p.Id.Pid == id.Pid);
-        if (root is null) return (null, ProcessOutcome.AlreadyExited);
-        if (root.Id != id) return (null, root.Id.Verified ? ProcessOutcome.Changed : ProcessOutcome.AccessDenied);
+        if (root is null) return (null, ProcessOutcome.AlreadyExited, null);
+        if (root.Id != id) return (null, root.Id.Verified ? ProcessOutcome.Changed : ProcessOutcome.AccessDenied, null);
         var members = action == ProcessAction.Tree ? new ProcessHierarchy(frame.Samples).Plan(root, MaximumTree) : [root];
-        if (members is null) return (null, ProcessOutcome.Blocked);
+        if (members is null)
+        {
+            // A child caught while starting or ending has no readable identity yet; a moment later it has one or is gone.
+            if (attempts <= 1) return (null, ProcessOutcome.Blocked, null);
+            token.WaitHandle.WaitOne(50);
+            token.ThrowIfCancellationRequested();
+            return Capture(id, action, token, attempts - 1);
+        }
         var byPid = new Dictionary<int, ProcessSample>(frame.Samples.Count);
         foreach (var sample in frame.Samples)
-            if (!byPid.TryAdd(sample.Id.Pid, sample)) return (null, ProcessOutcome.Blocked);
+            if (!byPid.TryAdd(sample.Id.Pid, sample)) return (null, ProcessOutcome.Blocked, null);
         // Protect the launcher chain too. Stop at a demonstrably newer use of a PID.
         var ancestors = new HashSet<int>();
         if (byPid.TryGetValue(Environment.ProcessId, out var own))
@@ -262,21 +346,36 @@ internal sealed class ProcessActions(IProcessInventory inventory, ProcessMetadat
         }
         foreach (var member in members)
         {
-            if (ancestors.Contains(member.Id.Pid)) return (null, ProcessOutcome.Blocked);
+            if (ancestors.Contains(member.Id.Pid)) return (null, ProcessOutcome.Blocked, null);
             var current = member;
             while (byPid.TryGetValue(current.ParentPid, out var parent) && ProcessHierarchy.IsChild(parent, current))
             {
                 if (parent.Id.Pid == Environment.ProcessId || ProtectedExecutable(parent.Executable))
-                    return (null, ProcessOutcome.Blocked);
+                    return (null, ProcessOutcome.Blocked, null);
                 current = parent;
             }
         }
-        return (new(action, id, members), ProcessOutcome.Ready);
+        return (new(action, id, members), ProcessOutcome.Ready, frame.Samples.Select(sample => sample.Id).ToHashSet());
     }
 
-    internal static bool SamePlan(ProcessPlan current, ProcessPlan approved) => current.Root == approved.Root &&
-        current.Action == approved.Action && current.Members.Select(p => (p.Id, p.ParentPid, p.Path)).ToHashSet()
-            .SetEquals(approved.Members.Select(p => (p.Id, p.ParentPid, p.Path)));
+    /// <summary>Whether everything in the tree now was approved: the listed identities, or a helper of the same program that
+    /// one of them started since. A reused PID, another program or a changed image is never covered.</summary>
+    internal static bool Covers(ProcessPlan current, ProcessPlan approved)
+    {
+        if (current.Root != approved.Root || current.Action != approved.Action) return false;
+        var listed = approved.Members.ToDictionary(member => member.Id);
+        var images = ApprovedImages(approved);
+        return current.Members.All(member => listed.TryGetValue(member.Id, out var known)
+            ? (known.ParentPid, known.Path) == (member.ParentPid, member.Path)
+            : approved.Action == ProcessAction.Tree && member.Path is { } path && images.Contains(path));
+    }
+
+    private static HashSet<string> ApprovedImages(ProcessPlan plan)
+    {
+        var kept = plan.Kept.Select(result => result.Target.Id).ToHashSet();
+        return plan.Members.Where(member => member.Path is not null && !kept.Contains(member.Id))
+            .Select(member => member.Path!).ToHashSet(StringComparer.OrdinalIgnoreCase);
+    }
 
     internal static bool ProtectedExecutable(string name) =>
         name.StartsWith("WinCore", StringComparison.OrdinalIgnoreCase) ||
@@ -403,7 +502,8 @@ internal sealed class ProcessActions(IProcessInventory inventory, ProcessMetadat
             if (_runtime.RequestClose(lease.Window, out error)) return ProcessOutcome.Unconfirmed;
         }
         else if (_runtime.Terminate(lease.Handle, out error)) return ProcessOutcome.Unconfirmed;
-        return _runtime.WaitExited(lease.Handle, 0) == 0 ? ProcessOutcome.AlreadyExited : NativeError(error);
+        // Windows answers "access denied" for a process that is already on its way out, even with the right granted.
+        return _runtime.WaitExited(lease.Handle, error == 5 ? 250u : 0) == 0 ? ProcessOutcome.AlreadyExited : NativeError(error);
     }
 
     private static ProcessOutcome NativeError(int error) => error switch

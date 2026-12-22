@@ -1,7 +1,5 @@
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Media.Animation;
-using WinCoreManager.Helpers;
 using WinCoreManager.Localization;
 using WinCoreManager.ViewModels;
 
@@ -9,12 +7,9 @@ namespace WinCoreManager.Views;
 
 public partial class DashboardPage : UserControl
 {
-    private readonly MotionGate _performanceMotion;
-
     public DashboardPage()
     {
         InitializeComponent();
-        _performanceMotion = new MotionGate(PerformanceViews, StopPerformanceFade);
         Loaded += (_, _) =>
         {
             if (DataContext is not DashboardViewModel dashboard) return;
@@ -24,20 +19,6 @@ public partial class DashboardPage : UserControl
         };
     }
 
-    // O comando troca a visualização logo após o clique; a animação já começa sobre o conteúdo novo.
-    private void FadePerformance(object sender, RoutedEventArgs e)
-    {
-        if (_performanceMotion.Allowed)
-            PerformanceViews.BeginAnimation(OpacityProperty,
-                new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(180)) { FillBehavior = FillBehavior.Stop });
-    }
-
-    private void StopPerformanceFade()
-    {
-        if (!_performanceMotion.Allowed && PerformanceViews.HasAnimatedProperties)
-            PerformanceViews.BeginAnimation(OpacityProperty, null);
-    }
-
     private void OpenActivationRepository(object sender, RoutedEventArgs e)
     {
         if (DataContext is not DashboardViewModel dashboard) return;
@@ -45,7 +26,7 @@ public partial class DashboardPage : UserControl
         var language = LocalizationService.Current;
         dashboard.Activation.ActivateCommand.Execute(() =>
             LocalizedDialog.Confirm(Window.GetWindow(this), language["WindowsCard.Title"],
-                language["WindowsCard.Confirm"], "WindowsCard.OpenRepository"));
+                language["WindowsCard.Confirm"], "WindowsCard.OpenRepository", symbol: "external"));
     }
 
     private void OpenWindowsEvents(object sender, RoutedEventArgs e)

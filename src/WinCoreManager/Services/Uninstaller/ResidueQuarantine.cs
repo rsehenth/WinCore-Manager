@@ -27,6 +27,9 @@ namespace WinCoreManager.Services.Uninstaller;
 /// <summary>Área de quarentena: movimentação de arquivos/pastas, exportação de chaves e recuperação.</summary>
 public interface IResidueQuarantineService
 {
+    /// <summary>Why no entry can be recovered or discarded in this session, or null when they can.</summary>
+    string? SessionRestriction => null;
+
     /// <summary>Move o item para a quarentena e registra no manifest. Lança InvalidOperationException com motivo em caso de falha.</summary>
     QuarantineEntry MoveToQuarantine(string originalPath, ResidueCategory category, string programName, CancellationToken ct, string? expectedFingerprint = null);
 
@@ -92,6 +95,8 @@ public sealed class ResidueQuarantineService(
 
     public string? ManifestProblem => _manifestProblem ?? _sourceVolume?.ManifestProblem;
     public bool CanRestoreRegistry => registryWriter.SupportsMutation && !isElevatedProcess;
+
+    public string? SessionRestriction => isElevatedProcess ? ElevatedMessage : null;
 
     public bool CanRestoreRegistryEntry(QuarantineEntry entry) =>
         CanRestoreRegistry && ResiduePathRules.TryParseRegistryPath(entry.OriginalPath, out var hive, out var path)

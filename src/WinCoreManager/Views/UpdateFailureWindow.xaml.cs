@@ -1,31 +1,55 @@
 ﻿using System.Windows;
 using System.Windows.Controls;
 using WinCoreManager.Helpers;
+using WinCoreManager.Localization;
 using WinCoreManager.ViewModels;
 
 namespace WinCoreManager.Views;
 
 public partial class UpdateFailureWindow : Window
 {
-    internal UpdateFailureWindow(UpdateFailureViewModel model)
+    private readonly Func<UpdatePackageResult, UpdateItemRow?> _retryableRow;
+
+    private UpdateFailureWindow(IReadOnlyList<UpdatePackageResult> attempts, Func<UpdatePackageResult, UpdateItemRow?> retryableRow)
     {
         InitializeComponent();
-        DataContext = model;
+        _retryableRow = retryableRow;
         MaxWidth = SystemParameters.WorkArea.Width;
         MaxHeight = SystemParameters.WorkArea.Height;
         SourceInitialized += (_, _) => WindowEffects.Apply(this);
         Loaded += (_, _) => CloseButton.Focus();
+        if (attempts.Count > 1)
+        {
+            FailedAppsPanel.Visibility = Visibility.Visible;
+            FailedAppsText.Text = LocalizationService.Current.Format("UpdatesDiagnostics.FailedCount", attempts.Count);
+        }
+        FailedApps.ItemsSource = attempts.Select(attempt => new UpdateFailureViewModel(attempt)).ToArray();
+        FailedApps.SelectedIndex = 0;
     }
 
-    internal static bool Open(Window owner, UpdatePackageResult attempt, Button opener, bool canRetry)
+    /// <summary>Shows one window for all the attempts and returns the row the person asked to retry, if any.</summary>
+    internal static UpdateItemRow? Open(Window owner, IReadOnlyList<UpdatePackageResult> attempts,
+        Func<UpdatePackageResult, UpdateItemRow?> retryableRow, Button? opener = null)
     {
-        var dialog = new UpdateFailureWindow(new UpdateFailureViewModel(attempt)) { Owner = owner };
-        dialog.RetryButton.Visibility = canRetry ? Visibility.Visible : Visibility.Collapsed;
-        try { return dialog.ShowDialog() == true; }
+        var dialog = new UpdateFailureWindow(attempts, retryableRow) { Owner = owner };
+        // The shared Settings view model keeps this check box, the Settings page and the saved file in step.
+        if ((owner.DataContext as MainViewModel)?.Settings is { } settings) dialog.AlwaysShowCheckBox.DataContext = settings;
+        else dialog.AlwaysShowCheckBox.Visibility = Visibility.Collapsed;
+        try
+        {
+            return dialog.ShowDialog() == true && dialog.DataContext is UpdateFailureViewModel shown ? retryableRow(shown.Attempt) : null;
+        }
         finally
         {
-            if (opener.IsVisible) opener.Focus();
+            if (opener?.IsVisible == true) opener.Focus();
         }
+    }
+
+    private void FailedAppChanged(object sender, SelectionChangedEventArgs args)
+    {
+        if (FailedApps.SelectedItem is not UpdateFailureViewModel shown) return;
+        DataContext = shown;
+        RetryButton.Visibility = _retryableRow(shown.Attempt) is null ? Visibility.Collapsed : Visibility.Visible;
     }
 
     private void RetryClick(object sender, RoutedEventArgs args) => DialogResult = true;

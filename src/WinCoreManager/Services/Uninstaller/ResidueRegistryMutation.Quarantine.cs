@@ -104,8 +104,9 @@ internal sealed partial class ResidueRegistryMutation
     private static bool? AsSame(SelectiveLeafEvidence evidence) =>
         evidence == SelectiveLeafEvidence.Absent ? null : evidence == SelectiveLeafEvidence.Same;
 
-    private static bool IsMachineReceipt(SelectiveResidueReceipt receipt) =>
-        receipt.Path.StartsWith(@"HKEY_LOCAL_MACHINE\", StringComparison.OrdinalIgnoreCase);
+    // Same parser as the mutation: a prefix test would miss the HKLM alias it also accepts.
+    internal static bool IsMachineReceipt(SelectiveResidueReceipt receipt) =>
+        ResiduePathRules.TryParseRegistryPath(receipt.Path, out var hive, out _) && hive == ResidueRegistryHive.LocalMachine;
 
     private static SelectiveRegistryBackup CaptureLeaf(SafeRegistryHandle key, out long stamp)
     {

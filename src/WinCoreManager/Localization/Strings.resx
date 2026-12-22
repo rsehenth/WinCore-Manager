@@ -6546,16 +6546,6 @@ A classificação não indica desempenho em jogos específicos nem identifica ga
   <data name="Benchmark.Tip.Limit.memory" xml:space="preserve"><value>Compare somente com outros resultados WCS-1.</value></data>
   <data name="Benchmark.Tip.Limit.disk" xml:space="preserve"><value>Compare somente com resultados WCS-1 na mesma unidade e com o mesmo tamanho de arquivo.</value></data>
   <data name="Benchmark.Tip.Provisional" xml:space="preserve"><value>A referência do processador é provisória.</value></data>
-  <data name="Dashboard.Carousel.HardwareScore" xml:space="preserve"><value>Pontuação do hardware</value></data>
-  <data name="Dashboard.Carousel.LastBenchmark" xml:space="preserve"><value>Último benchmark</value></data>
-  <data name="Dashboard.Carousel.Previous" xml:space="preserve"><value>Visualização anterior</value></data>
-  <data name="Dashboard.Carousel.Next" xml:space="preserve"><value>Próxima visualização</value></data>
-  <data name="Dashboard.Carousel.Loading" xml:space="preserve"><value>Lendo os dados do Benchmark…</value></data>
-  <data name="Dashboard.Carousel.EstimateNote" xml:space="preserve"><value>Estimativa pelo hardware identificado; não é uma medição.</value></data>
-  <data name="Dashboard.Carousel.NoMeasurement" xml:space="preserve"><value>Ainda não há benchmark compatível com este PC. Meça o desempenho na página Benchmark.</value></data>
-  <data name="Dashboard.Carousel.MeasuredAt" xml:space="preserve"><value>Medido em {0}</value></data>
-  <data name="Dashboard.Carousel.LatestComponent" xml:space="preserve"><value>Medição mais recente da composição: {0}</value></data>
-  <data name="Dashboard.Carousel.Provisional" xml:space="preserve"><value>Pontuação provisória</value></data>
   <data name="Maintenance.Summary.Tab" xml:space="preserve"><value>Resumo</value></data>
   <data name="Maintenance.Summary.AnalysisLabel" xml:space="preserve"><value>Análise realizada</value></data>
   <data name="Maintenance.Summary.ResultLabel" xml:space="preserve"><value>Resultado</value></data>
@@ -9702,4 +9692,40 @@ Reduz o tempo de espera dos submenus compatíveis. Não aumenta o desempenho do 
   <data name="Shutdown.CriticalReason.SelfUpdate" xml:space="preserve"><value>O atualizador do WinCore Manager está aplicando uma nova versão e precisa concluir esta etapa com segurança.</value></data>
   <data name="Shutdown.CriticalReason.ProcessAction" xml:space="preserve"><value>Uma ação confirmada no Monitor de Processos está em conclusão.</value></data>
   <data name="Shutdown.CriticalReason.ExternalReservation" xml:space="preserve"><value>Uma reserva de alteração de pacotes ainda está ativa e precisa encerrar com segurança antes de fechar. Você pode aguardar em segundo plano.</value></data>
+  <data name="UpdatesDiagnostics.AlwaysShow" xml:space="preserve"><value>Mostrar sempre esta janela quando uma atualização falhar</value></data>
+  <data name="UpdatesDiagnostics.FailedCount" xml:space="preserve"><value>{0} atualizações falharam. Selecione um aplicativo para ver os detalhes.</value></data>
+  <data name="Settings.UpdateFailureReview" xml:space="preserve"><value>Mostrar a revisão quando uma atualização falhar</value></data>
+  <data name="Settings.UpdateFailureReviewDescription" xml:space="preserve"><value>Abre a janela com o motivo e a recomendação ao fim das atualizações. Se desativada, abra a revisão pelo status Falhou na lista de Atualizações.</value></data>
+  <data name="Maintenance.WmiReport.CheckedAt" xml:space="preserve"><value>Última verificação às {0:HH:mm:ss}</value></data>
+  <data name="Essentials.App.rustyfiles" xml:space="preserve"><value>Gerenciador de arquivos rápido e de código aberto, escrito em Rust, com abas, painel duplo e arquivos compactados abertos como pastas. Os instaladores ainda não têm assinatura de código e podem gerar alertas do antivírus.</value></data>
+  <data name="Essentials.App.framerust" xml:space="preserve"><value>Papéis de parede animados leves e de código aberto, com vídeo, web, Live2D e cenas do Wallpaper Engine. Só para Windows de 64 bits (x64).</value></data>
+  <data name="Uninstaller.Ownership.Class.AccessDenied" xml:space="preserve"><value>Acesso negado</value></data>
+  <data name="Uninstaller.Ownership.Class.InUse" xml:space="preserve"><value>Arquivo em uso</value></data>
+  <data name="Uninstaller.Ownership.Class.Changed" xml:space="preserve"><value>Alvo alterado</value></data>
+  <data name="Uninstaller.Ownership.Class.Partial" xml:space="preserve"><value>Análise parcial</value></data>
+  <data name="Uninstaller.Ownership.Class.InsufficientData" xml:space="preserve"><value>Dados insuficientes</value></data>
+  <data name="Uninstaller.Ownership.Reason.AccessDenied" xml:space="preserve"><value>O Windows negou acesso durante a inspeção deste item. As permissões nativas foram preservadas.</value></data>
+  <data name="Uninstaller.Ownership.Reason.InUse" xml:space="preserve"><value>O arquivo está em uso por outro processo no momento. Feche o aplicativo que o mantém aberto e tente novamente.</value></data>
+  <data name="Uninstaller.Investigation.Flag.AccessDenied" xml:space="preserve"><value>Acesso negado pelo sistema</value></data>
+  <data name="Uninstaller.Investigation.Flag.InUse" xml:space="preserve"><value>Arquivo em uso por outro processo</value></data>
+  <data name="Uninstaller.Selective.AccessDenied" xml:space="preserve"><value>Acesso negado pelo Windows ao abrir o item: {0}</value></data>
+  <data name="Uninstaller.Selective.FileInUse" xml:space="preserve"><value>O arquivo está em uso por outro processo e não pôde ser movido: {0}</value></data>
+  <data name="Uninstaller.Ownership.Class.RequiresAdmin" xml:space="preserve"><value>Requer administrador</value></data>
+  <data name="Uninstaller.Ownership.Class.MissingEvidence" xml:space="preserve"><value>Sem evidência elevada</value></data>
+  <data name="Uninstaller.Ownership.Class.UserSessionRequired" xml:space="preserve"><value>Requer sessão do usuário</value></data>
+  <data name="Uninstaller.Review.SelectFolderEligible" xml:space="preserve"><value>Selecionar elegíveis desta pasta</value></data>
+  <data name="Uninstaller.Review.FolderPartialSummary" xml:space="preserve"><value>{0} item(ns) elegível(is) · {1} protegido(s) ou indisponível(is) — abra o conteúdo ou selecione apenas os elegíveis</value></data>
+  <data name="Uninstaller.Review.ConfirmFolderEligibleTitle" xml:space="preserve"><value>Selecionar itens elegíveis da pasta</value></data>
+  <data name="Uninstaller.Review.ConfirmFolderEligibleBody" xml:space="preserve"><value>{0}
+
+Serão selecionados {1} item(ns) elegível(is) dentro desta pasta. {2} item(ns) protegido(s) ou indisponível(is) permanecerão intactos. Os itens removidos irão para a quarentena e podem ser recuperados.
+
+Deseja selecionar estes itens nesta revisão?</value></data>
+  <data name="Uninstaller.Review.ConfirmFolderEligibleBodyInconclusive" xml:space="preserve"><value>{0}
+
+Serão selecionados {1} item(ns) elegível(is) com associação inconclusiva ou de dados do aplicativo dentro desta pasta. {2} item(ns) protegido(s) ou indisponível(is) permanecerão intactos. Confira o caminho antes de continuar; os itens removidos irão para a quarentena e podem ser recuperados.
+
+Deseja selecionar estes itens nesta revisão?</value></data>
+  <data name="Uninstaller.Review.FilesUnavailableOnly" xml:space="preserve"><value>Nenhum arquivo ou pasta selecionável nesta sessão ({0} indisponível(is) — consulte o motivo de cada item na lista).</value></data>
+  <data name="Sensors.Reading.Loading" xml:space="preserve"><value>Lendo…</value></data>
 </root>

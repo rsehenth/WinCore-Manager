@@ -16,6 +16,6 @@ internal sealed class WindowsFeatureConfirmation : IWindowsFeatureConfirmation
 
     public bool Confirm(string title, string question) =>
         Application.Current?.MainWindow is { } window
-        && LocalizedDialog.Confirm(window, title, question);
+        && LocalizedDialog.Confirm(window, title, question, symbol: "system+repair");
 }
 

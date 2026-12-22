@@ -312,8 +312,9 @@ public sealed partial class ProcessMonitorViewModel
     internal static ProcessOutcome Summarize(IReadOnlyList<ProcessActionResult> results, ProcessAction action)
     {
         if (results.Count == 1) return results[0].Outcome;
-        if (results.All(r => r.Outcome == ProcessOutcome.Terminated)) return ProcessOutcome.Terminated;
         if (results.All(r => r.Outcome == ProcessOutcome.AlreadyExited)) return ProcessOutcome.AlreadyExited;
+        // Nothing is left running, whether each member was ended here or went down with the others.
+        if (results.All(r => r.Outcome is ProcessOutcome.Terminated or ProcessOutcome.AlreadyExited)) return ProcessOutcome.Terminated;
         if (results.Any(r => r.Outcome is ProcessOutcome.Terminated or ProcessOutcome.AlreadyExited)) return ProcessOutcome.Partial;
         if (results.Any(r => r.Outcome == ProcessOutcome.Unconfirmed)) return ProcessOutcome.Unconfirmed;
         return results.FirstOrDefault(r => r.Outcome != ProcessOutcome.Skipped)?.Outcome ?? ProcessOutcome.Failed;

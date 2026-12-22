@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Windows;
+using System.Windows.Threading;
 using WinCoreManager.Localization;
 using WinCoreManager.Services;
 using WinCoreManager.Services.Notifications;
@@ -241,6 +242,21 @@ public partial class MainWindow
     internal void RevealForInteraction()
     {
         if (_inBackground) RestoreFromBackground();
+    }
+
+    // Queued so the batch releases its reservation before the modal opens. Away from the app, the review waits for the
+    // next activation: the existing notification is what calls the person back, never a window that takes the focus.
+    private void QueueFailureReview() => _ = Dispatcher.InvokeAsync(PresentFailureReviewAsync, DispatcherPriority.Background);
+
+    private async Task PresentFailureReviewAsync()
+    {
+        if (!IsActive || !IsVisible || WindowState == WindowState.Minimized || _inBackground || _backgroundResourcesReleased ||
+            !IsEnabled || ShutdownPending || UpdateSessionPending || _askingAboutClose || Model.Updates.IsBusy ||
+            OwnedWindows.OfType<Window>().Any(window => window.IsVisible)) return;
+        var failures = Model.Updates.TakeFailuresToReview();
+        if (failures.Count == 0 || UpdateFailureWindow.Open(this, failures, Model.Updates.RetryableRow) is not { } row) return;
+        Model.OnNavigateRequested(Model.Updates);
+        await Model.Updates.RetryAsync(row);
     }
 
     internal void ExecuteTrayCommand(TrayCommand command)

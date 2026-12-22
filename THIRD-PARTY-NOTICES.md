@@ -38,7 +38,7 @@ UniGetUI's [`WinGetCliHelper.cs`](https://github.com/Devolutions/UniGetUI/blob/f
 | System.CodeDom, © Microsoft Corporation | 10.0.2 (SensorHost) | MIT | `System-CodeDom-*` |
 | SQLitePCLRaw (bundle, config, core, provider), © SourceGear, LLC | 3.0.5 | Apache-2.0 | `SQLitePCLRaw-LICENSE.txt` |
 | SQLite native library (`e_sqlite3.dll`, NuGet package `SQLite`) | 3.53.4 | Public domain | `SQLite-NuGet-LICENSE.txt` |
-| YamlDotNet, © Antoine Aubry and contributors | 18.1.0 | MIT | `YamlDotNet.LICENSE.txt` |
+| YamlDotNet, © Antoine Aubry and contributors | 18.1.2 | MIT | `YamlDotNet.LICENSE.txt` |
 | [LibreHardwareMonitorLib](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor/tree/3d331e3370efb858411f19511373eff65a218701) | 0.9.6 | MPL-2.0, with upstream third-party components | `LibreHardwareMonitorLib-LICENSE.txt`, `LibreHardwareMonitorLib-THIRD-PARTY-NOTICES.txt` |
 | [PawnIO.Modules](https://github.com/namazso/PawnIO.Modules/tree/0.1.6), copyright namazso and contributors | 0.1.6, signed modules embedded by LibreHardwareMonitor | LGPL-2.1-or-later | `PawnIO.Modules-LICENSE.txt` |
 | [DiskInfoToolkit](https://github.com/Blacktempel/DiskInfoToolkit/tree/25319eae5781e75bcf141e844ceab2afe94d40ea) and [RAMSPDToolkit-NDD](https://github.com/Blacktempel/RAMSPDToolkit/tree/3b47b960e0830fef344624ad5e389675d5f0a1ce) | 1.1.2 / 1.4.2 | MPL-2.0 | `DiskInfoToolkit-LICENSE.txt`, `RAMSPDToolkit-NDD-LICENSE.txt` |
@@ -74,7 +74,7 @@ The monitoring assemblies are distributed as unmodified, separately replaceable 
 
 ## App Center local logos
 
-App Center embeds 58 PNG logos from `Assets/AppLogos/`, separate Stirling PDF artwork, and the VSCodium icon. These images identify applications from their respective publishers. Names and marks remain the property of their holders, and their use does not imply affiliation or endorsement. The nine logos added in 1.1.3 were supplied by the project owner and normalized to the existing PNG standard; provenance and hashes are recorded in [docs/APP-CENTER-LOCAL-ICONS.md](docs/APP-CENTER-LOCAL-ICONS.md).
+App Center embeds 60 PNG logos from `Assets/AppLogos/`, separate Stirling PDF artwork, and the VSCodium icon. These images identify applications from their respective publishers. Names and marks remain the property of their holders, and their use does not imply affiliation or endorsement. The nine logos added in 1.1.3 and the two added for RustyFiles and Frame Rust were supplied by the project owner and normalized to the existing PNG standard; provenance and hashes are recorded in [docs/APP-CENTER-LOCAL-ICONS.md](docs/APP-CENTER-LOCAL-ICONS.md).
 
 The WinDirStat Team logo is used under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) and was resized. The embedded VSCodium icon is the unmodified `paulo22s` design by [psergiojr](https://github.com/psergiojr/vscodium-logo-ideas), under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The file is byte-identical to the [upstream ICO](https://github.com/VSCodium/icons/blob/b96d266673cd1d7a09d4ddd869c669fcb7a1e8ba/icons/win32/nobg/blue1/paulo22s.ico) and [VSCodium's Windows icon](https://github.com/VSCodium/vscodium/blob/822731d026fbdad499a488542b56c96c08e9e68d/src/stable/resources/win32/code.ico). The [VSCodium software MIT text](src/WinCoreManager/ThirdParty/VSCodium.LICENSE.txt) is included as `Licencas/VSCodium.LICENSE.txt`.
 

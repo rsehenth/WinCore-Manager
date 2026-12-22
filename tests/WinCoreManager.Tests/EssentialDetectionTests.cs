@@ -17,6 +17,16 @@ public sealed partial class AppCenterInventoryTests
     }
 
     [Fact]
+    public void Page_only_apps_are_detected_by_the_name_their_own_installer_registers()
+    {
+        var result = EssentialInstallationService.Evaluate(new EssentialInventory(
+            [new("rustyfiles", "1.3.3", "Özer Güzel"), new("frame-rust", "2.5.0", "frame-rust Contributors")],
+            true, true, [], true, [], EssentialState.NotInstalled, []));
+        Assert.Equal(new EssentialDetection(EssentialState.Installed, "1.3.3"), result["rustyfiles"]);
+        Assert.Equal(new EssentialDetection(EssentialState.Installed, "2.5.0"), result["framerust"]);
+    }
+
+    [Fact]
     public void PositiveEvidenceSurvivesPartialInventoryWithoutFalseAbsence()
     {
         var result = EssentialInstallationService.Evaluate(new EssentialInventory(

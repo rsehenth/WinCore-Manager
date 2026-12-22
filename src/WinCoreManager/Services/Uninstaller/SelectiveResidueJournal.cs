@@ -86,11 +86,13 @@ internal sealed class SelectiveResidueJournal(string root, string? alternateRoot
             pins.Pin(ancestor);
             if (!WindowsRecycleRemover.IsAdministratorControlledChain(ancestor))
                 throw new UnauthorizedAccessException(Localization.LocalizationService.Source("Uninstaller.Selective.MachineStore"));
-            WindowsRecycleRemover.CreateProtectedDirectory(parent);
+            WindowsRecycleRemover.CreateProtectedDirectory(parent, adminOnly: true);
         }
         pins.Pin(parent, create && !adminOnly);
+        if (adminOnly && create && !WindowsRecycleRemover.IsAdministratorControlledChain(parent))
+            throw new UnauthorizedAccessException(Localization.LocalizationService.Source("Uninstaller.Selective.MachineStore"));
         if (create && !Directory.Exists(directory))
-            WindowsRecycleRemover.CreateProtectedDirectory(directory);
+            WindowsRecycleRemover.CreateProtectedDirectory(directory, adminOnly);
         pins.Pin(directory);
         if (!ResidueFileGuard.IsPlainDirectory(directory)) throw new IOException();
         using var identity = WindowsIdentity.GetCurrent();
@@ -159,7 +161,13 @@ internal sealed class SelectiveResidueJournal(string root, string? alternateRoot
 
     internal IReadOnlyList<SelectiveResidueReceipt> GetReceipts()
     {
-        if (!Directory.Exists(root)) return [];
+        if (!Directory.Exists(root))
+        {
+            if (AdminOnly && Path.GetDirectoryName(root) is { } parent && Directory.Exists(parent) &&
+                !WindowsRecycleRemover.IsAdministratorControlledChain(parent))
+                throw new UnauthorizedAccessException(Localization.LocalizationService.Source("Uninstaller.Selective.MachineStore"));
+            return [];
+        }
         using var lease = Acquire(create: false);
         return ReadReceipts();
     }

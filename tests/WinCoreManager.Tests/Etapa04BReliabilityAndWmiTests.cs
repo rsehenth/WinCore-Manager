@@ -252,11 +252,22 @@ public sealed partial class Etapa04BReliabilityAndWmiTests
                 model.ResultTabIndex = 1;
                 await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
                 var tool = model.WmiCheckTool;
+                var scroll = Assert.IsType<ScrollViewer>(page.FindName("PageScroll"));
+                bool InView(string name) => page.FindName(name) is FrameworkElement { IsVisible: true } element &&
+                    element.TranslatePoint(default, scroll).Y >= 0 &&
+                    element.TranslatePoint(new Point(0, element.ActualHeight), scroll).Y <= scroll.ViewportHeight;
+                Assert.IsType<Button>(page.FindName("WmiVerifyButton")).BringIntoView();
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                Assert.True(InView("WmiVerifyButton"));
+                Assert.False(InView("WmiCheckProgress") || InView("WmiCheckOutcome"));
                 Assert.Same(MaintenanceService.Tools.Single(candidate => candidate.Key == MaintenanceService.WmiVerifyRepositoryKey), tool);
 
                 await model.RunToolCommand.ExecuteAsync(tool);
                 await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
                 Assert.Equal(MaintenanceFinding.WmiRepositoryConsistent, model.Summary.Diagnostic.Finding);
+                // However brief the run, its result stays beside the button that started it.
+                Assert.True(InView("WmiVerifyButton") && InView("WmiCheckOutcome"));
+                Assert.Contains("consistente", Assert.IsType<TextBlock>(page.FindName("WmiCheckResultText")).Text);
                 Assert.Contains(consistentOutput, model.LogLines.Select(line => line.Text));
                 Assert.Contains(model.LogLines, line => line.Text.Contains("winmgmt.exe /verifyrepository", StringComparison.OrdinalIgnoreCase));
                 Assert.Contains("consistente", Assert.IsType<TextBlock>(page.FindName("SummaryResult")).Text);
@@ -306,6 +317,8 @@ public sealed partial class Etapa04BReliabilityAndWmiTests
                 var active = model.RunToolCommand.ExecuteAsync(tool);
                 await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
                 Assert.True(model.IsRunning);
+                Assert.True(InView("WmiCheckProgress"));
+                Assert.False(InView("WmiCheckOutcome"));
                 Assert.False(model.RunToolCommand.CanExecute(tool));
                 Assert.False(model.RunToolCommand.CanExecute(model.Tools.Single(candidate => candidate.Key == "sfc_verifyonly")));
                 model.CancelCommand.Execute(null);
@@ -315,6 +328,8 @@ public sealed partial class Etapa04BReliabilityAndWmiTests
                 await active;
                 Assert.Equal(MaintenanceFinding.Cancelled, model.Summary.Diagnostic.Finding);
                 Assert.False(model.IsRunning);
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                Assert.True(InView("WmiCheckOutcome"));
                 Assert.Equal(4, history.Records.Count);
                 Assert.Equal(HistoryStatus.Cancelled, history.Records[^1].Status);
             }

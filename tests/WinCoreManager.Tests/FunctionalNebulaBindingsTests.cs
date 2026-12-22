@@ -109,6 +109,9 @@ public sealed partial class FunctionalRc4OperationsTests
                     button => button.Command == model.Settings.RestartAsAdministratorFromDashboardCommand);
                 Assert.Equal(!model.IsAdministrator, restart.IsVisible);
                 Assert.Single(Visuals<Button>(dashboard), button => button.Command == model.DismissStandardModeCardCommand);
+                model.DismissStandardModeCardCommand.Execute(null);
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                Assert.False(restart.IsVisible, "Dismissing the standard mode card must hide it.");
 
                 var appHub = model.Essentials.AppHub!;
                 await Visit(model.Essentials, () => appHub.RefreshCommand.ExecutionTask);
@@ -117,7 +120,7 @@ public sealed partial class FunctionalRc4OperationsTests
                 var categories = Assert.IsType<ListBox>(appView.FindName("CategoryList"));
                 Assert.True(categories.IsVisible);
                 var catalog = Assert.IsType<ListBox>(appView.FindName("CatalogApps"));
-                Assert.Equal(86, catalog.Items.Count);
+                Assert.Equal(88, catalog.Items.Count);
                 Assert.True(VirtualizingPanel.GetIsVirtualizing(catalog));
                 Assert.Null(appView.FindName("CategoryCombo"));
                 var selectedCard = appHub.CatalogCards.First(card => card.CanSelect);

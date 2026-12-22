@@ -57,7 +57,7 @@ public partial class NetworkHistoryWindow : Window
     private void OnClearClick(object sender, RoutedEventArgs e)
     {
         var loc = LocalizationService.Current;
-        if (!LocalizedDialog.Confirm(this, loc["Network.History.ClearConfirmTitle"], loc["Network.History.ClearConfirmMessage"]))
+        if (!LocalizedDialog.Confirm(this, loc["Network.History.ClearConfirmTitle"], loc["Network.History.ClearConfirmMessage"], symbol: "history+remove"))
             return;
         try { _store.Clear(); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

@@ -127,11 +127,11 @@ public sealed partial class ProcessRow : ObservableObject
     }
 }
 
-public sealed partial class ProcessMetric(string label, string accent = "AccentBrush", string glyph = "\uE9D9", bool hasPercentScale = true, bool shown = true) : ObservableObject
+public sealed partial class ProcessMetric(string label, string accent = "AccentBrush", string symbol = "gauge", bool hasPercentScale = true, bool shown = true) : ObservableObject
 {
     public string Label => ProcessMonitorViewModel.L(label);
     public string Accent { get; } = accent;
-    public string Glyph { get; } = glyph;
+    public string Symbol { get; } = symbol;
     public bool HasPercentScale { get; } = hasPercentScale;
     [ObservableProperty] private bool _shown = shown;
     [ObservableProperty] private string _value = ProcessMonitorViewModel.L("Unavailable");
@@ -242,6 +242,8 @@ public sealed partial class ProcessHighlight(string label, string value, Process
     [ObservableProperty] private string? _badge;
     [ObservableProperty] private string _accent = "AccentBrush";
     [ObservableProperty] private string _glyph = "\uE9D9";
+    /// <summary>Hardware symbol of a highlight card; when null the card shows <see cref="Glyph"/>.</summary>
+    [ObservableProperty] private string? _symbol;
     [ObservableProperty] private string? _kind;
     [ObservableProperty] private string? _observed;
     [ObservableProperty] private string? _why;
@@ -266,6 +268,7 @@ public sealed partial class ProcessHighlight(string label, string value, Process
         Badge = other.Badge;
         Accent = other.Accent;
         Glyph = other.Glyph;
+        Symbol = other.Symbol;
         Kind = other.Kind;
         Observed = other.Observed;
         Why = other.Why;
@@ -340,8 +343,8 @@ public sealed partial class ProcessMonitorViewModel : ViewModelBase
     internal Action? OpenSensors { get; set; }
 
     public ICollectionView Rows { get; }
-    public ProcessMetric[] Metrics { get; } = [new("Cpu", "WidgetCpuBrush", ""), new("Memory", "WidgetRamBrush", ""),
-        new("Gpu", "WidgetGpuBrush", ""), new("Disk", "WidgetDiskBrush", ""), new("GlobalNetwork", "AccentTextBrush", "", hasPercentScale: false)];
+    public ProcessMetric[] Metrics { get; } = [new("Cpu", "WidgetCpuBrush", "cpu"), new("Memory", "WidgetRamBrush", "memory"),
+        new("Gpu", "WidgetGpuBrush", "gpu"), new("Disk", "WidgetDiskBrush", "drive"), new("GlobalNetwork", "AccentTextBrush", "traffic", hasPercentScale: false)];
     public ProcessChoice[] Filters { get; } = [new("All", 0), new("Apps", 1), new("Background", 2),
         new("Windows", 3), new("Protected", 4), new("Unknown", 5)];
     public ProcessChoice[] Layouts { get; } = [new("Flat", 0), new("ByApp", 1), new("TreeView", 2)];
@@ -938,13 +941,13 @@ public sealed partial class ProcessMonitorViewModel : ViewModelBase
 
         var nextHighlights = new List<ProcessHighlight>(6)
         {
-            BuildPeak("CpuNow", "WidgetCpuBrush", "\uE950", cpuNowRow, cpuNowMax, Percent, value => value / 100, "OfTotalCpu"),
-            BuildPeak("ProcessMemory", "WidgetRamBrush", "\uE964", ramRow, ramMax, x => Bytes(x), value => installed is { } total ? value / total : null, "OfInstalledRam"),
-            BuildPeak("Io", "TextSecondaryBrush", "\uE8AB", ioRow, ioMax, x => Bytes(x, true), null, null)
+            BuildPeak("CpuNow", "WidgetCpuBrush", "cpu", cpuNowRow, cpuNowMax, Percent, value => value / 100, "OfTotalCpu"),
+            BuildPeak("ProcessMemory", "WidgetRamBrush", "memory", ramRow, ramMax, x => Bytes(x), value => installed is { } total ? value / total : null, "OfInstalledRam"),
+            BuildPeak("Io", "TextSecondaryBrush", "io", ioRow, ioMax, x => Bytes(x, true), null, null)
         };
         PersistentCpuNote = cpuSustRow is not null ? null : L(hasCpuWindow ? "Highlight.NoPersistent" : "Highlight.CpuSampling");
         if (cpuSustRow is not null)
-            nextHighlights.Add(BuildPeak("CpuSustained", "WidgetCpuBrush", "\uE9D9", cpuSustRow, cpuSustMax, Percent,
+            nextHighlights.Add(BuildPeak("CpuSustained", "WidgetCpuBrush", "cpu", cpuSustRow, cpuSustMax, Percent,
                 value => value / 100, "OfTotalCpu", "Highlight.Persistent"));
         var hasGpuLeader = gpuMax is > 0;
         _showGpuHighlight |= hasGpuLeader;
@@ -957,13 +960,13 @@ public sealed partial class ProcessMonitorViewModel : ViewModelBase
             }) : L("Highlight.GpuWaiting");
         ProcessGpuNote = _showGpuHighlight ? null : gpuNote;
         if (hasGpuLeader)
-            nextHighlights.Add(BuildPeak("Gpu", "WidgetGpuBrush", "\uE7F4", gpuRow, gpuMax, Percent, value => value / 100, "OfGpuEngine"));
+            nextHighlights.Add(BuildPeak("Gpu", "WidgetGpuBrush", "gpu", gpuRow, gpuMax, Percent, value => value / 100, "OfGpuEngine"));
         else if (_showGpuHighlight)
             nextHighlights.Add(new(L("Gpu"), gpuNote!, null)
             {
                 Name = gpuMax == 0 ? L("Highlight.NoActiveGpu") : L("Highlight.NoCurrentGpu"),
                 Amount = gpuMax == 0 ? "0%" : null, Explanation = gpuNote,
-                Accent = "WidgetGpuBrush", Glyph = "\uE7F4"
+                Accent = "WidgetGpuBrush", Symbol = "gpu"
             });
         HungNote = hungCount > 0 ? null : L(_windowsRead ? "Highlight.NoneHung" : "Highlight.HungUnknown");
         if (firstHung is not null)
@@ -1010,7 +1013,7 @@ public sealed partial class ProcessMonitorViewModel : ViewModelBase
             recommendations.Add(Card("Limitation", L("Recommendations"), null, L("Advice.Insufficient"), null, null, L("Rec.Cons.None"), "AccentBrush", "\uE946"));
         SyncHighlights(_recommendations, recommendations);
 
-        static ProcessHighlight BuildPeak(string label, string accent, string glyph, ProcessRow? leader, double? value,
+        static ProcessHighlight BuildPeak(string label, string accent, string symbol, ProcessRow? leader, double? value,
             Func<double?, string> format, Func<double, double?>? fraction, string? denominator, string? badge = null)
         {
             var found = leader is not null && value is not null;
@@ -1022,7 +1025,7 @@ public sealed partial class ProcessMonitorViewModel : ViewModelBase
                 Fraction = found && fraction is not null ? fraction(value!.Value) is { } part ? Math.Clamp(part, 0, 1) : null : null,
                 Denominator = found && denominator is not null ? L(denominator) : null,
                 Badge = found ? L(badge ?? "Highlight.Relative") : null,
-                Accent = accent, Glyph = glyph
+                Accent = accent, Symbol = symbol
             };
         }
 

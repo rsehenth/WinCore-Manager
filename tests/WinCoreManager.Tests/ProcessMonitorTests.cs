@@ -68,9 +68,9 @@ public sealed class ProcessMonitorTests
         var root = Sample(10, 100);
         var child = Sample(11, 110, 10);
         var approved = new ProcessPlan(ProcessAction.Tree, root.Id, [child, root]);
-        Assert.True(ProcessActions.SamePlan(approved, approved));
-        Assert.False(ProcessActions.SamePlan(approved, approved with { Members = [Sample(11, 120, 10), root] }));
-        Assert.False(ProcessActions.SamePlan(approved, approved with { Members = [Sample(12, 130, 11), child, root] }));
+        Assert.True(ProcessActions.Covers(approved, approved));
+        Assert.False(ProcessActions.Covers(approved with { Members = [Sample(11, 120, 10), root] }, approved));
+        Assert.False(ProcessActions.Covers(approved with { Members = [Sample(12, 130, 11), child, root] }, approved));
     }
 
     [Fact]

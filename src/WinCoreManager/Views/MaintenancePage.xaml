@@ -490,6 +490,20 @@
                                     HorizontalAlignment="Left"
                                     Command="{Binding RunToolCommand}"
                                     CommandParameter="{Binding WmiCheckTool}" />
+                            <StackPanel x:Name="WmiCheckProgress" Margin="0,10,0,0"
+                                        Visibility="{Binding IsCheckingWmi, Converter={StaticResource BoolToVis}}">
+                                <TextBlock Text="{loc:Localized OperationPhaseText}" Style="{StaticResource CaptionText}" TextWrapping="Wrap"
+                                           AutomationProperties.LiveSetting="Polite" />
+                                <ProgressBar Style="{StaticResource MarqueeProgressBar}" IsIndeterminate="True" Margin="0,8,0,0"
+                                             AutomationProperties.Name="{loc:Loc UI.MaintenanceProgress}" />
+                                <Button Content="{loc:Loc UI.Cancel}" Command="{Binding CancelCommand}" HorizontalAlignment="Left" Margin="0,8,0,0" />
+                            </StackPanel>
+                            <StackPanel x:Name="WmiCheckOutcome" Margin="0,10,0,0"
+                                        Visibility="{Binding WmiCheckedAt, Converter={StaticResource NullToCollapsed}}">
+                                <TextBlock x:Name="WmiCheckResultText" Text="{loc:Localized WmiCheckResult}" TextWrapping="Wrap"
+                                           Foreground="{DynamicResource TextPrimaryBrush}" AutomationProperties.LiveSetting="Polite" />
+                                <TextBlock Text="{loc:Localized WmiCheckedAt}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                            </StackPanel>
                         </StackPanel>
                     </Grid>
                 </Border>

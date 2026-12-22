@@ -59,6 +59,29 @@ public partial class UpdatesViewModel
         SuspendedUpdateCount = queue.Count;
     }
 
+    private IReadOnlyList<UpdatePackageResult> _failuresToReview = [];
+
+    /// <summary>Raised once per finished batch that left confirmed failures and no longer holds any reservation.</summary>
+    internal event Action? FailureReviewRequested;
+
+    /// <summary>Hands the last batch's failures over once; empty when the person turned the automatic review off.</summary>
+    internal IReadOnlyList<UpdatePackageResult> TakeFailuresToReview()
+    {
+        var failures = _failuresToReview;
+        _failuresToReview = [];
+        return _settings?.Settings.ShowUpdateFailureReview == false ? [] : failures;
+    }
+
+    internal UpdateItemRow? RetryableRow(UpdatePackageResult attempt) => IsBusy || BlocksPackageChanges ? null
+        : Rows.FirstOrDefault(row => row is { CanSelect: true, Status: UpdateRowStatus.Failed } && ReferenceEquals(row.LastAttempt, attempt));
+
+    internal async Task RetryAsync(UpdateItemRow row)
+    {
+        if (!IsVisible(row)) SearchText = string.Empty;
+        foreach (var item in Rows) item.IsSelected = ReferenceEquals(item, row);
+        if (UpdateSelectedCommand.CanExecute(null)) await UpdateSelectedCommand.ExecuteAsync(null);
+    }
+
     private bool ConfirmBatch(IReadOnlyList<UpdateItemRow> rows)
     {
         if (rows.Count == 0) return false;

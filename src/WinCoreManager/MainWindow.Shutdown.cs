@@ -113,7 +113,7 @@ public partial class MainWindow
             () => vm.Essentials.RefreshAppCenterCommand.IsRunning,
             () => Run(vm.Essentials.RefreshAppCenterCancelCommand), wait: false);
         Add("settings.advanced", "Message.Settings", loc["Shutdown.OpApply"], ShutdownBehavior.Critical,
-            () => vm.Settings.Advanced?.IsBusy == true,
+            () => vm.Settings.Advanced?.IsChanging == true,
             criticalReason: loc["Shutdown.CriticalReason.SystemTransaction"]);
         Add("settings.history", "Message.Settings", loc["Shutdown.OpClearHistory"], ShutdownBehavior.Critical,
             () => vm.Settings.ClearHistoryCommand.IsRunning,

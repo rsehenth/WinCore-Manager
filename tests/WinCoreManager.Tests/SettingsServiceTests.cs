@@ -114,12 +114,15 @@ public class SettingsServiceTests
         // Legacy settings file without the new key defaults to enabled.
         var initial = new SettingsService(executableDirectory, localDirectory);
         Assert.True(initial.Settings.WindowsNotificationsEnabled);
+        Assert.True(initial.Settings.ShowUpdateFailureReview);
 
         initial.Settings.WindowsNotificationsEnabled = false;
+        initial.Settings.ShowUpdateFailureReview = false;
         initial.Save();
 
         var reloaded = new SettingsService(executableDirectory, localDirectory);
         Assert.False(reloaded.Settings.WindowsNotificationsEnabled);
+        Assert.False(reloaded.Settings.ShowUpdateFailureReview);
 
         reloaded.Settings.WindowsNotificationsEnabled = true;
         reloaded.Save();

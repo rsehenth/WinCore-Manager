@@ -381,7 +381,7 @@ public sealed class UpdatesSpinner : Grid
 }
 
 /// <summary>Glifo vinculável de uma linha em execução na tabela de Atualizações.</summary>
-public sealed class UpdateStatusGlyph : TextBlock
+public sealed class UpdateStatusGlyph : WcSymbol
 {
     public static readonly DependencyProperty IsRunningProperty = DependencyProperty.Register(
         nameof(IsRunning), typeof(bool), typeof(UpdateStatusGlyph), new PropertyMetadata(false,

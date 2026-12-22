@@ -90,6 +90,9 @@ public enum PostUninstallSummarySeverity
 public sealed class PostUninstallSummary
 {
     public required PostUninstallSummarySeverity Severity { get; init; }
+
+    /// <summary>The removal finished with some items left: shown with its own symbol.</summary>
+    public bool IsPartial { get; init; }
     public required string TitleKey { get; init; }
     public required string AppsText { get; init; }
     public required string UninstallStatusText { get; init; }
