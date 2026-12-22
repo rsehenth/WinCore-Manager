@@ -213,8 +213,10 @@ public class LocalizationTests
                     var property = attribute.Name.LocalName == "Value" && element.Name.LocalName == "Setter"
                         ? (string?)element.Attribute("Property") ?? "" : attribute.Name.LocalName;
                     var text = attribute.Value.Trim();
+                    // Tag also carries WcSymbol ids; an id with a vector source is not visible text.
                     if (properties.Contains(property) && !text.StartsWith('{') &&
-                        text.Any(char.IsLetter) && !product.Contains(text))
+                        text.Any(char.IsLetter) && !product.Contains(text) &&
+                        !(property == "Tag" && File.Exists(Path.Combine(source, "Assets", "Symbols", text + ".svg"))))
                     {
                         Assert.Fail($"{Path.GetFileName(file)}: {attribute}");
                     }
