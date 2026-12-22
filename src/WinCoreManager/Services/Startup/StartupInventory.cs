@@ -41,7 +41,11 @@ public sealed record StartupInventoryResult(IReadOnlyList<StartupEntry> Entries,
 }
 
 /// <summary>Real work done by one inventory pass: finished phases (each source, then impact) out of the known total.</summary>
-public readonly record struct StartupScanProgress(int Completed, int Total);
+public readonly record struct StartupScanProgress(int Completed, int Total)
+{
+    /// <summary>Entries of the sources already read, while others are still running.</summary>
+    public IReadOnlyList<StartupEntry>? Found { get; init; }
+}
 
 public interface IStartupInventory
 {
@@ -62,51 +66,64 @@ internal sealed class StartupInventory(IEnumerable<IStartupSource> sources, ISta
 {
     public Task<StartupInventoryResult> LoadAsync(CancellationToken cancellationToken) => LoadAsync(null, cancellationToken);
 
-    public Task<StartupInventoryResult> LoadAsync(IProgress<StartupScanProgress>? progress, CancellationToken cancellationToken) =>
-        RunOnSta(() =>
+    public async Task<StartupInventoryResult> LoadAsync(IProgress<StartupScanProgress>? progress, CancellationToken cancellationToken)
+    {
+        var phases = sources.ToArray();
+        var total = phases.Length + (impactReader is null ? 0 : 1);
+        var read = new (List<StartupEntry> Entries, List<string> Warnings)[phases.Length];
+        var gate = new object();
+        var done = 0;
+        progress?.Report(new(0, total));
+
+        // Independent sources: the Store query alone waits seconds on PowerShell, so none holds back the others.
+        await Task.WhenAll(phases.Select((source, index) => RunOnSta(() =>
         {
             List<StartupEntry> entries = [];
             List<string> warnings = [];
-            var phases = sources.ToArray();
-            var total = phases.Length + (impactReader is null ? 0 : 1);
-            var done = 0;
-            progress?.Report(new(0, total));
-            foreach (var source in phases)
+            try { source.Read(entries, warnings, cancellationToken); }
+            catch (Exception ex) when (StartupErrors.Expected(ex))
+            { warnings.Add(LocalizationService.Source("Message.0IncompleteScan", source.Label)); }
+            cancellationToken.ThrowIfCancellationRequested();
+            lock (gate)
             {
-                cancellationToken.ThrowIfCancellationRequested();
-                try { source.Read(entries, warnings, cancellationToken); }
-                catch (Exception ex) when (StartupErrors.Expected(ex))
-                { warnings.Add(LocalizationService.Source("Message.0IncompleteScan", source.Label)); }
-                progress?.Report(new(++done, total));
+                read[index] = (entries, warnings);
+                progress?.Report(new(++done, total) { Found = done < phases.Length && Compose() is { Length: > 0 } found ? found : null });
             }
+            return 0;
+        }, cancellationToken))).ConfigureAwait(false);
 
-            if (impactReader is not null && entries.Count > 0)
+        return await Task.Run(() =>
+        {
+            var entries = Compose();
+            if (impactReader is not null) progress?.Report(new(++done, total));
+            return new StartupInventoryResult(entries, read.SelectMany(source => source.Warnings).Distinct().ToArray());
+        }, cancellationToken).ConfigureAwait(false);
+
+        // The entries of every source finished so far, in the order of the final list.
+        StartupEntry[] Compose()
+        {
+            var entries = read.SelectMany(source => source.Entries ?? []).ToArray();
+            if (impactReader is not null && entries.Length > 0)
             {
                 try
                 {
                     var measured = impactReader.Measure(entries, cancellationToken);
-                    if (measured.Count > 0)
-                    {
-                        for (var i = 0; i < entries.Count; i++)
-                        {
-                            if (measured.TryGetValue(entries[i].Id, out var impact))
-                                entries[i] = entries[i] with { Impact = impact };
-                        }
-                    }
+                    for (var i = 0; i < entries.Length; i++)
+                        if (measured.TryGetValue(entries[i].Id, out var impact))
+                            entries[i] = entries[i] with { Impact = impact };
                 }
                 catch (Exception ex) when (StartupErrors.Expected(ex))
                 {
                     // Medição de impacto é complementar; indisponibilidade de logs WDI nunca invalida o inventário.
                 }
             }
-
-            if (impactReader is not null) progress?.Report(new(++done, total));
-            return new StartupInventoryResult(entries
+            return entries
                 .OrderByDescending(entry => entry.Recognized)
                 .ThenBy(entry => entry.Source == StartupSource.ScheduledTask)
                 .ThenBy(entry => entry.DisplayName ?? entry.Name, StringComparer.CurrentCultureIgnoreCase)
-                .ToArray(), warnings.Distinct().ToArray());
-        }, cancellationToken);
+                .ToArray();
+        }
+    }
 
     internal static Task<T> RunOnSta<T>(Func<T> action, CancellationToken token)
     {

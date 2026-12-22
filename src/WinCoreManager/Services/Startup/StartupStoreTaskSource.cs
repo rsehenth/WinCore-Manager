@@ -103,7 +103,7 @@ internal sealed class StartupStoreTaskSource : IStartupSource
             : new(StartupChangeStatus.Unconfirmed, LocalizationService.Source("Message.TheValueWasWrittenButItsFinalState"));
     }
 
-    private sealed record ManifestTask(string Family, string AppId, string TaskId, string DisplayName, string? InstallLocation);
+    private sealed record ManifestTask(string Family, string AppId, string TaskId, string? DisplayName, string? InstallLocation, string? FullName);
     private sealed record Scan(ManifestTask[] Rows, bool Partial);
     public string Label => LocalizationService.Source("Startup.StoreTask");
 
@@ -115,23 +115,18 @@ internal sealed class StartupStoreTaskSource : IStartupSource
 
             try {
                 $partial = $false
-                $appNames = @{}
-                try { Get-StartApps -ErrorAction Stop | ForEach-Object { $appNames[$_.AppID] = $_.Name } } catch {}
                 $rows = @(foreach ($package in @(Get-CurrentPackages)) {
                     try {
                         $manifest = Get-AppxPackageManifest -Package $package.PackageFullName -ErrorAction Stop
                         foreach ($node in $manifest.SelectNodes("//*[local-name()='Application']/*[local-name()='Extensions']/*[local-name()='Extension' and @Category='windows.startupTask']/*[local-name()='StartupTask']")) {
                             $application = $node.ParentNode.ParentNode.ParentNode
                             $appId = $application.GetAttribute('Id')
-                            $name = $node.GetAttribute('DisplayName')
-                            if (-not $name -or $name.StartsWith('ms-resource:', [StringComparison]::OrdinalIgnoreCase)) {
-                                $name = $appNames["$($package.PackageFamilyName)!$appId"]
-                            }
                             [pscustomobject]@{
                                 Family = [string]$package.PackageFamilyName
                                 AppId = [string]$appId
                                 TaskId = [string]$node.GetAttribute('TaskId')
-                                DisplayName = [string]$name
+                                DisplayName = [string]$node.GetAttribute('DisplayName')
+                                FullName = [string]$package.PackageFullName
                                 InstallLocation = [string]$package.InstallLocation
                             }
                         }
@@ -161,8 +156,7 @@ internal sealed class StartupStoreTaskSource : IStartupSource
                     if (protection is null && !CanWrite(row.Family, row.TaskId))
                         protection = "Startup.StoreTaskAccessDenied";
                     return new StartupEntry($"store:{row.Family}!{row.AppId}:{row.TaskId}",
-                        Safe(row.DisplayName) && !row.DisplayName.StartsWith("ms-resource", StringComparison.OrdinalIgnoreCase)
-                            ? row.DisplayName : row.TaskId, null, StartupSource.StoreTask, status,
+                        DisplayName(row), null, StartupSource.StoreTask, status,
                         row.Family, null, null, null,
                         Protection: protection is null ? null : LocalizationService.Source(protection), Fingerprint: fingerprint)
                     { PackageIconRoot = row.InstallLocation };
@@ -179,6 +173,12 @@ internal sealed class StartupStoreTaskSource : IStartupSource
         try { return ReadState(family, task); }
         catch (Exception ex) when (ex is System.Security.SecurityException or UnauthorizedAccessException or IOException) { return -1; }
     }
+
+    // Get-StartApps cost a third of the whole query to name the few tasks that use a resource reference.
+    private static string DisplayName(ManifestTask row) =>
+        Safe(row.DisplayName) ? row.DisplayName!
+            : row.FullName is { } fullName && PackagedProgramName.Read(row.InstallLocation, fullName) is { } name && Safe(name) ? name
+            : row.TaskId;
 
     private static bool Safe(string? value) => value is { Length: > 0 and <= 255 } &&
         !value.Any(ch => char.IsControl(ch) || ch is '\\' or '/' or '!' or ':');

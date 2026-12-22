@@ -44,10 +44,45 @@ public sealed class PostRc26Etapa14Tests
     {
         var reports = new List<StartupScanProgress>();
         using var cancel = new CancellationTokenSource();
-        var inventory = new StartupInventory([new Source(cancel.Cancel), new Source()], new EmptyImpact());
+        var inventory = new StartupInventory([new Source(cancel.Cancel), new Source(() => cancel.Token.WaitHandle.WaitOne())], new EmptyImpact());
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => inventory.LoadAsync(new Collector(reports), cancel.Token));
-        Assert.Equal([new(0, 3), new(1, 3)], reports);
+        Assert.Equal([new(0, 3)], reports);
     }
+
+    [Fact]
+    public Task First_read_shows_ready_sources_and_a_refresh_keeps_the_complete_list() => WpfTestThread.Run(async () =>
+    {
+        static StartupEntry Entry(string id, StartupSource source) =>
+            new(id, id, null, source, StartupStatus.Enabled, id, null, null, null, Fingerprint: "f");
+        using var slow = new SemaphoreSlim(0);
+        var found = new List<StartupEntry> { Entry("fast", StartupSource.UserRun) };
+        // The slow source comes first: it may not hold back the one after it.
+        var model = StartupModel(new StartupInventory(
+            [new Source(slow.Wait, found: [Entry("slow", StartupSource.StoreTask)]), new Source(found: found)]));
+
+        var reading = model.RefreshCommand.ExecuteAsync(null);
+        for (var wait = 0; model.Rows.Count == 0 && wait < 250; wait++) await Task.Delay(20);
+        Assert.Equal("fast", Assert.Single(model.Rows).Name);
+        Assert.True(model.IsReading && !model.InventoryRead);
+        Assert.False(model.StageChangeCommand.CanExecute(model.Rows[0])); // Nothing changes on a partial list.
+        slow.Release();
+        await reading;
+        Assert.Equal(["fast", "slow"], model.Rows.Select(row => row.Name));
+        Assert.True(model.InventoryRead && model.StageChangeCommand.CanExecute(model.Rows[0]));
+
+        var rows = model.Rows;
+        reading = model.RefreshCommand.ExecuteAsync(null);
+        for (var wait = 0; model.ReadProgressValue == 0 && wait < 250; wait++) await Task.Delay(20);
+        Assert.Same(rows, model.Rows);
+        slow.Release();
+        await reading;
+        Assert.Same(rows, model.Rows);
+
+        found[0] = found[0] with { Status = StartupStatus.Disabled };
+        slow.Release();
+        await model.RefreshCommand.ExecuteAsync(null);
+        Assert.True(model.Rows[0].Disabled);
+    });
 
     [Fact]
     public async Task Failed_source_is_reported_as_partial_and_the_pass_continues()
@@ -360,13 +395,14 @@ public sealed class PostRc26Etapa14Tests
         public void Report(StartupScanProgress value) => reports.Add(value);
     }
 
-    private sealed class Source(Action? onRead = null, Exception? failure = null) : IStartupSource
+    private sealed class Source(Action? onRead = null, Exception? failure = null, IReadOnlyList<StartupEntry>? found = null) : IStartupSource
     {
         public string Label => "Fonte";
         public void Read(List<StartupEntry> entries, List<string> warnings, CancellationToken token)
         {
             onRead?.Invoke();
             if (failure is not null) throw failure;
+            entries.AddRange(found ?? []);
         }
     }
 

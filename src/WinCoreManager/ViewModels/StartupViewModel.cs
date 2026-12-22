@@ -411,6 +411,10 @@ public partial class StartupViewModel : ViewModelBase
             if (session != _readSession || !IsReading || report.Total <= 0) return;
             ReadProgressValue = Math.Max(ReadProgressValue, Math.Clamp(report.Completed * 100 / report.Total, 0, 99));
             ReadProgressDeterminate = true;
+            // Only the first read shows sources as they finish; a refresh keeps the complete list until the new one is ready.
+            if (InventoryRead || report.Found is not { Count: > 0 } found) return;
+            _current = new(found, []);
+            Filter();
         });
         try
         {
@@ -436,7 +440,7 @@ public partial class StartupViewModel : ViewModelBase
         var selectedId = SelectedRow?.Entry.Id;
         var search = SearchText.Trim();
         var compare = LocalizationService.Current.Culture.CompareInfo;
-        Rows = _current.Entries.Where(entry =>
+        var shown = _current.Entries.Where(entry =>
             (SelectedSource.Value is null || SelectedSource.Value == entry.Source)
             && (SelectedStatus.Value switch
             {
@@ -446,14 +450,16 @@ public partial class StartupViewModel : ViewModelBase
                 _ => true,
             })
             && (search.Length == 0 || Matches(entry.Name) || Matches(entry.DisplayName) || Matches(entry.Publisher)
-                || Matches(entry.FilePath) || Matches(entry.Location)))
-            .Select(entry => new StartupRow(entry).WithPending(_pending.GetValueOrDefault(entry.Id)?.Enabled)).ToArray();
+                || Matches(entry.FilePath) || Matches(entry.Location))).ToArray();
+        // An unchanged reading keeps its rows, so returning to the page neither rebuilds the table nor reloads icons.
+        if (!Rows.Select(row => row.Entry).SequenceEqual(shown)) Rows = Array.ConvertAll(shown, entry => new StartupRow(entry));
+        foreach (var row in Rows) row.WithPending(_pending.GetValueOrDefault(row.Entry.Id)?.Enabled);
         SelectedRow = Rows.FirstOrDefault(row => row.Entry.Id == selectedId);
         var total = _current.Entries.Count;
         TotalCount = total;
         EnabledCount = _current.Entries.Count(entry => entry.Status == StartupStatus.Enabled);
         DisabledCount = _current.Entries.Count(entry => entry.Status == StartupStatus.Disabled);
-        CountText = !InventoryRead ? LocalizationService.Source("Message.NoEntriesChecked")
+        CountText = !InventoryRead && total == 0 ? LocalizationService.Source("Message.NoEntriesChecked")
             : total == 1 ? LocalizationService.Source("Message.1EntryFound") : LocalizationService.Source("Message.0EntriesFound", total);
         if (Rows.Count != total) CountText += LocalizationService.Source("Message.0Shown", Rows.Count);
 
