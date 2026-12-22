@@ -14,6 +14,13 @@ namespace WinCoreManager.Components;
 public partial class AppIcon : UserControl
 {
     private static readonly DropShadowEffect LogoHalo = CreateLogoHalo();
+    private static readonly Brush SupportPlate = CreateSupportPlate();
+    private static SolidColorBrush CreateSupportPlate()
+    {
+        var brush = new SolidColorBrush(Color.FromRgb(0x1C, 0x2A, 0x3F));
+        brush.Freeze();
+        return brush;
+    }
     public static readonly DependencyProperty ContrastHaloProperty = DependencyProperty.Register(nameof(ContrastHalo), typeof(bool), typeof(AppIcon), new PropertyMetadata(false, (d, _) => ((AppIcon)d).ShowCurrent()));
     public bool ContrastHalo { get => (bool)GetValue(ContrastHaloProperty); set => SetValue(ContrastHaloProperty, value); }
 
@@ -133,12 +140,15 @@ public partial class AppIcon : UserControl
         // Arte própria já traz a sua placa: sem segunda moldura nem recuo, para não encolher em 26 px.
         var bundled = source is BitmapImage { UriSource: { } uri } && uri.OriginalString.Contains("/Assets/Icons/");
         var iconExtent = double.IsNaN(Width) || Width <= 0 ? 40 : Width;
-        var margin = bundled || CatalogPresentation ? 0 : iconExtent <= 28 ? 2 : iconExtent <= 36 ? 3 : 5;
+        // Frame Rust's artwork has a cream half that vanishes on light cards: it gets a dark support plate.
+        var plate = source is BitmapImage { UriSource: { } art } && art.OriginalString.EndsWith("/AppLogos/framerust.png", StringComparison.Ordinal);
+        var margin = plate ? 3 : bundled || CatalogPresentation ? 0 : iconExtent <= 28 ? 2 : iconExtent <= 36 ? 3 : 5;
         Picture.Margin = new Thickness(margin);
         Frame.BorderThickness = new Thickness(bundled || CatalogPresentation ? 0 : 1);
         CategoryIcon.Width = CategoryIcon.Height = CatalogPresentation ? 32 : iconExtent <= 28 ? 14 : 19;
         Monogram.FontSize = iconExtent <= 28 ? 10 : iconExtent <= 36 ? 12 : 14;
-        if (bundled || CatalogPresentation) Frame.Background = Brushes.Transparent;
+        if (plate) Frame.Background = SupportPlate;
+        else if (bundled || CatalogPresentation) Frame.Background = Brushes.Transparent;
         else Frame.SetResourceReference(Border.BackgroundProperty, "SubtleBgBrush");
         CategoryIcon.Data = FallbackGeometry;
         CategoryIcon.Visibility = source is null && FallbackGeometry is not null ? Visibility.Visible : Visibility.Collapsed;
