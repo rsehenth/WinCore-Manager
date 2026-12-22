@@ -166,4 +166,18 @@
     <SolidColorBrush x:Key="PrimaryButtonPressedBrush" Color="#FFFFFF" Opacity="0.18" />
     <TranslateTransform x:Key="PrimaryButtonPressTransform" />
     <SolidColorBrush x:Key="{x:Static SystemColors.ControlBrushKey}" Color="Transparent" />
+
+    <!-- Sensores: modelos e células do Sculta (Claro/Escuro); arte estática nos demais temas. -->
+    <BitmapImage x:Key="SensorArt.cpu" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/sensor_cpu.png" />
+    <BitmapImage x:Key="SensorArt.gpu" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/sensor_gpu.png" />
+    <BitmapImage x:Key="SensorArt.ram" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/sensor_memory.png" />
+    <BitmapImage x:Key="SensorArt.board" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/motherboard_firmware.png" />
+    <BitmapImage x:Key="SensorArt.disk" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/disk_drive.png" />
+    <x:Null x:Key="SensorArt.fan" />
+    <x:Null x:Key="SensorArt.thermo" />
+    <x:Null x:Key="SensorArt.power" />
+    <x:Null x:Key="SensorSegment.lit" />
+    <x:Null x:Key="SensorSegment.off" />
+    <x:Null x:Key="SensorSegment.warn" />
+    <x:Null x:Key="SensorSegment.crit" />
 </ResourceDictionary>

@@ -16521,4 +16521,5 @@ Se seleccionarán {1} elemento(s) elegible(s) con asociación no concluyente o d
 
 ¿Desea seleccionar estos elementos en esta revisión?</value></data>
   <data name="Uninstaller.Review.FilesUnavailableOnly" xml:space="preserve"><value>Ningún archivo o carpeta es seleccionable en esta sesión ({0} no disponible(s) — consulte el motivo de cada elemento en la lista).</value></data>
+  <data name="Sensors.Reading.Loading" xml:space="preserve"><value>Leyendo…</value></data>
 </root>

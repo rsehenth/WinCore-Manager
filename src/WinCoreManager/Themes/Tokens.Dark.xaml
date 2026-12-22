@@ -238,4 +238,18 @@
     <SolidColorBrush x:Key="PrimaryButtonPressedBrush" Color="#30000A20" />
     <TranslateTransform x:Key="PrimaryButtonPressTransform" Y="1" />
     <SolidColorBrush x:Key="{x:Static SystemColors.ControlBrushKey}" Color="Transparent" />
+
+    <!-- Sensores: modelos e células do Sculta (Claro/Escuro); arte estática nos demais temas. -->
+    <BitmapImage x:Key="SensorArt.cpu" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/sensor-cpu-dark.png" />
+    <BitmapImage x:Key="SensorArt.gpu" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/sensor-gpu-dark.png" />
+    <BitmapImage x:Key="SensorArt.ram" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/sensor-ram-dark.png" />
+    <BitmapImage x:Key="SensorArt.board" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/sensor-board-dark.png" />
+    <BitmapImage x:Key="SensorArt.disk" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/sensor-disk-dark.png" />
+    <BitmapImage x:Key="SensorArt.fan" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/sensor-fan-dark.png" />
+    <BitmapImage x:Key="SensorArt.thermo" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/sensor-thermo-dark.png" />
+    <BitmapImage x:Key="SensorArt.power" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/sensor-power-dark.png" />
+    <BitmapImage x:Key="SensorSegment.lit" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/sensor-seg-lit-dark.png" />
+    <BitmapImage x:Key="SensorSegment.off" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/sensor-seg-off-dark.png" />
+    <BitmapImage x:Key="SensorSegment.warn" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/sensor-seg-warn-dark.png" />
+    <BitmapImage x:Key="SensorSegment.crit" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/sensor-seg-crit-dark.png" />
 </ResourceDictionary>

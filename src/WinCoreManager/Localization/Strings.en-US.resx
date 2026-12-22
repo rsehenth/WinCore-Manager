@@ -9727,4 +9727,5 @@ Select these items in this review?</value></data>
 
 Select these items in this review?</value></data>
   <data name="Uninstaller.Review.FilesUnavailableOnly" xml:space="preserve"><value>No file or folder is selectable in this session ({0} unavailable — check each item's reason in the list).</value></data>
+  <data name="Sensors.Reading.Loading" xml:space="preserve"><value>Reading…</value></data>
 </root>

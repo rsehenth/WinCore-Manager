@@ -40,6 +40,38 @@ public sealed partial class HardwareSensorTests
         Visuals<TextBlock>(panel).First(icon => icon.Focusable && icon.IsVisible && icon.DataContext is SensorRow);
 
     [Fact]
+    public Task The_screen_follows_every_visible_change_and_never_invents_a_meter_scale() => WpfTestThread.Run(() =>
+    {
+        var model = new SensorPanelViewModel(new HardwareTestScheduler());
+        void Sample(object? value, string unit, int second) => model.Groups =
+            [new("gpu", "GPU", [HardwareReading.Create("gpu", "r", value, "fixture", Start.AddSeconds(second), unit)])];
+
+        Sample(40d, "%", 0);
+        var row = Assert.Single(Assert.Single(model.Rows).Readings);
+        var first = row.Shown;
+        Sample(40d, "%", 1);
+        // Só o horário mudou: a leitura fica atual e a tela não é redesenhada.
+        Assert.Same(first, row.Shown);
+        Assert.Equal(Start.AddSeconds(1), row.Reading.Timestamp);
+        Sample(41d, "%", 2);
+        Assert.Equal(41d, row.Shown.Value);
+        Sample(null, "%", 3);
+        Assert.Equal(ReadingState.NoReading, row.Shown.State);
+
+        var bar = new WinCoreManager.Helpers.SegmentBar { Reading = HardwareReading.Create("gpu", "r", 41d, "fixture", Start, "%") };
+        Assert.Equal((41d, Visibility.Visible), (bar.Value, bar.Visibility));
+        foreach (var (value, unit) in new (object, string)[] { (3600d, "MHz"), (1200d, "RPM"), (65d, "W"), (50d, "°C") })
+        {
+            // Sem máximo conhecido (ou temperatura sem faixa do sensor), não há medidor.
+            bar.Reading = HardwareReading.Create("gpu", "r", value, "fixture", Start, unit);
+            Assert.Equal(Visibility.Collapsed, bar.Visibility);
+        }
+        bar.Reading = HardwareReading.Create("gpu", "r", 50d, "fixture", Start, "°C") with { ThermalState = new(ThermalLevel.Elevated, null) };
+        Assert.Equal((75d, Visibility.Visible), (bar.Value, bar.Visibility));
+        return Task.CompletedTask;
+    });
+
+    [Fact]
     public Task Collapsed_reading_details_do_not_bind_to_samples() => WpfTestThread.Run(async () =>
     {
         var session = new ThermalSession();

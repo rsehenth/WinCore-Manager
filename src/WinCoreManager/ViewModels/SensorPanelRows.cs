@@ -11,11 +11,22 @@ namespace WinCoreManager.ViewModels;
 /// </summary>
 public sealed partial class SensorRow : ObservableObject
 {
-    internal SensorRow(string key, HardwareReading reading) => (Key, _reading) = (key, reading);
+    internal SensorRow(string key, HardwareReading reading) => (Key, _reading, _shown) = (key, reading, reading);
 
     public string Key { get; }
 
     [ObservableProperty] private HardwareReading _reading;
+
+    /// <summary>
+    /// A leitura que a tela desenha: só muda quando algo além do horário muda, então uma amostra igual não refaz o
+    /// texto, as cores nem o medidor. <see cref="Reading"/> continua sempre a mais recente.
+    /// </summary>
+    [ObservableProperty] private HardwareReading _shown;
+
+    partial void OnReadingChanged(HardwareReading value)
+    {
+        if (value with { Timestamp = Shown.Timestamp } != Shown) Shown = value;
+    }
 
     /// <summary>Grupo a que a linha pertence; usado só para escolher o foco quando o sensor desaparece.</summary>
     public SensorGroupRow? Group { get; internal set; }
@@ -40,6 +51,22 @@ public sealed partial class SensorGroupRow : ObservableObject
     }
 
     public string Id { get; }
+    /// <summary>Chave da arte 3D do componente, resolvida por tema.</summary>
+    public string Art => "SensorArt." + (Id.StartsWith("cpu/", StringComparison.Ordinal) ? "cpu"
+        : Id.StartsWith("board/", StringComparison.Ordinal) ? "board"
+        : Id == "ram" ? "ram"
+        : Id.StartsWith("disk/", StringComparison.Ordinal) ? "disk" : "gpu");
+
+    /// <summary>Ordem na página: os indicadores mais consultados primeiro; a placa-mãe por último.</summary>
+    internal static int Rank(SensorGroup group) => group.Id switch
+    {
+        var id when id.StartsWith("cpu/temperature", StringComparison.Ordinal) => 0,
+        var id when id.StartsWith("cpu", StringComparison.Ordinal) => 1,
+        var id when id.StartsWith("gpu", StringComparison.Ordinal) => 2,
+        "ram" => 3,
+        var id when id.StartsWith("disk", StringComparison.Ordinal) => 4,
+        _ => 5
+    };
     [ObservableProperty] private string _name;
     [ObservableProperty] private string _condition = "Unknown";
     [ObservableProperty] private string _conditionLabel = "";

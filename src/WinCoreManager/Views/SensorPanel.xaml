@@ -2,11 +2,18 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:loc="clr-namespace:WinCoreManager.Localization"
-             xmlns:h="clr-namespace:WinCoreManager.Helpers"
-             xmlns:v="clr-namespace:WinCoreManager.Views">
+             xmlns:h="clr-namespace:WinCoreManager.Helpers">
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="SensorVisibility" />
-        <v:SensorIconConverter x:Key="SensorIcon" />
+        <!-- Temas sem arte para um item: nem o espaço dele fica reservado. -->
+        <Style x:Key="SensorArtImage" TargetType="Image">
+            <Setter Property="RenderOptions.BitmapScalingMode" Value="HighQuality" />
+            <Style.Triggers>
+                <Trigger Property="Source" Value="{x:Null}">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
         <!-- Linha de estado sem texto não reserva altura no cabeçalho. -->
         <Style x:Key="HideWhenEmpty" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
             <Style.Triggers>
@@ -19,13 +26,13 @@
         <Style x:Key="ThermalValue" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
             <Setter Property="FontWeight" Value="SemiBold" />
             <Style.Triggers>
-                <DataTrigger Binding="{Binding Reading.ThermalState.Level}" Value="Low">
+                <DataTrigger Binding="{Binding Shown.ThermalState.Level}" Value="Low">
                     <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}" />
                 </DataTrigger>
-                <DataTrigger Binding="{Binding Reading.ThermalState.Level}" Value="Elevated">
+                <DataTrigger Binding="{Binding Shown.ThermalState.Level}" Value="Elevated">
                     <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
                 </DataTrigger>
-                <DataTrigger Binding="{Binding Reading.ThermalState.Level}" Value="Critical">
+                <DataTrigger Binding="{Binding Shown.ThermalState.Level}" Value="Critical">
                     <Setter Property="Foreground" Value="{DynamicResource DangerTextBrush}" />
                 </DataTrigger>
             </Style.Triggers>
@@ -44,91 +51,135 @@
                            Style="{StaticResource CaptionText}" />
             </StackPanel>
         </DataTemplate>
+        <Style x:Key="TileValue" TargetType="TextBlock" BasedOn="{StaticResource ThermalValue}">
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="FontWeight" Value="Normal" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Shown.State}" Value="Available">
+                    <Setter Property="FontFamily" Value="{StaticResource FontDisplay}" />
+                    <Setter Property="FontSize" Value="23" />
+                    <Setter Property="FontWeight" Value="SemiBold" />
+                    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Shown.ThermalState.Level}" Value="Low">
+                    <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Shown.ThermalState.Level}" Value="Elevated">
+                    <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Shown.ThermalState.Level}" Value="Critical">
+                    <Setter Property="Foreground" Value="{DynamicResource DangerTextBrush}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
         <DataTemplate x:Key="SensorReadingTemplate">
-            <Grid Margin="0,5">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" MinWidth="120" />
-                </Grid.ColumnDefinitions>
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                </Grid.RowDefinitions>
-                <TextBlock Text="{loc:Localized Reading.Label}" Style="{StaticResource CaptionText}" FontSize="13" TextWrapping="Wrap" ToolTip="{loc:Localized Reading.SampleSource}"
-                           VerticalAlignment="Center" Margin="0,0,12,0" />
-                <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                        <TextBlock Focusable="True" KeyboardNavigation.IsTabStop="True"
-                                   AutomationProperties.Name="{loc:Localized Reading.ThermalState.Tip}" ToolTip="{loc:Localized Reading.ThermalState.Tip}">
+            <Border Margin="0,0,8,8" Padding="12,9,12,11" BorderThickness="1" CornerRadius="{StaticResource RadiusMd}"
+                    Background="{DynamicResource InsetBgBrush}" BorderBrush="{DynamicResource BorderBrush}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <TextBlock Text="{loc:Localized Shown.Label}" Style="{StaticResource CaptionText}" TextWrapping="Wrap"
+                               ToolTip="{loc:Localized Reading.SampleSource}" />
+                    <!-- Modelo do tipo de leitura: temperatura, rotação ou potência. -->
+                    <Image Grid.Column="1" Grid.RowSpan="3" Width="34" Height="34" Margin="6,0,-2,0" VerticalAlignment="Top"
+                           h:ThemeArt.Unit="{Binding Shown.Unit}" Style="{StaticResource SensorArtImage}" />
+                    <WrapPanel Grid.Row="1" Margin="0,2,0,0">
+                        <TextBlock Focusable="True" KeyboardNavigation.IsTabStop="True" VerticalAlignment="Center"
+                                   AutomationProperties.Name="{loc:Localized Shown.ThermalState.Tip}" ToolTip="{loc:Localized Shown.ThermalState.Tip}">
                             <TextBlock.Style>
                                 <Style TargetType="TextBlock" BasedOn="{StaticResource ThermalIcon}">
                                     <Setter Property="Visibility" Value="Collapsed" />
                                     <Style.Triggers>
-                                        <DataTrigger Binding="{Binding Reading.ThermalState.HasAlert}" Value="True">
+                                        <DataTrigger Binding="{Binding Shown.ThermalState.HasAlert}" Value="True">
                                             <Setter Property="Visibility" Value="Visible" />
                                         </DataTrigger>
-                                        <DataTrigger Binding="{Binding Reading.ThermalState.Level}" Value="Critical">
+                                        <DataTrigger Binding="{Binding Shown.ThermalState.Level}" Value="Critical">
                                             <Setter Property="Foreground" Value="{DynamicResource DangerTextBrush}" />
                                         </DataTrigger>
                                     </Style.Triggers>
                                 </Style>
                             </TextBlock.Style>
                         </TextBlock>
-                        <TextBlock Text="{loc:Localized Reading}" TextWrapping="Wrap" TextAlignment="Right"
-                                   Typography.NumeralAlignment="Tabular" AutomationProperties.HelpText="{loc:Localized Reading.ThermalState.Tip}">
+                        <TextBlock x:Name="ReadingNumber" TextWrapping="Wrap" Typography.NumeralAlignment="Tabular"
+                                   AutomationProperties.HelpText="{loc:Localized Shown.ThermalState.Tip}">
                             <TextBlock.Style>
-                                <Style TargetType="TextBlock" BasedOn="{StaticResource ThermalValue}">
-                                    <Setter Property="ToolTip" Value="{loc:Localized Reading.ThermalState.Tip}" />
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource TileValue}">
+                                    <Setter Property="h:ReadingValue.Text" Value="{loc:Localized Shown}" />
+                                    <Setter Property="AutomationProperties.Name" Value="{loc:Localized Shown}" />
+                                    <Setter Property="ToolTip" Value="{loc:Localized Shown.ThermalState.Tip}" />
                                     <Style.Triggers>
-                                        <DataTrigger Binding="{Binding Reading.ThermalState}" Value="{x:Null}">
+                                        <DataTrigger Binding="{Binding Shown.ThermalState}" Value="{x:Null}">
                                             <Setter Property="ToolTip" Value="{loc:Localized Reading.SampleSource}" />
                                         </DataTrigger>
+                                        <!-- Primeiras amostras: ainda não é uma falha de leitura. -->
+                                        <MultiDataTrigger>
+                                            <MultiDataTrigger.Conditions>
+                                                <Condition Binding="{Binding Shown.State}" Value="NoReading" />
+                                                <Condition Binding="{Binding DataContext.IsWarmingUp, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="True" />
+                                            </MultiDataTrigger.Conditions>
+                                            <Setter Property="h:ReadingValue.Text" Value="{loc:Loc Sensors.Reading.Loading}" />
+                                            <Setter Property="AutomationProperties.Name" Value="{loc:Loc Sensors.Reading.Loading}" />
+                                        </MultiDataTrigger>
                                     </Style.Triggers>
                                 </Style>
                             </TextBlock.Style>
                         </TextBlock>
-                    </StackPanel>
-                    <TextBlock Text="{loc:Localized Reading.ThermalState.Label}" Style="{StaticResource HideWhenEmpty}" FontSize="12"
-                               HorizontalAlignment="Right" TextAlignment="Right" TextWrapping="Wrap" MaxWidth="210" />
-                </StackPanel>
-                <ContentControl Grid.Row="2" Grid.ColumnSpan="2" Focusable="False">
-                    <ContentControl.Style>
-                        <Style TargetType="ContentControl">
-                            <Setter Property="Visibility" Value="Collapsed" />
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding DataContext.ShowDetails, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="True">
-                                    <Setter Property="Content" Value="{Binding}" />
-                                    <Setter Property="ContentTemplate" Value="{StaticResource SensorReadingDetailsTemplate}" />
-                                    <Setter Property="Visibility" Value="Visible" />
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </ContentControl.Style>
-                </ContentControl>
-                <ProgressBar Grid.Row="1" Grid.ColumnSpan="2" Maximum="100" Value="{Binding Reading.Percentage, TargetNullValue=0, Mode=OneWay}"
-                             Height="4" Margin="0,5,0,0" HorizontalAlignment="Stretch"
-                             IsTabStop="False" AutomationProperties.Name="{loc:Localized Reading.Label}">
-                    <ProgressBar.Style>
-                        <Style TargetType="ProgressBar" BasedOn="{StaticResource MeterProgressBar}">
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding Reading.Percentage}" Value="{x:Null}">
-                                    <Setter Property="Visibility" Value="Collapsed" />
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </ProgressBar.Style>
-                </ProgressBar>
-            </Grid>
+                    <TextBlock Text="{Binding (h:ReadingValue.Unit), ElementName=ReadingNumber}" Style="{StaticResource HideWhenEmpty}"
+                                   Margin="4,0,0,3" VerticalAlignment="Bottom" FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" />
+                    </WrapPanel>
+                    <TextBlock Grid.Row="2" FontSize="12" TextWrapping="Wrap">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock" BasedOn="{StaticResource HideWhenEmpty}">
+                                <Setter Property="Text" Value="{loc:Localized Shown.ThermalState.Label}" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Shown.ThermalState.Level}" Value="Normal">
+                                        <Setter Property="Text" Value="{loc:Loc Sensors.Thermal.Normal}" />
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                    <h:SegmentBar Grid.Row="3" Grid.ColumnSpan="2" Reading="{Binding Shown}" Margin="0,8,0,0" VerticalAlignment="Bottom"
+                                  AutomationProperties.Name="{loc:Localized Shown.Label}" />
+                    <ContentControl Grid.Row="4" Grid.ColumnSpan="2" Focusable="False">
+                        <ContentControl.Style>
+                            <Style TargetType="ContentControl">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding DataContext.ShowDetails, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="True">
+                                        <Setter Property="Content" Value="{Binding}" />
+                                        <Setter Property="ContentTemplate" Value="{StaticResource SensorReadingDetailsTemplate}" />
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </ContentControl.Style>
+                    </ContentControl>
+                </Grid>
+            </Border>
         </DataTemplate>
+        <ItemsPanelTemplate x:Key="ReadingTiles">
+            <h:TileGrid MinItemWidth="150" FillLastRow="True" />
+        </ItemsPanelTemplate>
     </UserControl.Resources>
     <Grid Margin="24,18,24,16">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
-        <StackPanel Margin="0,0,0,10">
-            <HeaderedContentControl Style="{StaticResource PageHeader}" Tag="{StaticResource Art.sensors}" Margin="0,0,0,8">
+        <StackPanel Margin="0,0,0,12">
+            <HeaderedContentControl Style="{StaticResource PageHeader}" Tag="{StaticResource Art.sensors}" Margin="0,0,0,10">
                 <HeaderedContentControl.Header>
                     <StackPanel>
                         <TextBlock Text="{loc:Loc UI.Sensors}" Style="{StaticResource PageTitleText}" />
@@ -136,14 +187,22 @@
                     </StackPanel>
                 </HeaderedContentControl.Header>
             </HeaderedContentControl>
-            <!-- Estado do monitoramento e hora da última leitura. -->
-            <Border Style="{StaticResource CardBorder}" Padding="14,10">
+            <!-- Estado do monitoramento, temperatura da CPU em destaque e ações; quebra em linhas em janelas estreitas. -->
+            <Border Style="{StaticResource CardBorder}" Padding="16,12">
                 <StackPanel>
-                    <TextBlock Text="{loc:Loc Sensors.Simple.Title}" Style="{StaticResource CardTitleText}" TextWrapping="Wrap" />
-                    <TextBlock Text="{loc:Localized MonitoringStatus, FormatKey=Sensors.Simple.Status}" FontWeight="SemiBold" Margin="0,4,0,0" />
-                    <TextBlock Text="{loc:Localized MonitoringDescription}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,3,0,0" />
-                    <WrapPanel Margin="0,10,0,0">
-                        <TextBlock Focusable="True" AutomationProperties.Name="{loc:Localized CpuAlert.Component}"
+                    <WrapPanel>
+                        <StackPanel MaxWidth="460" Margin="0,0,28,4" VerticalAlignment="Center">
+                            <TextBlock Text="{loc:Loc Sensors.Simple.Title}" Style="{StaticResource CardTitleText}" TextWrapping="Wrap" />
+                            <TextBlock Text="{loc:Localized MonitoringStatus, FormatKey=Sensors.Simple.Status}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,4,0,0" />
+                            <TextBlock Text="{loc:Localized MonitoringDescription}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,3,0,0" />
+                            <TextBlock Text="{loc:Localized Status}" Style="{StaticResource HideWhenEmpty}" TextWrapping="Wrap" Margin="0,3,0,0"
+                                       AutomationProperties.LiveSetting="Polite" />
+                        </StackPanel>
+                        <DockPanel Margin="0,0,28,4" VerticalAlignment="Center">
+                            <Image h:ThemeArt.Key="SensorArt.thermo" Width="52" Height="52" Margin="0,0,10,0" Style="{StaticResource SensorArtImage}" />
+                            <StackPanel VerticalAlignment="Center" MaxWidth="360">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Focusable="True" AutomationProperties.Name="{loc:Localized CpuAlert.Component}"
                                    AutomationProperties.HelpText="{loc:Localized CpuAlert.Help}" ToolTip="{loc:Localized CpuAlert.Help}">
                             <TextBlock.Style>
                                 <Style TargetType="TextBlock" BasedOn="{StaticResource ThermalIcon}">
@@ -158,11 +217,14 @@
                                 </Style>
                             </TextBlock.Style>
                         </TextBlock>
-                        <TextBlock Text="{loc:Loc Sensors.Thermal.CpuLabel}" FontWeight="SemiBold" Margin="0,0,5,0" />
-                        <TextBlock x:Name="CpuTemperatureValue" Text="{loc:Localized CpuTemperatureText}" Margin="0,0,10,0">
+                                    <TextBlock Text="{loc:Loc Sensors.Thermal.CpuLabel}" Style="{StaticResource CaptionText}" />
+                                </StackPanel>
+                                <TextBlock x:Name="CpuTemperatureValue" Text="{loc:Localized CpuTemperatureText}" TextWrapping="Wrap">
                             <TextBlock.Style>
                                 <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
                                     <Setter Property="FontWeight" Value="SemiBold" />
+                                    <Setter Property="FontFamily" Value="{StaticResource FontDisplay}" />
+                                    <Setter Property="FontSize" Value="26" />
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding CpuThermalLevel}" Value="Low">
                                             <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}" />
@@ -177,20 +239,19 @@
                                 </Style>
                             </TextBlock.Style>
                         </TextBlock>
-                        <TextBlock Text="{loc:Localized CpuThermalLabel}" Style="{StaticResource HideWhenEmpty}" />
+                                <TextBlock Text="{loc:Localized CpuThermalLabel}" Style="{StaticResource HideWhenEmpty}" TextWrapping="Wrap" />
+                                <TextBlock Text="{loc:Localized CpuTemperatureExplanation}" Style="{StaticResource HideWhenEmpty}"
+                                           TextWrapping="Wrap" MaxWidth="300" HorizontalAlignment="Left" />
+                            </StackPanel>
+                        </DockPanel>
+                        <WrapPanel VerticalAlignment="Center">
+                            <Button Content="{loc:Loc Administrator.Restart}" Command="{Binding RestartAsAdministratorCommand}" Margin="0,0,8,4"
+                                    Visibility="{Binding CanRestartForSensors, Converter={StaticResource SensorVisibility}}" />
+                            <Button x:Name="SensorPauseButton" Content="{loc:Localized PauseLabel}" Command="{Binding TogglePauseCommand}"
+                                    MinWidth="96" Margin="0,0,8,4" />
+                            <Button Content="{loc:Loc Sensors.DiskDetails}" Click="OnShowDiskHealth" Margin="0,0,0,4" />
+                        </WrapPanel>
                     </WrapPanel>
-                    <TextBlock Text="{loc:Localized CpuTemperatureExplanation}" Style="{StaticResource HideWhenEmpty}"
-                               TextWrapping="Wrap" Margin="0,3,0,0" />
-                    <Button Content="{loc:Loc Administrator.Restart}" Command="{Binding RestartAsAdministratorCommand}"
-                            HorizontalAlignment="Left" Margin="0,8,0,0"
-                            Visibility="{Binding CanRestartForSensors, Converter={StaticResource SensorVisibility}}" />
-                    <TextBlock Text="{loc:Localized Status}" Style="{StaticResource HideWhenEmpty}" TextWrapping="Wrap"
-                               AutomationProperties.LiveSetting="Polite" />
-                <WrapPanel Margin="0,5,0,0">
-                    <Button x:Name="SensorPauseButton" Content="{loc:Localized PauseLabel}" Command="{Binding TogglePauseCommand}"
-                            MinWidth="96" Margin="0,0,6,4" />
-                    <Button Content="{loc:Loc Sensors.DiskDetails}" Click="OnShowDiskHealth" Margin="0,0,0,4" />
-                </WrapPanel>
                 </StackPanel>
             </Border>
         </StackPanel>
@@ -263,10 +324,27 @@
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
                 </StackPanel>
-                <ItemsControl x:Name="SensorGroups" ItemsSource="{Binding Rows}" Margin="0,0,-10,0" Focusable="False">
+                <!-- Antes do primeiro cartão: carregando, pausado ou sem leituras. -->
+                <Border Padding="18">
+                    <Border.Style>
+                        <Style TargetType="Border" BasedOn="{StaticResource CardBorder}">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding HasItems, ElementName=SensorGroups}" Value="False">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Border.Style>
+                    <StackPanel HorizontalAlignment="Center">
+                        <Image h:ThemeArt.Key="SensorArt.board" Width="96" Height="96" Opacity="0.75" Style="{StaticResource SensorArtImage}" />
+                        <TextBlock Text="{loc:Localized Status}" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Margin="0,8,0,0" />
+                    </StackPanel>
+                </Border>
+                <ItemsControl x:Name="SensorGroups" ItemsSource="{Binding Rows}" Margin="0,0,-12,0" Focusable="False">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>
-                            <h:TileGrid MinItemWidth="360" />
+                            <h:TileGrid MinItemWidth="360" Masonry="True" />
                         </ItemsPanelTemplate>
                     </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemContainerStyle>
@@ -284,41 +362,45 @@
                     </ItemsControl.ItemContainerStyle>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <Border Style="{StaticResource CardBorder}" Margin="0,0,10,10" Padding="18,14" VerticalAlignment="Top">
+                            <Border Style="{StaticResource CardBorder}" Margin="0,0,12,12" Padding="16,14,16,8" VerticalAlignment="Top">
                                 <StackPanel>
-                                    <DockPanel Margin="0,0,0,8">
-                                        <Image Source="{Binding Id, Converter={StaticResource SensorIcon}}" Style="{StaticResource ArtIcon}" Width="40" Height="40" Margin="0,0,12,0" />
-                                        <TextBlock Text="{loc:Localized Name}" Style="{StaticResource CardTitleText}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                                    <DockPanel Margin="0,0,0,12">
+                                        <Image h:ThemeArt.Key="{Binding Art}" Width="68" Height="68" Margin="0,0,14,0" Style="{StaticResource SensorArtImage}" />
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="{loc:Localized Name}" Style="{StaticResource CardTitleText}" TextWrapping="Wrap" />
+                                            <TextBlock Text="{loc:Localized ConditionLabel}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,3,0,0">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock" BasedOn="{StaticResource CaptionText}">
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding Condition}" Value="Unknown">
+                                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                            </DataTrigger>
+                                                            <DataTrigger Binding="{Binding Condition}" Value="Healthy">
+                                                                <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}" />
+                                                            </DataTrigger>
+                                                            <DataTrigger Binding="{Binding Condition}" Value="Attention">
+                                                                <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
+                                                            </DataTrigger>
+                                                            <DataTrigger Binding="{Binding Condition}" Value="Critical">
+                                                                <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
+                                        </StackPanel>
                                     </DockPanel>
-                                    <TextBlock Text="{loc:Localized ConditionLabel}" FontWeight="SemiBold" TextWrapping="Wrap">
-                                        <TextBlock.Style>
-                                            <Style TargetType="TextBlock" BasedOn="{StaticResource CaptionText}">
-                                                <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding Condition}" Value="Unknown">
-                                                        <Setter Property="Visibility" Value="Collapsed" />
-                                                    </DataTrigger>
-                                                    <DataTrigger Binding="{Binding Condition}" Value="Healthy">
-                                                        <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}" />
-                                                    </DataTrigger>
-                                                    <DataTrigger Binding="{Binding Condition}" Value="Attention">
-                                                        <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
-                                                    </DataTrigger>
-                                                    <DataTrigger Binding="{Binding Condition}" Value="Critical">
-                                                        <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
-                                                    </DataTrigger>
-                                                </Style.Triggers>
-                                            </Style>
-                                        </TextBlock.Style>
-                                    </TextBlock>
-                                    <ItemsControl ItemsSource="{Binding Readings}" ItemTemplate="{StaticResource SensorReadingTemplate}" />
+                                    <ItemsControl ItemsSource="{Binding Readings}" ItemTemplate="{StaticResource SensorReadingTemplate}"
+                                                  ItemsPanel="{StaticResource ReadingTiles}" Margin="0,0,-8,0" Focusable="False" />
                                     <StackPanel Visibility="{Binding HasTechnicalReadings, Converter={StaticResource SensorVisibility}}">
                                         <TextBlock Text="{loc:Loc Advanced.TechnicalBoard}" FontWeight="SemiBold" TextWrapping="Wrap" />
                                         <TextBlock Text="{loc:Loc Advanced.TechnicalWarning}" Style="{StaticResource CaptionText}"
                                                    TextWrapping="Wrap" Margin="0,3,0,7" />
-                                        <ItemsControl ItemsSource="{Binding TechnicalReadings}" ItemTemplate="{StaticResource SensorReadingTemplate}" />
+                                        <ItemsControl ItemsSource="{Binding TechnicalReadings}" ItemTemplate="{StaticResource SensorReadingTemplate}"
+                                                      ItemsPanel="{StaticResource ReadingTiles}" Margin="0,0,-8,0" Focusable="False" />
                                     </StackPanel>
                                     <StackPanel Visibility="{Binding HasCpuCoreReadings, Converter={StaticResource SensorVisibility}}">
-                                        <Button x:Name="CpuCoresToggle" HorizontalAlignment="Left" Margin="0,4,0,0"
+                                        <Button x:Name="CpuCoresToggle" HorizontalAlignment="Left" Margin="0,0,0,8"
                                                 Command="{Binding DataContext.ToggleCpuCoresCommand, RelativeSource={RelativeSource AncestorType=UserControl}}">
                                             <Button.Style>
                                                 <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
@@ -331,10 +413,26 @@
                                                 </Style>
                                             </Button.Style>
                                         </Button>
-                                        <ItemsControl x:Name="CpuCoreReadings" ItemsSource="{Binding CpuCoreReadings}"
-                                                      ItemTemplate="{StaticResource SensorReadingTemplate}" Margin="0,7,0,0"
-                                                      Visibility="{Binding DataContext.ShowCpuCores, RelativeSource={RelativeSource AncestorType=UserControl},
-                                                                           Converter={StaticResource SensorVisibility}}" />
+                                        <!-- Os núcleos só viram controles quando pedidos. -->
+                                        <ItemsControl x:Name="CpuCoreReadings" h:ThemeArt.Compact="True" ItemTemplate="{StaticResource SensorReadingTemplate}"
+                                                      Margin="0,0,-8,0" Focusable="False">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <h:TileGrid MinItemWidth="118" />
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.Style>
+                                                <Style TargetType="ItemsControl">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding DataContext.ShowCpuCores, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="True">
+                                                            <Setter Property="Visibility" Value="Visible" />
+                                                            <Setter Property="ItemsSource" Value="{Binding CpuCoreReadings}" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </ItemsControl.Style>
+                                        </ItemsControl>
                                     </StackPanel>
                                 </StackPanel>
                             </Border>

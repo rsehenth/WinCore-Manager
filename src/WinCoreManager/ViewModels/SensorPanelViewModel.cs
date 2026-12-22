@@ -121,7 +121,8 @@ public sealed partial class SensorPanelViewModel : ViewModelBase
     /// </summary>
     public ObservableCollection<SensorGroupRow> Rows { get; } = [];
 
-    partial void OnGroupsChanged(IReadOnlyList<SensorGroup> value) => SensorGroupRow.Reconcile(Rows, value);
+    partial void OnGroupsChanged(IReadOnlyList<SensorGroup> value) =>
+        SensorGroupRow.Reconcile(Rows, value.OrderBy(SensorGroupRow.Rank).ToArray());
 
     /// <summary>Linha ainda exibida; usada pela página para devolver o foco depois de uma atualização.</summary>
     internal bool Contains(SensorRow row) =>
