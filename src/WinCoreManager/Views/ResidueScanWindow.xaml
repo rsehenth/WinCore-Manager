@@ -168,6 +168,8 @@
                        Margin="8,0,0,0" Foreground="{DynamicResource TextSecondaryBrush}" />
             <Button Content="{loc:Loc Uninstaller.Review.ShowAllFolders}" Command="{Binding ClearFolderFilterCommand}"
                     Margin="8,0,0,0" Visibility="{Binding HasDirectoryFilter, Converter={StaticResource BoolToVis}}" />
+            <Button Content="{loc:Loc Uninstaller.Review.SelectFolderEligible}" Command="{Binding SelectFilteredFolderEligibleCommand}"
+                    Margin="8,0,0,0" Visibility="{Binding CanSelectFilteredFolderEligible, Converter={StaticResource BoolToVis}}" />
             <TextBlock Text="{loc:Localized DirectoryFilterText}" Margin="8,0,0,0" TextWrapping="Wrap"
                        VerticalAlignment="Center" Visibility="{Binding HasDirectoryFilter, Converter={StaticResource BoolToVis}}" />
         </WrapPanel>
@@ -195,6 +197,9 @@
                     <Button Content="{loc:Loc Uninstaller.Review.ShowFolderContents}" Margin="8,0,0,0"
                             Command="{Binding DataContext.ShowFolderContentsCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                             CommandParameter="{Binding}" Visibility="{Binding CanShowChildren, Converter={StaticResource BoolToVis}}" />
+                    <Button Content="{loc:Loc Uninstaller.Review.SelectFolderEligible}" Margin="8,0,0,0"
+                            Command="{Binding DataContext.SelectFolderEligibleCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                            CommandParameter="{Binding}" Visibility="{Binding CanSelectFolderEligible, Converter={StaticResource BoolToVis}}" />
                     <Button Content="{loc:Loc Uninstaller.Investigation.DeepScan}" Margin="8,0,0,0"
                             Command="{Binding DataContext.DeepenInvestigationCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                             CommandParameter="{Binding}" Visibility="{Binding CanDeepenInvestigation, Converter={StaticResource BoolToVis}}" />

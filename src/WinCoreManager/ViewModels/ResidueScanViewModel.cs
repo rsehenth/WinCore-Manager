@@ -32,15 +32,18 @@ public partial class ResidueItemRow : ObservableObject
     private readonly bool _postUninstall;
     private readonly ResidueConsentSession _consent = new();
     internal Func<ResidueItemRow, bool>? ConfirmAdditionalConsent { get; set; }
+    internal Func<string, int, int, bool, bool>? ConfirmFolderEligibleConsent { get; set; }
     public ResidueItem Item { get; }
     public string? UnavailableReason { get; }
+    internal string? UnavailableReasonKey { get; init; }
     public string ProgramName { get; }
     public string SelectionLabel => string.IsNullOrEmpty(ProgramName) ? Item.ConfirmationLocation : $"{ProgramName} · {Item.ConfirmationLocation}";
     public bool CanDeepenInvestigation => PostUninstallTarget is not null &&
         Item.Investigation is { DirectoryIdentity: not null } evidence &&
-        (evidence.Flags & (ResidueInspectionFlags.Incomplete | ResidueInspectionFlags.Mixed)) != 0 &&
+        (evidence.Flags.HasFlag(ResidueInspectionFlags.Incomplete) || HasIncompleteContent) &&
         (evidence.Flags & (ResidueInspectionFlags.Changed | ResidueInspectionFlags.Indirect |
-            ResidueInspectionFlags.Unreadable | ResidueInspectionFlags.OtherProduct | ResidueInspectionFlags.RestrictedPath)) == 0;
+            ResidueInspectionFlags.Unreadable | ResidueInspectionFlags.AccessDenied | ResidueInspectionFlags.InUse |
+            ResidueInspectionFlags.OtherProduct | ResidueInspectionFlags.RestrictedPath)) == 0;
     internal PostUninstallTarget? PostUninstallTarget { get; init; }
 
     public string ItemName
@@ -55,6 +58,9 @@ public partial class ResidueItemRow : ObservableObject
     }
 
     private int _containedCount;
+    private int _containedEligibleCount;
+    private int _containedBlockedCount;
+    private bool _hasIncompleteContent;
 
     /// <summary>Investigated items listed under this folder and shown only when its contents are opened.</summary>
     internal int ContainedCount
@@ -65,6 +71,41 @@ public partial class ResidueItemRow : ObservableObject
             if (SetProperty(ref _containedCount, value)) OnPropertyChanged(nameof(ItemTitle));
         }
     }
+
+    internal int ContainedEligibleCount
+    {
+        get => _containedEligibleCount;
+        set
+        {
+            if (SetProperty(ref _containedEligibleCount, value))
+            {
+                OnPropertyChanged(nameof(CanSelectFolderEligible));
+                OnPropertyChanged(nameof(Justification));
+            }
+        }
+    }
+
+    internal int ContainedBlockedCount
+    {
+        get => _containedBlockedCount;
+        set
+        {
+            if (SetProperty(ref _containedBlockedCount, value))
+                OnPropertyChanged(nameof(Justification));
+        }
+    }
+
+    internal bool HasIncompleteContent
+    {
+        get => _hasIncompleteContent;
+        set
+        {
+            if (SetProperty(ref _hasIncompleteContent, value))
+                OnPropertyChanged(nameof(CanDeepenInvestigation));
+        }
+    }
+
+    public bool CanSelectFolderEligible => CanShowChildren && !CanSelect && ContainedEligibleCount > 0;
 
     public string ItemTitle => ContainedCount > 0
         ? LocalizationService.Current.Format("Uninstaller.Review.ContainedItems", ItemName, ContainedCount) : ItemName;
@@ -85,10 +126,18 @@ public partial class ResidueItemRow : ObservableObject
 
     public string ProtectionStateLabel => Item.Policy is { } decision
         ? decision.CanSelect && UnavailableReason is not null
-            ? LocalizationService.Source("Uninstaller.Ownership.Class.Unavailable")
+            ? UnavailableStateLabel(UnavailableReasonKey)
             : decision.Label
         : _postUninstall && Item.Confidence != ResidueConfidence.Protected
         ? $"{SelectionStateLabel}\n{Item.ConfidenceLabel}" : SelectionStateLabel;
+
+    private static string UnavailableStateLabel(string? key) => key switch
+    {
+        "Uninstaller.Selective.MachineElevation" => LocalizationService.Source("Uninstaller.Ownership.Class.RequiresAdmin"),
+        "Uninstaller.Selective.MachineEvidence" => LocalizationService.Source("Uninstaller.Ownership.Class.MissingEvidence"),
+        "Uninstaller.Selective.ElevatedUserScope" => LocalizationService.Source("Uninstaller.Ownership.Class.UserSessionRequired"),
+        _ => LocalizationService.Source("Uninstaller.Ownership.Class.Unavailable"),
+    };
 
     /// <summary>
     /// Verdadeiro quando o item é pasta de ProgramData elegível à rota supervisionada
@@ -156,6 +205,9 @@ public partial class ResidueItemRow : ObservableObject
                     .Prepend(decision.Explanation);
                 if (decision.CanSelect && !SelectiveExecutionAvailable && UnavailableReason is null)
                     reasons = reasons.Append(localization[ResiduePolicyDecision.PendingExecutor]);
+                if (!CanSelect && Category == ResidueCategory.Folder && ContainedEligibleCount > 0)
+                    reasons = reasons.Append(localization.Format("Uninstaller.Review.FolderPartialSummary",
+                        ContainedEligibleCount, ContainedBlockedCount));
             }
             return string.Join(" · ", reasons.Distinct(StringComparer.Ordinal));
         }
@@ -191,6 +243,16 @@ public partial class ResidueItemRow : ObservableObject
         if (Item.Policy is not { } decision) return true;
         var confirmed = decision.RequiresAdditionalConsent && ConfirmAdditionalConsent?.Invoke(this) == true;
         return _consent.Grant(Item, confirmed);
+    }
+
+    internal bool SelectWithApprovedConsent()
+    {
+        if (!CanSelect) return false;
+        if (_isSelected) return true;
+        if (Item.Policy is { } decision && !_consent.Grant(Item, decision.RequiresAdditionalConsent))
+            return false;
+        SetProperty(ref _isSelected, true, nameof(IsSelected));
+        return true;
     }
 }
 
@@ -263,7 +325,17 @@ public partial class ResidueScanViewModel : ViewModelBase
     private Func<PostUninstallTarget, CancellationToken, Task<PostUninstallReview>>? _postUninstallBatchValidation;
     private TryReserveOperation? _reservePostUninstallCleanup;
     private IReadOnlyList<PostUninstallReview> _currentPostUninstallReviews = [];
-    internal Func<PostUninstallTarget, Action<ResidueScanProgress>?, CancellationToken, Task<PostUninstallReview>>? RescanInvestigation { get; set; }
+    private Func<PostUninstallTarget, Action<ResidueScanProgress>?, CancellationToken, Task<PostUninstallReview>>? _rescanInvestigation;
+    internal Func<PostUninstallTarget, Action<ResidueScanProgress>?, CancellationToken, Task<PostUninstallReview>>? RescanInvestigation
+    {
+        get => _rescanInvestigation;
+        set
+        {
+            if (ReferenceEquals(_rescanInvestigation, value)) return;
+            _rescanInvestigation = value;
+            DeepenInvestigationCommand.NotifyCanExecuteChanged();
+        }
+    }
     private bool _isBatchPostUninstall;
     private int _initialEligibleCount;
     private int _initialNonEligibleCount;
@@ -420,13 +492,18 @@ public partial class ResidueScanViewModel : ViewModelBase
             var machine = SelectiveExecution?.HasMachineEvidence(review.Target);
             var next = Rows.Where(item => !ReferenceEquals(item.PostUninstallTarget, previous))
                 .Concat(review.Items.Select(item => ReviewedRow(review.Target, item, machine)))
-                .Concat(review.NonEligibleItems.Select(item => new ResidueItemRow(item,
-                    programName: review.Target.Program.Name, postUninstall: true) { PostUninstallTarget = review.Target }))
+                .Concat(review.NonEligibleItems.Select(item =>
+                {
+                    var reason = item.Policy is null ? item.Justifications.FirstOrDefault() ?? LocalizationService.Source("Uninstaller.Residue.ProtectedLocation") : null;
+                    return new ResidueItemRow(item, unavailableReason: reason, programName: review.Target.Program.Name, postUninstall: true) { PostUninstallTarget = review.Target };
+                }))
                 .ToArray();
             Rows.ReplaceAll(next);
             HookRowEvents();
             SetRegistryCoverage(_currentPostUninstallReviews);
-            StatusText = review.Status;
+            StatusText = _isBatchPostUninstall
+                ? string.Join("\n\n", _currentPostUninstallReviews.Select(current => current.Status))
+                : review.Status;
             _initialEligibleCount = _currentPostUninstallReviews.Sum(current => current.Items.Count);
             _initialNonEligibleCount = _currentPostUninstallReviews.Sum(current => current.NonEligibleItems.Count);
             RecountSelected();
@@ -459,6 +536,7 @@ public partial class ResidueScanViewModel : ViewModelBase
             programName: target.Program.Name, postUninstall: true)
         {
             PostUninstallTarget = target,
+            UnavailableReasonKey = runtimeReason,
             SelectiveExecutionAvailable = SelectiveExecution is not null && item.Policy is not null && runtimeReason is null,
         };
     }
@@ -528,13 +606,33 @@ public partial class ResidueScanViewModel : ViewModelBase
             if (!row.Item.IsRegistry && row.Category == ResidueCategory.Folder)
                 _listedFolderRows.TryAdd(row.Item.Location, row);
         var contained = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        var eligible = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        var blocked = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        var incomplete = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var row in Rows)
+        {
+            var isIncomplete = row.Item.Investigation?.Flags.HasFlag(ResidueInspectionFlags.Incomplete) == true;
             for (var parent = row.Item.Investigation?.Parent; parent is not null && _listedFolderRows.ContainsKey(parent);
                  parent = Path.GetDirectoryName(parent))
+            {
                 contained[parent] = contained.GetValueOrDefault(parent) + 1;
+                if (row.CanSelect) eligible[parent] = eligible.GetValueOrDefault(parent) + 1;
+                else blocked[parent] = blocked.GetValueOrDefault(parent) + 1;
+                if (isIncomplete) incomplete.Add(parent);
+            }
+        }
         foreach (var row in Rows)
-            row.ContainedCount = !row.Item.IsRegistry && row.Category == ResidueCategory.Folder
-                ? contained.GetValueOrDefault(row.Item.Location) : 0;
+        {
+            var isFolder = !row.Item.IsRegistry && row.Category == ResidueCategory.Folder;
+            row.ContainedCount = isFolder ? contained.GetValueOrDefault(row.Item.Location) : 0;
+            row.ContainedEligibleCount = isFolder ? eligible.GetValueOrDefault(row.Item.Location) : 0;
+            row.ContainedBlockedCount = isFolder ? blocked.GetValueOrDefault(row.Item.Location) : 0;
+            row.HasIncompleteContent = isFolder && incomplete.Contains(row.Item.Location);
+        }
+        OnPropertyChanged(nameof(CanSelectFilteredFolderEligible));
+        SelectFolderEligibleCommand.NotifyCanExecuteChanged();
+        SelectFilteredFolderEligibleCommand.NotifyCanExecuteChanged();
+        DeepenInvestigationCommand.NotifyCanExecuteChanged();
     }
 
     private void FlushDeferredGrouping()
@@ -583,6 +681,7 @@ public partial class ResidueScanViewModel : ViewModelBase
     public ObservableCollection<QuarantineEntryRow> QuarantineEntries { get; } = [];
 
     internal Func<ResidueItemRow, bool>? ConfirmAdditionalConsent { get; set; }
+    internal Func<string, int, int, bool, bool>? ConfirmFolderEligibleConsent { get; set; }
 
     public bool HasRows => Rows.Count > 0;
 
@@ -630,6 +729,9 @@ public partial class ResidueScanViewModel : ViewModelBase
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasQuarantineEntries))]
+    [NotifyCanExecuteChangedFor(nameof(DeepenInvestigationCommand))]
+    [NotifyCanExecuteChangedFor(nameof(SelectFolderEligibleCommand))]
+    [NotifyCanExecuteChangedFor(nameof(SelectFilteredFolderEligibleCommand))]
     private bool _isBusy;
 
     /// <summary>Somente itens elegíveis são marcados (nunca ambíguos, protegidos ou de baixa confiança).</summary>
@@ -683,18 +785,32 @@ public partial class ResidueScanViewModel : ViewModelBase
             OnPropertyChanged();
             RemoveResidueCommand.NotifyCanExecuteChanged();
             DeepenInvestigationCommand.NotifyCanExecuteChanged();
+            SelectFolderEligibleCommand.NotifyCanExecuteChanged();
         }
     }
 
     /// <summary>
     /// Estado vazio da aba de arquivos: distingue nada encontrado de itens encontrados, mas
-    /// todos protegidos ou ambíguos.
+    /// todos protegidos, indisponíveis ou ambíguos.
     /// </summary>
-    public string FilesEmptyMessage => ProgramStillInstalled
-        ? LocalizationService.Source("Message.AppStillInstalledNoResidues")
-        : FileCount == 0
-        ? LocalizationService.Source(_partialFileCoverage ? "Uninstaller.Review.FilesEmptyPartial" : "ResidueAdvanced.FilesEmpty")
-        : LocalizationService.Source("ResidueAdvanced.FilesProtectedOnly0", FileCount);
+    public string FilesEmptyMessage
+    {
+        get
+        {
+            if (ProgramStillInstalled)
+                return LocalizationService.Source("Message.AppStillInstalledNoResidues");
+            if (FileCount == 0)
+                return LocalizationService.Source(_partialFileCoverage ? "Uninstaller.Review.FilesEmptyPartial" : "ResidueAdvanced.FilesEmpty");
+            var unavailableCount = Rows.Count(row => !row.Item.IsRegistry && !row.CanSelect &&
+                (row.UnavailableReason is not null || row.Item.Policy?.Classification == ResiduePolicyClass.Unavailable));
+            var protectedCount = Rows.Count(row => !row.Item.IsRegistry && !row.CanSelect &&
+                (row.Item.Policy?.Classification == ResiduePolicyClass.Protected ||
+                 row.Item.Policy is null && row.Item.Confidence == ResidueConfidence.Protected));
+            if (unavailableCount > 0 && protectedCount == 0)
+                return LocalizationService.Source("Uninstaller.Review.FilesUnavailableOnly", unavailableCount);
+            return LocalizationService.Source("ResidueAdvanced.FilesProtectedOnly0", FileCount);
+        }
+    }
 
     /// <summary>
     /// Estado vazio da aba de Registro, distinguindo: nenhum resíduo encontrado; chaves
@@ -836,6 +952,8 @@ public partial class ResidueScanViewModel : ViewModelBase
     public bool HasDirectoryFilter => _directoryFilter is not null;
     public string DirectoryFilterText => _directoryFilter is null ? string.Empty :
         LocalizationService.Current.Format("Uninstaller.Review.FilteredFolder", _directoryFilter);
+    public bool CanSelectFilteredFolderEligible => !IsBusy && _directoryFilter is { } path &&
+        _listedFolderRows.TryGetValue(path, out var folder) && folder.CanSelectFolderEligible;
 
     [RelayCommand]
     private void ShowFolderContents(ResidueItemRow? row)
@@ -844,6 +962,8 @@ public partial class ResidueScanViewModel : ViewModelBase
         _directoryFilter = path;
         OnPropertyChanged(nameof(HasDirectoryFilter));
         OnPropertyChanged(nameof(DirectoryFilterText));
+        OnPropertyChanged(nameof(CanSelectFilteredFolderEligible));
+        SelectFilteredFolderEligibleCommand.NotifyCanExecuteChanged();
         RefreshFilter();
     }
 
@@ -853,7 +973,80 @@ public partial class ResidueScanViewModel : ViewModelBase
         _directoryFilter = null;
         OnPropertyChanged(nameof(HasDirectoryFilter));
         OnPropertyChanged(nameof(DirectoryFilterText));
+        OnPropertyChanged(nameof(CanSelectFilteredFolderEligible));
+        SelectFilteredFolderEligibleCommand.NotifyCanExecuteChanged();
         RefreshFilter();
+    }
+
+    private bool CanSelectFolderEligible(ResidueItemRow? row) =>
+        !IsBusy && row is { CanSelectFolderEligible: true } && Rows.Contains(row);
+
+    [RelayCommand(CanExecute = nameof(CanSelectFolderEligible))]
+    private void SelectFolderEligible(ResidueItemRow? folder)
+    {
+        if (!CanSelectFolderEligible(folder) || folder is null) return;
+        SelectEligibleUnderFolder(folder.Item.Location);
+    }
+
+    [RelayCommand(CanExecute = nameof(CanSelectFilteredFolderEligible))]
+    private void SelectFilteredFolderEligible()
+    {
+        if (!CanSelectFilteredFolderEligible || _directoryFilter is null) return;
+        SelectEligibleUnderFolder(_directoryFilter);
+    }
+
+    private void SelectEligibleUnderFolder(string folderPath)
+    {
+        if (!ResiduePathRules.TryNormalize(folderPath, out var normalizedFolder)) return;
+        var descendants = Rows.Where(row => !row.Item.IsRegistry &&
+                !string.Equals(row.Item.Location, normalizedFolder, StringComparison.OrdinalIgnoreCase) &&
+                ResiduePathRules.IsSameOrUnder(row.Item.Location, normalizedFolder))
+            .OrderBy(row => row.Item.Location.Length)
+            .ToArray();
+
+        // Top-down minimal non-overlapping cover: pick whole eligible subfolders, otherwise descend into eligible children.
+        var toSelect = new List<ResidueItemRow>();
+        foreach (var candidate in descendants)
+        {
+            if (!candidate.CanSelect) continue;
+            if (HasSelectedOverlap(candidate, toSelect)) continue;
+            toSelect.Add(candidate);
+        }
+        if (toSelect.Count == 0) return;
+
+        var needsConsent = toSelect.Any(row => row.Item.Policy?.RequiresAdditionalConsent == true);
+        if (needsConsent)
+        {
+            var eligibleTotal = descendants.Count(row => row.CanSelect);
+            var blockedTotal = descendants.Count(row => !row.CanSelect);
+            var hasInconclusive = toSelect.Any(row => row.Item.Policy?.Classification == ResiduePolicyClass.Inconclusive);
+            var approved = ConfirmFolderEligibleConsent is { } confirmFolder
+                ? confirmFolder(normalizedFolder, eligibleTotal, blockedTotal, hasInconclusive)
+                : ConfirmAdditionalConsent?.Invoke(toSelect[0]) == true;
+            if (!approved) return;
+        }
+
+        _bulkSelecting = true;
+        try
+        {
+            var existingSelected = Rows.Where(row => row.IsSelected).ToArray();
+            foreach (var chosen in toSelect)
+            {
+                foreach (var other in existingSelected)
+                {
+                    if (other != chosen && other.IsSelected &&
+                        (chosen.Item.Policy is not null || other.Item.Policy is not null) &&
+                        ResidueOwnershipPolicy.Overlaps(chosen.Item, other.Item))
+                        other.IsSelected = false;
+                }
+                chosen.SelectWithApprovedConsent();
+            }
+        }
+        finally
+        {
+            _bulkSelecting = false;
+        }
+        RecountSelected();
     }
 
     internal bool FilterRow(object item) => item is not ResidueItemRow row || InScope(row) && IsListedLevel(row);
@@ -1091,7 +1284,7 @@ public partial class ResidueScanViewModel : ViewModelBase
                 row.Item.Policy is null && row.Item.Confidence == ResidueConfidence.Protected);
             var inconclusive = Rows.Count(row => row.Item.Policy?.Classification == ResiduePolicyClass.Inconclusive ||
                 row.Item.Policy is null && !row.CanSelect && row.Item.Confidence != ResidueConfidence.Protected);
-            var consent = Rows.Count(row => row.Item.Policy?.RequiresAdditionalConsent == true);
+            var consent = Rows.Count(row => row.CanSelect && row.Item.Policy?.RequiresAdditionalConsent == true);
             return LocalizationService.Current.Format("Uninstaller.Review.SelectionSummary",
                 files.Count(row => row.Category == ResidueCategory.File), files.Count(row => row.Category == ResidueCategory.Folder),
                 selected.Count(row => row.Item.IsRegistry), size, protectedCount, inconclusive, consent);
@@ -1450,8 +1643,20 @@ public partial class ResidueScanViewModel : ViewModelBase
                     }
                     else if (result.Outcome == ResidueCleanupItemOutcome.SkippedInvalid) ++_sessionBlockedCount;
                     else if (result.Outcome == ResidueCleanupItemOutcome.SkippedCancelled) _sessionCanceled = true;
-                    // A partial tree stays listed: its remaining members were preserved and the removed ones are recoverable.
-                    else if (result.Outcome == ResidueCleanupItemOutcome.PartiallyRemoved) _sessionCanceled |= token.IsCancellationRequested;
+                    // A partial tree stays listed: prune members that already left disk so counts stay accurate.
+                    else if (result.Outcome == ResidueCleanupItemOutcome.PartiallyRemoved)
+                    {
+                        _sessionCanceled |= token.IsCancellationRequested;
+                        if (row.Item.Category == ResidueCategory.Folder)
+                        {
+                            foreach (var child in Rows.Where(child => !child.Item.IsRegistry &&
+                                ReferenceEquals(child.PostUninstallTarget, row.PostUninstallTarget) &&
+                                !string.Equals(child.Location, row.Location, StringComparison.OrdinalIgnoreCase) &&
+                                ResiduePathRules.IsSameOrUnder(child.Location, row.Location) &&
+                                !File.Exists(child.Location) && !Directory.Exists(child.Location)).ToArray())
+                                Rows.Remove(child);
+                        }
+                    }
                     else ++_sessionFailedCount;
                 }
             }

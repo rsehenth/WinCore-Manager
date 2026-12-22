@@ -28,9 +28,16 @@ public partial class ResidueScanWindow : Window
         _viewModel.ConfirmAdditionalConsent = row => LocalizedDialog.Confirm(this,
             LocalizationService.Current["Uninstaller.Ownership.ConfirmTitle"],
             LocalizationService.Current.Format("Uninstaller.Ownership.ConfirmBody", row.Location, row.ConsentExplanation));
+        _viewModel.ConfirmFolderEligibleConsent = (folder, eligibleCount, blockedCount, hasInconclusive) =>
+            LocalizedDialog.Confirm(this,
+                LocalizationService.Current["Uninstaller.Review.ConfirmFolderEligibleTitle"],
+                LocalizationService.Current.Format(
+                    hasInconclusive ? "Uninstaller.Review.ConfirmFolderEligibleBodyInconclusive" : "Uninstaller.Review.ConfirmFolderEligibleBody",
+                    folder, eligibleCount, blockedCount));
         Closed += (_, _) =>
         {
             _viewModel.ConfirmAdditionalConsent = null;
+            _viewModel.ConfirmFolderEligibleConsent = null;
             foreach (var row in _viewModel.Rows) row.IsSelected = false;
         };
     }
@@ -190,12 +197,11 @@ public partial class ResidueScanWindow : Window
 
     private void OnResultSelected(object sender, SelectionChangedEventArgs e)
     {
+        UpdateResultDetails();
         if (sender is DataGrid grid && _viewModel is not null)
         {
             _viewModel.SelectedResidueRow = grid.SelectedItem as ResidueItemRow;
         }
-
-        UpdateResultDetails();
     }
 
     private void UpdateResultDetails()

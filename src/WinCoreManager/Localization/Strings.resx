@@ -9720,4 +9720,21 @@ Reduz o tempo de espera dos submenus compatíveis. Não aumenta o desempenho do 
   <data name="Uninstaller.Investigation.Flag.InUse" xml:space="preserve"><value>Arquivo em uso por outro processo</value></data>
   <data name="Uninstaller.Selective.AccessDenied" xml:space="preserve"><value>Acesso negado pelo Windows ao abrir o item: {0}</value></data>
   <data name="Uninstaller.Selective.FileInUse" xml:space="preserve"><value>O arquivo está em uso por outro processo e não pôde ser movido: {0}</value></data>
+  <data name="Uninstaller.Ownership.Class.RequiresAdmin" xml:space="preserve"><value>Requer administrador</value></data>
+  <data name="Uninstaller.Ownership.Class.MissingEvidence" xml:space="preserve"><value>Sem evidência elevada</value></data>
+  <data name="Uninstaller.Ownership.Class.UserSessionRequired" xml:space="preserve"><value>Requer sessão do usuário</value></data>
+  <data name="Uninstaller.Review.SelectFolderEligible" xml:space="preserve"><value>Selecionar elegíveis desta pasta</value></data>
+  <data name="Uninstaller.Review.FolderPartialSummary" xml:space="preserve"><value>{0} item(ns) elegível(is) · {1} protegido(s) ou indisponível(is) — abra o conteúdo ou selecione apenas os elegíveis</value></data>
+  <data name="Uninstaller.Review.ConfirmFolderEligibleTitle" xml:space="preserve"><value>Selecionar itens elegíveis da pasta</value></data>
+  <data name="Uninstaller.Review.ConfirmFolderEligibleBody" xml:space="preserve"><value>{0}
+
+Serão selecionados {1} item(ns) elegível(is) dentro desta pasta. {2} item(ns) protegido(s) ou indisponível(is) permanecerão intactos. Os itens removidos irão para a quarentena e podem ser recuperados.
+
+Deseja selecionar estes itens nesta revisão?</value></data>
+  <data name="Uninstaller.Review.ConfirmFolderEligibleBodyInconclusive" xml:space="preserve"><value>{0}
+
+Serão selecionados {1} item(ns) elegível(is) com associação inconclusiva ou de dados do aplicativo dentro desta pasta. {2} item(ns) protegido(s) ou indisponível(is) permanecerão intactos. Confira o caminho antes de continuar; os itens removidos irão para a quarentena e podem ser recuperados.
+
+Deseja selecionar estes itens nesta revisão?</value></data>
+  <data name="Uninstaller.Review.FilesUnavailableOnly" xml:space="preserve"><value>Nenhum arquivo ou pasta selecionável nesta sessão ({0} indisponível(is) — consulte o motivo de cada item na lista).</value></data>
 </root>

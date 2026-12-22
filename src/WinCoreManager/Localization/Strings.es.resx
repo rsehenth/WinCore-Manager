@@ -16534,4 +16534,21 @@ Reduce el tiempo de espera de los submenús compatibles. No aumenta el rendimien
   <data name="Uninstaller.Investigation.Flag.InUse" xml:space="preserve"><value>Archivo en uso por otro proceso</value></data>
   <data name="Uninstaller.Selective.AccessDenied" xml:space="preserve"><value>Windows denegó el acceso al abrir el elemento: {0}</value></data>
   <data name="Uninstaller.Selective.FileInUse" xml:space="preserve"><value>Otro proceso está usando el archivo y no se pudo mover: {0}</value></data>
+  <data name="Uninstaller.Ownership.Class.RequiresAdmin" xml:space="preserve"><value>Requiere administrador</value></data>
+  <data name="Uninstaller.Ownership.Class.MissingEvidence" xml:space="preserve"><value>Sin evidencia elevada</value></data>
+  <data name="Uninstaller.Ownership.Class.UserSessionRequired" xml:space="preserve"><value>Requiere sesión de usuario</value></data>
+  <data name="Uninstaller.Review.SelectFolderEligible" xml:space="preserve"><value>Seleccionar elegibles de esta carpeta</value></data>
+  <data name="Uninstaller.Review.FolderPartialSummary" xml:space="preserve"><value>{0} elemento(s) elegible(s) · {1} protegido(s) o no disponible(s) — abra el contenido o seleccione solo los elegibles</value></data>
+  <data name="Uninstaller.Review.ConfirmFolderEligibleTitle" xml:space="preserve"><value>Seleccionar elementos elegibles de la carpeta</value></data>
+  <data name="Uninstaller.Review.ConfirmFolderEligibleBody" xml:space="preserve"><value>{0}
+
+Se seleccionarán {1} elemento(s) elegible(s) dentro de esta carpeta. {2} elemento(s) protegido(s) o no disponible(s) permanecerán intactos. Los elementos eliminados van a cuarentena y se pueden restaurar.
+
+¿Desea seleccionar estos elementos en esta revisión?</value></data>
+  <data name="Uninstaller.Review.ConfirmFolderEligibleBodyInconclusive" xml:space="preserve"><value>{0}
+
+Se seleccionarán {1} elemento(s) elegible(s) con asociación no concluyente o de datos de la aplicación dentro de esta carpeta. {2} elemento(s) protegido(s) o no disponible(s) permanecerán intactos. Revise la ruta antes de continuar; los elementos eliminados van a cuarentena y se pueden restaurar.
+
+¿Desea seleccionar estos elementos en esta revisión?</value></data>
+  <data name="Uninstaller.Review.FilesUnavailableOnly" xml:space="preserve"><value>Ningún archivo o carpeta es seleccionable en esta sesión ({0} no disponible(s) — consulte el motivo de cada elemento en la lista).</value></data>
 </root>

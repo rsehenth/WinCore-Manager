@@ -203,6 +203,219 @@ public partial class ResidueScanViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task KStudioEquivalentInElevatedDualStoreIsSelectableRemovedAndRestoredWithHashIntegrity()
+    {
+        var roaming = Directory.CreateDirectory(Path.Combine(_env.Roaming, "KStudio")).FullName;
+        var cache = Directory.CreateDirectory(Path.Combine(roaming, "Cache")).FullName;
+        var profiles = Directory.CreateDirectory(Path.Combine(roaming, "Profiles")).FullName;
+        var originalHashes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        for (var i = 0; i < 40; i++)
+        {
+            var f = Path.Combine(cache, $"chunk_{i:D3}.bin");
+            var bytes = System.Text.Encoding.UTF8.GetBytes($"cache-payload-{i}");
+            File.WriteAllBytes(f, bytes);
+            originalHashes[f] = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes));
+        }
+        for (var i = 0; i < 40; i++)
+        {
+            var f = Path.Combine(profiles, $"profile_{i:D2}.json");
+            var bytes = System.Text.Encoding.UTF8.GetBytes($"{{\"idx\":{i}}}");
+            File.WriteAllBytes(f, bytes);
+            originalHashes[f] = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes));
+        }
+        for (var i = 0; i < 4; i++)
+        {
+            var f = Path.Combine(roaming, $"config_{i}.json");
+            var bytes = System.Text.Encoding.UTF8.GetBytes($"{{\"k\":{i}}}");
+            File.WriteAllBytes(f, bytes);
+            originalHashes[f] = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes));
+        }
+        var install = Directory.CreateDirectory(Path.Combine(_env.Local, "Programs", "KStudio")).FullName;
+        File.WriteAllText(Path.Combine(install, "KStudio.exe"), "exe");
+
+        var app = new InstalledProgram
+        {
+            Name = "KStudio",
+            Publisher = "Katoshi Produções / O Marco Digital",
+            DisplayVersion = "0.9.12.0",
+            Kind = ProgramKind.Msi,
+            MsiProductCode = Guid.NewGuid(),
+            MsiContext = 2,
+            RegistryPath = @"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{1D9F4D80-9DB1-433C-A48B-580C75486737}",
+            RegistryKeyName = "{1D9F4D80-9DB1-433C-A48B-580C75486737}",
+            Is64Bit = true,
+        };
+        var scanner = new PostUninstallResidues(_env.Rules, _reader, _quarantine, _ => false);
+        var target = Assert.Single(await scanner.CaptureAsync([app], default));
+        Directory.Delete(install, recursive: true);
+
+        var review = await scanner.ScanAsync(target, new FakeProgramInventory(), default);
+        var machineJournal = new SelectiveResidueJournal(Path.Combine(_env.Root, "ElevatedMachine"), null, machine: true)
+        {
+            TrustCurrentUserForTest = true,
+        };
+        var userJournal = new SelectiveResidueJournal(Path.Combine(_env.Root, "ElevatedUser"), null, machine: false);
+        var selective = new SelectiveResidueExecution(machineJournal, _env.Rules, new ResidueRegistryMutation(_env.Rules),
+            _history, (_, _) => true, elevated: true, machineEvidence: _ => true, userJournal: userJournal);
+
+        var vm = new ResidueScanViewModel(app, [], new FakeResidueAnalysisService(), _planner, _executor, _quarantine,
+            new ImmediateSynchronizationContext(), _env.Rules)
+        {
+            SelectiveExecution = selective,
+            ConfirmAdditionalConsent = _ => true,
+            ConfirmHandler = _ => Task.FromResult(true),
+        };
+        var opStore = new WinGetInterruptionStore(Path.Combine(_env.Root, "kstudio-ops"));
+        bool Reserve(PackageChangeKind kind, string name, out PackageChangeReservation? reservation)
+        {
+            reservation = new PackageChangeReservation(opStore.BeginExternal(kind, name), () => { });
+            return true;
+        }
+        vm.InitializePostUninstallReview(review, token => scanner.ScanAsync(target, new FakeProgramInventory(), token), Reserve);
+        vm.RescanInvestigation = (t, p, ct) => scanner.ScanAsync(t, new FakeProgramInventory(), p, ct);
+
+        Assert.Equal(87, vm.Rows.Count);
+        Assert.Equal(87, vm.Rows.Count(r => r.CanSelect));
+        Assert.False(vm.ShowFilesEmpty);
+        var folderRow = vm.Rows.Single(r => r.Location.Equals(roaming, StringComparison.OrdinalIgnoreCase));
+        Assert.Equal(86, folderRow.ContainedCount);
+        Assert.True(folderRow.CanSelect);
+        Assert.False(folderRow.CanDeepenInvestigation);
+        Assert.NotEqual(WinCoreManager.Localization.LocalizationService.Source("Uninstaller.Ownership.Class.Unavailable"), folderRow.ProtectionStateLabel);
+
+        folderRow.IsSelected = true;
+        Assert.True(folderRow.IsSelected);
+        Assert.Equal(1, vm.ExecutableSelectionCount);
+        await vm.CleanupSelectedCommand.ExecuteAsync(null);
+        Assert.False(Directory.Exists(roaming));
+        Assert.Empty(vm.Rows);
+
+        var receipt = Assert.Single(selective.GetReceipts());
+        var restored = selective.Restore(receipt.Id, default);
+        Assert.Equal(QuarantineRestoreStatus.Restored, restored.Status);
+        Assert.True(Directory.Exists(roaming));
+        foreach (var (path, expectedHash) in originalHashes)
+        {
+            Assert.True(File.Exists(path), $"Missing restored file: {path}");
+            Assert.Equal(expectedHash, Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(path))));
+        }
+    }
+
+    [Fact]
+    public async Task MixedFolderConsolidatedSelectionPicksEligibleSubtreeAndLeavesProtectedItemsUntouched()
+    {
+        var root = Directory.CreateDirectory(Path.Combine(_env.Roaming, "MixedSuite")).FullName;
+        var cache = Directory.CreateDirectory(Path.Combine(root, "Cache")).FullName;
+        for (var i = 0; i < 10; i++) File.WriteAllText(Path.Combine(cache, $"c{i}.bin"), $"data-{i}");
+        var cfg = Path.Combine(root, "settings.json");
+        File.WriteAllText(cfg, "{}");
+        var personal = Path.Combine(root, "invoice.pdf");
+        File.WriteAllText(personal, "keep");
+
+        var app = new InstalledProgram
+        {
+            Name = "MixedSuite", Publisher = "Vendor",
+            RegistryPath = @"HKEY_CURRENT_USER\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\MixedSuite",
+            RegistryKeyName = "MixedSuite", Is64Bit = true,
+        };
+        var scanner = new PostUninstallResidues(_env.Rules, _reader, _quarantine, _ => false);
+        var target = Assert.Single(await scanner.CaptureAsync([app], default));
+        var review = await scanner.ScanAsync(target, new FakeProgramInventory(), default);
+        var userJournal = new SelectiveResidueJournal(Path.Combine(_env.Root, "MixedUser"), null);
+        var selective = new SelectiveResidueExecution(userJournal, _env.Rules, new ResidueRegistryMutation(_env.Rules),
+            _history, (_, _) => true);
+
+        var consentPrompts = 0;
+        var vm = new ResidueScanViewModel(app, [], new FakeResidueAnalysisService(), _planner, _executor, _quarantine,
+            new ImmediateSynchronizationContext(), _env.Rules)
+        {
+            SelectiveExecution = selective,
+            ConfirmFolderEligibleConsent = (_, eligible, blocked, hasInconclusive) =>
+            {
+                consentPrompts++;
+                Assert.Equal(12, eligible);
+                Assert.Equal(1, blocked);
+                Assert.True(hasInconclusive);
+                return true;
+            },
+            ConfirmHandler = _ => Task.FromResult(true),
+        };
+        var opStore = new WinGetInterruptionStore(Path.Combine(_env.Root, "mixed-ops"));
+        bool Reserve(PackageChangeKind kind, string name, out PackageChangeReservation? reservation)
+        {
+            reservation = new PackageChangeReservation(opStore.BeginExternal(kind, name), () => { });
+            return true;
+        }
+        vm.InitializePostUninstallReview(review, token => scanner.ScanAsync(target, new FakeProgramInventory(), token), Reserve);
+
+        var rootRow = vm.Rows.Single(r => r.Location.Equals(root, StringComparison.OrdinalIgnoreCase));
+        var cacheRow = vm.Rows.Single(r => r.Location.Equals(cache, StringComparison.OrdinalIgnoreCase));
+        var cfgRow = vm.Rows.Single(r => r.Location.Equals(cfg, StringComparison.OrdinalIgnoreCase));
+        var personalRow = vm.Rows.Single(r => r.Location.Equals(personal, StringComparison.OrdinalIgnoreCase));
+
+        Assert.False(rootRow.CanSelect);
+        Assert.True(rootRow.CanSelectFolderEligible);
+        Assert.Equal(12, rootRow.ContainedEligibleCount);
+        Assert.Equal(1, rootRow.ContainedBlockedCount);
+
+        vm.SelectFolderEligibleCommand.Execute(rootRow);
+        Assert.Equal(1, consentPrompts);
+        Assert.True(cacheRow.IsSelected);
+        Assert.True(cfgRow.IsSelected);
+        Assert.False(personalRow.IsSelected);
+        Assert.Equal(2, vm.ExecutableSelectionCount);
+
+        await vm.CleanupSelectedCommand.ExecuteAsync(null);
+        Assert.False(Directory.Exists(cache));
+        Assert.False(File.Exists(cfg));
+        Assert.True(File.Exists(personal));
+        Assert.Equal("keep", File.ReadAllText(personal));
+    }
+
+    [Fact]
+    public async Task DeepenInvestigationCommandUpdatesCanExecuteAndResolvesIncompleteBranch()
+    {
+        var root = Directory.CreateDirectory(Path.Combine(_env.Local, "DeepApp")).FullName;
+        var deep = Directory.CreateDirectory(Path.Combine(root, "a", "b", "c", "d", "e", "f", "g", "h")).FullName;
+        var leaf = Path.Combine(deep, "trace.log");
+        File.WriteAllText(leaf, "trace");
+        var app = new InstalledProgram
+        {
+            Name = "DeepApp", Publisher = "Vendor",
+            RegistryPath = @"HKEY_CURRENT_USER\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\DeepApp",
+            RegistryKeyName = "DeepApp", Is64Bit = true,
+        };
+        var scanner = new PostUninstallResidues(_env.Rules, _reader, _quarantine, _ => false);
+        var target = Assert.Single(await scanner.CaptureAsync([app], default));
+        var review = await scanner.ScanAsync(target, new FakeProgramInventory(), default);
+
+        var vm = CreateViewModel(new FakeResidueAnalysisService());
+        vm.InitializePostUninstallReview(review, token => scanner.ScanAsync(target, new FakeProgramInventory(), token), null);
+        var rootRow = vm.Rows.Single(r => r.Location.Equals(root, StringComparison.OrdinalIgnoreCase));
+        Assert.True(rootRow.CanDeepenInvestigation);
+        Assert.False(vm.DeepenInvestigationCommand.CanExecute(rootRow));
+
+        var canExecuteChanges = 0;
+        vm.DeepenInvestigationCommand.CanExecuteChanged += (_, _) => canExecuteChanges++;
+        vm.RescanInvestigation = (t, p, ct) => scanner.ScanAsync(t, new FakeProgramInventory(), p, ct);
+        Assert.True(canExecuteChanges > 0);
+        Assert.True(vm.DeepenInvestigationCommand.CanExecute(rootRow));
+
+        vm.IsBusy = true;
+        Assert.False(vm.DeepenInvestigationCommand.CanExecute(rootRow));
+        var beforeIdle = canExecuteChanges;
+        vm.IsBusy = false;
+        Assert.True(canExecuteChanges > beforeIdle);
+        Assert.True(vm.DeepenInvestigationCommand.CanExecute(rootRow));
+
+        await vm.DeepenInvestigationCommand.ExecuteAsync(rootRow);
+        var updatedRoot = vm.Rows.Single(r => r.Location.Equals(root, StringComparison.OrdinalIgnoreCase));
+        Assert.True(updatedRoot.CanSelect);
+        Assert.False(updatedRoot.CanDeepenInvestigation);
+        Assert.Contains(vm.Rows, r => r.Location.Equals(leaf, StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
     public void MixedFolderFilterKeepsSelectionsAndExcludesSimilarSiblingPaths()
     {
         var program = Program();

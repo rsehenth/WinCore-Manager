@@ -9720,4 +9720,21 @@ Reduces the wait time for compatible submenus. It does not increase processor or
   <data name="Uninstaller.Investigation.Flag.InUse" xml:space="preserve"><value>File in use by another process</value></data>
   <data name="Uninstaller.Selective.AccessDenied" xml:space="preserve"><value>Windows denied access when opening the item: {0}</value></data>
   <data name="Uninstaller.Selective.FileInUse" xml:space="preserve"><value>The file is in use by another process and could not be moved: {0}</value></data>
+  <data name="Uninstaller.Ownership.Class.RequiresAdmin" xml:space="preserve"><value>Requires administrator</value></data>
+  <data name="Uninstaller.Ownership.Class.MissingEvidence" xml:space="preserve"><value>Missing elevated evidence</value></data>
+  <data name="Uninstaller.Ownership.Class.UserSessionRequired" xml:space="preserve"><value>Requires user session</value></data>
+  <data name="Uninstaller.Review.SelectFolderEligible" xml:space="preserve"><value>Select eligible in this folder</value></data>
+  <data name="Uninstaller.Review.FolderPartialSummary" xml:space="preserve"><value>{0} eligible item(s) · {1} protected or unavailable — open contents or select only eligible items</value></data>
+  <data name="Uninstaller.Review.ConfirmFolderEligibleTitle" xml:space="preserve"><value>Select eligible folder items</value></data>
+  <data name="Uninstaller.Review.ConfirmFolderEligibleBody" xml:space="preserve"><value>{0}
+
+{1} eligible item(s) inside this folder will be selected. {2} protected or unavailable item(s) will remain untouched. Removed items go to quarantine and can be restored.
+
+Select these items in this review?</value></data>
+  <data name="Uninstaller.Review.ConfirmFolderEligibleBodyInconclusive" xml:space="preserve"><value>{0}
+
+{1} eligible item(s) with inconclusive or app-data association inside this folder will be selected. {2} protected or unavailable item(s) will remain untouched. Check the path before continuing; removed items go to quarantine and can be restored.
+
+Select these items in this review?</value></data>
+  <data name="Uninstaller.Review.FilesUnavailableOnly" xml:space="preserve"><value>No file or folder is selectable in this session ({0} unavailable — check each item's reason in the list).</value></data>
 </root>
