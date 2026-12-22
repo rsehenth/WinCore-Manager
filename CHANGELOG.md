@@ -1,5 +1,75 @@
 # Changelog
 
+## 1.1.7 - Stable
+
+### English (EN-US)
+
+#### What's New
+
+- The Sensors page was redesigned: one card per component, with 3D models in the Light and Dark themes, large readings, and segmented meters for percentages and classified temperature levels.
+- New hardware symbols identify processor, memory, graphics, disk and traffic readings in Process Monitor and Benchmark.
+- New vector symbols show status on cards and lists, and identify each confirmation and review window.
+- Updates opens the failure review automatically after a batch with failures. You can turn this off in the review window or in Settings.
+- RustyFiles and Frame Rust were added to the App Center. Each one opens its official page for manual installation.
+
+#### Improvements
+
+- Dashboard is simpler: it keeps the real-time performance card and no longer has the carousel. Estimates and measured results remain in Benchmark.
+- Startup shows each source as soon as it is read and keeps unchanged rows when you return to the page.
+- The WMI integrity check shows its progress, result and last run time inside its own card.
+- Advanced Uninstaller finds more leftovers for name variants and publisher names, and tells apart files in use from access denied.
+- Advanced Uninstaller can select the eligible items of a partially protected folder with a single confirmation.
+- The updates table no longer has an ID column. The ID is still shown in the name tooltip and can be searched.
+
+#### Bug Fixes
+
+- When WinCore Manager runs as administrator, leftovers in your user profile can be selected, removed and recovered.
+- Advanced Uninstaller: the option to investigate a folder further now works, and selection counts match the listed items.
+- Ending a process tree no longer fails when helper processes start or close during the confirmation.
+- Portable update recovery works in installation folders with long paths, for updates started from version 1.1.7 or later.
+- Closing the app is no longer refused while the optional advanced sensor check is running.
+- "Continue in standard mode" now hides the card on Dashboard.
+- The Pause button in Process Monitor follows the app theme.
+
+#### Security
+
+- YamlDotNet was updated to 18.1.2 to address the GitHub advisory GHSA-r5w3-c3gf-w53h.
+- In administrator sessions, user and machine backups stay in separate stores, and a user backup record cannot restore into machine folders or `HKLM`.
+
+### Português Brasil (PT-BR)
+
+#### Novidades
+
+- A página Sensores foi redesenhada: um cartão por componente, com modelos 3D nos temas Claro e Escuro, leituras em destaque e medidores segmentados para porcentagens e níveis de temperatura classificados.
+- Novos símbolos de hardware identificam as leituras de processador, memória, vídeo, disco e tráfego no Monitor de Processos e no Benchmark.
+- Novos símbolos vetoriais indicam o estado em cartões e listas e identificam cada janela de confirmação e revisão.
+- Atualizações abre automaticamente a revisão de falhas ao fim de um lote com erros. É possível desativar essa abertura na própria janela ou em Configurações.
+- RustyFiles e Frame Rust entraram na Central de Apps. Cada um abre a página oficial para instalação manual.
+
+#### Melhorias
+
+- O Painel ficou mais simples: mantém o cartão de desempenho em tempo real e não tem mais o carrossel. Estimativas e resultados medidos continuam no Benchmark.
+- Inicializar mostra cada fonte assim que ela é lida e mantém as linhas inalteradas quando você volta à página.
+- A verificação de integridade WMI mostra andamento, resultado e horário da última execução no próprio cartão.
+- O Desinstalador Avançado encontra mais resíduos com variações de nome e de fabricante e diferencia arquivo em uso de acesso negado.
+- O Desinstalador Avançado permite selecionar, com uma única confirmação, os itens elegíveis de uma pasta parcialmente protegida.
+- A tabela de atualizações não tem mais a coluna ID. O ID continua na dica do nome e na pesquisa.
+
+#### Correções
+
+- Com o WinCore Manager como administrador, os resíduos do seu perfil de usuário podem ser selecionados, removidos e recuperados.
+- No Desinstalador Avançado, a opção de aprofundar a investigação de uma pasta volta a funcionar, e as contagens de seleção correspondem aos itens listados.
+- Finalizar uma árvore de processos não falha mais quando processos auxiliares abrem ou fecham durante a confirmação.
+- A recuperação de atualização da versão portátil funciona em pastas de instalação com caminhos longos, em atualizações iniciadas a partir da versão 1.1.7.
+- O fechamento do aplicativo não é mais recusado enquanto a verificação opcional dos sensores avançados está em andamento.
+- "Continuar no modo padrão" agora oculta o cartão no Painel.
+- O botão Pausar do Monitor de Processos segue o tema do aplicativo.
+
+#### Segurança
+
+- O YamlDotNet foi atualizado para a versão 18.1.2, em resposta ao alerta GHSA-r5w3-c3gf-w53h do GitHub.
+- Em sessões de administrador, os backups do usuário e da máquina ficam em armazenamentos separados, e um registro de backup do usuário não restaura itens em pastas da máquina nem em `HKLM`.
+
 ## 1.1.6 - Stable
 
 ### English (EN-US)

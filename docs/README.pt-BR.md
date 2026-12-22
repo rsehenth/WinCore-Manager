@@ -86,7 +86,7 @@ As únicas verificações que ele faz sozinho são a busca por atualizações do
 </table>
 </details>
 
-<sub>Capturas em português (Brasil) de uma compilação de desenvolvimento da 1.1.7, em modo de usuário padrão. Hardware, aplicativos, processos, endereços de rede e dados de disco são demonstrativos, e as barras de título do Windows foram omitidas. Selecione uma imagem para vê-la em tamanho real.</sub>
+<sub>Capturas em português (Brasil) da versão 1.1.7, em modo de usuário padrão. Hardware, aplicativos, processos, endereços de rede e dados de disco são demonstrativos, e as barras de título do Windows foram omitidas. Selecione uma imagem para vê-la em tamanho real.</sub>
 
 ## Funcionalidades
 

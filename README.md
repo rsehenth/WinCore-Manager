@@ -86,7 +86,7 @@ The only checks it runs on its own are looking for its own updates at startup (w
 </table>
 </details>
 
-<sub>Captured in English (United States) from a 1.1.7 development build, in standard user mode. Hardware, apps, processes, network addresses and disk figures are demonstration data, and Windows title bars are omitted. Select an image to see it at full size.</sub>
+<sub>Captured in English (United States) from version 1.1.7, in standard user mode. Hardware, apps, processes, network addresses and disk figures are demonstration data, and Windows title bars are omitted. Select an image to see it at full size.</sub>
 
 ## Features
 
