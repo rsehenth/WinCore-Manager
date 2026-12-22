@@ -77,7 +77,7 @@
                             <DataTrigger Binding="{Binding DataContext.IsAdministrator, RelativeSource={RelativeSource AncestorType=Window}}" Value="True">
                                 <Setter Property="Visibility" Value="Collapsed" />
                             </DataTrigger>
-                            <DataTrigger Binding="{Binding StandardModeCardDismissed}" Value="True">
+                            <DataTrigger Binding="{Binding DataContext.StandardModeCardDismissed, RelativeSource={RelativeSource AncestorType=Window}}" Value="True">
                                 <Setter Property="Visibility" Value="Collapsed" />
                             </DataTrigger>
                         </Style.Triggers>

@@ -109,6 +109,9 @@ public sealed partial class FunctionalRc4OperationsTests
                     button => button.Command == model.Settings.RestartAsAdministratorFromDashboardCommand);
                 Assert.Equal(!model.IsAdministrator, restart.IsVisible);
                 Assert.Single(Visuals<Button>(dashboard), button => button.Command == model.DismissStandardModeCardCommand);
+                model.DismissStandardModeCardCommand.Execute(null);
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                Assert.False(restart.IsVisible, "Dismissing the standard mode card must hide it.");
 
                 var appHub = model.Essentials.AppHub!;
                 await Visit(model.Essentials, () => appHub.RefreshCommand.ExecutionTask);

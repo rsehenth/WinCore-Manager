@@ -376,11 +376,12 @@
                            Style="{StaticResource CaptionText}" VerticalAlignment="Center" Margin="0,0,10,0" />
                 <ToggleButton x:Name="PauseToggle" Margin="0,0,6,0" IsChecked="{Binding Paused}" ToolTip="{loc:Loc ProcessMonitor.PauseHint}" MinWidth="86">
                     <ToggleButton.Style>
-                        <Style TargetType="ToggleButton" BasedOn="{StaticResource {x:Type ToggleButton}}">
+                        <Style TargetType="ToggleButton" BasedOn="{StaticResource AppButton}">
                             <Setter Property="Content" Value="{loc:Loc ProcessMonitor.Pause}" />
                             <Style.Triggers>
                                 <Trigger Property="IsChecked" Value="True">
                                     <Setter Property="Content" Value="{loc:Loc ProcessMonitor.Resume}" />
+                                    <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
                                 </Trigger>
                             </Style.Triggers>
                         </Style>
