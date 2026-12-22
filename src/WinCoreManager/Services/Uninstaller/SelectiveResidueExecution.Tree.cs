@@ -236,7 +236,8 @@ internal sealed partial class SelectiveResidueExecution
                 member.OwnerSid == operation.OwnerSid && member.OperationId == operation.OperationId &&
                 ResiduePathRules.IsSameOrUnder(member.Path, operation.Path))
             .OrderBy(member => member.Path.Length).ToArray();
-        if (members.Length == 0) throw FolderChanged();
+        // Each member must belong to the store that authorized the operation, not only the tree root.
+        if (members.Length == 0 || members.Any(member => !ReferenceEquals(JournalFor(member), store))) throw FolderChanged();
         var restoredDirectories = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         var pending = new List<QuarantineRestoreResult>();
         store.Save(operation with { State = SelectiveResidueState.Restoring });

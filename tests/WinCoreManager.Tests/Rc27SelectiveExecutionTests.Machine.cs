@@ -103,6 +103,53 @@ public sealed partial class Rc27SelectiveExecutionTests
         Assert.Equal("machine.dll", File.ReadAllText(machine.Item.Location));
     }
 
+    // The user store is writable by a standard token, so its receipts carry no authority over machine locations.
+    [Fact]
+    public async Task ForgedUserReceiptsNeverDriveTheElevatedSessionOutsideTheProfile()
+    {
+        const string unverified = "Message.TheOperationFailedOrCouldNotBeVerified";
+        var profile = FileChoice("profile.dll", parentRoot: _env.Roaming);
+        var machineFolder = Directory.CreateDirectory(Path.Combine(_env.ProgramFiles, "Victim")).FullName;
+        var userStore = Journal;
+        var elevated = new SelectiveResidueExecution(MachineJournal, _env.Rules, new ResidueRegistryMutation(_env.Rules),
+            _history, (_, _) => true, elevated: true, machineEvidence: _ => true, userJournal: userStore);
+        Assert.True((await Run(elevated, [profile], [profile.Item])).IsFullSuccess);
+        var genuine = Assert.Single(userStore.GetReceipts());
+        var operation = genuine with
+        {
+            Id = Guid.NewGuid(), Path = _env.Root, Category = ResidueCategory.Folder, Tree = true,
+        };
+        // Same payload and metadata as the genuine receipt; only the destination is edited.
+        var member = genuine with
+        {
+            TreeId = operation.Id, Path = Path.Combine(machineFolder, "profile.dll"),
+            ParentIdentity = ResidueFileGuard.ReadRecoveryIdentity(machineFolder, directory: true),
+        };
+        var alias = genuine with
+        {
+            Id = Guid.NewGuid(), Path = @"HKLM\SOFTWARE\Fixture", Category = ResidueCategory.RegistryKey,
+            PhysicalRegistryPath = @"\REGISTRY\MACHINE\SOFTWARE\Fixture", RegistryGuardStamp = 1,
+        };
+        using (userStore.Acquire())
+        {
+            userStore.Save(operation, first: true);
+            userStore.Save(member);
+            userStore.Save(alias, first: true);
+        }
+
+        var tree = elevated.Restore(operation.Id, default);
+        Assert.False(File.Exists(member.Path), tree.Message);
+        Assert.Equal(QuarantineRestoreStatus.Failed, tree.Status);
+        var registry = elevated.Restore(alias.Id, default);
+        Assert.Equal(QuarantineRestoreStatus.Failed, registry.Status);
+        Assert.Equal(WinCoreManager.Localization.LocalizationService.Source(unverified), registry.Message);
+
+        // The untouched receipt still restores the profile item.
+        using (userStore.Acquire()) userStore.Save(genuine);
+        Assert.Equal(QuarantineRestoreStatus.Restored, elevated.Restore(genuine.Id, default).Status);
+        Assert.True(File.Exists(profile.Item.Location));
+    }
+
     [Fact]
     public async Task EachModeRejectsTheOtherModesItems()
     {
@@ -356,4 +403,31 @@ public sealed partial class Rc27SelectiveExecutionTests
 
     [DllImport("advapi32.dll", CharSet = CharSet.Unicode)]
     private static extern int RegLoadAppKeyW(string file, out SafeRegistryHandle hive, int access, int options, int reserved);
+
+    [Fact]
+    public void ElevatedSessionListsLegacyBackupsWithTheReasonTheyCannotBeRecoveredThere()
+    {
+        var root = Path.Combine(_env.Root, "legacy-quarantine");
+        ResidueQuarantineService Legacy(bool elevated) => new(root, new FakeResidueRegistryReader(), new FakeResidueRegistryWriter(),
+            _env.Rules, isElevatedProcess: elevated);
+        var file = Path.Combine(_env.ProgramData, "legacy.log");
+        File.WriteAllText(file, "legacy");
+        Legacy(elevated: false).MoveToQuarantine(file, ResidueCategory.File, "Fixture", CancellationToken.None);
+        ResidueBackupEntry Listed(bool elevated) => Assert.Single(new ResidueBackupInventory(
+            Legacy(elevated), new FixtureSettings(Path.Combine(_env.Root, "data")), _env.Rules).Enumerate().Entries);
+
+        var standard = Listed(elevated: false);
+        Assert.Equal((true, true, null), (standard.CanRecover, standard.CanDiscard, standard.Detail));
+        var elevatedEntry = Listed(elevated: true);
+        Assert.Equal((false, false), (elevatedEntry.CanRecover, elevatedEntry.CanDiscard));
+        Assert.Equal(Localization.LocalizationService.Source("Message.WinCoreManagerIsRunningAsAnAdministratorQuarantine"), elevatedEntry.Detail);
+    }
+
+    [Fact]
+    public void StandardTokenCheckTellsUserFoldersFromAdministratorOnes()
+    {
+        Assert.True(MachineUninstallAcl.StandardTokenCanAddTo(_env.Root));
+        // An elevated runner without UAC has no separate standard token.
+        if (!Environment.IsPrivilegedProcess) Assert.False(MachineUninstallAcl.StandardTokenCanAddTo(Environment.SystemDirectory));
+    }
 }

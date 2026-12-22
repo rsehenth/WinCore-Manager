@@ -108,6 +108,7 @@ internal sealed partial class SelectiveResidueExecution
         using var pins = new WindowsStartupFileMove.DirectoryPins();
         pins.Pin(parent);
         store.PinPayloadRoot(pins, receipt.AlternateVolume);
+        EnsureMachinePath(store, receipt, parent, null);
         if (!IsAbsent(path) || ResidueFileGuard.ReadRecoveryIdentity(parent, directory: true) != receipt.ParentIdentity)
             return new(QuarantineRestoreStatus.ConflictDestinationExists, LocalizationService.Source(Conflict), null);
         ResidueFileGuard.VerifyCanRestoreFileIn(parent, restoreDirectory: true);

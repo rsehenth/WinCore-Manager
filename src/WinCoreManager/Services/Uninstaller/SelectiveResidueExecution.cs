@@ -612,7 +612,7 @@ internal sealed partial class SelectiveResidueExecution(
 
     private bool IsMachineReceipt(SelectiveResidueReceipt receipt) =>
         receipt.Category is ResidueCategory.RegistryKey or ResidueCategory.RegistryValue
-            ? receipt.Path.StartsWith("HKEY_LOCAL_MACHINE", StringComparison.OrdinalIgnoreCase)
+            ? ResidueRegistryMutation.IsMachineReceipt(receipt)
             : rules.IsMachineCleanupPath(receipt.Path) || receipt.MachineScope is not null;
 
     // Machine items strictly require elevation and the admin-only store; profile items require a user-scope store.
@@ -653,7 +653,15 @@ internal sealed partial class SelectiveResidueExecution(
             return;
         }
 
-        if (!store.Machine || store.TrustCurrentUserForTest || receipt.MachineScope is null && !requireProtectedPath) return;
+        if (!store.Machine)
+        {
+            // A standard token can edit the profile store and HKCU, so elevation adds no reach outside the profile.
+            if (elevated && !rules.IsInsideApprovedScope(parent, installLocation: null) &&
+                !MachineUninstallAcl.StandardTokenCanAddTo(parent))
+                throw new UnauthorizedAccessException(LocalizationService.Source("Uninstaller.Selective.VolumeTrust"));
+            return;
+        }
+        if (store.TrustCurrentUserForTest || receipt.MachineScope is null && !requireProtectedPath) return;
         const uint writeOrReplace = 0x000D0156;
         if (!WindowsRecycleRemover.IsAdministratorControlledChain(parent) ||
             path is not null && !MachineUninstallAcl.IsAdministratorControlled(MachineUninstallAcl.ReadFile(path),

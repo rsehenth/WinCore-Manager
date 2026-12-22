@@ -226,8 +226,9 @@ internal sealed class ResidueBackupInventory(
                 state,
                 entry.OriginalPath,
                 root,
-                canRecover && state == ResidueBackupState.Available,
-                CanDiscard: state == ResidueBackupState.Available));
+                canRecover && state == ResidueBackupState.Available && legacy.SessionRestriction is null,
+                CanDiscard: state == ResidueBackupState.Available && legacy.SessionRestriction is null,
+                Detail: legacy.SessionRestriction));
         }
     }
 
