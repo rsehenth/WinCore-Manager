@@ -32,6 +32,18 @@ public sealed class PortableRecoveryTests
         }
     }
 
+    [Fact]
+    public void Transaction_files_beyond_the_classic_path_limit_are_applied_and_recovered()
+    {
+        using var fixture = new Fixture(Path.Combine(new string('a', 90), new string('b', 60)));
+        Assert.True(Path.Combine(fixture.Transaction.Staging, PortablePackage.Manifest).Length > 260);
+
+        fixture.Interrupt("after");
+        fixture.Recover();
+
+        fixture.AssertRestored();
+    }
+
     [Theory]
     [InlineData("installed-manifest")]
     [InlineData("incoming-manifest")]
@@ -494,17 +506,17 @@ public sealed class PortableRecoveryTests
         // them and signs them with its own key inside its own transaction directory, as a freshly built fixture would.
         private static readonly Lazy<Fixture> Template = new(() =>
         {
-            var template = new Fixture(null);
+            var template = new Fixture(null, "portable");
             AppDomain.CurrentDomain.ProcessExit += (_, _) => template.Dispose();
             return template;
         });
 
-        public Fixture() : this(Template.Value) { }
+        public Fixture(string folder = "portable") : this(Template.Value, folder) { }
 
-        private Fixture(Fixture? template)
+        private Fixture(Fixture? template, string folder)
         {
             RealParent = Path.Combine(Scratch, "real");
-            Root = Path.Combine(RealParent, "portable");
+            Root = Path.Combine(RealParent, folder);
             Work = Path.Combine(Root, PortablePackage.WorkDirectory, Guid.NewGuid().ToString("N"));
             Transaction = new PortableUpdateTransaction(Root, Work);
             var zip = Path.Combine(Work, "release.zip");
@@ -517,7 +529,7 @@ public sealed class PortableRecoveryTests
             }
             else
             {
-                CopyTree(template.RealParent, RealParent);
+                CopyTree(template.Root, Root);
                 Directory.Move(Path.Combine(Root, PortablePackage.WorkDirectory, Path.GetFileName(template.Work)), Work);
                 foreach (var manifest in new[] { Path.Combine(Root, PortablePackage.Manifest), Path.Combine(Transaction.Staging, PortablePackage.Manifest) })
                     Sign(manifest, manifest + ".sig");
