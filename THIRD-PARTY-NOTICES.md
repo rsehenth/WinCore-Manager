@@ -38,7 +38,7 @@ UniGetUI's [`WinGetCliHelper.cs`](https://github.com/Devolutions/UniGetUI/blob/f
 | System.CodeDom, © Microsoft Corporation | 10.0.2 (SensorHost) | MIT | `System-CodeDom-*` |
 | SQLitePCLRaw (bundle, config, core, provider), © SourceGear, LLC | 3.0.5 | Apache-2.0 | `SQLitePCLRaw-LICENSE.txt` |
 | SQLite native library (`e_sqlite3.dll`, NuGet package `SQLite`) | 3.53.4 | Public domain | `SQLite-NuGet-LICENSE.txt` |
-| YamlDotNet, © Antoine Aubry and contributors | 18.1.0 | MIT | `YamlDotNet.LICENSE.txt` |
+| YamlDotNet, © Antoine Aubry and contributors | 18.1.2 | MIT | `YamlDotNet.LICENSE.txt` |
 | [LibreHardwareMonitorLib](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor/tree/3d331e3370efb858411f19511373eff65a218701) | 0.9.6 | MPL-2.0, with upstream third-party components | `LibreHardwareMonitorLib-LICENSE.txt`, `LibreHardwareMonitorLib-THIRD-PARTY-NOTICES.txt` |
 | [PawnIO.Modules](https://github.com/namazso/PawnIO.Modules/tree/0.1.6), copyright namazso and contributors | 0.1.6, signed modules embedded by LibreHardwareMonitor | LGPL-2.1-or-later | `PawnIO.Modules-LICENSE.txt` |
 | [DiskInfoToolkit](https://github.com/Blacktempel/DiskInfoToolkit/tree/25319eae5781e75bcf141e844ceab2afe94d40ea) and [RAMSPDToolkit-NDD](https://github.com/Blacktempel/RAMSPDToolkit/tree/3b47b960e0830fef344624ad5e389675d5f0a1ce) | 1.1.2 / 1.4.2 | MPL-2.0 | `DiskInfoToolkit-LICENSE.txt`, `RAMSPDToolkit-NDD-LICENSE.txt` |
