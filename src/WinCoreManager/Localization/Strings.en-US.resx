@@ -9706,4 +9706,5 @@ Reduces the wait time for compatible submenus. It does not increase processor or
   <data name="UpdatesDiagnostics.FailedCount" xml:space="preserve"><value>{0} updates failed. Select an app to see its details.</value></data>
   <data name="Settings.UpdateFailureReview" xml:space="preserve"><value>Show the review when an update fails</value></data>
   <data name="Settings.UpdateFailureReviewDescription" xml:space="preserve"><value>Opens the window with the reason and recommendation once the updates finish. When off, open the review from the Failed status in the Updates list.</value></data>
+  <data name="Maintenance.WmiReport.CheckedAt" xml:space="preserve"><value>Last checked at {0:HH:mm:ss}</value></data>
 </root>

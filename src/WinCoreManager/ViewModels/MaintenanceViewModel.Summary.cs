@@ -16,6 +16,24 @@ public partial class MaintenanceViewModel
 
     public MaintenanceSummaryDisplay SummaryDisplay => MaintenanceSummaryDisplay.Create(Summary);
 
+    /// <summary>The WMI check ends in moments and its card sits far below the shared progress card, so the card
+    /// itself reports the run and keeps the last result.</summary>
+    public bool IsCheckingWmi => IsRunning && Summary.ToolKey == Services.MaintenanceService.WmiVerifyRepositoryKey;
+
+    [ObservableProperty]
+    private LocalizedMessages? _wmiCheckResult;
+
+    [ObservableProperty]
+    private string _wmiCheckedAt = string.Empty;
+
+    partial void OnSummaryChanged(MaintenanceSummary value)
+    {
+        if (value.ToolKey != Services.MaintenanceService.WmiVerifyRepositoryKey) return;
+        var finished = value.Diagnostic.Finding is not (Empty or Running);
+        WmiCheckResult = finished ? new([.. SummaryDisplay.Status.Keys, .. SummaryDisplay.Result.Keys]) : null;
+        WmiCheckedAt = finished ? LocalizationService.Source("Maintenance.WmiReport.CheckedAt", DateTime.Now) : string.Empty;
+    }
+
     private void StartSummary(string key, string? title) => Summary = new(key, title, new(Running), []);
 
     private void FinishSummary(MaintenanceDiagnostic diagnostic) => Summary = Summary with { Diagnostic = diagnostic };

@@ -84,6 +84,7 @@ public partial class MaintenanceViewModel : ViewModelBase, IModuleActivitySource
     [NotifyCanExecuteChangedFor(nameof(RestartAdvancedStartupCommand))]
     [NotifyCanExecuteChangedFor(nameof(CancelCommand))]
     [NotifyPropertyChangedFor(nameof(ShowCancelButton))]
+    [NotifyPropertyChangedFor(nameof(IsCheckingWmi))]
     private bool _isRunning;
 
     [ObservableProperty]

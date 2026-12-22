@@ -16520,4 +16520,5 @@ Reduce el tiempo de espera de los submenús compatibles. No aumenta el rendimien
   <data name="UpdatesDiagnostics.FailedCount" xml:space="preserve"><value>{0} actualizaciones fallaron. Seleccione una aplicación para ver los detalles.</value></data>
   <data name="Settings.UpdateFailureReview" xml:space="preserve"><value>Mostrar la revisión cuando falle una actualización</value></data>
   <data name="Settings.UpdateFailureReviewDescription" xml:space="preserve"><value>Abre la ventana con el motivo y la recomendación al terminar las actualizaciones. Si está desactivada, abra la revisión desde el estado de fallo en la lista de Actualizaciones.</value></data>
+  <data name="Maintenance.WmiReport.CheckedAt" xml:space="preserve"><value>Última comprobación a las {0:HH:mm:ss}</value></data>
 </root>

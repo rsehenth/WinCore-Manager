@@ -62,10 +62,13 @@ public partial class MaintenancePage : UserControl
     }
 
     // O botão que inicia fica abaixo do progresso: trazer o cartão (e o Cancelar) à vista.
+    // The WMI card reports its own progress and result, so it stays in view when the progress card opens and closes.
     private void OnViewModelChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(MaintenanceViewModel.IsRunning) && _viewModel is { IsRunning: true })
-            Dispatcher.BeginInvoke(ProgressCard.BringIntoView, DispatcherPriority.Loaded);
+        if (e.PropertyName != nameof(MaintenanceViewModel.IsRunning) || _viewModel is not { } model) return;
+        var wmi = model.Summary.ToolKey == Services.MaintenanceService.WmiVerifyRepositoryKey;
+        if (wmi || model.IsRunning)
+            Dispatcher.BeginInvoke((wmi ? WmiVerificationCard : ProgressCard).BringIntoView, DispatcherPriority.Loaded);
     }
 
     private Task<bool> ConfirmAsync(MaintenanceConfirmationRequest request) =>
