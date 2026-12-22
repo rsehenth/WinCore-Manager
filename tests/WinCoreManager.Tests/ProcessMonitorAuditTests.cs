@@ -258,14 +258,17 @@ public sealed class ProcessMonitorAuditTests
             }
             // A short-lived launcher makes the fixture an orphan: children of the own process are always protected.
             using var launcher = Process.Start(new ProcessStartInfo("powershell.exe",
-                $"-NoProfile -NonInteractive -Command \"(Start-Process -FilePath '{image}' -PassThru).Id\"")
+                $"-NoProfile -NonInteractive -Command \"(Start-Process -FilePath '{image}' -PassThru).Id; (Start-Process -FilePath '{image}' -ArgumentList plain -PassThru).Id\"")
             { CreateNoWindow = true, UseShellExecute = false, RedirectStandardOutput = true })!;
-            var launched = int.Parse(launcher.StandardOutput.ReadToEnd().Trim(), System.Globalization.CultureInfo.InvariantCulture);
+            var launchedIds = launcher.StandardOutput.ReadToEnd().Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)
+                .Select(id => int.Parse(id, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
+            // The second instance runs the same file but belongs to no tree: ending the first must not touch it.
+            var (launched, unrelated) = (launchedIds[0], launchedIds[1]);
             Assert.True(launcher.WaitForExit(30_000));
 
             var inventory = new WindowsProcessInventory();
             ProcessSample[] tree = [];
-            for (var attempt = 0; attempt < 100 && tree.Length < 6; attempt++)
+            for (var attempt = 0; attempt < 100 && tree.Length < 7; attempt++)
             {
                 await Task.Delay(100);
                 tree = inventory.Read(CancellationToken.None, includeWindows: false).Samples
@@ -279,7 +282,7 @@ public sealed class ProcessMonitorAuditTests
             var results = await actions.ExecuteAsync(prepared.Plan!, request => Task.FromResult(request()), () => true, CancellationToken.None);
             Assert.Equal(ProcessOutcome.Terminated, ProcessMonitorViewModel.Summarize(results, ProcessAction.Tree));
             await Task.Delay(500);
-            Assert.Empty(Process.GetProcessesByName(name));
+            Assert.Equal(unrelated, Assert.Single(Process.GetProcessesByName(name)).Id);
         }
         finally
         {
