@@ -90,3 +90,19 @@ themes without 3D art, Disk Health, Hardware, Sensors). It also prints the layer
 App Center: the `store-tiles` geometry is unchanged. Only the tint changed: the tiles are now near white (tint above 1.0 is
 clipped, which lifts the flat faces to white while the bevels keep their shading) over a more saturated blue `apps-window` in the
 dark skin. The tiles now move as a continuous back-and-forth instead of a one-way drop that restarted each cycle.
+
+## Step 04 (1.1.7) Sensors page
+
+`models_117.py` writes one `.sculta` source per colour part and `manifest-117.json` (parts and dark/light tints).
+Render every `.sculta` with `render.mjs` into an `obj` folder, then run
+`python shade_iso.py manifest-117.json <obj> <png>`: a z-buffered three-quarter view (the meter segments are seen from
+above). Copy the outputs to `src/WinCoreManager/Assets/Visual/` with the `sensor-` prefix. The `.sculta` and `.obj`
+intermediates are not versioned.
+
+| Output (`sensor-*-dark`, `-light`) | Used by |
+|---|---|
+| `cpu`, `gpu`, `ram`, `board`, `disk` | component cards |
+| `thermo`, `fan`, `power` | temperature, rotation and power readings |
+| `seg-lit`, `seg-off`, `seg-warn`, `seg-crit` | cells of the segmented meter |
+
+Full White, Full Black and High Contrast keep the static flat icons and brush-drawn meters.
