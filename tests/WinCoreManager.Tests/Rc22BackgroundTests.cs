@@ -111,8 +111,12 @@ public sealed partial class StartupPresentationTests
     };
 
     /// <summary>Delivers WM_ACTIVATE itself: Windows may refuse the foreground to a test process.</summary>
-    private static void BringPersonTo(Window window) =>
-        _ = SendWindowCommand(new WindowInteropHelper(window).Handle, 0x0006, 1, 0);
+    private static void BringPersonTo(Window window)
+    {
+        var handle = new WindowInteropHelper(window).Handle;
+        _ = SendWindowCommand(handle, 0x0006, 0, 0);
+        _ = SendWindowCommand(handle, 0x0006, 1, 0);
+    }
 
     /// <summary>Runs one batch and returns every review window it opened, inspected while open and then closed.</summary>
     private static async Task<int> CountReviews(ConcurrentModules fixture, Func<Task> act, Action<UpdateFailureWindow>? inspect = null)
@@ -132,6 +136,12 @@ public sealed partial class StartupPresentationTests
         try
         {
             await act();
+            // Someone using this computer can take the focus back at any moment, so an expected review is called again.
+            for (var wait = 0; inspect is not null && opened == 0 && wait < 50; wait++)
+            {
+                BringPersonTo(fixture.Window);
+                await Task.Delay(100);
+            }
             await Task.Delay(200);
         }
         finally { watcher.Stop(); }
