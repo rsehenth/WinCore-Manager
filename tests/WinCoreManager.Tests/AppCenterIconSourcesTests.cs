@@ -72,7 +72,7 @@ public sealed partial class AppCenterIconSourcesTests
             var icons = new AppCenterIcons(new FunctionalStateStore(root), http);
             var bundled = EssentialAppCatalog.Apps.Where(app => EssentialApp.BundledArt(app.Id) is not null)
                 .Select(app => app.Id).ToHashSet(StringComparer.Ordinal);
-            Assert.Equal(59, bundled.Count);
+            Assert.Equal(61, bundled.Count);
             Assert.NotNull(await icons.ReadOfflineAsync("vscodium", default));
             Assert.Equal(35, AppCenterIcons.OfficialSources.Keys.Count(bundled.Contains));
 

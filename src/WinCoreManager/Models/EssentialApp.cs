@@ -130,6 +130,8 @@ internal static class EssentialAppCatalog
         new("soulseek", "Soulseek", AppCategory.Utilities, new("https://www.slsknet.org/news/node/1"), AppOrigin.Vendor, AppNote.ThirdParty),
         new("7zip", "7-Zip", AppCategory.Utilities, new("https://www.7-zip.org/"), AppOrigin.Vendor, AppNote.Optional, Publisher: "Igor Pavlov"),
         new("peazip", "PeaZip", AppCategory.Utilities, new("https://peazip.github.io/"), AppOrigin.Vendor, AppNote.Optional, Publisher: "Giorgio Tani"),
+        new("rustyfiles", "RustyFiles", AppCategory.Utilities, new("https://github.com/gelenmedya/rustyfiles"), AppOrigin.GitHub, AppNote.Optional, Publisher: "Özer Güzel"),
+        new("framerust", "Frame Rust", AppCategory.Utilities, new("https://github.com/aliumutidiz/frame-rust"), AppOrigin.GitHub, AppNote.Optional, Publisher: "aliumutidiz"),
         new("adwcleaner", "Malwarebytes AdwCleaner", AppCategory.Security, new("https://www.malwarebytes.com/adwcleaner"), AppOrigin.Vendor, AppNote.Optional, Publisher: "Malwarebytes"),
         new("xna", "Microsoft XNA Framework Redistributable 4.0 Refresh", AppCategory.System, new("https://www.microsoft.com/download/details.aspx?id=20914"), AppOrigin.Vendor, AppNote.Compatibility, Publisher: "Microsoft Corporation"),
         new("webview2", "Microsoft Edge WebView2 Runtime", AppCategory.System, new("https://developer.microsoft.com/microsoft-edge/webview2/"), AppOrigin.Vendor, AppNote.Compatibility, Publisher: "Microsoft Corporation"),

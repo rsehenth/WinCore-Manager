@@ -3,9 +3,9 @@
 RC.22 added 47 PNG files from `src/WinCoreManager/Assets/AppLogos/` to identify applications in the App Center. Stable cycle
 Step 02 raised the set to 48 files with `marktext.png`. Step 07C of the 1.1.0 cycle added nine files, for a total of 57; in
 Step 08B, eight of them were removed for lack of documented redistribution permission and now use the category's generic icon.
-Step 08A of the 1.1.3 cycle added nine more files supplied by the project owner, bringing the current set to 58 PNG files,
-including `windirstat.png`, kept under CC BY 3.0. The Stirling PDF artwork remains in a separate resource,
-`src/WinCoreManager/Assets/Icons/stirling_pdf.png`.
+Step 08A of the 1.1.3 cycle added nine more files supplied by the project owner, bringing the set to 58 PNG files,
+including `windirstat.png`, kept under CC BY 3.0. The 1.1.7 cycle added two, for the current total of 60. The Stirling PDF
+artwork remains in a separate resource, `src/WinCoreManager/Assets/Icons/stirling_pdf.png`.
 
 The table and notes below record Step 8B. The set includes seven IDs beyond the 40 recorded in that step: `framework35`,
 `klite`, `opera-gx`, `rufus`, `soulseek`, `vc-aio` and `ventoy`. The provenance and licensing of the historical images added or
@@ -99,6 +99,21 @@ The new entries are `youtube-dl` (WinGet `youtube-dl.youtube-dl`), `kodi` (WinGe
 (WinGet `AppFlowy.AppFlowy`), and the browser or publisher-page entries `mumuplayer`, `concat`, `penpot` and `excalidraw`.
 No WinGet package is used for `mumuplayer`, `concat`, `penpot` and `excalidraw`; `penpot` and `excalidraw` are presented as
 web apps that open in the browser.
+
+## 1.1.7 cycle — RustyFiles and Frame Rust
+
+On 2026-12-22 the owner supplied two files from the `logos` folder on the desktop. Both follow the Step 08A normalization: 256×256
+RGBA PNG with no metadata, outer transparency cropped (alpha ≤ 8), proportional fit to 224×224 with Lanczos resampling and
+centering, without recoloring, distorting or redrawing the mark.
+
+| ID | Source file | SHA-256 of the original | SHA-256 of the embedded PNG |
+| --- | --- | --- | --- |
+| `rustyfiles` | `rustfiles.png` | `8b72705efb547ac1240cbffd833e2d6400621c365f9cd3791e4133e918cead33` | `3b05f4ebbdd743b68cdab907445a490b934c699f819514314cd1128ca8ac6547` |
+| `framerust` | `framerust.png` | `2f7a943689cbe32a4790c2163dce8ce5749350cf7573e3a8370b1c880798ec04` | `20466f204bf2234e9b26b1371e29db7eb4bc7498b7f724deca38b558480f322b` |
+
+`rustyfiles` (MIT, category Utilities) and `framerust` (published as `frame-rust`, GPL-3.0-only, category Utilities) have no
+WinGet package, so their cards open the official GitHub repository. The licenses cover the applications; the marks belong to
+their holders.
 
 ## MarkText — Stable 1.0.0 Step 02
 

@@ -84,10 +84,11 @@ internal sealed partial class EssentialInstallationService : IEssentialInstallat
         // Launchers, Store variants and manual/portable installs require their own reliable identity.
         // ARP can confirm these products, but an absent ARP entry is not enough to decide they are absent.
         foreach (var id in new[] { "stirling", "artcraft", "recordly", "nextgenup", "tracedraw", "arroxy",
-            "misterdownload", "kiro", "orca", "opencode", "freebuff", "commandcode", "qoder" })
+            "misterdownload", "kiro", "orca", "opencode", "freebuff", "commandcode", "qoder",
+            "rustyfiles", "framerust" })
         {
             var app = EssentialAppCatalog.Apps.Single(a => a.Id == id);
-            var installed = inventory.Programs.Where(program => program.Name.Equals(app.ProductName, StringComparison.OrdinalIgnoreCase)
+            var installed = inventory.Programs.Where(program => program.Name.Replace('-', ' ').Equals(app.ProductName, StringComparison.OrdinalIgnoreCase)
                 && !string.IsNullOrWhiteSpace(program.Publisher)).ToArray();
             if (installed.Length > 0)
                 result[id] = new(EssentialState.Installed, JoinVersions(installed.Select(program => program.Version)));
