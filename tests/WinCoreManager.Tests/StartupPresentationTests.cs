@@ -167,6 +167,30 @@ public sealed partial class StartupPresentationTests
     }
 
     [Fact]
+    public async Task A_new_reading_replaces_only_the_rows_that_changed()
+    {
+        var state = new ScreenFixture();
+        await state.Startup.RefreshCommand.ExecuteAsync(null);
+        var before = state.Startup.Rows.ToArray();
+        var order = before.Select(row => row.Entry.Id).ToArray();
+        state.Startup.SelectedRow = before.Single(row => row.Entry.Id == "steam");
+        state.Inventory.Entries[0] = state.Inventory.Entries[0] with { Arguments = "-changed" };
+
+        await state.Startup.RefreshCommand.ExecuteAsync(null);
+
+        Assert.Equal(order, state.Startup.Rows.Select(row => row.Entry.Id));
+        foreach (var (old, current) in before.Zip(state.Startup.Rows))
+            Assert.Equal(old.Entry.Id != "steam", ReferenceEquals(old, current));
+        Assert.Equal("-changed", state.Startup.SelectedRow?.Entry.Arguments);
+
+        // Narrowing and widening the search keeps the original order.
+        state.Startup.SearchText = "Teams";
+        Assert.Equal(["teams"], state.Startup.Rows.Select(row => row.Entry.Id));
+        state.Startup.SearchText = "";
+        Assert.Equal(order, state.Startup.Rows.Select(row => row.Entry.Id));
+    }
+
+    [Fact]
     public async Task Local_do_arquivo_so_abre_para_destino_identificado()
     {
         var state = new ScreenFixture();

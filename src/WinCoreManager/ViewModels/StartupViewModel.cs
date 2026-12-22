@@ -1,4 +1,5 @@
 using WinCoreManager.Localization;
+using System.Collections.ObjectModel;
 using System.Globalization;
 using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -202,10 +203,10 @@ public partial class StartupViewModel : ViewModelBase
     public IReadOnlyList<StartupSourceOption> SourceOptions { get; } = new[] { new StartupSourceOption(LocalizationService.Source("Message.AllSources"), null) }
         .Concat(Enum.GetValues<StartupSource>().Select(source => new StartupSourceOption(source.Label(), source))).ToArray();
 
+    public ObservableCollection<StartupRow> Rows { get; } = [];
     [ObservableProperty] private string _searchText = "";
     [ObservableProperty] private StartupStatusOption _selectedStatus;
     [ObservableProperty] private StartupSourceOption _selectedSource;
-    [ObservableProperty] private IReadOnlyList<StartupRow> _rows = [];
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasSelection))]
     private StartupRow? _selectedRow;
@@ -435,6 +436,23 @@ public partial class StartupViewModel : ViewModelBase
         Filter();
     }
 
+    /// <summary>Touches only the rows that changed. Replacing the list made the table rebuild every visible row, icons
+    /// included, once per source during the first read.</summary>
+    private void ShowRows(StartupEntry[] shown)
+    {
+        var kept = shown.ToHashSet();
+        for (var i = Rows.Count - 1; i >= 0; i--)
+            if (!kept.Contains(Rows[i].Entry)) Rows.RemoveAt(i);
+        for (var i = 0; i < shown.Length; i++)
+        {
+            var at = i;
+            while (at < Rows.Count && Rows[at].Entry != shown[i]) at++;
+            if (at == Rows.Count) Rows.Insert(i, new StartupRow(shown[i]));
+            else if (at != i) Rows.Move(at, i);
+        }
+        while (Rows.Count > shown.Length) Rows.RemoveAt(Rows.Count - 1);
+    }
+
     private void Filter()
     {
         var selectedId = SelectedRow?.Entry.Id;
@@ -451,8 +469,7 @@ public partial class StartupViewModel : ViewModelBase
             })
             && (search.Length == 0 || Matches(entry.Name) || Matches(entry.DisplayName) || Matches(entry.Publisher)
                 || Matches(entry.FilePath) || Matches(entry.Location))).ToArray();
-        // An unchanged reading keeps its rows, so returning to the page neither rebuilds the table nor reloads icons.
-        if (!Rows.Select(row => row.Entry).SequenceEqual(shown)) Rows = Array.ConvertAll(shown, entry => new StartupRow(entry));
+        ShowRows(shown);
         foreach (var row in Rows) row.WithPending(_pending.GetValueOrDefault(row.Entry.Id)?.Enabled);
         SelectedRow = Rows.FirstOrDefault(row => row.Entry.Id == selectedId);
         var total = _current.Entries.Count;
