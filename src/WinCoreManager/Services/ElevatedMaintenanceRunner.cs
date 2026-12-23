@@ -306,20 +306,22 @@ internal static class ElevatedMaintenanceRunner
 
     private const string DrainedSuffix = "-drained";
 
-    private static async Task<(bool Completed, bool Drained)> ReadOutputAsync(NamedPipeServerStream pipe, int processId, List<string> lines,
-        Action<string>? onOutputLine, string completionMarker, TaskCompletionSource connected, CancellationToken cancellationToken)
+    /// <summary>Waits for the one process that may use the pipe. Any other client is dropped before anything is transmitted.</summary>
+    internal static async Task AcceptAsync(NamedPipeServerStream pipe, int processId, CancellationToken cancellationToken)
     {
         while (true)
         {
             await pipe.WaitForConnectionAsync(cancellationToken).ConfigureAwait(false);
-            if (GetNamedPipeClientProcessId(pipe.SafePipeHandle, out var clientId) && clientId == (uint)processId)
-            {
-                connected.TrySetResult();
-                break;
-            }
-
+            if (GetNamedPipeClientProcessId(pipe.SafePipeHandle, out var clientId) && clientId == (uint)processId) return;
             pipe.Disconnect();
         }
+    }
+
+    private static async Task<(bool Completed, bool Drained)> ReadOutputAsync(NamedPipeServerStream pipe, int processId, List<string> lines,
+        Action<string>? onOutputLine, string completionMarker, TaskCompletionSource connected, CancellationToken cancellationToken)
+    {
+        await AcceptAsync(pipe, processId, cancellationToken).ConfigureAwait(false);
+        connected.TrySetResult();
 
         using var reader = new StreamReader(pipe, Encoding.UTF8, leaveOpen: true);
         var drainedMarker = completionMarker + DrainedSuffix;
@@ -425,24 +427,12 @@ internal static class ElevatedMaintenanceRunner
             PipeOptions.Asynchronous, System.Security.Principal.TokenImpersonationLevel.Anonymous);
         try
         {
-            using var parent = Process.GetProcessById(parentPid);
-            using var current = Process.GetCurrentProcess();
-            var identity = new WinGetProcessIdentity((uint)parentPid, parentCreated);
-            using var parentHandle = WinGetNative.OpenProcessForObservation(identity.Pid);
-            if (parentHandle.IsInvalid || parent.SessionId != current.SessionId ||
-                WinGetNative.CaptureIdentity(parentHandle, identity.Pid) != identity ||
-                !string.Equals(WinGetNative.ReadOriginalImage(identity), Environment.ProcessPath, StringComparison.OrdinalIgnoreCase))
-            {
-                return 1;
-            }
+            using var parentHandle = OpenVerifiedParent(parentPid, parentCreated);
+            if (parentHandle is null) return 1;
 
             await pipe.ConnectAsync(10_000).ConfigureAwait(false);
             await controlPipe.ConnectAsync(10_000).ConfigureAwait(false);
-            if (!GetNamedPipeServerProcessId(pipe.SafePipeHandle, out var pipeServerPid) || pipeServerPid != (uint)parentPid ||
-                !GetNamedPipeServerProcessId(controlPipe.SafePipeHandle, out var ctlServerPid) || ctlServerPid != (uint)parentPid)
-            {
-                return 1;
-            }
+            if (!IsServedBy(pipe, parentPid) || !IsServedBy(controlPipe, parentPid)) return 1;
 
             var ready = new byte[1];
             using var handshake = new CancellationTokenSource(10_000);
@@ -522,6 +512,22 @@ internal static class ElevatedMaintenanceRunner
         }
     }
 
+    /// <summary>The WinCore process that started this worker, held open, or null when it is anything else.</summary>
+    internal static SafeProcessHandle? OpenVerifiedParent(int parentPid, long parentCreated)
+    {
+        using var parent = Process.GetProcessById(parentPid);
+        using var current = Process.GetCurrentProcess();
+        var identity = new WinGetProcessIdentity((uint)parentPid, parentCreated);
+        var handle = WinGetNative.OpenProcessForObservation(identity.Pid);
+        if (!handle.IsInvalid && parent.SessionId == current.SessionId && WinGetNative.CaptureIdentity(handle, identity.Pid) == identity &&
+            string.Equals(WinGetNative.ReadOriginalImage(identity), Environment.ProcessPath, StringComparison.OrdinalIgnoreCase)) return handle;
+        handle.Dispose();
+        return null;
+    }
+
+    internal static bool IsServedBy(NamedPipeClientStream pipe, int processId) =>
+        GetNamedPipeServerProcessId(pipe.SafePipeHandle, out var server) && server == (uint)processId;
+
     private static async Task WatchCancelAsync(StreamReader reader, CancellationTokenSource cancel, CancellationToken finished)
     {
         try
@@ -541,7 +547,7 @@ internal static class ElevatedMaintenanceRunner
         }
     }
 
-    private static bool IsValidPipeToken(string value, string prefix) =>
+    internal static bool IsValidPipeToken(string value, string prefix) =>
         value.StartsWith(prefix, StringComparison.Ordinal) && Guid.TryParseExact(value.AsSpan(prefix.Length), "N", out _);
 
     private static string BuildCommand(string pipeName, string completionMarker, string executablePath, string arguments, int codePage, bool terminateTool)

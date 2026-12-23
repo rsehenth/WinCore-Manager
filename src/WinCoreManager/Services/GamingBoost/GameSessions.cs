@@ -58,6 +58,8 @@ internal sealed class GameSession(LibraryGame game, GameProfile profile, bool la
     internal Task Completion { get; set; } = Task.CompletedTask;
     internal CancellationTokenSource Ending { get; } = new();
     internal ProcessIdentity? Picked { get; set; }
+    /// <summary>The game process while it runs. A capture measures this one.</summary>
+    internal RunningApp? Process { get; set; }
 
     internal SessionRecord Record => new(Id, Game.Id, Game.Name, Profile.Name, Started, Adjustments);
 }
@@ -150,6 +152,7 @@ internal sealed class GameSessionManager
                 if (process is null) break;
                 session.GameSeen = true;
                 session.RunningSince = Stopwatch.GetTimestamp();
+                session.Process = new(process.Id, process.Path);
                 ApplyPriority(session, process);
                 Set(session, SessionState.Running);
                 try { await process.WaitForExitAsync(stop); }
@@ -157,6 +160,7 @@ internal sealed class GameSessionManager
                 {
                     session.PlayedBefore = session.Played;
                     session.RunningSince = null;
+                    session.Process = null;
                 }
                 process.Dispose();
                 process = null;

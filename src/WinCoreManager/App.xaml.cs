@@ -8,6 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 using WinCoreManager.Helpers;
 using WinCoreManager.Localization;
 using WinCoreManager.Services;
+using WinCoreManager.Services.GamingBoost;
 using WinCoreManager.Services.Benchmark;
 using WinCoreManager.Services.Hardware;
 using WinCoreManager.Models.Network;
@@ -85,6 +86,11 @@ public partial class App : Application
         if (e.Args.FirstOrDefault() == ElevatedStartupRunner.WorkerOption)
         {
             ShutdownApplication(ElevatedStartupRunner.ServeWorkerAsync(e.Args).GetAwaiter().GetResult());
+            return;
+        }
+        if (e.Args.FirstOrDefault() == PresentMonSource.WorkerOption)
+        {
+            ShutdownApplication(PresentMonSource.ServeWorkerAsync(e.Args).GetAwaiter().GetResult());
             return;
         }
         DiagnosticTrace.EnableFromEnvironment();
