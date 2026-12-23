@@ -1,6 +1,63 @@
 # Gaming Boost
 
-Gaming Boost applies improvements to compatible games, one game at a time, and can undo them. The first integrated component is [UnhobbleX](https://github.com/villevu/UnhobbleX) 0.0.1, by the UnhobbleX authors, under the MIT license. Credits and hashes are in [NOTICE-UnhobbleX.md](../distribution/licenses/NOTICE-UnhobbleX.md).
+Gaming Boost keeps a library of the installed games, a profile for each one, and runs game sessions: a session applies a profile, follows the game and undoes the changes when the game closes. It promises no frame rate gain. It also integrates [UnhobbleX](https://github.com/villevu/UnhobbleX) 0.0.1, by the UnhobbleX authors, under the MIT license. Credits and hashes are in [NOTICE-UnhobbleX.md](../distribution/licenses/NOTICE-UnhobbleX.md).
+
+## Library
+
+Games come from local records only: Steam library folders and app manifests, the GOG registry entries, the Epic Games manifests, and the direct subfolders of a few usual places (`Games`, `GOG Games`, `Epic Games`). No disk is searched, no store account is used and nothing is downloaded. The Windows uninstall list does not say which programs are games, so it only helps to find the games in the UnhobbleX list. Xbox app games have no documented local record that a program can read reliably; add them by hand.
+
+A game is identified by the identifier of its store, or by its folder when there is no store. The name never identifies it. Steam does not publish the game's program, so WinCore Manager looks for it in the game folder, skips installers, launchers and crash reporters, and lets you change the choice. Removing an entry never uninstalls the game or deletes its files.
+
+The library is `gaming-boost.json` in the WinCore Manager data folder. A file written by a later version is not used and not overwritten; an unreadable one is kept with the extension `.unreadable`.
+
+## Profiles and sessions
+
+**Default** changes nothing. **Performance** uses the High performance power plan and above normal priority. Both are fixed; duplicate one, or create a profile, to choose each option. A created profile belongs to one game.
+
+| Option | Scope | At the end of the session |
+| --- | --- | --- |
+| Power plan | Whole PC, among the plans that already exist | The earlier plan returns, unless you chose another one meanwhile |
+| Priority: normal or above normal | The game process only | Ends with the game, or returns if the session ends first |
+| UnhobbleX | The game folder | The original files return |
+| Close programs | Programs you picked | Not reopened. They are asked to close and never forced |
+
+A session records the original value in `gaming-session.json` before each change and removes the record after undoing it. After a crash, a restart or a power loss, the next start offers to restore. A value is restored only while the setting still has the value the session applied. The record can be edited by the user it belongs to, so it never authorizes anything that user could not do without administrator rights.
+
+Ending a session never closes the game. The store launcher does not count as the game. A game that closes and opens again within 12 seconds stays in the same session, and a session waits up to 30 minutes for a game to open. Two sessions that want the same power plan share it, and the last one restores it; a second session that wants another plan reports that the option is in use. New sessions wait until an interrupted one is restored. No service or scheduled task exists: closing WinCore Manager ends the sessions first.
+
+Game Mode, the graphics card per game and the Windows power mode have no documented interface for other programs to change them. The page opens the right Windows Settings page instead.
+
+## Shared profile file
+
+A profile can be exported to a JSON file and imported on another PC. The file has no path, account, history or local identifier. Importing shows the content first, saves it for the game you choose, and does not apply it.
+
+```json
+{
+  "format": "wincore-game-profile",
+  "version": 1,
+  "name": "My profile",
+  "game": { "name": "Portal 2", "store": "steam", "storeId": "620", "executable": "portal2.exe" },
+  "options": {
+    "powerPlan": "8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c",
+    "priority": "aboveNormal",
+    "closeApps": ["example.exe"],
+    "unhobbleX": false
+  }
+}
+```
+
+| Field | Rule |
+| --- | --- |
+| `format`, `version` | Exactly `wincore-game-profile` and `1`. A higher version is refused with a request to update |
+| `name` | Required, up to 80 characters |
+| `game.name`, `game.store` | Required. `store` is `steam`, `gog`, `epic`, `manual` or `unknown` |
+| `game.storeId`, `game.executable` | Optional. The identifier must have the format of its store; the executable is a file name without a folder |
+| `options.powerPlan` | Optional plan GUID. A plan missing on the PC is skipped and reported |
+| `options.priority` | `unchanged`, `normal` or `aboveNormal` |
+| `options.closeApps` | Up to 20 `.exe` file names, without folders or arguments |
+| `options.unhobbleX` | `true` or `false` |
+
+The file is limited to 64 KB. A missing required field, a duplicate field or a value outside these rules refuses the whole file. Unknown fields are listed and ignored. The profile goes to the installed game with the same store identifier, or with the same name and executable; otherwise you choose the game.
 
 ## What UnhobbleX does
 
@@ -37,11 +94,13 @@ Activation always uses the exact mode, which is meant to keep the original effec
 | `WinCoreGamingBoost\manifest.json` | SHA-256 of every file before and after |
 | `physx_loader.log`, `unhobblex_working.txt` | Written by the loader while the game runs |
 
-The manifest is written before the first change. If activation fails, the original files return at once. If the computer stops in the middle, the page shows "Recovery needed" and **Restore files** finishes the job. A file that changed after activation, for example in a game update, is left as it is.
+The manifest is written before the first change. If activation fails, the original files return at once. If the computer stops in the middle, the page shows "Recovery needed" and **Restore files** finishes the job. A file that changed after activation, for example in a game update, is left as it is. A log with the loader's file name that the loader did not write is also left, and reported.
+
+With WinCore Manager running as administrator, the change is made with the rights of the signed-in user whenever they are enough. Only a folder that refuses them is written with administrator rights, and then the folder and every folder above it are held open so none can be swapped, and links are refused.
 
 Game files are never changed while the game is open, and WinCore Manager never closes a game. It does not change the game's settings or the NVIDIA PhysX setting. Verifying the game files in the store also brings the original loader back.
 
-Removing WinCore Manager does not undo an activation. Turn it off in each game first.
+Removing WinCore Manager does not undo an activation. Use **Restore every game** in the UnhobbleX tab first; it covers every folder where WinCore Manager turned UnhobbleX on, including games that left the library, and does not touch copies installed by other programs.
 
 ## Results published by upstream
 
