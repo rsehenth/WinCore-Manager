@@ -20,6 +20,7 @@ internal sealed record SystemReading
     public double? BusiestCore { get; init; }
     /// <summary>Load of the busiest thread of the game, in percent of one processor. Windows may move it, so no single processor has to look full.</summary>
     public double? GameThread { get; init; }
+    /// <summary>Mean clock of the processors that are working, in MHz. The hardware services only have the nominal clock on many processors.</summary>
     public double? CpuClock { get; init; }
     public double? CpuTemperature { get; init; }
     public double? GpuLoad { get; init; }
@@ -41,7 +42,7 @@ internal sealed record SystemReading
     internal static SystemReading From(TelemetrySample? sensors, SystemReading load, DateTimeOffset now) =>
         sensors is null || now - sensors.At > TimeSpan.FromSeconds(6) ? load : load with
         {
-            CpuLoad = sensors.CpuLoad, CpuClock = sensors.CpuClock, CpuTemperature = sensors.CpuTemp, GpuLoad = sensors.GpuLoad, GpuClock = sensors.GpuClock,
+            CpuLoad = sensors.CpuLoad, CpuTemperature = sensors.CpuTemp, GpuLoad = sensors.GpuLoad, GpuClock = sensors.GpuClock,
             GpuTemperature = sensors.GpuTemp, GpuPower = sensors.GpuPower, GpuMemoryUsed = sensors.GpuMemoryUsed,
             MemoryLoad = sensors.MemoryLoad, MemoryAvailable = sensors.MemoryAvailable,
         };
@@ -53,6 +54,7 @@ internal sealed class SystemLoad : IDisposable
     private readonly SafeProcessHandle _process;
     private readonly SafeFileHandle? _volume;
     private readonly nint _lowMemory;
+    private readonly nint _clocks, _performance, _frequency;
     private readonly byte[] _cores = new byte[Environment.ProcessorCount * CoreSize];
     private const int CoreSize = 48;
     private const int ProcessHeader = 256, ThreadSize = 80, LargestProcessList = 64 * 1024 * 1024;
@@ -72,6 +74,11 @@ internal sealed class SystemLoad : IDisposable
         // Reading the counters needs no access to the volume itself, and so no administrator rights.
         if (path is [>= 'A' and <= 'Z' or >= 'a' and <= 'z', ':', ..]) _volume = CreateFileW($@"\\.\{path[..2]}", 0, 3, 0, 3, 0, 0);
         _lowMemory = CreateMemoryResourceNotification(0);
+        if (PdhOpenQueryW(0, 0, out _clocks) == 0)
+        {
+            _ = PdhAddEnglishCounterW(_clocks, @"\Processor Information(_Total)\% Processor Performance", 0, out _performance);
+            _ = PdhAddEnglishCounterW(_clocks, @"\Processor Information(_Total)\Processor Frequency", 0, out _frequency);
+        }
         Read();
     }
 
@@ -84,6 +91,7 @@ internal sealed class SystemLoad : IDisposable
         {
             BusiestCore = Busiest(),
             GameThread = Thread(),
+            CpuClock = Clock(),
             MemoryLow = _lowMemory != 0 && QueryMemoryResourceNotification(_lowMemory, out var low) ? low : null,
             DiskActive = disk?.Active,
             DiskRate = disk?.Rate,
@@ -144,6 +152,13 @@ internal sealed class SystemLoad : IDisposable
         return busiest;
     }
 
+    private double? Clock() =>
+        _clocks != 0 && PdhCollectQueryData(_clocks) == 0 && Value(_performance) is { } percent && Value(_frequency) is { } nominal ? nominal * percent / 100 : null;
+
+    // PDH_FMT_DOUBLE | PDH_FMT_NOCAP100: a processor above its nominal clock reads more than 100%.
+    private static double? Value(nint counter) =>
+        counter != 0 && PdhGetFormattedCounterValue(counter, 0x8200, 0, out var value) == 0 && value.Number > 0 ? value.Number : null;
+
     private (double Active, double Rate)? Disk()
     {
         if (_volume is not { IsInvalid: false }) return null;
@@ -171,6 +186,7 @@ internal sealed class SystemLoad : IDisposable
         _process.Dispose();
         _volume?.Dispose();
         if (_lowMemory != 0) CloseHandle(_lowMemory);
+        if (_clocks != 0) _ = PdhCloseQuery(_clocks);
     }
 
     [DllImport("ntdll.dll"), DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
@@ -188,6 +204,23 @@ internal sealed class SystemLoad : IDisposable
     [DllImport("kernel32.dll"), DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool CloseHandle(nint handle);
+
+    [StructLayout(LayoutKind.Explicit, Size = 16)]
+    private struct CounterValue
+    {
+        [FieldOffset(8)] public double Number;
+    }
+
+    [DllImport("pdh.dll"), DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    private static extern int PdhOpenQueryW(nint source, nint user, out nint query);
+    [DllImport("pdh.dll", CharSet = CharSet.Unicode, ExactSpelling = true), DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    private static extern int PdhAddEnglishCounterW(nint query, string path, nint user, out nint counter);
+    [DllImport("pdh.dll"), DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    private static extern int PdhCollectQueryData(nint query);
+    [DllImport("pdh.dll"), DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    private static extern int PdhGetFormattedCounterValue(nint counter, uint format, nint type, out CounterValue value);
+    [DllImport("pdh.dll"), DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    private static extern int PdhCloseQuery(nint query);
 }
 
 /// <summary>

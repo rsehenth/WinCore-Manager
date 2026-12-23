@@ -74,7 +74,7 @@ The diagnosis needs 20 seconds and 1,000 frames, and combines signals second by 
 | Mostly limited by the CPU | The card worked for less than 80%, the game prepared frames for at least 85% of the time, and its busiest thread used at least 85% of a core. Consistent from 95%, unless the frame rate is so steady that a limiter may be waiting in a loop. Where the threads are not known, a processor at 85% gives indications. |
 | RAM pressure | Windows signals low memory, or 93% in use with less than 1.5 GB left, in at least 20% of the seconds. |
 | Possible video memory pressure | 95% of the video memory in use in 30% of the seconds, with stutters in them. Never more than indications. |
-| Possible thermal limit | High temperature together with a clock 10% lower while the load stays. The sensors do not say why a clock fell, so never more than indications. |
+| Possible thermal limit | High temperature together with a clock 10% lower while the load stays. The clock of the CPU is the one Windows measures (`% Processor Performance`), not the nominal one. The sensors do not say why a clock fell, so never more than indications. |
 | Stutters together with disk activity | At least half of the seconds with a stutter had a busy disk, and at least twice as many as the others. |
 | Artificial FPS cap | Steady frame rate, idle time on the card, and a match with the informed limit, vertical sync or a common limit. |
 | Inconclusive | None of the above, or not enough data. |

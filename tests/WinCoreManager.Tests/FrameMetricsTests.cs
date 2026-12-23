@@ -229,6 +229,10 @@ public sealed class FrameMetricsTests
     [Fact]
     public void Short_captures_and_missing_sensors_are_said()
     {
+        // The hardware services repeat the nominal clock on many processors, which would hide every fall of the clock.
+        var now = DateTimeOffset.Now;
+        Assert.Null(SystemReading.From(new(now, 40, 3600, null, null, null, null, null, null), new(), now).CpuClock);
+
         var brief = BottleneckAnalysis.Analyze(Capture(10));
         Assert.Equal((FindingKind.Inconclusive, FindingGrade.InsufficientData), (brief.Findings[0].Kind, brief.Findings[0].Grade));
 
