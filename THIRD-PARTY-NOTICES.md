@@ -100,6 +100,10 @@ project scanner and the .NET SHA-256 API. WinDirStat served as a workflow refere
 - [dnsbench d0e98eb](https://github.com/handsomefox/dnsbench/tree/d0e98eb) and [VeloDNS 19d7b3c](https://github.com/karan-vk/velodns/tree/19d7b3c) informed interleaving, fail-fast, loopback test architecture and statistics. Their code and assets are absent from the WinCore Manager distribution.
 - The embedded DNS catalog lists public service configuration and links to the providers' documentation. Provider marks identify the listed services.
 
+## Gaming Boost
+
+[UnhobbleX](https://github.com/villevu/UnhobbleX) 0.0.1, commit [a94d24443fe70670b5e4f76e961624e5a92862e6](https://github.com/villevu/UnhobbleX/tree/a94d24443fe70670b5e4f76e961624e5a92862e6), Copyright (c) 2026 UnhobbleX authors, MIT. The official `PhysXLoader.dll` is redistributed without changes and is copied to a game folder only when the user turns it on. It contains DejaVu/Bitstream Vera glyph outlines. No NVIDIA file is redistributed. See `NOTICE-UnhobbleX.md`, `UnhobbleX-LICENSE.txt` and `UnhobbleX-THIRD-PARTY-NOTICES.txt` in `distribution/licenses/`.
+
 ## Network diagnostics and speed measurement
 
 The Network Diagnostics tab uses original WinCore Manager code informed by NETworkManager and WirePeep, listed in the table above. No third-party UI, runtime, WebView or binary from those projects is redistributed. Notices and license texts ship in `distribution/licenses/` (`NOTICE-NETworkManager.md`, `NOTICE-WirePeep.md`, `WirePeep-LICENSE.txt`). The historical notices and license texts for Cloudflare Speedtest and LibreSpeed (`NOTICE-CloudflareSpeedtest.md`, `NOTICE-LibreSpeed.md`, `CloudflareSpeedtest-LICENSE.txt`, `LibreSpeed-LICENSE.txt`) remain in the repository and package for traceability; no native speed-test engine code from those projects is present after Stage 06D.
