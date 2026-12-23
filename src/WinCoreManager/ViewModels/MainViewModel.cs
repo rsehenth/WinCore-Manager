@@ -307,6 +307,7 @@ public partial class MainViewModel : ObservableObject
             "sensors" => Sensors,
             _ => Dashboard,
         });
+        Maintenance.OpenHistoryRequested = () => OpenHistoryFiltered(Models.HistoryType.Maintenance);
         Maintenance.PropertyChanged += (_, args) =>
         {
             if (args.PropertyName == nameof(MaintenanceViewModel.PackageConflictRunning))
@@ -457,7 +458,6 @@ public partial class MainViewModel : ObservableObject
                     break;
 
                 case NotificationModule.Maintenance:
-                    Maintenance.ResultTabIndex = 0;
                     OnNavigateRequested(Maintenance);
                     resultAvailable = Maintenance.Summary.Diagnostic.Finding != Models.MaintenanceFinding.Empty;
                     if (!resultAvailable && target.FallbackHistoryType is { } maintenanceHistory)

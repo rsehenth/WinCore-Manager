@@ -249,8 +249,6 @@ public sealed partial class Etapa04BReliabilityAndWmiTests
                 window.Show();
                 await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
                 model.ConfirmHandler = _ => Task.FromResult(true);
-                model.ResultTabIndex = 1;
-                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
                 var tool = model.WmiCheckTool;
                 var scroll = Assert.IsType<ScrollViewer>(page.FindName("PageScroll"));
                 bool InView(string name) => page.FindName(name) is FrameworkElement { IsVisible: true } element &&

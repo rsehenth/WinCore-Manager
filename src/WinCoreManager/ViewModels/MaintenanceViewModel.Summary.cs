@@ -1,4 +1,5 @@
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using WinCoreManager.Localization;
 using WinCoreManager.Models;
 using static WinCoreManager.Models.MaintenanceFinding;
@@ -8,13 +9,19 @@ namespace WinCoreManager.ViewModels;
 public partial class MaintenanceViewModel
 {
     [ObservableProperty]
-    private int _resultTabIndex;
-
-    [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(SummaryDisplay))]
+    [NotifyPropertyChangedFor(nameof(HasResult))]
     private MaintenanceSummary _summary = new(null, null, new(Empty), []);
 
     public MaintenanceSummaryDisplay SummaryDisplay => MaintenanceSummaryDisplay.Create(Summary);
+
+    /// <summary>A finished (or refused) run has something to report; the card stays until the next run.</summary>
+    public bool HasResult => Summary.Diagnostic.Finding is not (Empty or Running);
+
+    internal Action? OpenHistoryRequested { get; set; }
+
+    [RelayCommand]
+    private void OpenHistory() => OpenHistoryRequested?.Invoke();
 
     /// <summary>The WMI check ends in moments and its card sits far below the shared progress card, so the card
     /// itself reports the run and keeps the last result.</summary>
@@ -26,8 +33,18 @@ public partial class MaintenanceViewModel
     [ObservableProperty]
     private string _wmiCheckedAt = string.Empty;
 
+    private void UpdateCards(MaintenanceSummary value)
+    {
+        if (value.ToolKey is not null && value.Diagnostic.Finding != Empty && Cards.TryGetValue(value.ToolKey, out var card))
+            card.Set(value.Diagnostic, SummaryDisplay.Status);
+        for (var index = 0; index < value.Phases.Count; index++)
+            if (Cards.TryGetValue(value.Phases[index].ToolKey, out var phaseCard))
+                phaseCard.Set(value.Phases[index].Diagnostic, SummaryDisplay.Phases[index].Status);
+    }
+
     partial void OnSummaryChanged(MaintenanceSummary value)
     {
+        UpdateCards(value);
         if (value.ToolKey != Services.MaintenanceService.WmiVerifyRepositoryKey) return;
         var finished = value.Diagnostic.Finding is not (Empty or Running);
         WmiCheckResult = finished ? new([.. SummaryDisplay.Status.Keys, .. SummaryDisplay.Result.Keys]) : null;
@@ -41,15 +58,33 @@ public partial class MaintenanceViewModel
 
 public sealed record MaintenanceLogLine(string Text, bool Native);
 
+public sealed partial class MaintenanceCard(MaintenanceToolDef tool) : ObservableObject
+{
+    public MaintenanceToolDef Tool { get; } = tool;
+
+    /// <summary>WcSymbol of the last run in this session; empty while the tool has not run.</summary>
+    [ObservableProperty]
+    private string _symbol = string.Empty;
+
+    [ObservableProperty]
+    private LocalizedMessages? _state;
+
+    internal void Set(MaintenanceDiagnostic diagnostic, LocalizedMessages state)
+    {
+        State = state;
+        Symbol = MaintenanceSummaryDisplay.SymbolOf(diagnostic);
+    }
+}
+
 public sealed record MaintenancePhaseDisplay(string Title, LocalizedMessages Status, LocalizedMessages Result,
-    LocalizedMessages? Recommendation)
+    LocalizedMessages? Recommendation, string Symbol)
 {
     public bool HasRecommendation => Recommendation is not null;
 }
 
 public sealed record MaintenanceSummaryDisplay(string? Title, LocalizedMessages Status,
     LocalizedMessages? Analysis, LocalizedMessages Result, LocalizedMessages? Recommendation,
-    IReadOnlyList<MaintenancePhaseDisplay> Phases)
+    IReadOnlyList<MaintenancePhaseDisplay> Phases, string Symbol)
 {
     private const string Prefix = "Maintenance.Summary.";
     public bool ShowDetails => Analysis is not null;
@@ -59,7 +94,7 @@ public sealed record MaintenanceSummaryDisplay(string? Title, LocalizedMessages 
         var finding = summary.Diagnostic.Finding;
         if (summary.ToolKey is "mrt" or "memory" or "perfmon" && finding is not (Empty or Running))
             return new(summary.Title, Text("Native.Status." + finding), Text($"Analysis.{summary.ToolKey}"),
-                Text("Native.Result." + finding), null, []);
+                Text("Native.Result." + finding), null, [], SymbolOf(summary.Diagnostic));
         var isFullRepair = summary.ToolKey == MaintenanceSummary.FullRepairKey;
         var title = isFullRepair ? LocalizationService.Source("UI.FullRepair") : summary.Title;
         var introductory = finding is Empty or Running;
@@ -73,10 +108,25 @@ public sealed record MaintenanceSummaryDisplay(string? Title, LocalizedMessages 
                 phase.Diagnostic.Finding == Cancelled && !phase.Started
                     ? Text("Result.CancelledBeforeStart") : ResultText(phase.Diagnostic),
                 phase.Diagnostic.Finding is DismRestored or DismClean or SfcClean or SfcRepaired
-                    ? null : Recommend(phase.Diagnostic, phase.ToolKey))).ToArray());
+                    ? null : Recommend(phase.Diagnostic, phase.ToolKey),
+                SymbolOf(phase.Diagnostic))).ToArray(), SymbolOf(summary.Diagnostic));
     }
 
-    private static LocalizedMessages State(MaintenanceDiagnostic diagnostic) => Text("Status." + (diagnostic.RestartRequired
+    // The symbol repeats the written status; it never upgrades it (only clean, repaired or completed look like success).
+    internal static string SymbolOf(MaintenanceDiagnostic diagnostic) => StateKey(diagnostic) switch
+    {
+        "Running" => "running",
+        "Clean" or "Repaired" or "Completed" => "success",
+        "Problems" or "Restart" => "attention",
+        "Partial" => "partial",
+        "Unresolved" or "Failed" => "failure",
+        "Cancelled" => "cancelled",
+        _ => "info",
+    };
+
+    private static LocalizedMessages State(MaintenanceDiagnostic diagnostic) => Text("Status." + StateKey(diagnostic));
+
+    private static string StateKey(MaintenanceDiagnostic diagnostic) => diagnostic.RestartRequired
         ? "Restart"
         : diagnostic.Finding switch
         {
@@ -94,7 +144,7 @@ public sealed record MaintenanceSummaryDisplay(string? Title, LocalizedMessages 
             WmiRepositoryConsistent => "Clean",
             WmiRepositoryInconsistent => "Problems",
             _ => "Failed",
-        }));
+        };
 
     private static LocalizedMessages ResultText(MaintenanceDiagnostic diagnostic) => Text($"Result.{diagnostic.Finding}",
         diagnostic.RestartRequired ? "Result.Restart" : null);

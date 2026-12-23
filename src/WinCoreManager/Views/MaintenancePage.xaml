@@ -26,27 +26,15 @@
             <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
         </Style>
 
-        <DataTemplate x:Key="ReliabilityCardTemplate">
-            <Border x:Name="ReliabilityCard" Style="{StaticResource CardBorder}" Padding="16,14" Margin="0,0,12,12">
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="*" />
-                    </Grid.ColumnDefinitions>
-                    <Image Source="{StaticResource Art.health_scan}" Style="{StaticResource ArtIcon}" Width="36" Height="36" VerticalAlignment="Top" />
-                    <StackPanel Grid.Column="1" Margin="12,0,0,0">
-                        <TextBlock Text="{loc:Loc Maintenance.Native.Reliability.Title}" Style="{StaticResource CardTitleText}" TextWrapping="Wrap" />
-                        <TextBlock Text="{loc:Loc Maintenance.Native.BuiltIn}" Style="{StaticResource CaptionText}" />
-                        <TextBlock Text="{loc:Loc Maintenance.Native.Reliability.Description}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,3,0,8" />
-                        <Button x:Name="ReliabilityButton" Content="{loc:Loc Maintenance.Native.Reliability.Action}"
-                                AutomationProperties.Name="{loc:Loc Maintenance.Native.Reliability.Title}"
-                                HorizontalAlignment="Left"
-                                Command="{Binding DataContext.OpenNativeToolCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                CommandParameter="perfmon" />
-                    </StackPanel>
-                </Grid>
-            </Border>
-        </DataTemplate>
+        <Style x:Key="FlowStep" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource SubtleBgBrush}" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Padding" Value="8,3" />
+            <Setter Property="Margin" Value="0,0,6,4" />
+        </Style>
+        <Style x:Key="FlowText" TargetType="TextBlock" BasedOn="{StaticResource CaptionText}">
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+        </Style>
         <DataTemplate x:Key="ToolCardTemplate">
             <Border Style="{StaticResource CardBorder}" Padding="16,14" Margin="0,0,12,12">
                 <Grid>
@@ -54,27 +42,21 @@
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
-                    <Image Source="{Binding IconKey, Converter={StaticResource IconByKey}}" Style="{StaticResource ArtIcon}" Width="36" Height="36" VerticalAlignment="Top" />
-                    <StackPanel Grid.Column="1" Margin="12,0,0,0">
-                        <WrapPanel>
-                            <TextBlock Text="{loc:Localized DisplayName}" Style="{StaticResource CardTitleText}" TextWrapping="Wrap" />
-                            <TextBlock Text="{loc:Loc Maintenance.Admin}" Style="{StaticResource CaptionText}" Margin="8,1,0,0"
-                                       Visibility="{Binding RequiresElevation, Converter={StaticResource BoolToVis}}" />
-                        </WrapPanel>
-                        <TextBlock Text="{loc:Localized CardDescription}" Style="{StaticResource CaptionText}" TextWrapping="Wrap"
-                                   Margin="0,3,0,8" />
-                        <Button Content="{loc:Localized ActionLabel}" HorizontalAlignment="Left"
-                                AutomationProperties.Name="{loc:Localized DisplayName}"
+                    <Image Source="{Binding Tool.IconKey, Converter={StaticResource IconByKey}}" Style="{StaticResource ArtIcon}" Width="36" Height="36" VerticalAlignment="Top" />
+                    <DockPanel Grid.Column="1" Margin="12,0,0,0">
+                        <WrapPanel DockPanel.Dock="Bottom">
+                        <Button Content="{loc:Localized Tool.ActionLabel}" HorizontalAlignment="Left" Margin="0,0,12,0"
+                                AutomationProperties.Name="{loc:Localized Tool.DisplayName}"
                                 Command="{Binding DataContext.RunToolCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                CommandParameter="{Binding}" ToolTipService.ShowOnDisabled="True">
+                                CommandParameter="{Binding Tool}" ToolTipService.ShowOnDisabled="True">
                             <Button.Style>
                                 <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-                                    <Setter Property="AutomationProperties.HelpText" Value="{loc:Localized DisplayCommand, FormatKey=Common.Command}" />
+                                    <Setter Property="AutomationProperties.HelpText" Value="{loc:Localized Tool.DisplayCommand, FormatKey=Common.Command}" />
                                     <Style.Triggers>
                                         <MultiDataTrigger>
                                             <MultiDataTrigger.Conditions>
                                                 <Condition Binding="{Binding IsEnabled, RelativeSource={RelativeSource Self}}" Value="False" />
-                                                <Condition Binding="{Binding SharesPackageChangeResources}" Value="True" />
+                                                <Condition Binding="{Binding Tool.SharesPackageChangeResources}" Value="True" />
                                             </MultiDataTrigger.Conditions>
                                             <Setter Property="ToolTip" Value="{loc:Localized DataContext.PackageOperationDisabledReason, RelativeSource={RelativeSource AncestorType=UserControl}, NullText={x:Null}}" />
                                             <Setter Property="AutomationProperties.HelpText" Value="{loc:Localized DataContext.PackageOperationDisabledReason, RelativeSource={RelativeSource AncestorType=UserControl}}" />
@@ -82,8 +64,8 @@
                                         <MultiDataTrigger>
                                             <MultiDataTrigger.Conditions>
                                                 <Condition Binding="{Binding IsEnabled, RelativeSource={RelativeSource Self}}" Value="False" />
-                                                <Condition Binding="{Binding UsesServicingStack}" Value="True" />
-                                                <Condition Binding="{Binding SharesPackageChangeResources}" Value="False" />
+                                                <Condition Binding="{Binding Tool.UsesServicingStack}" Value="True" />
+                                                <Condition Binding="{Binding Tool.SharesPackageChangeResources}" Value="False" />
                                             </MultiDataTrigger.Conditions>
                                             <Setter Property="ToolTip" Value="{loc:Localized DataContext.ServicingOperationDisabledReason, RelativeSource={RelativeSource AncestorType=UserControl}, NullText={x:Null}}" />
                                             <Setter Property="AutomationProperties.HelpText" Value="{loc:Localized DataContext.ServicingOperationDisabledReason, RelativeSource={RelativeSource AncestorType=UserControl}}" />
@@ -92,13 +74,39 @@
                                 </Style>
                             </Button.Style>
                         </Button>
-                    </StackPanel>
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <StackPanel.Style>
+                                    <Style TargetType="StackPanel">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Symbol}" Value="">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </StackPanel.Style>
+                                <c:WcSymbol Kind="{Binding Symbol}" Width="18" Height="18" Margin="0,0,6,0" />
+                                <TextBlock Text="{loc:Localized State}" Style="{StaticResource FlowText}" TextWrapping="Wrap" MaxWidth="180" />
+                            </StackPanel>
+                        </WrapPanel>
+                        <StackPanel>
+                            <TextBlock Text="{loc:Localized Tool.DisplayName}" Style="{StaticResource CardTitleText}" TextWrapping="Wrap" />
+                            <StackPanel Orientation="Horizontal"
+                                        Visibility="{Binding Tool.RequiresElevation, Converter={StaticResource BoolToVis}}">
+                                <c:WcSymbol Kind="shield" Width="12" Height="12" Margin="0,0,4,0" />
+                                <TextBlock Text="{loc:Loc Maintenance.Admin}" Style="{StaticResource CaptionText}" />
+                            </StackPanel>
+                            <TextBlock Text="{loc:Localized Tool.CardDescription}" Style="{StaticResource CaptionText}" TextWrapping="Wrap"
+                                       Margin="0,3,0,10" />
+                        </StackPanel>
+                    </DockPanel>
                 </Grid>
             </Border>
         </DataTemplate>
-        <h:MaintenanceCardTemplateSelector x:Key="ToolCardSelector"
-                                           ToolTemplate="{StaticResource ToolCardTemplate}"
-                                           NativeTemplate="{StaticResource ReliabilityCardTemplate}" />
+        <Style x:Key="CardHost" TargetType="ContentControl">
+            <Setter Property="ContentTemplate" Value="{StaticResource ToolCardTemplate}" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="IsTabStop" Value="False" />
+        </Style>
     </UserControl.Resources>
 
     <ScrollViewer x:Name="PageScroll" VerticalScrollBarVisibility="Auto">
@@ -123,134 +131,40 @@
                 </Border>
             </StackPanel>
 
-            <!-- Reparo Completo -->
-            <Border Style="{StaticResource CardBorder}"
-                    Background="{DynamicResource TileBlueBrush}"
-                    BorderBrush="{DynamicResource GlowBorderBrush}"
-                    Margin="0,0,0,16"
-                    IsEnabled="{Binding IsRunning, Converter={StaticResource InverseBool}}">
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <Image Source="{StaticResource Art.repair_complete}" Style="{StaticResource ArtIcon}" Width="44" Height="44" Margin="0,0,16,0" />
-                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                        <TextBlock Text="{loc:Loc UI.FullRepair}" Style="{StaticResource SectionText}" />
-                        <TextBlock Text="{loc:Loc UI.RunsDISMRestoreHealthThenSFCScannowIfDISM}"
-                                   Style="{StaticResource CaptionText}"
-                                   FontSize="13"
-                                   TextWrapping="Wrap"
-                                   Margin="0,4,0,0"
-                                   MaxWidth="560"
-                                   HorizontalAlignment="Left" />
-                    </StackPanel>
-                    <Button Grid.Column="2"
-                            Content="{loc:Loc UI.StartFullRepair}"
-                            Style="{StaticResource PrimaryButton}"
-                            Command="{Binding RunFullRepairCommand}"
-                            ToolTip="{loc:Localized PackageOperationDisabledReason, NullText={x:Null}}"
-                            AutomationProperties.HelpText="{loc:Localized PackageOperationDisabledReason}"
-                            ToolTipService.ShowOnDisabled="True"
-                            Margin="16,0,0,0"
-                            VerticalAlignment="Center" />
-                </Grid>
-            </Border>
-
-            <!-- Progresso (logo abaixo do reparo para ficar visível durante a execução) -->
-            <Border x:Name="ProgressCard"
-                    Style="{StaticResource CardBorder}"
-                    Padding="16,14"
-                    Margin="0,0,0,16"
-                    Visibility="{Binding IsRunning, Converter={StaticResource BoolToVis}}">
-                <StackPanel TextElement.Foreground="{DynamicResource TextPrimaryBrush}">
-                    <DockPanel LastChildFill="True">
-                        <Button DockPanel.Dock="Right"
-                                x:Name="CancelButton"
-                                VerticalAlignment="Center"
-                                Command="{Binding CancelCommand}"
-                                Visibility="{Binding ShowCancelButton, Converter={StaticResource BoolToVis}}"
-                                Margin="16,0,0,0">
-                            <Button.Style>
-                                <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-                                    <Setter Property="Content" Value="{loc:Loc UI.Cancel}" />
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding IsCancelRequested}" Value="True">
-                                            <Setter Property="Content" Value="{loc:Loc Maintenance.Cancelling}" />
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </Button.Style>
-                        </Button>
-                        <TextBlock x:Name="OperationTitleText" Text="{loc:Localized CurrentOperation}" FontWeight="SemiBold"
-                                   Foreground="{DynamicResource TextPrimaryBrush}"
-                                   TextWrapping="Wrap" VerticalAlignment="Center" />
-                    </DockPanel>
-                    <DockPanel LastChildFill="True" Margin="0,4,0,0">
-                        <TextBlock x:Name="OperationPercentText" DockPanel.Dock="Right"
-                                   Text="{Binding ProgressPercentText, Mode=OneWay}" FontWeight="SemiBold"
-                                   Margin="12,0,0,0" VerticalAlignment="Center"
-                                   Typography.NumeralAlignment="Tabular">
-                            <TextBlock.Style>
-                                <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
-                                    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
-                                    <Style.Triggers>
-                                        <Trigger Property="Text" Value="">
-                                            <Setter Property="Visibility" Value="Collapsed" />
-                                        </Trigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </TextBlock.Style>
-                        </TextBlock>
-                        <WrapPanel VerticalAlignment="Center">
-                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center"
-                                        Visibility="{Binding IsCompoundOperation, Converter={StaticResource BoolToVis}}">
-                                <TextBlock x:Name="CurrentStepLabelText" Text="{loc:Localized CompoundStepLabelText}"
-                                           Style="{StaticResource CaptionText}" VerticalAlignment="Center" />
-                                <TextBlock Text=" · " Style="{StaticResource CaptionText}" VerticalAlignment="Center" />
-                                <TextBlock x:Name="CurrentStepToolText" Text="{Binding CompoundStepToolName, Mode=OneWay}"
-                                           Style="{StaticResource CaptionText}" VerticalAlignment="Center" />
-                                <TextBlock Text=" · " Style="{StaticResource CaptionText}" VerticalAlignment="Center" />
-                            </StackPanel>
-                            <TextBlock x:Name="OperationPhaseText" Text="{loc:Localized OperationPhaseText}"
-                                       Style="{StaticResource CaptionText}" TextWrapping="Wrap" VerticalAlignment="Center"
-                                       AutomationProperties.LiveSetting="Polite" />
-                        </WrapPanel>
-                    </DockPanel>
-                    <ProgressBar x:Name="OperationProgressBar"
-                                 Margin="0,8,0,0"
-                                 Style="{StaticResource MarqueeProgressBar}"
-                                 IsIndeterminate="{Binding ProgressIndeterminate}"
-                                 Value="{Binding ProgressValue, Mode=OneWay}"
-                                 Maximum="100"
-                                 AutomationProperties.Name="{loc:Loc UI.MaintenanceProgress}"
-                                 AutomationProperties.HelpText="{loc:Localized OperationPhaseText}" />
-                    <WrapPanel x:Name="OperationMetricsPanel" Margin="0,7,0,0">
-                        <TextBlock x:Name="OperationDetailText" Text="{loc:Localized OperationDetail}"
-                                   Style="{StaticResource ProgressValueText}" Margin="0,0,18,2" />
-                        <StackPanel x:Name="RemainingTimePanel" Orientation="Horizontal" Margin="0,0,18,2"
-                                    Visibility="{Binding HasRemainingTime, Converter={StaticResource BoolToVis}}">
-                            <TextBlock Text="{loc:Loc Maintenance.Progress.RemainingLabel}" Style="{StaticResource CaptionText}"
-                                       Margin="0,0,6,0" />
-                            <TextBlock x:Name="RemainingTimeValueText" Text="{Binding RemainingTimeText, Mode=OneWay}"
-                                       Style="{StaticResource ProgressValueText}" />
-                        </StackPanel>
-                        <StackPanel x:Name="OperationStatePanel" Orientation="Horizontal" Margin="0,0,0,2">
-                            <TextBlock Text="{loc:Loc Maintenance.StateLabel}" Style="{StaticResource CaptionText}"
-                                       Margin="0,0,6,0" />
-                            <TextBlock x:Name="OperationStateTextBlock" Text="{loc:Localized OperationStateText}"
-                                       Style="{StaticResource ProgressValueText}" />
-                        </StackPanel>
-                    </WrapPanel>
-                    <!-- Progresso geral de operações compostas (Reparo Completo): separado da etapa atual. -->
-                    <StackPanel x:Name="CompoundProgressSection"
-                                Visibility="{Binding IsCompoundOperation, Converter={StaticResource BoolToVis}}">
-                        <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0"
-                                Margin="0,8,0,8" />
+            <StackPanel x:Name="OperationArea">
+                <!-- Operação em andamento -->
+                <Border x:Name="ProgressCard"
+                        Style="{StaticResource CardBorder}"
+                        Padding="16,14"
+                        Margin="0,0,0,16"
+                        Visibility="{Binding IsRunning, Converter={StaticResource BoolToVis}}">
+                    <StackPanel TextElement.Foreground="{DynamicResource TextPrimaryBrush}">
                         <DockPanel LastChildFill="True">
-                            <TextBlock x:Name="CompoundPercentTextBlock" DockPanel.Dock="Right"
-                                       Text="{Binding CompoundPercentText, Mode=OneWay}" FontWeight="SemiBold"
+                            <Button DockPanel.Dock="Right"
+                                    x:Name="CancelButton"
+                                    VerticalAlignment="Center"
+                                    Command="{Binding CancelCommand}"
+                                    Visibility="{Binding ShowCancelButton, Converter={StaticResource BoolToVis}}"
+                                    Margin="16,0,0,0">
+                                <Button.Style>
+                                    <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                        <Setter Property="Content" Value="{loc:Loc UI.Cancel}" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsCancelRequested}" Value="True">
+                                                <Setter Property="Content" Value="{loc:Loc Maintenance.Cancelling}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                            </Button>
+                            <c:WcSymbol DockPanel.Dock="Left" Kind="running" Width="28" Height="28" Margin="0,0,12,0" />
+                            <TextBlock x:Name="OperationTitleText" Text="{loc:Localized CurrentOperation}" FontSize="16" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource TextPrimaryBrush}"
+                                       TextWrapping="Wrap" VerticalAlignment="Center" />
+                        </DockPanel>
+                        <DockPanel LastChildFill="True" Margin="0,4,0,0">
+                            <TextBlock x:Name="OperationPercentText" DockPanel.Dock="Right"
+                                       Text="{Binding ProgressPercentText, Mode=OneWay}" FontWeight="SemiBold"
                                        Margin="12,0,0,0" VerticalAlignment="Center"
                                        Typography.NumeralAlignment="Tabular">
                                 <TextBlock.Style>
@@ -264,140 +178,394 @@
                                     </Style>
                                 </TextBlock.Style>
                             </TextBlock>
-                            <WrapPanel>
-                                <TextBlock Text="{loc:Loc Maintenance.Progress.OverallLabel}" Style="{StaticResource CaptionText}"
-                                           Margin="0,0,6,0" VerticalAlignment="Center" />
-                                <TextBlock x:Name="CompoundStepLabelTextBlock" Text="{loc:Localized CompoundStepLabelText}"
-                                           Style="{StaticResource ProgressValueText}" VerticalAlignment="Center" />
-                                <TextBlock Text=" · " Style="{StaticResource ProgressValueText}" VerticalAlignment="Center" />
-                                <TextBlock x:Name="CompoundStepToolTextBlock" Text="{Binding CompoundStepToolName, Mode=OneWay}"
-                                           Style="{StaticResource ProgressValueText}" VerticalAlignment="Center" />
-                                <StackPanel Orientation="Horizontal"
-                                            Visibility="{Binding HasCompoundCompletedCount, Converter={StaticResource BoolToVis}}">
-                                    <TextBlock Text=" · " Style="{StaticResource ProgressValueText}" VerticalAlignment="Center" />
-                                    <TextBlock x:Name="CompoundCompletedTextBlock" Text="{loc:Localized CompoundCompletedCountText}"
-                                               Style="{StaticResource ProgressValueText}" VerticalAlignment="Center" />
+                            <WrapPanel VerticalAlignment="Center">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center"
+                                            Visibility="{Binding IsCompoundOperation, Converter={StaticResource BoolToVis}}">
+                                    <TextBlock x:Name="CurrentStepLabelText" Text="{loc:Localized CompoundStepLabelText}"
+                                               Style="{StaticResource CaptionText}" VerticalAlignment="Center" />
+                                    <TextBlock Text=" · " Style="{StaticResource CaptionText}" VerticalAlignment="Center" />
+                                    <TextBlock x:Name="CurrentStepToolText" Text="{Binding CompoundStepToolName, Mode=OneWay}"
+                                               Style="{StaticResource CaptionText}" VerticalAlignment="Center" />
+                                    <TextBlock Text=" · " Style="{StaticResource CaptionText}" VerticalAlignment="Center" />
                                 </StackPanel>
+                                <TextBlock x:Name="OperationPhaseText" Text="{loc:Localized OperationPhaseText}"
+                                           Style="{StaticResource CaptionText}" TextWrapping="Wrap" VerticalAlignment="Center"
+                                           AutomationProperties.LiveSetting="Polite" />
                             </WrapPanel>
                         </DockPanel>
-                        <ProgressBar x:Name="CompoundProgressBar"
-                                     Margin="0,6,0,0"
+                        <ProgressBar x:Name="OperationProgressBar"
+                                     Margin="0,8,0,0"
                                      Style="{StaticResource MarqueeProgressBar}"
-                                     IsIndeterminate="{Binding CompoundProgressIndeterminate}"
-                                     Value="{Binding CompoundProgressValue, Mode=OneWay}"
+                                     IsIndeterminate="{Binding ProgressIndeterminate}"
+                                     Value="{Binding ProgressValue, Mode=OneWay}"
                                      Maximum="100"
-                                     AutomationProperties.Name="{loc:Loc Maintenance.Progress.OverallLabel}" />
+                                     AutomationProperties.Name="{loc:Loc UI.MaintenanceProgress}"
+                                     AutomationProperties.HelpText="{loc:Localized OperationPhaseText}" />
+                        <WrapPanel x:Name="OperationMetricsPanel" Margin="0,7,0,0">
+                            <TextBlock x:Name="OperationDetailText" Text="{loc:Localized OperationDetail}"
+                                       Style="{StaticResource ProgressValueText}" Margin="0,0,18,2" />
+                            <StackPanel x:Name="RemainingTimePanel" Orientation="Horizontal" Margin="0,0,18,2"
+                                        Visibility="{Binding HasRemainingTime, Converter={StaticResource BoolToVis}}">
+                                <TextBlock Text="{loc:Loc Maintenance.Progress.RemainingLabel}" Style="{StaticResource CaptionText}"
+                                           Margin="0,0,6,0" />
+                                <TextBlock x:Name="RemainingTimeValueText" Text="{Binding RemainingTimeText, Mode=OneWay}"
+                                           Style="{StaticResource ProgressValueText}" />
+                            </StackPanel>
+                            <StackPanel x:Name="OperationStatePanel" Orientation="Horizontal" Margin="0,0,0,2">
+                                <TextBlock Text="{loc:Loc Maintenance.StateLabel}" Style="{StaticResource CaptionText}"
+                                           Margin="0,0,6,0" />
+                                <TextBlock x:Name="OperationStateTextBlock" Text="{loc:Localized OperationStateText}"
+                                           Style="{StaticResource ProgressValueText}" />
+                            </StackPanel>
+                        </WrapPanel>
+                        <TextBlock x:Name="OperationActivityText" Text="{loc:Localized LastActivityText}" Style="{StaticResource OptionalCaptionText}"
+                                   Margin="0,2,0,0" />
+                        <WrapPanel x:Name="RepairSequence" Margin="0,10,0,0"
+                                   Visibility="{Binding IsCompoundOperation, Converter={StaticResource BoolToVis}}">
+                            <StackPanel Orientation="Horizontal" Margin="0,0,10,4">
+                                <c:WcSymbol Kind="{Binding DismStepSymbol}" Width="18" Height="18" Margin="0,0,6,0" />
+                                <TextBlock Text="{loc:Localized Cards[dism_restorehealth].Tool.DisplayName}" VerticalAlignment="Center" />
+                            </StackPanel>
+                            <TextBlock Text="→" Style="{StaticResource CaptionText}" VerticalAlignment="Center" Margin="0,0,10,4" />
+                            <StackPanel Orientation="Horizontal" Margin="0,0,10,4">
+                                <c:WcSymbol Kind="{Binding SfcStepSymbol}" Width="18" Height="18" Margin="0,0,6,0" />
+                                <TextBlock Text="{loc:Localized Cards[sfc_scannow].Tool.DisplayName}" VerticalAlignment="Center" />
+                            </StackPanel>
+                            <TextBlock Text="→" Style="{StaticResource CaptionText}" VerticalAlignment="Center" Margin="0,0,10,4" />
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                                <c:WcSymbol Kind="queued" Width="18" Height="18" Margin="0,0,6,0" />
+                                <TextBlock Text="{loc:Loc Maintenance.Flow.Consolidated}" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </WrapPanel>
+                        <!-- Progresso geral de operações compostas (Reparo Completo): separado da etapa atual. -->
+                        <StackPanel x:Name="CompoundProgressSection"
+                                    Visibility="{Binding IsCompoundOperation, Converter={StaticResource BoolToVis}}">
+                            <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0"
+                                    Margin="0,8,0,8" />
+                            <DockPanel LastChildFill="True">
+                                <TextBlock x:Name="CompoundPercentTextBlock" DockPanel.Dock="Right"
+                                           Text="{Binding CompoundPercentText, Mode=OneWay}" FontWeight="SemiBold"
+                                           Margin="12,0,0,0" VerticalAlignment="Center"
+                                           Typography.NumeralAlignment="Tabular">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+                                            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+                                            <Style.Triggers>
+                                                <Trigger Property="Text" Value="">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                </Trigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                                <WrapPanel>
+                                    <TextBlock Text="{loc:Loc Maintenance.Progress.OverallLabel}" Style="{StaticResource CaptionText}"
+                                               Margin="0,0,6,0" VerticalAlignment="Center" />
+                                    <TextBlock x:Name="CompoundStepLabelTextBlock" Text="{loc:Localized CompoundStepLabelText}"
+                                               Style="{StaticResource ProgressValueText}" VerticalAlignment="Center" />
+                                    <TextBlock Text=" · " Style="{StaticResource ProgressValueText}" VerticalAlignment="Center" />
+                                    <TextBlock x:Name="CompoundStepToolTextBlock" Text="{Binding CompoundStepToolName, Mode=OneWay}"
+                                               Style="{StaticResource ProgressValueText}" VerticalAlignment="Center" />
+                                    <StackPanel Orientation="Horizontal"
+                                                Visibility="{Binding HasCompoundCompletedCount, Converter={StaticResource BoolToVis}}">
+                                        <TextBlock Text=" · " Style="{StaticResource ProgressValueText}" VerticalAlignment="Center" />
+                                        <TextBlock x:Name="CompoundCompletedTextBlock" Text="{loc:Localized CompoundCompletedCountText}"
+                                                   Style="{StaticResource ProgressValueText}" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </WrapPanel>
+                            </DockPanel>
+                            <ProgressBar x:Name="CompoundProgressBar"
+                                         Margin="0,6,0,0"
+                                         Style="{StaticResource MarqueeProgressBar}"
+                                         IsIndeterminate="{Binding CompoundProgressIndeterminate}"
+                                         Value="{Binding CompoundProgressValue, Mode=OneWay}"
+                                         Maximum="100"
+                                         AutomationProperties.Name="{loc:Loc Maintenance.Progress.OverallLabel}" />
+                        </StackPanel>
                     </StackPanel>
-                </StackPanel>
-            </Border>
-
-            <Border Style="{StaticResource CardBorder}" Padding="12,6,12,0" Margin="0,0,0,16">
-                <TabControl x:Name="ResultTabs" SelectedIndex="{Binding ResultTabIndex, Mode=TwoWay}" Padding="0">
-                    <TabItem x:Name="LogTab" Header="{loc:Loc UI.Log}">
-                        <Grid>
-                            <ScrollViewer x:Name="LogScroll" VerticalScrollBarVisibility="Auto" Padding="4,10"
-                                          MaxHeight="166" Loaded="LogScroll_OnLoaded" AutomationProperties.Name="{loc:Loc UI.Log}">
-                                <ItemsControl x:Name="LogItems" ItemsSource="{Binding LogLines}">
+                </Border>
+                <!-- Resultado da última operação: fica visível até a próxima execução. -->
+                <Border x:Name="ResultCard" Padding="18,16" Margin="0,0,0,12">
+                    <Border.Style>
+                        <Style TargetType="Border" BasedOn="{StaticResource CardBorder}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding HasResult}" Value="False">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding IsRunning}" Value="True">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Border.Style>
+                    <StackPanel TextElement.Foreground="{DynamicResource TextPrimaryBrush}">
+                        <Grid DataContext="{Binding SummaryDisplay}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <c:WcSymbol x:Name="ResultSymbol" Kind="{Binding Symbol}" Width="44" Height="44" Margin="0,2,16,0" VerticalAlignment="Top" />
+                            <StackPanel x:Name="SummaryPanel" Grid.Column="1">
+                                <TextBlock Text="{loc:Localized Title}" Style="{StaticResource OptionalCaptionText}" />
+                                <TextBlock x:Name="SummaryStatus" Text="{loc:Localized Status}" FontSize="20" FontWeight="SemiBold" TextWrapping="Wrap"
+                                           Foreground="{DynamicResource TextPrimaryBrush}"
+                                           AutomationProperties.HeadingLevel="Level2" AutomationProperties.LiveSetting="Polite" />
+                                <TextBlock x:Name="SummaryResult" Text="{loc:Localized Result}" Style="{StaticResource SummaryBody}" FontSize="14"
+                                           Margin="0,4,0,0" />
+                                <ItemsControl x:Name="SummaryPhases" ItemsSource="{Binding Phases}" Focusable="False">
+                                    <ItemsControl.Style>
+                                        <Style TargetType="ItemsControl">
+                                            <Style.Triggers>
+                                                <Trigger Property="HasItems" Value="False">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                </Trigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </ItemsControl.Style>
+                                    <ItemsControl.Template>
+                                        <ControlTemplate TargetType="ItemsControl">
+                                            <StackPanel>
+                                                <TextBlock Text="{loc:Loc Maintenance.Summary.PhasesLabel}" Style="{StaticResource SummaryLabel}" />
+                                                <ItemsPresenter />
+                                            </StackPanel>
+                                        </ControlTemplate>
+                                    </ItemsControl.Template>
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
-                                            <TextBlock TextWrapping="Wrap">
-                                                <TextBlock.Style>
-                                                    <Style TargetType="TextBlock" BasedOn="{StaticResource MonoText}">
-                                                        <Setter Property="Text" Value="{loc:Localized Text}" />
-                                                        <Style.Triggers>
-                                                            <DataTrigger Binding="{Binding Native}" Value="True">
-                                                                <Setter Property="Text" Value="{Binding Text}" />
-                                                            </DataTrigger>
-                                                        </Style.Triggers>
-                                                    </Style>
-                                                </TextBlock.Style>
-                                            </TextBlock>
+                                            <Grid Margin="0,4,0,4">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="*" />
+                                                </Grid.ColumnDefinitions>
+                                                <c:WcSymbol Kind="{Binding Symbol}" Width="20" Height="20" Margin="0,0,10,0" VerticalAlignment="Top" />
+                                                <StackPanel Grid.Column="1">
+                                                    <TextBlock Style="{StaticResource SummaryBody}" FontWeight="SemiBold"
+                                                               Text="{loc:Localized Title}" AutomationProperties.HeadingLevel="Level3" />
+                                                    <TextBlock Text="{loc:Localized Status}" Style="{StaticResource SummaryBody}" />
+                                                    <TextBlock Text="{loc:Localized Result}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
+                                                    <TextBlock Text="{loc:Localized Recommendation}" Style="{StaticResource CaptionText}" TextWrapping="Wrap"
+                                                               Visibility="{Binding HasRecommendation, Converter={StaticResource BoolToVis}}" />
+                                                </StackPanel>
+                                            </Grid>
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
-                            </ScrollViewer>
-                            <TextBlock Text="{loc:Loc Maintenance.Summary.LogEmpty}" TextWrapping="Wrap" Margin="4,12,4,14">
-                                <TextBlock.Style>
-                                    <Style TargetType="TextBlock" BasedOn="{StaticResource CaptionText}">
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding HasItems, ElementName=LogItems}" Value="True">
-                                                <Setter Property="Visibility" Value="Collapsed" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </TextBlock.Style>
-                            </TextBlock>
+                                <StackPanel Visibility="{Binding ShowDetails, Converter={StaticResource BoolToVis}}">
+                                    <TextBlock Text="{loc:Loc Maintenance.Summary.RecommendationLabel}" Style="{StaticResource SummaryLabel}" />
+                                    <TextBlock x:Name="SummaryRecommendation" Text="{loc:Localized Recommendation}" Style="{StaticResource SummaryBody}" />
+                                    <TextBlock Text="{loc:Localized Analysis}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,10,0,0" />
+                                </StackPanel>
+                            </StackPanel>
                         </Grid>
-                    </TabItem>
-                    <TabItem x:Name="SummaryTab" Header="{loc:Loc Maintenance.Summary.Tab}">
-                        <StackPanel x:Name="SummaryPanel" DataContext="{Binding SummaryDisplay}" Margin="4,12,4,16">
-                            <TextBlock Text="{loc:Localized Title}" Style="{StaticResource SectionText}" TextWrapping="Wrap"
-                                       Visibility="{Binding Title, Converter={StaticResource NullToCollapsed}}"
-                                       AutomationProperties.HeadingLevel="Level2" />
-                            <TextBlock x:Name="SummaryStatus" Text="{loc:Localized Status}" Style="{StaticResource SummaryBody}"
-                                       FontWeight="SemiBold" AutomationProperties.LiveSetting="Polite" />
-                            <StackPanel Visibility="{Binding ShowDetails, Converter={StaticResource BoolToVis}}">
-                                <TextBlock Text="{loc:Loc Maintenance.Summary.AnalysisLabel}" Style="{StaticResource SummaryLabel}" />
-                                <TextBlock Text="{loc:Localized Analysis}" Style="{StaticResource SummaryBody}" />
-                                <TextBlock Text="{loc:Loc Maintenance.Summary.ResultLabel}" Style="{StaticResource SummaryLabel}" />
-                            </StackPanel>
-                            <TextBlock x:Name="SummaryResult" Text="{loc:Localized Result}" Style="{StaticResource SummaryBody}" Margin="0,2,0,0" />
-                            <ItemsControl x:Name="SummaryPhases" ItemsSource="{Binding Phases}">
-                                <ItemsControl.Style>
-                                    <Style TargetType="ItemsControl">
-                                        <Style.Triggers>
-                                            <Trigger Property="HasItems" Value="False">
-                                                <Setter Property="Visibility" Value="Collapsed" />
-                                            </Trigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </ItemsControl.Style>
-                                <ItemsControl.Template>
-                                    <ControlTemplate TargetType="ItemsControl">
-                                        <StackPanel>
-                                            <TextBlock Text="{loc:Loc Maintenance.Summary.PhasesLabel}" Style="{StaticResource SummaryLabel}" />
-                                            <ItemsPresenter />
-                                        </StackPanel>
-                                    </ControlTemplate>
-                                </ItemsControl.Template>
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate>
-                                        <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0"
-                                                Margin="0,6,0,0" Padding="0,8,0,0">
-                                            <StackPanel>
-                                                <TextBlock Text="{loc:Localized Title}" Style="{StaticResource SummaryBody}" FontWeight="SemiBold"
-                                                           AutomationProperties.HeadingLevel="Level4" />
-                                                <TextBlock Text="{loc:Localized Status}" Style="{StaticResource SummaryBody}" Margin="0,2,0,0" />
-                                                <TextBlock Text="{loc:Localized Result}" Style="{StaticResource SummaryBody}" Margin="0,2,0,0" />
-                                                <TextBlock Text="{loc:Localized Recommendation}" Style="{StaticResource SummaryBody}" Margin="0,2,0,0"
-                                                           Visibility="{Binding HasRecommendation, Converter={StaticResource BoolToVis}}" />
-                                            </StackPanel>
-                                        </Border>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                            <StackPanel Visibility="{Binding ShowDetails, Converter={StaticResource BoolToVis}}">
-                                <TextBlock Text="{loc:Loc Maintenance.Summary.RecommendationLabel}" Style="{StaticResource SummaryLabel}" />
-                                <TextBlock x:Name="SummaryRecommendation" Text="{loc:Localized Recommendation}" Style="{StaticResource SummaryBody}" />
-                            </StackPanel>
+                        <DockPanel Margin="60,14,0,0">
+                            <WrapPanel DockPanel.Dock="Right" HorizontalAlignment="Right">
+                                <Button x:Name="ViewLogButton" Content="{loc:Loc Maintenance.Result.ViewLog}" Click="ShowLog" Margin="8,0,0,0" />
+                                <Button x:Name="OpenHistoryButton" Content="{loc:Loc UI.OpenHistory}" Style="{StaticResource GhostButton}"
+                                        Command="{Binding OpenHistoryCommand}" Margin="8,0,0,0" />
+                            </WrapPanel>
+                            <TextBlock x:Name="ResultTimingText" Text="{loc:Localized LastRunTiming}" Style="{StaticResource OptionalCaptionText}"
+                                       VerticalAlignment="Center" />
+                        </DockPanel>
+                    </StackPanel>
+                </Border>
+                <Expander x:Name="LogPanel" IsExpanded="{Binding IsLogExpanded, Mode=TwoWay}" Margin="0,0,0,12">
+                    <Expander.Style>
+                        <Style TargetType="Expander" BasedOn="{StaticResource {x:Type Expander}}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding LogLines.Count}" Value="0">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Expander.Style>
+                    <Expander.Header>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="{loc:Loc Maintenance.Log.Title}" FontWeight="SemiBold" />
+                            <TextBlock Text="{loc:Localized LogLines.Count, FormatKey=Maintenance.Log.Count}" Style="{StaticResource CaptionText}"
+                                       Margin="10,0,0,0" VerticalAlignment="Center" />
                         </StackPanel>
-                    </TabItem>
-                </TabControl>
+                    </Expander.Header>
+                    <DockPanel Margin="0,8,0,0">
+                        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                            <Button x:Name="CopyLogButton" DockPanel.Dock="Right" Content="{loc:Loc Maintenance.Log.Copy}" Click="CopyLog" />
+                            <TextBlock Text="{loc:Localized LogTrimmedNotice}" Style="{StaticResource OptionalCaptionText}" VerticalAlignment="Center"
+                                       Margin="0,0,12,0" />
+                        </DockPanel>
+                        <!-- Virtualizada: o custo por linha nova não cresce com o tamanho do registro. -->
+                        <ListBox x:Name="LogItems" ItemsSource="{Binding LogLines}" MaxHeight="300" SelectionMode="Extended"
+                                 AutomationProperties.Name="{loc:Loc Maintenance.Log.Title}"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                 ScrollViewer.ScrollChanged="OnLogScrolled"
+                                 VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling">
+                            <ListBox.CommandBindings>
+                                <CommandBinding Command="ApplicationCommands.Copy" Executed="CopySelectedLog" />
+                            </ListBox.CommandBindings>
+                            <ListBox.ItemContainerStyle>
+                                <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
+                                    <Setter Property="Padding" Value="6,0" />
+                                    <Setter Property="Margin" Value="0" />
+                                    <Setter Property="MinHeight" Value="0" />
+                                </Style>
+                            </ListBox.ItemContainerStyle>
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock TextWrapping="Wrap">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock" BasedOn="{StaticResource MonoText}">
+                                                <Setter Property="Text" Value="{loc:Localized Text}" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding Native}" Value="True">
+                                                        <Setter Property="Text" Value="{Binding Text}" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </DockPanel>
+                </Expander>
+            </StackPanel>
+
+            <!-- Reparo Completo -->
+            <Border Style="{StaticResource CardBorder}" Padding="18,16"
+                    Background="{DynamicResource TileBlueBrush}"
+                    BorderBrush="{DynamicResource GlowBorderBrush}"
+                    Margin="0,0,0,12"
+                    IsEnabled="{Binding IsRunning, Converter={StaticResource InverseBool}}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Image Source="{StaticResource Art.repair_complete}" Style="{StaticResource ArtIcon}" Width="56" Height="56" Margin="0,0,16,0" />
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock Text="{loc:Loc UI.FullRepair}" Style="{StaticResource SectionText}" TextWrapping="Wrap" />
+                        <TextBlock Text="{loc:Loc UI.RunsDISMRestoreHealthThenSFCScannowIfDISM}" Style="{StaticResource CaptionText}"
+                                   FontSize="13" TextWrapping="Wrap" Margin="0,4,0,0" />
+                        <WrapPanel Margin="0,8,0,0">
+                            <Border Style="{StaticResource FlowStep}">
+                                <TextBlock Text="{loc:Localized Cards[dism_restorehealth].Tool.DisplayName}" Style="{StaticResource FlowText}" />
+                            </Border>
+                            <TextBlock Text="→" Style="{StaticResource CaptionText}" VerticalAlignment="Center" Margin="0,0,6,4" />
+                            <Border Style="{StaticResource FlowStep}">
+                                <TextBlock Text="{loc:Localized Cards[sfc_scannow].Tool.DisplayName}" Style="{StaticResource FlowText}" />
+                            </Border>
+                            <TextBlock Text="→" Style="{StaticResource CaptionText}" VerticalAlignment="Center" Margin="0,0,6,4" />
+                            <Border Style="{StaticResource FlowStep}">
+                                <TextBlock Text="{loc:Loc Maintenance.Flow.Consolidated}" Style="{StaticResource FlowText}" />
+                            </Border>
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="6,0,0,4">
+                                <c:WcSymbol Kind="shield" Width="14" Height="14" Margin="0,0,4,0" />
+                                <TextBlock Text="{loc:Loc Maintenance.Admin}" Style="{StaticResource CaptionText}" />
+                            </StackPanel>
+                        </WrapPanel>
+                    </StackPanel>
+                    <Button Grid.Column="2"
+                            Content="{loc:Loc UI.StartFullRepair}"
+                            Style="{StaticResource PrimaryButton}"
+                            Command="{Binding RunFullRepairCommand}"
+                            ToolTip="{loc:Localized PackageOperationDisabledReason, NullText={x:Null}}"
+                            AutomationProperties.HelpText="{loc:Localized PackageOperationDisabledReason}"
+                            ToolTipService.ShowOnDisabled="True"
+                            Margin="16,0,0,0"
+                            VerticalAlignment="Center" />
+                </Grid>
             </Border>
 
-            <!-- Ferramentas individuais -->
-            <ItemsControl ItemsSource="{Binding ToolCards}" ItemTemplateSelector="{StaticResource ToolCardSelector}" Margin="0,0,-12,0" Focusable="False">
-                <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate>
-                        <h:TileGrid MinItemWidth="360" />
-                    </ItemsPanelTemplate>
-                </ItemsControl.ItemsPanel>
-            </ItemsControl>
-
-            <ItemsControl Margin="0,0,-12,0" Focusable="False">
-                <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate><h:TileGrid MinItemWidth="360" /></ItemsPanelTemplate>
-                </ItemsControl.ItemsPanel>
+            <!-- Ferramentas por finalidade -->
+            <TextBlock Text="{loc:Loc Maintenance.Section.Verify}" Style="{StaticResource SectionText}" Margin="0,8,0,0"
+                       TextWrapping="Wrap" AutomationProperties.HeadingLevel="Level2" />
+            <TextBlock Text="{loc:Loc Maintenance.Section.Verify.Hint}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,2,0,8" />
+            <h:TileGrid MinItemWidth="360" Margin="0,0,-12,0">
+                <ContentControl Style="{StaticResource CardHost}" Content="{Binding Cards[sfc_verifyonly]}" />
+                <ContentControl Style="{StaticResource CardHost}" Content="{Binding Cards[dism_checkhealth]}" />
+                <ContentControl Style="{StaticResource CardHost}" Content="{Binding Cards[dism_scanhealth]}" />
+                <Border x:Name="WmiVerificationCard" Style="{StaticResource CardBorder}" Padding="16,14" Margin="0,0,12,12">
+                    <Grid>
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                        <Image Source="{StaticResource Art.verification}" Style="{StaticResource ArtIcon}" Width="36" Height="36" VerticalAlignment="Top" />
+                        <StackPanel Grid.Column="1" Margin="12,0,0,0">
+                            <TextBlock Text="{loc:Loc Maintenance.WmiReport.Title}" Style="{StaticResource CardTitleText}" TextWrapping="Wrap" />
+                            <StackPanel Orientation="Horizontal">
+                                <c:WcSymbol Kind="shield" Width="12" Height="12" Margin="0,0,4,0" />
+                                <TextBlock Text="{loc:Loc Maintenance.Admin}" Style="{StaticResource CaptionText}" />
+                            </StackPanel>
+                            <TextBlock Text="{loc:Loc Maintenance.WmiReport.Description}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,3,0,8" />
+                            <Button x:Name="WmiVerifyButton" Content="{loc:Loc Maintenance.RunCheck}"
+                                    AutomationProperties.Name="{loc:Loc Maintenance.WmiReport.Title}"
+                                    HorizontalAlignment="Left"
+                                    Command="{Binding RunToolCommand}"
+                                    CommandParameter="{Binding WmiCheckTool}" />
+                            <StackPanel x:Name="WmiCheckProgress" Margin="0,10,0,0"
+                                        Visibility="{Binding IsCheckingWmi, Converter={StaticResource BoolToVis}}">
+                                <TextBlock Text="{loc:Localized OperationPhaseText}" Style="{StaticResource CaptionText}" TextWrapping="Wrap"
+                                           AutomationProperties.LiveSetting="Polite" />
+                                <ProgressBar Style="{StaticResource MarqueeProgressBar}" IsIndeterminate="True" Margin="0,8,0,0"
+                                             AutomationProperties.Name="{loc:Loc UI.MaintenanceProgress}" />
+                                <Button Content="{loc:Loc UI.Cancel}" Command="{Binding CancelCommand}" HorizontalAlignment="Left" Margin="0,8,0,0" />
+                            </StackPanel>
+                            <StackPanel x:Name="WmiCheckOutcome" Margin="0,10,0,0"
+                                        Visibility="{Binding WmiCheckedAt, Converter={StaticResource NullToCollapsed}}">
+                                <TextBlock x:Name="WmiCheckResultText" Text="{loc:Localized WmiCheckResult}" TextWrapping="Wrap"
+                                           Foreground="{DynamicResource TextPrimaryBrush}" AutomationProperties.LiveSetting="Polite" />
+                                <TextBlock Text="{loc:Localized WmiCheckedAt}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+            </h:TileGrid>
+            <TextBlock Text="{loc:Loc Maintenance.Section.Repair}" Style="{StaticResource SectionText}" Margin="0,8,0,0"
+                       TextWrapping="Wrap" AutomationProperties.HeadingLevel="Level2" />
+            <TextBlock Text="{loc:Loc Maintenance.Section.Repair.Hint}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,2,0,8" />
+            <h:TileGrid MinItemWidth="360" Margin="0,0,-12,0">
+                <ContentControl Style="{StaticResource CardHost}" Content="{Binding Cards[sfc_scannow]}" />
+                <ContentControl Style="{StaticResource CardHost}" Content="{Binding Cards[dism_restorehealth]}" />
+            </h:TileGrid>
+            <TextBlock Text="{loc:Loc Maintenance.Section.Storage}" Style="{StaticResource SectionText}" Margin="0,8,0,0"
+                       TextWrapping="Wrap" AutomationProperties.HeadingLevel="Level2" />
+            <TextBlock Text="{loc:Loc Maintenance.Section.Storage.Hint}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,2,0,8" />
+            <h:TileGrid MinItemWidth="360" Margin="0,0,-12,0">
+                <ContentControl Style="{StaticResource CardHost}" Content="{Binding Cards[chkdsk_scan]}" />
+                <Border x:Name="DiskManagementCard" Style="{StaticResource CardBorder}" Padding="16,14" Margin="0,0,12,12">
+                    <Grid>
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                        <Image Source="/WinCoreManager;component/Assets/Icons/disk_management.png" Width="36" Height="36" Stretch="Uniform" VerticalAlignment="Top" />
+                        <StackPanel Grid.Column="1" Margin="12,0,0,0">
+                            <TextBlock Text="{loc:Loc Maintenance.Native.Disks.Title}" Style="{StaticResource CardTitleText}" TextWrapping="Wrap" />
+                            <TextBlock Text="{loc:Loc Maintenance.Native.BuiltIn}" Style="{StaticResource CaptionText}" />
+                            <TextBlock Text="{loc:Loc Maintenance.Native.Disks.Description}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,3,0,8" />
+                            <Button Content="{loc:Loc Maintenance.Native.Open}" AutomationProperties.Name="{loc:Loc Maintenance.Native.Disks.Title}" HorizontalAlignment="Left" Command="{Binding OpenShellToolCommand}" CommandParameter="disks" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+            </h:TileGrid>
+            <TextBlock Text="{loc:Loc Maintenance.Section.Network}" Style="{StaticResource SectionText}" Margin="0,8,0,0"
+                       TextWrapping="Wrap" AutomationProperties.HeadingLevel="Level2" />
+            <TextBlock Text="{loc:Loc Maintenance.Section.Network.Hint}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,2,0,8" />
+            <h:TileGrid MinItemWidth="360" Margin="0,0,-12,0">
+                <ContentControl Style="{StaticResource CardHost}" Content="{Binding Cards[flushdns]}" />
+            </h:TileGrid>
+            <TextBlock Text="{loc:Loc Maintenance.Section.Tools}" Style="{StaticResource SectionText}" Margin="0,8,0,0"
+                       TextWrapping="Wrap" AutomationProperties.HeadingLevel="Level2" />
+            <TextBlock Text="{loc:Loc Maintenance.Section.Tools.Hint}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,2,0,8" />
+            <h:TileGrid MinItemWidth="360" Margin="0,0,-12,0">
+                <Border x:Name="ReliabilityCard" Style="{StaticResource CardBorder}" Padding="16,14" Margin="0,0,12,12">
+                    <Grid>
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                        <Image Source="{StaticResource Art.health_scan}" Style="{StaticResource ArtIcon}" Width="36" Height="36" VerticalAlignment="Top" />
+                        <StackPanel Grid.Column="1" Margin="12,0,0,0">
+                            <TextBlock Text="{loc:Loc Maintenance.Native.Reliability.Title}" Style="{StaticResource CardTitleText}" TextWrapping="Wrap" />
+                            <TextBlock Text="{loc:Loc Maintenance.Native.BuiltIn}" Style="{StaticResource CaptionText}" />
+                            <TextBlock Text="{loc:Loc Maintenance.Native.Reliability.Description}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,3,0,8" />
+                            <Button x:Name="ReliabilityButton" Content="{loc:Loc Maintenance.Native.Reliability.Action}"
+                                    AutomationProperties.Name="{loc:Loc Maintenance.Native.Reliability.Title}" HorizontalAlignment="Left"
+                                    Command="{Binding OpenNativeToolCommand}" CommandParameter="perfmon" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
                 <Border x:Name="MrtCard" Style="{StaticResource CardBorder}" Padding="16,14" Margin="0,0,12,12">
                     <Grid>
                         <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
@@ -435,18 +603,6 @@
                         </StackPanel>
                     </Grid>
                 </Border>
-                <Border x:Name="DiskManagementCard" Style="{StaticResource CardBorder}" Padding="16,14" Margin="0,0,12,12">
-                    <Grid>
-                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                        <Image Source="/WinCoreManager;component/Assets/Icons/disk_management.png" Width="36" Height="36" Stretch="Uniform" VerticalAlignment="Top" />
-                        <StackPanel Grid.Column="1" Margin="12,0,0,0">
-                            <TextBlock Text="{loc:Loc Maintenance.Native.Disks.Title}" Style="{StaticResource CardTitleText}" TextWrapping="Wrap" />
-                            <TextBlock Text="{loc:Loc Maintenance.Native.BuiltIn}" Style="{StaticResource CaptionText}" />
-                            <TextBlock Text="{loc:Loc Maintenance.Native.Disks.Description}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,3,0,8" />
-                            <Button Content="{loc:Loc Maintenance.Native.Open}" AutomationProperties.Name="{loc:Loc Maintenance.Native.Disks.Title}" HorizontalAlignment="Left" Command="{Binding OpenShellToolCommand}" CommandParameter="disks" />
-                        </StackPanel>
-                    </Grid>
-                </Border>
                 <Border x:Name="ExplorerRestartCard" Style="{StaticResource CardBorder}" Padding="16,14" Margin="0,0,12,12">
                     <Grid>
                         <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
@@ -477,74 +633,40 @@
                         </StackPanel>
                     </Grid>
                 </Border>
-                <Border x:Name="WmiVerificationCard" Style="{StaticResource CardBorder}" Padding="16,14" Margin="0,0,12,12">
+                <Border x:Name="AdvancedStartupCard" Style="{StaticResource CardBorder}" Padding="16,14" Margin="0,0,12,12">
                     <Grid>
-                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                        <Image Source="{StaticResource Art.verification}" Style="{StaticResource ArtIcon}" Width="36" Height="36" VerticalAlignment="Top" />
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Image Source="{StaticResource Art.repair}" Style="{StaticResource ArtIcon}" Width="36" Height="36" VerticalAlignment="Top" />
                         <StackPanel Grid.Column="1" Margin="12,0,0,0">
-                            <TextBlock Text="{loc:Loc Maintenance.WmiReport.Title}" Style="{StaticResource CardTitleText}" TextWrapping="Wrap" />
-                            <TextBlock Text="{loc:Loc Maintenance.Admin}" Style="{StaticResource CaptionText}" />
-                            <TextBlock Text="{loc:Loc Maintenance.WmiReport.Description}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,3,0,8" />
-                            <Button x:Name="WmiVerifyButton" Content="{loc:Loc Maintenance.RunCheck}"
-                                    AutomationProperties.Name="{loc:Loc Maintenance.WmiReport.Title}"
-                                    HorizontalAlignment="Left"
-                                    Command="{Binding RunToolCommand}"
-                                    CommandParameter="{Binding WmiCheckTool}" />
-                            <StackPanel x:Name="WmiCheckProgress" Margin="0,10,0,0"
-                                        Visibility="{Binding IsCheckingWmi, Converter={StaticResource BoolToVis}}">
-                                <TextBlock Text="{loc:Localized OperationPhaseText}" Style="{StaticResource CaptionText}" TextWrapping="Wrap"
-                                           AutomationProperties.LiveSetting="Polite" />
-                                <ProgressBar Style="{StaticResource MarqueeProgressBar}" IsIndeterminate="True" Margin="0,8,0,0"
-                                             AutomationProperties.Name="{loc:Loc UI.MaintenanceProgress}" />
-                                <Button Content="{loc:Loc UI.Cancel}" Command="{Binding CancelCommand}" HorizontalAlignment="Left" Margin="0,8,0,0" />
-                            </StackPanel>
-                            <StackPanel x:Name="WmiCheckOutcome" Margin="0,10,0,0"
-                                        Visibility="{Binding WmiCheckedAt, Converter={StaticResource NullToCollapsed}}">
-                                <TextBlock x:Name="WmiCheckResultText" Text="{loc:Localized WmiCheckResult}" TextWrapping="Wrap"
-                                           Foreground="{DynamicResource TextPrimaryBrush}" AutomationProperties.LiveSetting="Polite" />
-                                <TextBlock Text="{loc:Localized WmiCheckedAt}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                            <TextBlock Text="{loc:Loc Maintenance.AdvancedStartup.Title}" Style="{StaticResource CardTitleText}" TextWrapping="Wrap" />
+                            <TextBlock Text="{loc:Loc Maintenance.Native.BuiltIn}" Style="{StaticResource CaptionText}" />
+                            <TextBlock Text="{loc:Loc Maintenance.AdvancedStartup.Description}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,3,0,8" />
+                            <StackPanel>
+                                <Button x:Name="AdvancedStartupButton" Content="{loc:Loc Maintenance.AdvancedStartup.Action}"
+                                        AutomationProperties.Name="{loc:Loc Maintenance.AdvancedStartup.Title}"
+                                        HorizontalAlignment="Left" VerticalAlignment="Center"
+                                        Command="{Binding RestartAdvancedStartupCommand}"
+                                        ToolTipService.ShowOnDisabled="True"
+                                        ToolTip="{loc:Localized DataContext.PackageOperationDisabledReason, RelativeSource={RelativeSource AncestorType=UserControl}, NullText={x:Null}}"
+                                        AutomationProperties.HelpText="{loc:Localized DataContext.PackageOperationDisabledReason, RelativeSource={RelativeSource AncestorType=UserControl}}" />
+                                <Grid x:Name="AdvancedStartupWarning" Margin="0,10,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <Path Style="{StaticResource LineIcon}" Data="{StaticResource Icon.Warning}" Width="14" Height="14"
+                                          Stroke="{DynamicResource WarningBrush}" VerticalAlignment="Top" Margin="0,2,0,0" />
+                                    <TextBlock x:Name="AdvancedStartupWarningText" Grid.Column="1" Text="{loc:Loc Maintenance.AdvancedStartup.Warning}"
+                                               Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="6,0,0,0" />
+                                </Grid>
                             </StackPanel>
                         </StackPanel>
                     </Grid>
                 </Border>
-            </ItemsControl>
-            <Border x:Name="AdvancedStartupCard" Style="{StaticResource CardBorder}" Padding="16,14" Margin="0,0,0,12">
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="*" />
-                    </Grid.ColumnDefinitions>
-                    <Image Source="{StaticResource Art.repair}" Style="{StaticResource ArtIcon}" Width="36" Height="36" VerticalAlignment="Top" />
-                    <StackPanel Grid.Column="1" Margin="12,0,0,0">
-                        <TextBlock Text="{loc:Loc Maintenance.AdvancedStartup.Title}" Style="{StaticResource CardTitleText}" TextWrapping="Wrap" />
-                        <TextBlock Text="{loc:Loc Maintenance.Native.BuiltIn}" Style="{StaticResource CaptionText}" />
-                        <TextBlock Text="{loc:Loc Maintenance.AdvancedStartup.Description}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,3,0,8" />
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
-                            <Button x:Name="AdvancedStartupButton" Content="{loc:Loc Maintenance.AdvancedStartup.Action}"
-                                    AutomationProperties.Name="{loc:Loc Maintenance.AdvancedStartup.Title}"
-                                    HorizontalAlignment="Left" VerticalAlignment="Center"
-                                    Command="{Binding RestartAdvancedStartupCommand}"
-                                    ToolTipService.ShowOnDisabled="True"
-                                    ToolTip="{loc:Localized DataContext.PackageOperationDisabledReason, RelativeSource={RelativeSource AncestorType=UserControl}, NullText={x:Null}}"
-                                    AutomationProperties.HelpText="{loc:Localized DataContext.PackageOperationDisabledReason, RelativeSource={RelativeSource AncestorType=UserControl}}" />
-                            <Grid x:Name="AdvancedStartupWarning" Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="*" />
-                                </Grid.ColumnDefinitions>
-                                <Path Style="{StaticResource LineIcon}" Data="{StaticResource Icon.Warning}" Width="14" Height="14"
-                                      Stroke="{DynamicResource WarningBrush}" VerticalAlignment="Top" Margin="0,2,0,0" />
-                                <TextBlock x:Name="AdvancedStartupWarningText" Grid.Column="1" Text="{loc:Loc Maintenance.AdvancedStartup.Warning}"
-                                           Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="6,0,0,0" />
-                            </Grid>
-                        </Grid>
-                    </StackPanel>
-                </Grid>
-            </Border>
+            </h:TileGrid>
             <Border x:Name="AdvancedRecoveryCard" Style="{StaticResource CardBorder}" Padding="16,14" Margin="0,0,0,12">
                 <StackPanel>
                     <TextBlock Text="{loc:Loc Maintenance.AdvancedRecovery.Title}" Style="{StaticResource SectionText}"

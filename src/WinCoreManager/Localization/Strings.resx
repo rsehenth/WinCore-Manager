@@ -6549,7 +6549,7 @@ A classificação não indica desempenho em jogos específicos nem identifica ga
   <data name="Maintenance.Summary.Tab" xml:space="preserve"><value>Resumo</value></data>
   <data name="Maintenance.Summary.AnalysisLabel" xml:space="preserve"><value>Análise realizada</value></data>
   <data name="Maintenance.Summary.ResultLabel" xml:space="preserve"><value>Resultado</value></data>
-  <data name="Maintenance.Summary.RecommendationLabel" xml:space="preserve"><value>Recomendação</value></data>
+  <data name="Maintenance.Summary.RecommendationLabel" xml:space="preserve"><value>Próxima ação</value></data>
   <data name="Maintenance.Summary.PhasesLabel" xml:space="preserve"><value>Fases do reparo</value></data>
   <data name="Maintenance.Summary.LogEmpty" xml:space="preserve"><value>O registro aparecerá aqui quando uma operação for iniciada.</value></data>
   <data name="Maintenance.Summary.FullFinished" xml:space="preserve"><value>As fases do Reparo Completo terminaram. Consulte o Resumo para ver o que o Windows informou.</value></data>
@@ -9744,4 +9744,23 @@ Deseja selecionar estes itens nesta revisão?</value></data>
   <data name="Network.Diagnostics.Summary.Failures" xml:space="preserve"><value>Há verificações com falha</value></data>
   <data name="Network.Diagnostics.Summary.Incomplete" xml:space="preserve"><value>Diagnóstico não concluído</value></data>
   <data name="Network.Diagnostics.Summary.Inconclusive" xml:space="preserve"><value>Resultado inconclusivo</value></data>
+  <data name="Maintenance.Section.Verify" xml:space="preserve"><value>Verificação de integridade</value></data>
+  <data name="Maintenance.Section.Verify.Hint" xml:space="preserve"><value>Examinam o Windows sem alterar arquivos.</value></data>
+  <data name="Maintenance.Section.Repair" xml:space="preserve"><value>Reparo do Windows</value></data>
+  <data name="Maintenance.Section.Repair.Hint" xml:space="preserve"><value>Podem alterar arquivos e componentes do Windows.</value></data>
+  <data name="Maintenance.Section.Storage" xml:space="preserve"><value>Armazenamento</value></data>
+  <data name="Maintenance.Section.Storage.Hint" xml:space="preserve"><value>Verificação de volumes e gerenciamento de discos.</value></data>
+  <data name="Maintenance.Section.Network" xml:space="preserve"><value>Rede</value></data>
+  <data name="Maintenance.Section.Network.Hint" xml:space="preserve"><value>Correção rápida para endereços que não abrem.</value></data>
+  <data name="Maintenance.Section.Tools" xml:space="preserve"><value>Diagnóstico e ferramentas</value></data>
+  <data name="Maintenance.Section.Tools.Hint" xml:space="preserve"><value>Ferramentas do próprio Windows e ações de recuperação.</value></data>
+  <data name="Maintenance.Flow.Consolidated" xml:space="preserve"><value>Resultado consolidado</value></data>
+  <data name="Maintenance.Log.Title" xml:space="preserve"><value>Registro detalhado</value></data>
+  <data name="Maintenance.Log.Count" xml:space="preserve"><value>{0} linhas</value></data>
+  <data name="Maintenance.Log.Copy" xml:space="preserve"><value>Copiar registro</value></data>
+  <data name="Maintenance.Log.CopyFailed" xml:space="preserve"><value>Não foi possível acessar a área de transferência. Tente copiar novamente.</value></data>
+  <data name="Maintenance.Log.Trimmed" xml:space="preserve"><value>{0} linhas mais antigas saíram desta lista. O registro técnico completo do Windows fica em CBS.log e dism.log.</value></data>
+  <data name="Maintenance.Result.ViewLog" xml:space="preserve"><value>Ver registro detalhado</value></data>
+  <data name="Maintenance.Result.Timing" xml:space="preserve"><value>Encerrada às {0:HH:mm} · Tempo de execução: {1}</value></data>
+  <data name="Maintenance.Quiet" xml:space="preserve"><value>A ferramenta continua em execução. Nenhuma mensagem nova há {0}.</value></data>
 </root>

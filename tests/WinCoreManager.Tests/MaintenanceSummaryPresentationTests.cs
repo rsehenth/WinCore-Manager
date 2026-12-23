@@ -46,13 +46,12 @@ public sealed partial class StartupPresentationTests
                 window.UpdateLayout();
                 return Assert.Single(Descendants<MaintenancePage>(window));
             }
-            static void Select(MaintenancePage page, string name)
+            static T Named<T>(MaintenancePage page, string name) => Assert.IsType<T>(page.FindName(name));
+            static async Task Settle(MaintenancePage page)
             {
-                var tab = Assert.IsType<TabItem>(page.FindName(name));
-                var tabs = Assert.IsType<TabControl>(page.FindName("ResultTabs"));
-                var selection = Assert.IsAssignableFrom<ISelectionItemProvider>(
-                    new TabItemAutomationPeer(tab, new TabControlAutomationPeer(tabs)).GetPattern(PatternInterface.SelectionItem));
-                selection.Select();
+                page.UpdateLayout();
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                page.UpdateLayout();
             }
 
             try
@@ -61,8 +60,8 @@ public sealed partial class StartupPresentationTests
                 window.Show();
                 var page = await OpenMaintenance();
                 Assert.Equal(MaintenanceFinding.Empty, maintenance.Summary.Diagnostic.Finding);
-                Select(page, "SummaryTab");
-                Assert.Equal(1, maintenance.ResultTabIndex);
+                Assert.False(Named<Border>(page, "ResultCard").IsVisible);
+                Assert.False(Named<Expander>(page, "LogPanel").IsVisible);
                 maintenance.ConfirmHandler = _ => Task.FromResult(true);
                 await maintenance.RunToolCommand.ExecuteAsync(dns);
                 await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
@@ -71,9 +70,14 @@ public sealed partial class StartupPresentationTests
                 Assert.True(Assert.IsType<TextBlock>(page.FindName("SummaryRecommendation")).IsVisible);
                 Assert.Contains("Try reaching", Assert.IsType<TextBlock>(page.FindName("SummaryRecommendation")).Text);
 
-                Select(page, "LogTab");
-                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
-                var log = Assert.IsType<ItemsControl>(page.FindName("LogItems"));
+                await Settle(page);
+                Assert.True(Named<Border>(page, "ResultCard").IsVisible);
+                Assert.NotEqual("", Named<TextBlock>(page, "ResultTimingText").Text);
+                Assert.Equal("success", maintenance.Cards[dns.Key].Symbol);
+
+                maintenance.IsLogExpanded = true;
+                await Settle(page);
+                var log = Named<ListBox>(page, "LogItems");
                 var native = Descendants<TextBlock>(log).Select(block => block.Text).ToArray();
                 Assert.Contains(nativeStatus, native);
                 Assert.Contains(nativeDetail, native);
@@ -84,11 +88,13 @@ public sealed partial class StartupPresentationTests
                 Assert.Equal(MaintenanceFinding.Running, maintenance.Summary.Diagnostic.Finding);
                 Assert.Equal(scan.Key, maintenance.Summary.ToolKey);
                 Assert.True(maintenance.ProgressIndeterminate);
-                Select(page, "SummaryTab");
+                await Settle(page);
+                Assert.False(Named<Border>(page, "ResultCard").IsVisible);
+                Assert.Equal("running", maintenance.Cards[scan.Key].Symbol);
                 main.NavItems.First(item => item.ViewModel != maintenance).IsSelected = true;
                 await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
                 page = await OpenMaintenance();
-                Assert.True(Assert.IsType<TabItem>(page.FindName("SummaryTab")).IsSelected);
+                Assert.True(Named<Expander>(page, "LogPanel").IsExpanded);
                 Assert.True(maintenance.IsRunning);
                 Assert.True(maintenance.ProgressIndeterminate);
                 Assert.False(token.IsCancellationRequested);
@@ -108,10 +114,23 @@ public sealed partial class StartupPresentationTests
                 LocalizationService.Current.Apply("pt-BR");
                 await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
                 Assert.Equal("Cancelada", Assert.IsType<TextBlock>(page.FindName("SummaryStatus")).Text);
-                Select(page, "LogTab");
+                Assert.Equal("cancelled", maintenance.Cards[scan.Key].Symbol);
                 Assert.Contains(maintenance.LogLines, line => line.Native && line.Text == nativeStatus);
                 Assert.Equal(2, calls);
                 Assert.Equal(2, history.Records.Count);
+
+                // A long log stays virtualized, and a reader who scrolled up is not pulled back down.
+                log = Named<ListBox>(page, "LogItems");
+                for (var line = 0; line < 2000; line++) maintenance.LogLines.Add(new($"line {line}", true));
+                await Settle(page);
+                Assert.InRange(Descendants<ListBoxItem>(log).Count(), 1, 100);
+                var viewer = Descendants<ScrollViewer>(log).First();
+                Assert.True(viewer.VerticalOffset > 0);
+                viewer.ScrollToTop();
+                await Settle(page);
+                maintenance.LogLines.Add(new("after scrolling up", true));
+                await Settle(page);
+                Assert.Equal(0, viewer.VerticalOffset);
             }
             finally
             {

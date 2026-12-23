@@ -6549,7 +6549,7 @@ The rating does not indicate performance in specific games or identify bottlenec
   <data name="Maintenance.Summary.Tab" xml:space="preserve"><value>Summary</value></data>
   <data name="Maintenance.Summary.AnalysisLabel" xml:space="preserve"><value>Analysis performed</value></data>
   <data name="Maintenance.Summary.ResultLabel" xml:space="preserve"><value>Result</value></data>
-  <data name="Maintenance.Summary.RecommendationLabel" xml:space="preserve"><value>Recommendation</value></data>
+  <data name="Maintenance.Summary.RecommendationLabel" xml:space="preserve"><value>Next step</value></data>
   <data name="Maintenance.Summary.PhasesLabel" xml:space="preserve"><value>Repair phases</value></data>
   <data name="Maintenance.Summary.LogEmpty" xml:space="preserve"><value>The log will appear here when an operation starts.</value></data>
   <data name="Maintenance.Summary.FullFinished" xml:space="preserve"><value>The Full Repair phases have finished. See Summary for the results reported by Windows.</value></data>
@@ -9744,4 +9744,23 @@ Select these items in this review?</value></data>
   <data name="Network.Diagnostics.Summary.Failures" xml:space="preserve"><value>Some checks failed</value></data>
   <data name="Network.Diagnostics.Summary.Incomplete" xml:space="preserve"><value>Diagnostics not completed</value></data>
   <data name="Network.Diagnostics.Summary.Inconclusive" xml:space="preserve"><value>Inconclusive result</value></data>
+  <data name="Maintenance.Section.Verify" xml:space="preserve"><value>Integrity checks</value></data>
+  <data name="Maintenance.Section.Verify.Hint" xml:space="preserve"><value>These examine Windows without changing files.</value></data>
+  <data name="Maintenance.Section.Repair" xml:space="preserve"><value>Windows repair</value></data>
+  <data name="Maintenance.Section.Repair.Hint" xml:space="preserve"><value>These can change Windows files and components.</value></data>
+  <data name="Maintenance.Section.Storage" xml:space="preserve"><value>Storage</value></data>
+  <data name="Maintenance.Section.Storage.Hint" xml:space="preserve"><value>Volume check and disk management.</value></data>
+  <data name="Maintenance.Section.Network" xml:space="preserve"><value>Network</value></data>
+  <data name="Maintenance.Section.Network.Hint" xml:space="preserve"><value>A quick fix for addresses that will not open.</value></data>
+  <data name="Maintenance.Section.Tools" xml:space="preserve"><value>Diagnostics and tools</value></data>
+  <data name="Maintenance.Section.Tools.Hint" xml:space="preserve"><value>Built-in Windows tools and recovery actions.</value></data>
+  <data name="Maintenance.Flow.Consolidated" xml:space="preserve"><value>Consolidated result</value></data>
+  <data name="Maintenance.Log.Title" xml:space="preserve"><value>Detailed log</value></data>
+  <data name="Maintenance.Log.Count" xml:space="preserve"><value>{0} lines</value></data>
+  <data name="Maintenance.Log.Copy" xml:space="preserve"><value>Copy log</value></data>
+  <data name="Maintenance.Log.CopyFailed" xml:space="preserve"><value>The clipboard is not available. Try copying again.</value></data>
+  <data name="Maintenance.Log.Trimmed" xml:space="preserve"><value>{0} older lines left this list. The complete Windows technical log is in CBS.log and dism.log.</value></data>
+  <data name="Maintenance.Result.ViewLog" xml:space="preserve"><value>View detailed log</value></data>
+  <data name="Maintenance.Result.Timing" xml:space="preserve"><value>Ended at {0:HH:mm} · Run time: {1}</value></data>
+  <data name="Maintenance.Quiet" xml:space="preserve"><value>The tool is still running. No new messages for {0}.</value></data>
 </root>

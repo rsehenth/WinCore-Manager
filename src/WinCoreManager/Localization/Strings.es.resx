@@ -10842,7 +10842,7 @@ La valoración no indica el rendimiento en juegos concretos ni identifica cuello
     <value>Resultado</value>
   </data>
   <data name="Maintenance.Summary.RecommendationLabel" xml:space="preserve">
-    <value>Recomendación</value>
+    <value>Siguiente paso</value>
   </data>
   <data name="Maintenance.Summary.PhasesLabel" xml:space="preserve">
     <value>Fases de reparación</value>
@@ -16538,4 +16538,23 @@ Se seleccionarán {1} elemento(s) elegible(s) con asociación no concluyente o d
   <data name="Network.Diagnostics.Summary.Failures" xml:space="preserve"><value>Hay comprobaciones con fallo</value></data>
   <data name="Network.Diagnostics.Summary.Incomplete" xml:space="preserve"><value>Diagnóstico no completado</value></data>
   <data name="Network.Diagnostics.Summary.Inconclusive" xml:space="preserve"><value>Resultado no concluyente</value></data>
+  <data name="Maintenance.Section.Verify" xml:space="preserve"><value>Comprobación de integridad</value></data>
+  <data name="Maintenance.Section.Verify.Hint" xml:space="preserve"><value>Examinan Windows sin modificar archivos.</value></data>
+  <data name="Maintenance.Section.Repair" xml:space="preserve"><value>Reparación de Windows</value></data>
+  <data name="Maintenance.Section.Repair.Hint" xml:space="preserve"><value>Pueden modificar archivos y componentes de Windows.</value></data>
+  <data name="Maintenance.Section.Storage" xml:space="preserve"><value>Almacenamiento</value></data>
+  <data name="Maintenance.Section.Storage.Hint" xml:space="preserve"><value>Comprobación de volúmenes y administración de discos.</value></data>
+  <data name="Maintenance.Section.Network" xml:space="preserve"><value>Red</value></data>
+  <data name="Maintenance.Section.Network.Hint" xml:space="preserve"><value>Una solución rápida para direcciones que no abren.</value></data>
+  <data name="Maintenance.Section.Tools" xml:space="preserve"><value>Diagnóstico y herramientas</value></data>
+  <data name="Maintenance.Section.Tools.Hint" xml:space="preserve"><value>Herramientas de Windows y acciones de recuperación.</value></data>
+  <data name="Maintenance.Flow.Consolidated" xml:space="preserve"><value>Resultado consolidado</value></data>
+  <data name="Maintenance.Log.Title" xml:space="preserve"><value>Registro detallado</value></data>
+  <data name="Maintenance.Log.Count" xml:space="preserve"><value>{0} líneas</value></data>
+  <data name="Maintenance.Log.Copy" xml:space="preserve"><value>Copiar registro</value></data>
+  <data name="Maintenance.Log.CopyFailed" xml:space="preserve"><value>No se pudo acceder al portapapeles. Intenta copiar de nuevo.</value></data>
+  <data name="Maintenance.Log.Trimmed" xml:space="preserve"><value>{0} líneas antiguas salieron de esta lista. El registro técnico completo de Windows está en CBS.log y dism.log.</value></data>
+  <data name="Maintenance.Result.ViewLog" xml:space="preserve"><value>Ver registro detallado</value></data>
+  <data name="Maintenance.Result.Timing" xml:space="preserve"><value>Finalizó a las {0:HH:mm} · Tiempo de ejecución: {1}</value></data>
+  <data name="Maintenance.Quiet" xml:space="preserve"><value>La herramienta sigue en ejecución. Sin mensajes nuevos desde hace {0}.</value></data>
 </root>
