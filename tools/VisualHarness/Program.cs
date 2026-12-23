@@ -61,7 +61,7 @@ internal static partial class Program
         if (Args.ContainsKey("appcenter-2") || Args.ContainsKey("rc20-applogos") || Args.ContainsKey("rc22-updates-progress") ||
             Args.ContainsKey("stable-1.0.1") || Args.ContainsKey("stable-etapa05") || Args.ContainsKey("etapa04-dns") ||
             Args.ContainsKey("etapa05e-diagnostics") || Args.ContainsKey("etapa06e-design") || Args.ContainsKey("etapa07a") ||
-            Args.ContainsKey("etapa07b") || Args.ContainsKey("v111") || Args.ContainsKey("etapa04b") || Args.ContainsKey("etapa02") || Args.ContainsKey("etapa02-116") || Args.ContainsKey("etapa03-04") || Args.ContainsKey("etapa04a") || Args.ContainsKey("network-redesign") || Args.ContainsKey("maintenance-perf") || Args.ContainsKey("maintenance-capture") || Args.ContainsKey("etapa04-apps"))
+            Args.ContainsKey("etapa07b") || Args.ContainsKey("v111") || Args.ContainsKey("etapa04b") || Args.ContainsKey("etapa02") || Args.ContainsKey("etapa02-116") || Args.ContainsKey("etapa03-04") || Args.ContainsKey("gaming-boost") || Args.ContainsKey("gaming-boost-profile") || Args.ContainsKey("etapa04a") || Args.ContainsKey("network-redesign") || Args.ContainsKey("maintenance-perf") || Args.ContainsKey("maintenance-capture") || Args.ContainsKey("etapa04-apps"))
             Args["out"] = Path.GetFullPath(Args["out"]);
         if (Args.ContainsKey("rc22-etapa16b-capture") || Args.ContainsKey("rc22-etapa16b-profile"))
         {
@@ -139,6 +139,7 @@ internal static partial class Program
             if (Args.ContainsKey("v111")) ConfigureV111(services);
             if (Args.ContainsKey("maintenance-perf")) ConfigureMaintenancePerf(services);
             if (Args.ContainsKey("etapa04b")) ConfigureEtapa04B(services);
+            if (Args.ContainsKey("gaming-boost")) ConfigureGamingBoost(services);
         });
         app.InitializeComponent();
         app.Startup += (_, _) => app.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(async () =>
@@ -428,6 +429,18 @@ internal static partial class Program
         if (Args.ContainsKey("rc21-appcenter"))
         {
             await CaptureRc21AppCenterAsync(window, vm, outDir, tag, scale);
+            return;
+        }
+
+        if (Args.ContainsKey("gaming-boost"))
+        {
+            await CaptureGamingBoostAsync(window, vm, outDir, tag, scale);
+            return;
+        }
+
+        if (Args.ContainsKey("gaming-boost-profile"))
+        {
+            await ProfileGamingBoostAsync(vm, outDir);
             return;
         }
 
