@@ -15265,7 +15265,7 @@ Reduce el tiempo de espera de los submenús compatibles. No aumenta el rendimien
   <data name="DiskHealth.Prediction.Error" xml:space="preserve"><value>No se pudo consultar la predicción de fallos.</value></data>
   <data name="Navigation.NetworkInternet" xml:space="preserve"><value>Red e Internet</value></data>
   <data name="Network.Title" xml:space="preserve"><value>Red e Internet</value></data>
-  <data name="Network.Subtitle" xml:space="preserve"><value>Herramientas de solo lectura para escaneo de red local, benchmark de DNS y diagnóstico de red sin privilegios administrativos ni cambios en el sistema.</value></data>
+  <data name="Network.Subtitle" xml:space="preserve"><value>Dispositivos de la red, rendimiento de DNS y estado de la conexión, sin cambiar Windows.</value></data>
   <data name="Network.Scanner.Title" xml:space="preserve"><value>Escáner de red</value></data>
   <data name="Network.Adapter.Label" xml:space="preserve"><value>Adaptador</value></data>
   <data name="Network.Adapter.Type" xml:space="preserve"><value>Tipo</value></data>
@@ -15999,8 +15999,8 @@ Reduce el tiempo de espera de los submenús compatibles. No aumenta el rendimien
   <data name="Network.Dns.Recommended.CompareNote" xml:space="preserve"><value>La mejor opción se destaca solo dentro de la misma política de filtrado; las políticas diferentes no se tratan como equivalentes.</value></data>
   <data name="Network.Dns.Recommended.Fewer" xml:space="preserve"><value>Mostrando {0} de hasta 5 alternativas: los demás proveedores no tenían un par oficial con ambas direcciones aprobadas en esta prueba.</value></data>
   <data name="Network.Dns.Recommended.Capped" xml:space="preserve"><value>Mostrando las 5 mejores alternativas entre {0} proveedores elegibles.</value></data>
-  <data name="Network.Scanner.Description" xml:space="preserve"><value>Descubra los dispositivos conectados a su red local. El escáner busca direcciones IP activas y, cuando es posible, identifica computadoras, teléfonos, routers, impresoras y otros equipos, mostrando sus nombres, fabricantes y direcciones MAC. La identificación depende de la respuesta de cada dispositivo, por lo que no todos pueden reconocerse.</value></data>
-  <data name="Network.Dns.Simple.Description" xml:space="preserve"><value>El DNS ayuda a su equipo a encontrar los sitios web que visita. Esta prueba compara el rendimiento y la fiabilidad de distintos servidores DNS en su conexión e indica opciones que puede configurar manualmente en Windows. La prueba es solo informativa y no cambia la configuración.</value></data>
+  <data name="Network.Scanner.Description" xml:space="preserve"><value>Encuentre los dispositivos de su red con nombre, fabricante y MAC cuando respondan. No todos pueden reconocerse.</value></data>
+  <data name="Network.Dns.Simple.Description" xml:space="preserve"><value>Compare la velocidad y la fiabilidad de servidores DNS en su conexión. La prueba es informativa y no cambia la configuración.</value></data>
   <data name="Network.Dns.AllProviders.Open" xml:space="preserve"><value>Ver todos</value></data>
   <data name="Network.Dns.AllProviders.Title" xml:space="preserve"><value>Todos los proveedores y candidatos DNS</value></data>
   <data name="Network.Dns.AllProviders.Subtitle" xml:space="preserve"><value>Resultados de la ejecución actual, sin iniciar una nueva prueba ni cambiar la configuración de Windows.</value></data>
@@ -16522,4 +16522,20 @@ Se seleccionarán {1} elemento(s) elegible(s) con asociación no concluyente o d
 ¿Desea seleccionar estos elementos en esta revisión?</value></data>
   <data name="Uninstaller.Review.FilesUnavailableOnly" xml:space="preserve"><value>Ningún archivo o carpeta es seleccionable en esta sesión ({0} no disponible(s) — consulte el motivo de cada elemento en la lista).</value></data>
   <data name="Sensors.Reading.Loading" xml:space="preserve"><value>Leyendo…</value></data>
+  <data name="Network.Scanner.Details" xml:space="preserve"><value>Detalles de la red (IPv4, IPv6 y gateway)</value></data>
+  <data name="Network.Scanner.Empty.Title" xml:space="preserve"><value>Listo para explorar su red</value></data>
+  <data name="Network.Scanner.Searching" xml:space="preserve"><value>Buscando dispositivos…</value></data>
+  <data name="Network.Dns.Empty.Title" xml:space="preserve"><value>Descubra qué DNS responde mejor</value></data>
+  <data name="Network.Dns.Tile.Responded" xml:space="preserve"><value>Servidores que respondieron</value></data>
+  <data name="Network.Dns.Tile.Unresponsive" xml:space="preserve"><value>Sin respuesta</value></data>
+  <data name="Network.Dns.Recommended.LatencyScale" xml:space="preserve"><value>Una barra más corta significa menor latencia mediana. Menor latencia no implica más seguridad ni privacidad.</value></data>
+  <data name="Network.Diagnostics.Findings.Title" xml:space="preserve"><value>Lo que observó el diagnóstico</value></data>
+  <data name="Network.Diagnostics.Summary.NotEvaluated" xml:space="preserve"><value>No evaluadas</value></data>
+  <data name="Network.Diagnostics.Summary.NotRun" xml:space="preserve"><value>Diagnóstico aún no ejecutado</value></data>
+  <data name="Network.Diagnostics.Summary.Running" xml:space="preserve"><value>Comprobando la conexión…</value></data>
+  <data name="Network.Diagnostics.Summary.Healthy" xml:space="preserve"><value>Ninguna comprobación falló</value></data>
+  <data name="Network.Diagnostics.Summary.Attention" xml:space="preserve"><value>Hay puntos de atención</value></data>
+  <data name="Network.Diagnostics.Summary.Failures" xml:space="preserve"><value>Hay comprobaciones con fallo</value></data>
+  <data name="Network.Diagnostics.Summary.Incomplete" xml:space="preserve"><value>Diagnóstico no completado</value></data>
+  <data name="Network.Diagnostics.Summary.Inconclusive" xml:space="preserve"><value>Resultado no concluyente</value></data>
 </root>

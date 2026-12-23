@@ -340,6 +340,11 @@ public class DiagnosticHistoryAndViewModelTests
             Assert.True(vm.HasConnectivityResult);
             Assert.Equal(7, vm.ConnectivityChecks.Count);
             Assert.Equal(LocalizationService.Current["Network.Diagnostics.Status.Completed"], vm.ConnectivityStatusText);
+            // Unanswered ICMP is a warning, not a confirmed failure, and the tallies cover every check.
+            Assert.NotEqual("Success", vm.SummaryTone);
+            Assert.Equal(7, vm.PassedCount + vm.AttentionCount + vm.FailedCount + vm.NotEvaluatedCount);
+            Assert.Equal(vm.FailedCount > 0 ? "Danger" : "Warning", vm.SummaryTone);
+            Assert.True(vm.HasFindings);
             await vm.ShutdownAsync();
         }
         finally
@@ -369,6 +374,9 @@ public class DiagnosticHistoryAndViewModelTests
         Assert.False(fixture.ViewModel.IsRunning);
         Assert.StartsWith(LocalizationService.Current["Network.Diagnostics.Status.Cancelled"],
             fixture.ViewModel.ConnectivityStatusText);
+        // A cancelled run never reads as healthy or as a confirmed problem.
+        Assert.Equal(LocalizationService.Current["Network.Diagnostics.Summary.Incomplete"], fixture.ViewModel.SummaryTitle);
+        Assert.Equal("Warning", fixture.ViewModel.SummaryTone);
     }
 
     private static void AssertIoError(Action action)
