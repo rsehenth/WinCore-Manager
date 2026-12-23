@@ -400,7 +400,7 @@ public sealed partial class StartupPresentationTests
                 await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
                 var page = Assert.Single(Descendants<EssentialsPage>(window));
                 var cards = Assert.IsType<ItemsControl>(page.FindName("AppCards"));
-                Assert.Equal(88, cards.Items.Count);
+                Assert.Equal(91, cards.Items.Count);
                 var search = Assert.IsType<TextBox>(page.FindName("EssentialsSearch"));
                 var filter = Assert.IsType<ComboBox>(page.FindName("CategoryFilter"));
                 Assert.Same(filter, search.PredictFocus(FocusNavigationDirection.Right));

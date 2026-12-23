@@ -20,10 +20,15 @@ public sealed partial class AppCenterInventoryTests
     public void Page_only_apps_are_detected_by_the_name_their_own_installer_registers()
     {
         var result = EssentialInstallationService.Evaluate(new EssentialInventory(
-            [new("rustyfiles", "1.3.3", "Özer Güzel"), new("frame-rust", "2.5.0", "frame-rust Contributors")],
+            [new("rustyfiles", "1.3.3", "Özer Güzel"), new("frame-rust", "2.5.0", "frame-rust Contributors"),
+             new("Markdown Core", "1.0.0", "Lucas Sehnem"), new("Arke", "0.14.2", "Arke contributors"),
+             new("Prism", "1.4.3", "Prism")],
             true, true, [], true, [], EssentialState.NotInstalled, []));
         Assert.Equal(new EssentialDetection(EssentialState.Installed, "1.3.3"), result["rustyfiles"]);
         Assert.Equal(new EssentialDetection(EssentialState.Installed, "2.5.0"), result["framerust"]);
+        Assert.Equal(new EssentialDetection(EssentialState.Installed, "1.0.0"), result["markdown-core"]);
+        Assert.Equal(new EssentialDetection(EssentialState.Installed, "0.14.2"), result["arke"]);
+        Assert.Equal(EssentialState.NotVerified, result["prism"].State);
     }
 
     [Fact]

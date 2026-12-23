@@ -58,9 +58,17 @@ public sealed partial class AppCenter2Tests
                     card.IsSelected = true;
                     Assert.False(card.IsSelected);
                 }
-                // Neither has a WinGet package: the card opens the official repository and is never queued for installation.
+                // MarkText was replaced by Markdown Core; Argus installs through WinGet; the other new apps open their official GitHub repository.
+                Assert.DoesNotContain(EssentialAppCatalog.Apps, app => app.Id == "marktext");
+                Assert.Null(AppCenterCatalog.PackageFor("marktext"));
+                Assert.Equal(91, EssentialAppCatalog.Apps.Count);
+                Assert.Equal("Ray-lea.Argus", AppCenterCatalog.PackageFor("argus")?.Id);
+                Assert.Equal("winget", AppCenterCatalog.PackageFor("argus")?.Source);
                 foreach (var (id, search, page) in new[] { ("rustyfiles", "RustyFiles", "https://github.com/gelenmedya/rustyfiles"),
-                    ("framerust", "frame rust", "https://github.com/aliumutidiz/frame-rust") })
+                    ("framerust", "frame rust", "https://github.com/aliumutidiz/frame-rust"),
+                    ("markdown-core", "Markdown Core", "https://github.com/rsehenth/markdown-core"),
+                    ("arke", "Arke", "https://github.com/Koimsurai/Arke"),
+                    ("prism", "Prism Download Manager", "https://github.com/FortoGraphy/prism-download-manager") })
                 {
                     model.SearchText = search;
                     var card = new AppHubCard(model, Assert.Single(model.Results));
