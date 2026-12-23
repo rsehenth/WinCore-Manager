@@ -115,7 +115,7 @@
     <BitmapImage x:Key="Art.app.java" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/java.png" />
     <BitmapImage x:Key="Art.app.librewolf" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/librewolf.png" />
     <BitmapImage x:Key="Art.app.mediahuman" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/mediahuman.png" />
-    <BitmapImage x:Key="Art.app.marktext" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/marktext.png" />
+    <BitmapImage x:Key="Art.app.markdown-core" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/markdown-core.png" />
     <BitmapImage x:Key="Art.app.misterdownload" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/misterdownload.png" />
     <BitmapImage x:Key="Art.app.notepad-plus-plus" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/notepad-plus-plus.png" />
     <BitmapImage x:Key="Art.app.opera-gx" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/opera-gx.png" />
@@ -155,4 +155,7 @@
     <BitmapImage x:Key="Art.app.framerust" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/framerust.png" />
     <BitmapImage x:Key="Art.app.penpot" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/penpot.png" />
     <BitmapImage x:Key="Art.app.excalidraw" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/excalidraw.png" />
+    <BitmapImage x:Key="Art.app.argus" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/argus.png" />
+    <BitmapImage x:Key="Art.app.arke" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/arke.png" />
+    <BitmapImage x:Key="Art.app.prism" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/prism.png" />
 </ResourceDictionary>

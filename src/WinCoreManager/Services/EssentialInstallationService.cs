@@ -85,7 +85,7 @@ internal sealed partial class EssentialInstallationService : IEssentialInstallat
         // ARP can confirm these products, but an absent ARP entry is not enough to decide they are absent.
         foreach (var id in new[] { "stirling", "artcraft", "recordly", "nextgenup", "tracedraw", "arroxy",
             "misterdownload", "kiro", "orca", "opencode", "freebuff", "commandcode", "qoder",
-            "rustyfiles", "framerust" })
+            "rustyfiles", "framerust", "markdown-core", "arke" })
         {
             var app = EssentialAppCatalog.Apps.Single(a => a.Id == id);
             var installed = inventory.Programs.Where(program => program.Name.Replace('-', ' ').Equals(app.ProductName, StringComparison.OrdinalIgnoreCase)

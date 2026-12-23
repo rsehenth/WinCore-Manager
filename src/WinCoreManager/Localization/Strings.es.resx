@@ -8739,8 +8739,8 @@ Carpeta sugerida
   <data name="Essentials.App.notepad-plus-plus" xml:space="preserve">
     <value>Editor de texto y código con resaltado de sintaxis.</value>
   </data>
-  <data name="Essentials.App.marktext" xml:space="preserve">
-    <value>Editor Markdown gratuito y de código abierto con vista previa en tiempo real e interfaz minimalista, ideal para documentos, notas y texto con formato.</value>
+  <data name="Essentials.App.markdown-core" xml:space="preserve">
+    <value>Editor y lector Markdown de código abierto para documentación técnica, código, registros e informes. Incluye resaltado de sintaxis, numeración de líneas, temas independientes y funciona sin conexión. Solo para Windows de 64 bits (x64); los ejecutables no tienen firma de código.</value>
   </data>
   <data name="Essentials.App.vscodium" xml:space="preserve">
     <value>Editor de código de código abierto creado a partir del proyecto VS Code y distribuido de forma independiente.</value>
@@ -16492,6 +16492,9 @@ Reduce el tiempo de espera de los submenús compatibles. No aumenta el rendimien
   <data name="Maintenance.WmiReport.CheckedAt" xml:space="preserve"><value>Última comprobación a las {0:HH:mm:ss}</value></data>
   <data name="Essentials.App.rustyfiles" xml:space="preserve"><value>Administrador de archivos rápido y de código abierto, escrito en Rust, con pestañas, panel doble y archivos comprimidos abiertos como carpetas. Sus instaladores aún no tienen firma de código y pueden generar alertas del antivirus.</value></data>
   <data name="Essentials.App.framerust" xml:space="preserve"><value>Fondos de pantalla animados ligeros y de código abierto, con vídeo, web, Live2D y escenas de Wallpaper Engine. Solo para Windows de 64 bits (x64).</value></data>
+  <data name="Essentials.App.argus" xml:space="preserve"><value>Administrador de tareas y monitor del sistema de código abierto para Windows (x64 y ARM64), desarrollado en Rust. Reúne procesos, rendimiento, historial, servicios, inicio, puertos y uso de archivos, con soporte opcional de sensores de hardware.</value></data>
+  <data name="Essentials.App.arke" xml:space="preserve"><value>Explorador de archivos de código abierto para Windows (x64 y ARM64), escrito en Rust. Ofrece índice local, pestañas, panel doble, vista rápida y operaciones fuera de la interfaz. Sus ejecutables aún no tienen firma de código.</value></data>
+  <data name="Essentials.App.prism" xml:space="preserve"><value>Gestor de descargas de código abierto con hasta 32 conexiones paralelas, reanudación segura, integración con navegadores y soporte para vídeo, MP3 y torrents. Sus instaladores aún no tienen firma de código.</value></data>
   <data name="Uninstaller.Ownership.Class.AccessDenied" xml:space="preserve"><value>Acceso denegado</value></data>
   <data name="Uninstaller.Ownership.Class.InUse" xml:space="preserve"><value>Archivo en uso</value></data>
   <data name="Uninstaller.Ownership.Class.Changed" xml:space="preserve"><value>Objetivo modificado</value></data>

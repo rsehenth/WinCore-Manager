@@ -5843,7 +5843,7 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="Essentials.App.uv" xml:space="preserve"><value>Gerenciador de projetos e pacotes Python da Astral.</value></data>
   <data name="Essentials.App.github-cli" xml:space="preserve"><value>Ferramenta de linha de comando para trabalhar com o GitHub.</value></data>
   <data name="Essentials.App.notepad-plus-plus" xml:space="preserve"><value>Editor de texto e código com realce de sintaxe.</value></data>
-  <data name="Essentials.App.marktext" xml:space="preserve"><value>Editor Markdown gratuito e de código aberto, com visualização em tempo real e interface minimalista, ideal para documentos, anotações e textos formatados.</value></data>
+  <data name="Essentials.App.markdown-core" xml:space="preserve"><value>Editor e leitor Markdown de código aberto para documentação técnica, código, logs e relatórios. Possui destaque de sintaxe, numeração de linhas, temas independentes e funciona offline. Só para Windows de 64 bits (x64); executáveis sem assinatura de código.</value></data>
   <data name="Essentials.App.vscodium" xml:space="preserve"><value>Editor de código aberto baseado no projeto VS Code, com distribuição independente.</value></data>
   <data name="Essentials.App.postman" xml:space="preserve"><value>Ferramenta para criar, enviar e organizar requisições de API.</value></data>
   <data name="Essentials.App.virtualbox" xml:space="preserve"><value>Virtualização de sistemas operacionais; pode exigir elevação e reinicialização.</value></data>
@@ -9700,6 +9700,9 @@ Reduz o tempo de espera dos submenus compatíveis. Não aumenta o desempenho do 
   <data name="Maintenance.WmiReport.CheckedAt" xml:space="preserve"><value>Última verificação às {0:HH:mm:ss}</value></data>
   <data name="Essentials.App.rustyfiles" xml:space="preserve"><value>Gerenciador de arquivos rápido e de código aberto, escrito em Rust, com abas, painel duplo e arquivos compactados abertos como pastas. Os instaladores ainda não têm assinatura de código e podem gerar alertas do antivírus.</value></data>
   <data name="Essentials.App.framerust" xml:space="preserve"><value>Papéis de parede animados leves e de código aberto, com vídeo, web, Live2D e cenas do Wallpaper Engine. Só para Windows de 64 bits (x64).</value></data>
+  <data name="Essentials.App.argus" xml:space="preserve"><value>Gerenciador de tarefas e monitor de sistema de código aberto para Windows (x64 e ARM64), feito em Rust. Reúne processos, desempenho, histórico, serviços, inicialização, portas e uso de arquivos, com suporte opcional a sensores de hardware.</value></data>
+  <data name="Essentials.App.arke" xml:space="preserve"><value>Explorador de arquivos de código aberto para Windows (x64 e ARM64), escrito em Rust. Oferece índice local, abas, painel duplo, visualização rápida e operações fora da interface. Os executáveis ainda não têm assinatura de código.</value></data>
+  <data name="Essentials.App.prism" xml:space="preserve"><value>Gerenciador de downloads de código aberto com até 32 conexões paralelas, retomada segura, extensão para navegadores, suporte a vídeo, MP3 e torrents. Os instaladores ainda não têm assinatura de código.</value></data>
   <data name="Uninstaller.Ownership.Class.AccessDenied" xml:space="preserve"><value>Acesso negado</value></data>
   <data name="Uninstaller.Ownership.Class.InUse" xml:space="preserve"><value>Arquivo em uso</value></data>
   <data name="Uninstaller.Ownership.Class.Changed" xml:space="preserve"><value>Alvo alterado</value></data>

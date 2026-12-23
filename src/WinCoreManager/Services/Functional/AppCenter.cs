@@ -72,7 +72,7 @@ internal static class AppCenterCatalog
         ["docker"] = "Docker.DockerDesktop",
         ["openbot"] = "SynthetifyLabs.OpenBot",
         ["windirstat"] = "WinDirStat.WinDirStat",
-        ["marktext"] = "MarkText.MarkText",
+        ["argus"] = "Ray-lea.Argus",
         ["nodejs"] = "OpenJS.NodeJS.LTS",
         ["git"] = "Git.Git",
         ["vscode"] = "Microsoft.VisualStudioCode",
