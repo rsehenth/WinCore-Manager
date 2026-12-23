@@ -78,15 +78,12 @@ public sealed record FindingRow(string Title, string Grade, string Tone, string 
 /// </summary>
 public sealed partial class GamePerformanceViewModel : ObservableObject
 {
-    private const int LivePoints = 120;
     private readonly GamingBoostViewModel _page;
     private readonly CaptureManager _captures;
     private readonly IHistoryService _history;
     private SynchronizationContext? _ui;
-    private readonly Lock _seriesGate = new();
-    private readonly List<object?> _fps = [], _frameTimes = [];
     private DispatcherTimer? _refresh;
-    private int _lastPoint = -1;
+    private IReadOnlyList<double>? _shown;
     private bool _visible, _comparing;
     private string? _notice;
     private object?[] _noticeValues = [];
@@ -96,7 +93,6 @@ public sealed partial class GamePerformanceViewModel : ObservableObject
     {
         (_page, _captures, _history) = (page, captures, history);
         captures.Changed += OnCaptureChanged;
-        captures.Published += OnPublished;
         Durations = [.. new int?[] { 30, 60, 120, 300, null }.Select(seconds => new CaptureChoice(() => seconds is { } value ? CaptureText.Seconds(value) : CaptureText.Text("GamingBoost.Capture.Manual"))
             { Time = seconds is { } time ? TimeSpan.FromSeconds(time) : null })];
         Delays = [.. new[] { 0, 5, 10, 20 }.Select(seconds => new CaptureChoice(() => CaptureText.Seconds(seconds)) { Time = TimeSpan.FromSeconds(seconds) })];
@@ -169,7 +165,6 @@ public sealed partial class GamePerformanceViewModel : ObservableObject
         _ui = SynchronizationContext.Current;
         ShowNotice(null);
         double? limit = double.TryParse(FpsLimit, NumberStyles.AllowDecimalPoint, LocalizationService.Current.Culture, out var typed) && typed is > 0 and < 10000 ? typed : null;
-        lock (_seriesGate) { _fps.Clear(); _frameTimes.Clear(); _lastPoint = -1; }
         _stream = 0;
         var capture = _captures.Start(RunningSession!.Session, new(process.Id, process.Path, Duration?.Time, Delay?.Time ?? TimeSpan.Zero, new()
         {
@@ -217,20 +212,6 @@ public sealed partial class GamePerformanceViewModel : ObservableObject
     [ObservableProperty] private IReadOnlyList<object?> _liveFps = [];
     [ObservableProperty] private IReadOnlyList<object?> _liveFrameTimes = [];
 
-    // Runs on the measuring thread: one point per second in two short lists, whether or not the page is visible.
-    private void OnPublished(GameTelemetrySnapshot snapshot)
-    {
-        var second = (int)snapshot.Elapsed.TotalSeconds;
-        if (snapshot.Frames == 0 || second == _lastPoint) return;
-        lock (_seriesGate)
-        {
-            _lastPoint = second;
-            _fps.Add(snapshot.Fps);
-            _frameTimes.Add(snapshot.FrameTime);
-            if (_fps.Count > LivePoints) { _fps.RemoveAt(0); _frameTimes.RemoveAt(0); }
-        }
-    }
-
     /// <summary>The numbers on screen follow their own clock, twice per second, and only while someone can see them.</summary>
     private void ShowLive()
     {
@@ -249,10 +230,10 @@ public sealed partial class GamePerformanceViewModel : ObservableObject
         for (var index = 0; index < values.Length; index++) Live[index].Value = values[index];
         ProgressText = now.State != CaptureState.Capturing ? "" : LocalizationService.Current.Format("GamingBoost.Capture.Progress", CaptureText.Seconds(now.Elapsed.TotalSeconds),
             _captures.Current?.Request.Duration is { } duration ? CaptureText.Seconds(duration.TotalSeconds) : CaptureText.Seconds(CaptureLimits.Longest.TotalSeconds), now.Frames.ToString("N0", LocalizationService.Current.Culture));
-        lock (_seriesGate)
+        if (!ReferenceEquals(_shown, now.FpsHistory))
         {
-            if (_fps.Count == LiveFps.Count && _fps.Count < LivePoints) return;
-            (LiveFps, LiveFrameTimes) = ([.. _fps], [.. _frameTimes]);
+            _shown = now.FpsHistory;
+            (LiveFps, LiveFrameTimes) = ([.. now.FpsHistory.Cast<object?>()], [.. now.FrameTimeHistory.Cast<object?>()]);
         }
 
         static string Join(params string[] parts) => string.Join(" · ", parts.Where(part => part != CaptureText.Missing)) is { Length: > 0 } text ? text : CaptureText.Missing;

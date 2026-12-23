@@ -161,24 +161,23 @@ internal sealed class LiveFrames
 
     internal double? AverageFps => Count > 0 ? 1000 * Count / Milliseconds : null;
 
-    /// <summary>1% low, read from the steps: exact for whole steps, within 0.1 ms for the one where the slowest 1% begins.</summary>
-    internal double? LowOnePercent
+    internal double? LowOnePercent => Low(0.01);
+    internal double? LowPointOnePercent => Low(0.001);
+
+    // Read from the steps: exact for whole steps, within 0.1 ms for the one where the slowest share begins.
+    private double? Low(double share)
     {
-        get
+        if (FrameMetrics.TailCount(Count, share) is not { } total) return null;
+        double sum = 0;
+        var left = total;
+        for (var bucket = _counts.Length - 1; left > 0; bucket--)
         {
-            var wanted = FrameMetrics.TailCount(Count, 0.01);
-            if (wanted is not { } total) return null;
-            double sum = 0;
-            var left = total;
-            for (var bucket = _counts.Length - 1; left > 0; bucket--)
-            {
-                if (_counts[bucket] == 0) continue;
-                var taken = Math.Min(left, _counts[bucket]);
-                sum += _sums[bucket] / _counts[bucket] * taken;
-                left -= taken;
-            }
-            return 1000 * total / sum;
+            if (_counts[bucket] == 0) continue;
+            var taken = Math.Min(left, _counts[bucket]);
+            sum += _sums[bucket] / _counts[bucket] * taken;
+            left -= taken;
         }
+        return 1000 * total / sum;
     }
 }
 
@@ -191,7 +190,7 @@ internal sealed record FrameMetrics
     /// <summary>Raised when a formula changes, so results of different versions are not compared unnoticed.</summary>
     internal const int CurrentMethod = 1;
     private const int SmallestTail = 10;
-    private const int StutterReach = 30;
+    internal const int StutterReach = 30;
 
     public int Method { get; init; } = CurrentMethod;
     public int Frames { get; init; }

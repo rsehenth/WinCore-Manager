@@ -23,7 +23,17 @@ internal sealed record CaptureRequest(ProcessIdentity Process, string Path, Time
 /// Null means that the value is not known at this moment.
 /// </summary>
 internal sealed record GameTelemetrySnapshot(DateTimeOffset At, Guid Session, string Game, CaptureState State, TimeSpan Elapsed, int Frames,
-    double? Fps, double? FrameTime, double? AverageFps, double? LowOnePercent, double? GpuMemoryTotal, double? MemoryTotal, SystemReading System);
+    double? Fps, double? FrameTime, double? AverageFps, double? LowOnePercent, double? GpuMemoryTotal, double? MemoryTotal, SystemReading System)
+{
+    public double? LowPointOnePercent { get; init; }
+    /// <summary>Stutters found so far, with the rule of the final result. The latest frames are judged once their neighbours arrive.</summary>
+    public int Stutters { get; init; }
+    /// <summary>How Windows shows the image, as PresentMon names it. "Hardware: Legacy …" is exclusive full screen.</summary>
+    public string PresentMode { get; init; } = "";
+    /// <summary>The latest <see cref="Fps"/> and <see cref="FrameTime"/> values, one per publication, oldest first; NaN where unknown.</summary>
+    public IReadOnlyList<double> FpsHistory { get; init; } = [];
+    public IReadOnlyList<double> FrameTimeHistory { get; init; } = [];
+}
 
 /// <summary>
 /// The only source of live game numbers. A consumer reads Latest or listens to Published, four times per second while a capture
@@ -63,7 +73,11 @@ internal sealed class GameCapture(GameSession session, CaptureRequest request)
 internal sealed class CaptureManager(IFrameSource source, CaptureStore store, UnhobbleXIntegration unhobbleX) : IGameTelemetry
 {
     private static readonly TimeSpan Tick = TimeSpan.FromMilliseconds(250);
+    /// <summary>Two minutes of publications: the only history of the live numbers, shared by the page and the overlay.</summary>
+    internal const int HistoryPoints = 480;
     private readonly Lock _gate = new();
+    private readonly Queue<(double Fps, double FrameTime)> _history = new(HistoryPoints + 1);
+    private (FrameStream? Stream, int Judged, int Stutters) _stutter;
     private GameTelemetrySnapshot? _latest;
 
     internal IFrameSource Source => source;
@@ -106,6 +120,8 @@ internal sealed class CaptureManager(IFrameSource source, CaptureStore store, Un
     {
         var request = capture.Request;
         var parser = (FrameParser?)null;
+        _history.Clear();
+        _stutter = default;
         var readings = new List<(long At, SystemReading Reading)>();
         // The session that ends takes its capture with it.
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(capture.Stopping.Token, capture.Session.Ending.Token);
@@ -313,11 +329,37 @@ internal sealed class CaptureManager(IFrameSource source, CaptureStore store, Un
             var live = stream?.Live;
             var elapsed = first == 0 ? TimeSpan.Zero : Stopwatch.GetElapsedTime(first, now);
             var recent = stream?.RecentFrameTime(elapsed.TotalSeconds);
+            if (stream is not null)
+            {
+                _history.Enqueue((1000 / recent ?? double.NaN, recent ?? double.NaN));
+                if (_history.Count > HistoryPoints) _history.Dequeue();
+            }
             snapshot = new(DateTimeOffset.Now, capture.Session.Id, capture.Session.Game.Name, capture.State, elapsed, live?.Count ?? 0,
-                1000 / recent, recent, live?.AverageFps, live?.LowOnePercent, environment.GpuMemory, environment.Memory, reading);
+                1000 / recent, recent, live?.AverageFps, live?.LowOnePercent, environment.GpuMemory, environment.Memory, reading)
+            {
+                LowPointOnePercent = live?.LowPointOnePercent, Stutters = CountStutters(stream), PresentMode = stream?.PresentMode ?? "",
+                FpsHistory = [.. _history.Select(point => point.Fps)], FrameTimeHistory = [.. _history.Select(point => point.FrameTime)],
+            };
         }
         Volatile.Write(ref _latest, snapshot);
         Published?.Invoke(snapshot);
+    }
+
+    // The final rule looks 30 frames both ways, so only new frames with all their neighbours are judged: constant work per publication.
+    private int CountStutters(FrameStream? stream)
+    {
+        if (stream is null) return 0;
+        if (_stutter.Stream != stream) _stutter = (stream, 0, 0);
+        var (_, judged, found) = _stutter;
+        var until = stream.Frames.Count - FrameMetrics.StutterReach;
+        if (until > judged)
+        {
+            var from = Math.Max(0, judged - FrameMetrics.StutterReach);
+            var stutters = FrameMetrics.Stutter(stream.Frames.GetRange(from, stream.Frames.Count - from)).Frames;
+            for (var index = judged - from; index < until - from; index++) if (stutters[index]) found++;
+            _stutter = (stream, until, found);
+        }
+        return found;
     }
 
     private void Set(GameCapture capture, CaptureState state)
