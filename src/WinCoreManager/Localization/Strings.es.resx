@@ -16839,4 +16839,286 @@ Las copias instaladas por otros programas no se tocan.</value></data>
   <data name="Notification.GamingSession.TitleRecovery" xml:space="preserve"><value>Una sesión de juego necesita recuperación</value></data>
   <data name="Notification.GamingSession.SummaryRecovery" xml:space="preserve"><value>Un cambio del perfil aún no volvió al original. Abra Gaming Boost para restaurarlo.</value></data>
   <data name="About.FeatureGamingBoostDetails" xml:space="preserve"><value>Biblioteca de juegos, perfiles por juego, sesiones reversibles y el proyecto abierto UnhobbleX.</value></data>
+  <data name="GamingBoost.Tab.Performance" xml:space="preserve"><value>Rendimiento</value></data>
+  <data name="GamingBoost.Tab.Comparison" xml:space="preserve"><value>Comparativas</value></data>
+  <data name="GamingBoost.Tab.Diagnosis" xml:space="preserve"><value>Diagnóstico de cuellos de botella</value></data>
+  <data name="GamingBoost.Capture.Title" xml:space="preserve"><value>Nueva captura</value></data>
+  <data name="GamingBoost.Capture.Body" xml:space="preserve"><value>Mide los fotogramas que el juego presenta durante la sesión. No se graba vídeo, audio ni imagen, y el juego no se modifica.</value></data>
+  <data name="GamingBoost.Capture.NeedsSession" xml:space="preserve"><value>Abra el juego con una sesión en Resumen. La captura mide el juego de esa sesión. El perfil Predeterminado no cambia nada.</value></data>
+  <data name="GamingBoost.Capture.Approval" xml:space="preserve"><value>Windows pedirá autorización de administrador en cada captura, porque solo los administradores y los miembros del grupo "Usuarios del registro de rendimiento" pueden leer eventos de fotogramas. La autorización dura solo lo que dura la captura.</value></data>
+  <data name="GamingBoost.Capture.Program" xml:space="preserve"><value>Programa medido</value></data>
+  <data name="GamingBoost.Capture.ProgramTip" xml:space="preserve"><value>Elija otro programa abierto si el juego dibuja la imagen en un proceso distinto.</value></data>
+  <data name="GamingBoost.Capture.SessionProgram" xml:space="preserve"><value>Juego de la sesión ({0})</value></data>
+  <data name="GamingBoost.Capture.SessionProgramNone" xml:space="preserve"><value>Juego de la sesión</value></data>
+  <data name="GamingBoost.Capture.Duration" xml:space="preserve"><value>Duración</value></data>
+  <data name="GamingBoost.Capture.Manual" xml:space="preserve"><value>Hasta que la detenga (máx. 15 min)</value></data>
+  <data name="GamingBoost.Capture.Delay" xml:space="preserve"><value>Espera antes de medir</value></data>
+  <data name="GamingBoost.Capture.DelayTip" xml:space="preserve"><value>Tiempo para volver al juego. Lo que ocurre durante la espera no forma parte del resultado.</value></data>
+  <data name="GamingBoost.Capture.Conditions" xml:space="preserve"><value>Condiciones de la prueba</value></data>
+  <data name="GamingBoost.Capture.ConditionsBody" xml:space="preserve"><value>Opcional. Anote lo que solo usted sabe, para comparar capturas hechas en las mismas condiciones. WinCore no lee ni cambia la configuración del juego.</value></data>
+  <data name="GamingBoost.Capture.Start" xml:space="preserve"><value>Iniciar captura</value></data>
+  <data name="GamingBoost.Capture.Stop" xml:space="preserve"><value>Detener y guardar</value></data>
+  <data name="GamingBoost.Capture.StopTip" xml:space="preserve"><value>Se detiene ahora y conserva lo ya medido.</value></data>
+  <data name="GamingBoost.Capture.Cancel" xml:space="preserve"><value>Cancelar captura</value></data>
+  <data name="GamingBoost.Capture.CancelTip" xml:space="preserve"><value>Se detiene ahora y descarta lo medido.</value></data>
+  <data name="GamingBoost.Capture.Progress" xml:space="preserve"><value>{0} de {1} · {2} fotogramas</value></data>
+  <data name="GamingBoost.Capture.NoFramesYet" xml:space="preserve"><value>Aún no hay fotogramas. Vuelva al juego. Si ya está en pantalla, cancele y elija otro programa medido.</value></data>
+  <data name="GamingBoost.Capture.State.Inactive" xml:space="preserve"><value>Inactiva</value></data>
+  <data name="GamingBoost.Capture.State.Preparing" xml:space="preserve"><value>Preparando captura</value></data>
+  <data name="GamingBoost.Capture.State.WaitingForFrames" xml:space="preserve"><value>Esperando fotogramas</value></data>
+  <data name="GamingBoost.Capture.State.Capturing" xml:space="preserve"><value>Capturando</value></data>
+  <data name="GamingBoost.Capture.State.Finishing" xml:space="preserve"><value>Finalizando</value></data>
+  <data name="GamingBoost.Capture.State.Completed" xml:space="preserve"><value>Completada</value></data>
+  <data name="GamingBoost.Capture.State.Interrupted" xml:space="preserve"><value>Interrumpida</value></data>
+  <data name="GamingBoost.Capture.State.Incomplete" xml:space="preserve"><value>Incompleta</value></data>
+  <data name="GamingBoost.Capture.State.Unavailable" xml:space="preserve"><value>No disponible</value></data>
+  <data name="GamingBoost.Capture.State.Failed" xml:space="preserve"><value>Error</value></data>
+  <data name="GamingBoost.Capture.Reason.Declined" xml:space="preserve"><value>No se concedió la autorización de Windows, así que no se midió nada.</value></data>
+  <data name="GamingBoost.Capture.Reason.AccessDenied" xml:space="preserve"><value>Windows denegó a esta cuenta el acceso a los eventos de fotogramas.</value></data>
+  <data name="GamingBoost.Capture.Reason.Component" xml:space="preserve"><value>El componente PresentMon falta o fue modificado. Reinstale WinCore Manager.</value></data>
+  <data name="GamingBoost.Capture.Reason.NoWorker" xml:space="preserve"><value>Esta copia de WinCore Manager no puede pedir autorización de administrador. Ejecútela desde su carpeta original, sin enlaces de carpeta.</value></data>
+  <data name="GamingBoost.Capture.Reason.Helper" xml:space="preserve"><value>PresentMon se detuvo con un error.</value></data>
+  <data name="GamingBoost.Capture.Reason.Format" xml:space="preserve"><value>PresentMon respondió en un formato desconocido.</value></data>
+  <data name="GamingBoost.Capture.Reason.NoFrames" xml:space="preserve"><value>El programa no presentó ningún fotograma que Windows pueda medir. Puede estar minimizado, dibujar en otro proceso o usar un modo que los eventos de Windows no cubren.</value></data>
+  <data name="GamingBoost.Capture.Reason.GameClosed" xml:space="preserve"><value>El programa medido se cerró antes del final.</value></data>
+  <data name="GamingBoost.Capture.Reason.SessionEnded" xml:space="preserve"><value>La sesión terminó antes que la captura.</value></data>
+  <data name="GamingBoost.Capture.Reason.HelperEnded" xml:space="preserve"><value>La medición terminó antes del tiempo pedido.</value></data>
+  <data name="GamingBoost.Capture.Reason.TooShort" xml:space="preserve"><value>La captura es demasiado corta para un resultado fiable.</value></data>
+  <data name="GamingBoost.Capture.Reason.LostEvents" xml:space="preserve"><value>Windows perdió parte de los eventos de fotogramas. Los recuentos pueden ser inferiores a los reales.</value></data>
+  <data name="GamingBoost.Capture.Reason.FrameLimit" xml:space="preserve"><value>La captura se detuvo en el límite de 600 mil fotogramas.</value></data>
+  <data name="GamingBoost.Capture.Note.NoLows" xml:space="preserve"><value>Hay pocos fotogramas para calcular 1% low y 0,1% low. Se necesitan al menos 1.000 y 10.000.</value></data>
+  <data name="GamingBoost.Capture.Note.NoRareLows" xml:space="preserve"><value>Hay pocos fotogramas para calcular 0,1% low. Se necesitan al menos 10.000.</value></data>
+  <data name="GamingBoost.Capture.Note.Streams" xml:space="preserve"><value>El programa dibujó otras imágenes al mismo tiempo ({0}). El resultado usa solo la que tuvo más fotogramas o la que usted eligió.</value></data>
+  <data name="GamingBoost.Capture.Note.Gaps" xml:space="preserve"><value>Hubo momentos sin datos. No forman parte de ningún cálculo.</value></data>
+  <data name="GamingBoost.Capture.Note.NoSamples" xml:space="preserve"><value>No se guardaron las muestras de cada fotograma, porque el espacio reservado está lleno o no había ninguna. Los resultados están completos.</value></data>
+  <data name="GamingBoost.Capture.Stored" xml:space="preserve"><value>Capturas</value></data>
+  <data name="GamingBoost.Capture.Empty" xml:space="preserve"><value>Aún no hay capturas. Haga la primera en la pestaña Rendimiento, durante una sesión.</value></data>
+  <data name="GamingBoost.Capture.Storage" xml:space="preserve"><value>{0} capturas · muestras: {1} de {2}</value></data>
+  <data name="GamingBoost.Capture.StorageTip" xml:space="preserve"><value>Cuando se acaba el espacio de las muestras, las capturas nuevas guardan solo los resultados. Nada se borra automáticamente.</value></data>
+  <data name="GamingBoost.Capture.Results" xml:space="preserve"><value>Resultados</value></data>
+  <data name="GamingBoost.Capture.StreamTitle" xml:space="preserve"><value>Imagen medida</value></data>
+  <data name="GamingBoost.Capture.Stream" xml:space="preserve"><value>Imagen {0} · {1} · {2} fotogramas</value></data>
+  <data name="GamingBoost.Capture.DistributionText" xml:space="preserve"><value>La escala va de {0} a {1}, y la última barra reúne los fotogramas más largos, de hasta {4}. El intervalo más común va de {2} a {3}.</value></data>
+  <data name="GamingBoost.Capture.Delete" xml:space="preserve"><value>Eliminar captura</value></data>
+  <data name="GamingBoost.Capture.DeleteTitle" xml:space="preserve"><value>¿Eliminar esta captura?</value></data>
+  <data name="GamingBoost.Capture.DeleteBody" xml:space="preserve"><value>{0}, {1}. Los resultados y las muestras se borrarán y no se podrán recuperar.</value></data>
+  <data name="GamingBoost.Capture.DeleteFailed" xml:space="preserve"><value>No se pudo eliminar la captura.</value></data>
+  <data name="GamingBoost.Capture.NotSaved" xml:space="preserve"><value>No se pudo escribir en el disco. El resultado estará disponible solo hasta que se cierre WinCore.</value></data>
+  <data name="GamingBoost.Capture.LoadFailed" xml:space="preserve"><value>No se pudieron leer las capturas guardadas.</value></data>
+  <data name="GamingBoost.Capture.Unreadable" xml:space="preserve"><value>{0} archivos de captura no se pudieron leer y se dejaron como están.</value></data>
+  <data name="GamingBoost.Capture.UseConditions" xml:space="preserve"><value>Repetir condiciones</value></data>
+  <data name="GamingBoost.Capture.UseConditionsTip" xml:space="preserve"><value>Rellena el formulario con las condiciones y la duración de esta captura.</value></data>
+  <data name="GamingBoost.Capture.ConditionsCopied" xml:space="preserve"><value>Condiciones copiadas. Repita la misma escena en la próxima captura.</value></data>
+  <data name="GamingBoost.Live.Title" xml:space="preserve"><value>En directo</value></data>
+  <data name="GamingBoost.Live.Gpu" xml:space="preserve"><value>GPU</value></data>
+  <data name="GamingBoost.Live.GpuMemory" xml:space="preserve"><value>Memoria de vídeo</value></data>
+  <data name="GamingBoost.Live.Cpu" xml:space="preserve"><value>CPU</value></data>
+  <data name="GamingBoost.Live.BusiestCore" xml:space="preserve"><value>Núcleo más ocupado</value></data>
+  <data name="GamingBoost.Live.Memory" xml:space="preserve"><value>Memoria RAM</value></data>
+  <data name="GamingBoost.Live.Disk" xml:space="preserve"><value>Disco del juego</value></data>
+  <data name="GamingBoost.Chart.Fps" xml:space="preserve"><value>Fotogramas por segundo</value></data>
+  <data name="GamingBoost.Chart.LiveFrameTime" xml:space="preserve"><value>Tiempo de fotograma medio, en ms</value></data>
+  <data name="GamingBoost.Chart.FrameTime" xml:space="preserve"><value>Tiempo de fotograma por segundo, en ms. Línea inferior: media. Línea superior: fotograma más largo.</value></data>
+  <data name="GamingBoost.Chart.Distribution" xml:space="preserve"><value>Distribución del tiempo de fotograma</value></data>
+  <data name="GamingBoost.Metric.TooFew" xml:space="preserve"><value>Pocos fotogramas</value></data>
+  <data name="GamingBoost.Metric.Fps" xml:space="preserve"><value>FPS actual</value></data>
+  <data name="GamingBoost.Metric.FrameTime" xml:space="preserve"><value>Tiempo de fotograma actual</value></data>
+  <data name="GamingBoost.Metric.AverageFps" xml:space="preserve"><value>FPS medio</value></data>
+  <data name="GamingBoost.Metric.AverageFps.Tip" xml:space="preserve"><value>Fotogramas presentados divididos por el tiempo. No es la media de valores instantáneos.</value></data>
+  <data name="GamingBoost.Metric.LowOnePercent" xml:space="preserve"><value>1% low</value></data>
+  <data name="GamingBoost.Metric.LowOnePercent.Tip" xml:space="preserve"><value>FPS correspondiente a la media del 1% de fotogramas más lentos. Requiere al menos 1.000 fotogramas.</value></data>
+  <data name="GamingBoost.Metric.LowPointOnePercent" xml:space="preserve"><value>0,1% low</value></data>
+  <data name="GamingBoost.Metric.LowPointOnePercent.Tip" xml:space="preserve"><value>FPS correspondiente a la media del 0,1% de fotogramas más lentos. Requiere al menos 10.000 fotogramas.</value></data>
+  <data name="GamingBoost.Metric.MedianFrameTime" xml:space="preserve"><value>Tiempo de fotograma mediano</value></data>
+  <data name="GamingBoost.Metric.MedianFrameTime.Tip" xml:space="preserve"><value>La mitad de los fotogramas tardó menos que este tiempo. No mide el retardo de respuesta del ratón o del mando.</value></data>
+  <data name="GamingBoost.Metric.AverageFrameTime" xml:space="preserve"><value>Tiempo de fotograma medio</value></data>
+  <data name="GamingBoost.Metric.AverageFrameTime.Tip" xml:space="preserve"><value>Tiempo total dividido por el número de fotogramas.</value></data>
+  <data name="GamingBoost.Metric.Percentile95" xml:space="preserve"><value>Tiempo de fotograma P95</value></data>
+  <data name="GamingBoost.Metric.Percentile95.Tip" xml:space="preserve"><value>El 95% de los fotogramas tardó hasta este tiempo.</value></data>
+  <data name="GamingBoost.Metric.Percentile99" xml:space="preserve"><value>Tiempo de fotograma P99</value></data>
+  <data name="GamingBoost.Metric.Percentile99.Tip" xml:space="preserve"><value>El 99% de los fotogramas tardó hasta este tiempo. Es un límite, no una media como el 1% low.</value></data>
+  <data name="GamingBoost.Metric.Percentile999" xml:space="preserve"><value>Tiempo de fotograma P99,9</value></data>
+  <data name="GamingBoost.Metric.Percentile999.Tip" xml:space="preserve"><value>El 99,9% de los fotogramas tardó hasta este tiempo. Requiere al menos 10.000 fotogramas.</value></data>
+  <data name="GamingBoost.Metric.LongestFrame" xml:space="preserve"><value>Fotograma más largo</value></data>
+  <data name="GamingBoost.Metric.LongestFrame.Tip" xml:space="preserve"><value>El mayor tiempo entre dos fotogramas. Un solo caso no describe la captura.</value></data>
+  <data name="GamingBoost.Metric.MinimumFps" xml:space="preserve"><value>FPS mínimo</value></data>
+  <data name="GamingBoost.Metric.MinimumFps.Tip" xml:space="preserve"><value>Fotogramas en el peor segundo entero de la captura.</value></data>
+  <data name="GamingBoost.Metric.MaximumFps" xml:space="preserve"><value>FPS máximo</value></data>
+  <data name="GamingBoost.Metric.MaximumFps.Tip" xml:space="preserve"><value>Fotogramas en el mejor segundo entero de la captura.</value></data>
+  <data name="GamingBoost.Metric.Pacing" xml:space="preserve"><value>Variación entre fotogramas</value></data>
+  <data name="GamingBoost.Metric.Pacing.Tip" xml:space="preserve"><value>Diferencia media entre el tiempo de un fotograma y el del siguiente. Cuanto menor, más regular.</value></data>
+  <data name="GamingBoost.Metric.Stutters" xml:space="preserve"><value>Tirones</value></data>
+  <data name="GamingBoost.Metric.Stutters.Tip" xml:space="preserve"><value>Fotogramas con al menos el doble de la mediana de los 30 anteriores y 30 siguientes, y 4 ms más que ella.</value></data>
+  <data name="GamingBoost.Metric.Stutters.Value" xml:space="preserve"><value>{0} ({1}/min, {2}% del tiempo)</value></data>
+  <data name="GamingBoost.Metric.StuttersPerMinute" xml:space="preserve"><value>Tirones por minuto</value></data>
+  <data name="GamingBoost.Metric.StuttersPerMinute.Tip" xml:space="preserve"><value>Fotogramas con al menos el doble de la mediana de los 30 anteriores y 30 siguientes, y 4 ms más que ella.</value></data>
+  <data name="GamingBoost.Metric.DisplayedFps" xml:space="preserve"><value>FPS mostrado</value></data>
+  <data name="GamingBoost.Metric.DisplayedFps.Tip" xml:space="preserve"><value>Fotogramas que llegaron a la pantalla por segundo. Sin sincronización vertical puede ser menor que los FPS presentados.</value></data>
+  <data name="GamingBoost.Metric.NotDisplayed" xml:space="preserve"><value>Fotogramas no mostrados</value></data>
+  <data name="GamingBoost.Metric.NotDisplayed.Tip" xml:space="preserve"><value>Fotogramas que el juego presentó y uno más nuevo sustituyó antes de llegar a la pantalla.</value></data>
+  <data name="GamingBoost.Metric.Frames" xml:space="preserve"><value>Fotogramas válidos</value></data>
+  <data name="GamingBoost.Metric.Frames.Tip" xml:space="preserve"><value>Fotogramas usados en todos los cálculos.</value></data>
+  <data name="GamingBoost.Metric.Duration" xml:space="preserve"><value>Duración medida</value></data>
+  <data name="GamingBoost.Metric.Duration.Tip" xml:space="preserve"><value>Suma de los tiempos de los fotogramas válidos.</value></data>
+  <data name="GamingBoost.Metric.Invalid" xml:space="preserve"><value>Fotogramas descartados</value></data>
+  <data name="GamingBoost.Metric.Invalid.Tip" xml:space="preserve"><value>Registros sin un tiempo utilizable. Los fotogramas lentos nunca se descartan.</value></data>
+  <data name="GamingBoost.Metric.Gaps" xml:space="preserve"><value>Intervalos sin datos</value></data>
+  <data name="GamingBoost.Metric.Gaps.Tip" xml:space="preserve"><value>Momentos en que Windows no informó fotogramas. No forman parte de los cálculos.</value></data>
+  <data name="GamingBoost.Metric.Gaps.Value" xml:space="preserve"><value>{0} ({1} s)</value></data>
+  <data name="GamingBoost.Condition.Profile" xml:space="preserve"><value>Perfil</value></data>
+  <data name="GamingBoost.Condition.UnhobbleX" xml:space="preserve"><value>UnhobbleX</value></data>
+  <data name="GamingBoost.Condition.Scenario" xml:space="preserve"><value>Escena o benchmark</value></data>
+  <data name="GamingBoost.Condition.Resolution" xml:space="preserve"><value>Resolución del juego</value></data>
+  <data name="GamingBoost.Condition.Graphics" xml:space="preserve"><value>Opciones gráficas</value></data>
+  <data name="GamingBoost.Condition.FpsLimit" xml:space="preserve"><value>Límite de FPS</value></data>
+  <data name="GamingBoost.Condition.FpsLimitTip" xml:space="preserve"><value>El límite configurado en el juego o en el controlador. Déjelo vacío si no hay o no lo sabe.</value></data>
+  <data name="GamingBoost.Condition.VSync" xml:space="preserve"><value>V-Sync</value></data>
+  <data name="GamingBoost.VSync.NotInformed" xml:space="preserve"><value>No informado</value></data>
+  <data name="GamingBoost.VSync.Off" xml:space="preserve"><value>Desactivado</value></data>
+  <data name="GamingBoost.VSync.On" xml:space="preserve"><value>Activado</value></data>
+  <data name="GamingBoost.Condition.Executable" xml:space="preserve"><value>Ejecutable</value></data>
+  <data name="GamingBoost.Condition.GameVersion" xml:space="preserve"><value>Versión del ejecutable</value></data>
+  <data name="GamingBoost.Condition.Runtime" xml:space="preserve"><value>Interfaz gráfica</value></data>
+  <data name="GamingBoost.Condition.RuntimeOther" xml:space="preserve"><value>Otra, como Vulkan u OpenGL</value></data>
+  <data name="GamingBoost.Condition.PresentMode" xml:space="preserve"><value>Modo de presentación</value></data>
+  <data name="GamingBoost.Condition.SyncInterval" xml:space="preserve"><value>Intervalo de sincronización</value></data>
+  <data name="GamingBoost.Condition.Window" xml:space="preserve"><value>Tamaño de la ventana</value></data>
+  <data name="GamingBoost.Condition.RefreshRate" xml:space="preserve"><value>Frecuencia del monitor</value></data>
+  <data name="GamingBoost.Condition.Cpu" xml:space="preserve"><value>Procesador</value></data>
+  <data name="GamingBoost.Condition.Gpu" xml:space="preserve"><value>Tarjeta gráfica</value></data>
+  <data name="GamingBoost.Condition.Driver" xml:space="preserve"><value>Controlador gráfico</value></data>
+  <data name="GamingBoost.Condition.GpuMemory" xml:space="preserve"><value>Memoria de vídeo</value></data>
+  <data name="GamingBoost.Condition.Memory" xml:space="preserve"><value>Memoria RAM</value></data>
+  <data name="GamingBoost.Condition.Windows" xml:space="preserve"><value>Windows</value></data>
+  <data name="GamingBoost.Condition.Engine" xml:space="preserve"><value>Medición</value></data>
+  <data name="GamingBoost.Compare.Guide" xml:space="preserve"><value>Cómo comparar</value></data>
+  <data name="GamingBoost.Compare.Step1" xml:space="preserve"><value>1. Elija una escena que se repita: un benchmark del juego o el mismo tramo, con el mismo recorrido.</value></data>
+  <data name="GamingBoost.Compare.Step2" xml:space="preserve"><value>2. Capture la escena al menos 3 veces, con la misma duración y las mismas opciones gráficas.</value></data>
+  <data name="GamingBoost.Compare.Step3" xml:space="preserve"><value>3. Cambie una sola cosa: el perfil, UnhobbleX o una opción. Si requiere reiniciar el juego, inicie otra sesión.</value></data>
+  <data name="GamingBoost.Compare.Step4" xml:space="preserve"><value>4. Repita las capturas y marque abajo cuáles son de antes y cuáles de después.</value></data>
+  <data name="GamingBoost.Compare.Rule" xml:space="preserve"><value>Con varias capturas, cada lado muestra la media y la desviación (±). Una mejora o pérdida solo se confirma cuando la diferencia es relevante y mayor que la variación entre repeticiones, con un 95% de confianza.</value></data>
+  <data name="GamingBoost.Compare.Choose" xml:space="preserve"><value>Capturas a comparar</value></data>
+  <data name="GamingBoost.Compare.Before" xml:space="preserve"><value>Antes</value></data>
+  <data name="GamingBoost.Compare.After" xml:space="preserve"><value>Después</value></data>
+  <data name="GamingBoost.Compare.Result" xml:space="preserve"><value>Resultado</value></data>
+  <data name="GamingBoost.Compare.Metric" xml:space="preserve"><value>Métrica</value></data>
+  <data name="GamingBoost.Compare.Change" xml:space="preserve"><value>Diferencia</value></data>
+  <data name="GamingBoost.Compare.Reading" xml:space="preserve"><value>Lectura</value></data>
+  <data name="GamingBoost.Compare.Sides" xml:space="preserve"><value>Antes: {0} capturas, {1}, {2} fotogramas. Después: {3} capturas, {4}, {5} fotogramas.</value></data>
+  <data name="GamingBoost.Compare.Differences" xml:space="preserve"><value>Qué cambió entre los lados</value></data>
+  <data name="GamingBoost.Compare.Difference" xml:space="preserve"><value>{0}: {1} → {2}</value></data>
+  <data name="GamingBoost.Compare.NoDifferences" xml:space="preserve"><value>Ninguna condición registrada cambió.</value></data>
+  <data name="GamingBoost.Compare.NotInformed" xml:space="preserve"><value>no informado</value></data>
+  <data name="GamingBoost.Compare.Missing" xml:space="preserve"><value>No informado en alguna captura: {0}.</value></data>
+  <data name="GamingBoost.Compare.Limits" xml:space="preserve"><value>Limitaciones</value></data>
+  <data name="GamingBoost.Compare.Warning.Single" xml:space="preserve"><value>Uno de los lados tiene una sola captura. La diferencia se observó, pero puede ser variación normal. Repita las capturas para confirmarla.</value></data>
+  <data name="GamingBoost.Compare.Warning.Incomplete" xml:space="preserve"><value>La comparativa incluye capturas interrumpidas o incompletas.</value></data>
+  <data name="GamingBoost.Compare.Warning.Duration" xml:space="preserve"><value>Las capturas tienen duraciones muy distintas.</value></data>
+  <data name="GamingBoost.Compare.Warning.FewFrames" xml:space="preserve"><value>Alguna captura tiene pocos fotogramas para 1% low o 0,1% low.</value></data>
+  <data name="GamingBoost.Compare.Warning.Gaps" xml:space="preserve"><value>Alguna captura tuvo momentos sin datos.</value></data>
+  <data name="GamingBoost.Compare.Warning.Method" xml:space="preserve"><value>Las capturas se calcularon con versiones distintas del método.</value></data>
+  <data name="GamingBoost.Compare.Warning.Cause" xml:space="preserve"><value>La comparativa muestra una diferencia, no su causa.</value></data>
+  <data name="GamingBoost.Compare.Save" xml:space="preserve"><value>Guardar comparativa</value></data>
+  <data name="GamingBoost.Compare.Saved" xml:space="preserve"><value>Comparativa guardada y registrada en el historial.</value></data>
+  <data name="GamingBoost.Compare.SavedTitle" xml:space="preserve"><value>Comparativas guardadas</value></data>
+  <data name="GamingBoost.Compare.SavedDetails" xml:space="preserve"><value>{0} capturas antes, {1} después</value></data>
+  <data name="GamingBoost.Compare.Open" xml:space="preserve"><value>Abrir</value></data>
+  <data name="GamingBoost.Compare.Remove" xml:space="preserve"><value>Quitar</value></data>
+  <data name="GamingBoost.Compare.RemoveTip" xml:space="preserve"><value>Quita solo la comparativa. Las capturas se conservan.</value></data>
+  <data name="GamingBoost.Compare.CapturesGone" xml:space="preserve"><value>Algunas capturas de esta comparativa fueron eliminadas.</value></data>
+  <data name="GamingBoost.Verdict.NotAvailable" xml:space="preserve"><value>Sin datos suficientes</value></data>
+  <data name="GamingBoost.Verdict.Inconclusive" xml:space="preserve"><value>No concluyente</value></data>
+  <data name="GamingBoost.Verdict.NoRelevantChange" xml:space="preserve"><value>Sin diferencia relevante</value></data>
+  <data name="GamingBoost.Verdict.ObservedImprovement" xml:space="preserve"><value>Mejora observada, no confirmada</value></data>
+  <data name="GamingBoost.Verdict.ObservedRegression" xml:space="preserve"><value>Empeoramiento observado, no confirmado</value></data>
+  <data name="GamingBoost.Verdict.Improvement" xml:space="preserve"><value>Mejora confirmada en las repeticiones</value></data>
+  <data name="GamingBoost.Verdict.Regression" xml:space="preserve"><value>Empeoramiento confirmado en las repeticiones</value></data>
+  <data name="GamingBoost.Diagnosis.Body" xml:space="preserve"><value>Busca qué pudo limitar la captura, combinando fotogramas, GPU, CPU, memoria, temperaturas y disco. No se cambia ninguna configuración.</value></data>
+  <data name="GamingBoost.Diagnosis.Capture" xml:space="preserve"><value>Captura analizada</value></data>
+  <data name="GamingBoost.Diagnosis.Evidence" xml:space="preserve"><value>Evidencias</value></data>
+  <data name="GamingBoost.Diagnosis.Interval" xml:space="preserve"><value>Intervalo observado: de {0} a {1} de la captura.</value></data>
+  <data name="GamingBoost.Diagnosis.Try" xml:space="preserve"><value>Qué puede probar</value></data>
+  <data name="GamingBoost.Diagnosis.Limits" xml:space="preserve"><value>Límites de este análisis</value></data>
+  <data name="GamingBoost.Diagnosis.NoPromise" xml:space="preserve"><value>Las sugerencias son pruebas, no promesas de mejora. Compare capturas antes y después de cada cambio.</value></data>
+  <data name="GamingBoost.Diagnosis.NotAssessed" xml:space="preserve"><value>No evaluado por falta de sensores: {0}.</value></data>
+  <data name="GamingBoost.Diagnosis.Caution.Scenes" xml:space="preserve"><value>Los FPS variaron mucho durante la captura. Puede haber menús, cargas o escenas distintas mezcladas.</value></data>
+  <data name="GamingBoost.Diagnosis.Caution.Incomplete" xml:space="preserve"><value>La captura no terminó con normalidad.</value></data>
+  <data name="GamingBoost.Diagnosis.Caution.Streams" xml:space="preserve"><value>El programa dibujó más de una imagen. El análisis usa solo la elegida.</value></data>
+  <data name="GamingBoost.Diagnosis.Caution.Sensors" xml:space="preserve"><value>Faltaron sensores para parte del análisis.</value></data>
+  <data name="GamingBoost.Grade.Consistent" xml:space="preserve"><value>Evidencia consistente</value></data>
+  <data name="GamingBoost.Grade.Indications" xml:space="preserve"><value>Indicios</value></data>
+  <data name="GamingBoost.Grade.InsufficientData" xml:space="preserve"><value>Datos insuficientes</value></data>
+  <data name="GamingBoost.Finding.GpuLimit" xml:space="preserve"><value>Limitación predominante de GPU</value></data>
+  <data name="GamingBoost.Finding.GpuLimit.Body" xml:space="preserve"><value>La tarjeta gráfica trabajó en este juego durante casi todo el tiempo de cada fotograma. Es normal cuando no hay límite de FPS y muestra que la tarjeta se está aprovechando.</value></data>
+  <data name="GamingBoost.Finding.GpuLimit.Tip" xml:space="preserve"><value>Si quiere más FPS, pruebe a reducir la resolución, las sombras o el ray tracing y compare.</value></data>
+  <data name="GamingBoost.Finding.GpuLimit.Limit" xml:space="preserve"><value>Un uso alto de la GPU no es un defecto. En otra escena el límite puede ser otro.</value></data>
+  <data name="GamingBoost.Finding.CpuLimit" xml:space="preserve"><value>Limitación predominante de CPU</value></data>
+  <data name="GamingBoost.Finding.CpuLimit.Body" xml:space="preserve"><value>La tarjeta gráfica esperó parte de cada fotograma mientras el juego lo preparaba en un núcleo del procesador casi lleno.</value></data>
+  <data name="GamingBoost.Finding.CpuLimit.Tip" xml:space="preserve"><value>Pruebe a reducir la distancia de visión, las multitudes o la física, y a cerrar programas que usan el procesador.</value></data>
+  <data name="GamingBoost.Finding.CpuLimit.Limit" xml:space="preserve"><value>Un limitador que espera en bucle también ocupa un núcleo entero. Cuando solo se conoce el uso por núcleo, puede ser de otro programa.</value></data>
+  <data name="GamingBoost.Finding.MemoryPressure" xml:space="preserve"><value>Presión de memoria RAM</value></data>
+  <data name="GamingBoost.Finding.MemoryPressure.Body" xml:space="preserve"><value>Quedó poca memoria libre durante parte de la captura. Windows puede haber movido datos al disco.</value></data>
+  <data name="GamingBoost.Finding.MemoryPressure.Tip" xml:space="preserve"><value>Cierre navegadores y otros programas pesados y repita la captura.</value></data>
+  <data name="GamingBoost.Finding.MemoryPressure.Limit" xml:space="preserve"><value>Una memoria muy ocupada no prueba, por sí sola, que el juego fuera más lento.</value></data>
+  <data name="GamingBoost.Finding.VideoMemoryPressure" xml:space="preserve"><value>Posible presión de memoria de vídeo</value></data>
+  <data name="GamingBoost.Finding.VideoMemoryPressure.Body" xml:space="preserve"><value>La memoria de vídeo estuvo casi llena y hubo tirones en ese período.</value></data>
+  <data name="GamingBoost.Finding.VideoMemoryPressure.Tip" xml:space="preserve"><value>Pruebe texturas un nivel más bajas y compare los tirones.</value></data>
+  <data name="GamingBoost.Finding.VideoMemoryPressure.Limit" xml:space="preserve"><value>Los juegos suelen ocupar toda la memoria disponible sin que falte. Los sensores no muestran la memoria que el juego realmente necesita, así que esto nunca pasa de indicio.</value></data>
+  <data name="GamingBoost.Finding.ThermalLimit" xml:space="preserve"><value>Posible limitación térmica</value></data>
+  <data name="GamingBoost.Finding.ThermalLimit.Body" xml:space="preserve"><value>La temperatura era alta y la frecuencia bajó mientras la carga seguía alta.</value></data>
+  <data name="GamingBoost.Finding.ThermalLimit.Tip" xml:space="preserve"><value>Revise el polvo, la ventilación y la curva de los ventiladores, y repita la captura.</value></data>
+  <data name="GamingBoost.Finding.ThermalLimit.Limit" xml:space="preserve"><value>Los sensores no informan el motivo de la bajada. Un límite de energía o el ahorro normal también reducen la frecuencia.</value></data>
+  <data name="GamingBoost.Finding.StorageStutter" xml:space="preserve"><value>Tirones junto con actividad del disco</value></data>
+  <data name="GamingBoost.Finding.StorageStutter.Body" xml:space="preserve"><value>Los tirones ocurrieron sobre todo cuando el disco del juego estaba ocupado.</value></data>
+  <data name="GamingBoost.Finding.StorageStutter.Tip" xml:space="preserve"><value>Pause descargas y actualizaciones. Si el juego está en un disco duro, pruebe a moverlo a un SSD.</value></data>
+  <data name="GamingBoost.Finding.StorageStutter.Limit" xml:space="preserve"><value>Ocurrir al mismo tiempo no prueba la causa. Las cargas también ocupan el procesador.</value></data>
+  <data name="GamingBoost.Finding.FrameRateCap" xml:space="preserve"><value>Límite artificial de FPS</value></data>
+  <data name="GamingBoost.Finding.FrameRateCap.Body" xml:space="preserve"><value>Los FPS se mantuvieron en un valor fijo y la tarjeta gráfica tuvo margen. Lo explica un límite del juego o del controlador, o la sincronización vertical.</value></data>
+  <data name="GamingBoost.Finding.FrameRateCap.Tip" xml:space="preserve"><value>Si quiere más FPS y el monitor lo permite, revise el límite en el juego y en el controlador. Un límite también hace el juego más regular.</value></data>
+  <data name="GamingBoost.Finding.FrameRateCap.Limit" xml:space="preserve"><value>Con el límite activo no se puede saber qué parte del PC limitaría el juego sin él.</value></data>
+  <data name="GamingBoost.Finding.Inconclusive" xml:space="preserve"><value>Resultado no concluyente</value></data>
+  <data name="GamingBoost.Finding.Inconclusive.Body" xml:space="preserve"><value>Las señales no apuntan a una única limitación. El límite puede haber cambiado durante la captura o estar en el propio juego.</value></data>
+  <data name="GamingBoost.Finding.Inconclusive.Tip" xml:space="preserve"><value>Capture al menos 60 segundos de la misma escena, sin menús ni cargas.</value></data>
+  <data name="GamingBoost.Finding.Inconclusive.Limit" xml:space="preserve"><value>No concluyente no significa que no exista una limitación.</value></data>
+  <data name="GamingBoost.Evidence.Short" xml:space="preserve"><value>La captura tiene {0} s y {1} fotogramas. El análisis necesita al menos {2} s y {3} fotogramas.</value></data>
+  <data name="GamingBoost.Evidence.Steady" xml:space="preserve"><value>FPS estables en {0} durante el {1}% del tiempo</value></data>
+  <data name="GamingBoost.Evidence.InformedLimit" xml:space="preserve"><value>Coincide con el límite informado de {0} FPS</value></data>
+  <data name="GamingBoost.Evidence.VSync" xml:space="preserve"><value>El juego pide sincronización vertical, y {0} FPS corresponde al monitor de {1} Hz</value></data>
+  <data name="GamingBoost.Evidence.CommonLimit" xml:space="preserve"><value>Coincide con un límite común, {0} FPS</value></data>
+  <data name="GamingBoost.Evidence.GpuShare" xml:space="preserve"><value>La GPU trabajó en el juego el {0}% del tiempo de cada fotograma</value></data>
+  <data name="GamingBoost.Evidence.CpuShare" xml:space="preserve"><value>El juego preparó el fotograma en la CPU el {0}% del tiempo</value></data>
+  <data name="GamingBoost.Evidence.GpuLoad" xml:space="preserve"><value>Uso total de la GPU: {0}%</value></data>
+  <data name="GamingBoost.Evidence.CpuLoad" xml:space="preserve"><value>Uso total de la CPU: {0}%</value></data>
+  <data name="GamingBoost.Evidence.BusiestCore" xml:space="preserve"><value>Núcleo más ocupado: {0}%</value></data>
+  <data name="GamingBoost.Evidence.GameThread" xml:space="preserve"><value>La tarea más pesada del juego usó el {0}% de un núcleo</value></data>
+  <data name="GamingBoost.Evidence.Interval" xml:space="preserve"><value>Esto ocurrió en el {0}% de la captura</value></data>
+  <data name="GamingBoost.Evidence.WindowsLowMemory" xml:space="preserve"><value>Windows señaló poca memoria en el {0}% de la captura</value></data>
+  <data name="GamingBoost.Evidence.MemoryLoad" xml:space="preserve"><value>Memoria en uso: {0}%</value></data>
+  <data name="GamingBoost.Evidence.MemoryAvailable" xml:space="preserve"><value>Memoria disponible: {0}</value></data>
+  <data name="GamingBoost.Evidence.StuttersThen" xml:space="preserve"><value>Tirones en ese período: {0}</value></data>
+  <data name="GamingBoost.Evidence.VideoMemory" xml:space="preserve"><value>Memoria de vídeo: {0} de {1}</value></data>
+  <data name="GamingBoost.Evidence.GpuHot" xml:space="preserve"><value>Temperatura de la GPU: {0} °C</value></data>
+  <data name="GamingBoost.Evidence.GpuSlowed" xml:space="preserve"><value>La frecuencia de la GPU bajó de {0} a {1} MHz</value></data>
+  <data name="GamingBoost.Evidence.CpuHot" xml:space="preserve"><value>Temperatura de la CPU: {0} °C</value></data>
+  <data name="GamingBoost.Evidence.CpuSlowed" xml:space="preserve"><value>La frecuencia de la CPU bajó de {0} a {1} MHz</value></data>
+  <data name="GamingBoost.Evidence.StorageTogether" xml:space="preserve"><value>El disco estaba ocupado en el {0}% de los segundos con tirón y en el {1}% de los demás</value></data>
+  <data name="GamingBoost.Evidence.StutterSeconds" xml:space="preserve"><value>Segundos con tirón: {0}</value></data>
+  <data name="GamingBoost.Evidence.DiskActive" xml:space="preserve"><value>Disco activo en esos momentos: {0}% del tiempo</value></data>
+  <data name="GamingBoost.UnhobbleX.MeasuredTitle" xml:space="preserve"><value>Medido en este PC</value></data>
+  <data name="GamingBoost.UnhobbleX.Measured" xml:space="preserve"><value>{0}: sin UnhobbleX, {1} capturas, media de {2}. Con UnhobbleX, {3} capturas, media de {4}.</value></data>
+  <data name="GamingBoost.UnhobbleX.NotMeasured" xml:space="preserve"><value>Aún no hay medición local. Ningún resultado se muestra como si fuera de este PC.</value></data>
+  <data name="GamingBoost.UnhobbleX.MeasuredBody" xml:space="preserve"><value>Las escenas y opciones pueden ser distintas entre las capturas. Use Comparativas para una conclusión.</value></data>
+  <data name="GamingBoost.History.Capture" xml:space="preserve"><value>Captura de {0} s: media de {1} FPS, 1% low de {2} FPS, {3} tirones por minuto</value></data>
+  <data name="GamingBoost.History.CaptureNoLow" xml:space="preserve"><value>Captura de {0} s: media de {1} FPS, pocos fotogramas para 1% low, {3} tirones por minuto</value></data>
+  <data name="GamingBoost.History.Finding" xml:space="preserve"><value>Posible limitación: {0} ({1})</value></data>
+  <data name="GamingBoost.History.Comparison" xml:space="preserve"><value>Comparativa de rendimiento</value></data>
+  <data name="GamingBoost.History.ComparisonLine" xml:space="preserve"><value>{0}: de {1} a {2} FPS, {3}</value></data>
+  <data name="GamingBoost.Export.Report" xml:space="preserve"><value>Exportar informe</value></data>
+  <data name="GamingBoost.Export.Metrics" xml:space="preserve"><value>Exportar métricas (CSV)</value></data>
+  <data name="GamingBoost.Export.MetricsTip" xml:space="preserve"><value>Todas las capturas del juego elegido, una por línea.</value></data>
+  <data name="GamingBoost.Export.Samples" xml:space="preserve"><value>Exportar fotogramas (CSV)</value></data>
+  <data name="GamingBoost.Export.SamplesTip" xml:space="preserve"><value>Cada fotograma válido de la captura seleccionada.</value></data>
+  <data name="GamingBoost.Export.Data" xml:space="preserve"><value>Exportar datos (JSON)</value></data>
+  <data name="GamingBoost.Report.Title" xml:space="preserve"><value>Informe de rendimiento</value></data>
+  <data name="GamingBoost.Report.Method" xml:space="preserve"><value>Medido con PresentMon a partir de los eventos de fotogramas de Windows. Las fórmulas están en docs/GAMING-BOOST.md en el repositorio del proyecto.</value></data>
 </root>

@@ -367,6 +367,18 @@
                 </ScrollViewer>
             </TabItem>
 
+            <TabItem Header="{loc:Loc GamingBoost.Tab.Performance}">
+                <views:PerformanceView DataContext="{Binding Performance}" />
+            </TabItem>
+
+            <TabItem Header="{loc:Loc GamingBoost.Tab.Comparison}">
+                <views:ComparisonView DataContext="{Binding Performance}" />
+            </TabItem>
+
+            <TabItem Header="{loc:Loc GamingBoost.Tab.Diagnosis}">
+                <views:DiagnosisView DataContext="{Binding Performance}" />
+            </TabItem>
+
             <TabItem Header="{loc:Loc GamingBoost.UnhobbleX}">
                 <views:UnhobbleXView />
             </TabItem>

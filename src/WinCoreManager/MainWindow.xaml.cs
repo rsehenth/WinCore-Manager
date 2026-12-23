@@ -121,7 +121,8 @@ public partial class MainWindow : Window
             };
             gamingBoost.PickExportFile = name =>
             {
-                var picker = new Microsoft.Win32.SaveFileDialog { Title = loc["GamingBoost.Export"], Filter = "JSON (*.json)|*.json", FileName = name, AddExtension = true, DefaultExt = ".json" };
+                var extension = System.IO.Path.GetExtension(name);
+                var picker = new Microsoft.Win32.SaveFileDialog { Title = loc["GamingBoost.Export"], Filter = $"{extension[1..].ToUpperInvariant()} (*{extension})|*{extension}", FileName = name, AddExtension = true, DefaultExt = extension };
                 return picker.ShowDialog(this) == true ? picker.FileName : null;
             };
             Loaded += (_, _) => gamingBoost.AnnounceInterruptedSession();

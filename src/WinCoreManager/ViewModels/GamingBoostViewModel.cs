@@ -118,7 +118,7 @@ public sealed partial class GamingBoostViewModel : ViewModelBase
 
     internal GamingBoostViewModel(ISettingsService settings, IHistoryService history, IExternalNavigation external,
         GameLocator? locator = null, PhysXRuntime? runtime = null, UnhobbleXIntegration? integration = null,
-        IGamingSystem? system = null, GameSessionManager? sessions = null)
+        IGamingSystem? system = null, GameSessionManager? sessions = null, CaptureManager? captures = null)
     {
         _settings = settings;
         _history = history;
@@ -129,6 +129,7 @@ public sealed partial class GamingBoostViewModel : ViewModelBase
         _system = system ?? new WindowsGamingSystem();
         _sessions = sessions ?? new(_system, _integration, settings.DataDirectory);
         _sessions.Changed += OnSessionChanged;
+        Performance = new(this, captures ?? new(new PresentMonSource(), new CaptureStore(settings.DataDirectory), _integration), history);
         Title = LocalizationService.Source("GamingBoost.Title");
         Catalog = UnhobbleXCatalog.Games.Select(game =>
             new GamingBoostCatalogRow(game.Id, game.Name, game.RuntimeVersion, game.Experimental)).ToArray();
@@ -142,6 +143,8 @@ public sealed partial class GamingBoostViewModel : ViewModelBase
     internal Func<string?>? PickFolder { get; set; }
     internal Func<Task>? RequestAdministratorRestart { get; set; }
     internal Task? Opening { get; private set; }
+    /// <summary>Captures, comparisons and bottlenecks.</summary>
+    public GamePerformanceViewModel Performance { get; }
 
     public ObservableCollection<GamingBoostGameRow> Games { get; } = [];
     public IReadOnlyList<GamingBoostCatalogRow> Catalog { get; }
@@ -360,6 +363,7 @@ public sealed partial class GamingBoostViewModel : ViewModelBase
         OnPropertyChanged(string.Empty);
         StoreFilter = filter;
         foreach (var row in Profiles) row.RefreshText();
+        Performance.RefreshText();
         if (SelectedTab == HistoryTab) _ = LoadHistoryAsync();
     }
 }

@@ -114,6 +114,7 @@ public partial class MainViewModel : ObservableObject
         About = about;
         Network = network;
         GamingBoost = gamingBoost;
+        if (gamingBoost is not null) gamingBoost.Performance.Captures.Sensors = new SensorPanelTelemetry(Sensors, System.Windows.Threading.Dispatcher.CurrentDispatcher);
 
         if (notifications is not null)
         {
@@ -153,7 +154,7 @@ public partial class MainViewModel : ObservableObject
         if (benchmark is not null)
         {
             Benchmark = benchmark;
-            benchmark.Telemetry = new SensorPanelTelemetry(Sensors, System.Windows.Threading.Dispatcher.CurrentDispatcher);
+            benchmark.Telemetry = gamingBoost?.Performance.Captures.Sensors ?? new SensorPanelTelemetry(Sensors, System.Windows.Threading.Dispatcher.CurrentDispatcher);
             navigation.Insert(navigation.FindIndex(item => item.ViewModel == ProcessMonitor) + 1,
                 new(LocalizationService.Source("Benchmark.Title"), "Art.performance_settings", benchmark, false, OnNavSelected));
         }

@@ -121,6 +121,18 @@
                 </StackPanel>
             </Border>
 
+            <Border Style="{StaticResource CardBorder}" Margin="0,0,0,12">
+                <StackPanel>
+                    <TextBlock Text="{loc:Loc GamingBoost.UnhobbleX.MeasuredTitle}" Style="{StaticResource CardTitleText}" AutomationProperties.HeadingLevel="Level2" />
+                    <ItemsControl ItemsSource="{Binding Performance.UnhobbleXMeasured}" Focusable="False" Margin="0,6,0,0">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate><TextBlock Text="{Binding}" TextWrapping="Wrap" Margin="0,2,0,0" /></DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Text="{loc:Loc GamingBoost.UnhobbleX.MeasuredBody}" Style="{StaticResource GameLine}" />
+                </StackPanel>
+            </Border>
+
             <Border Style="{StaticResource CardBorder}">
                 <StackPanel>
                     <TextBlock Text="{loc:Loc GamingBoost.Component.PoweredBy}" Style="{StaticResource CardTitleText}"

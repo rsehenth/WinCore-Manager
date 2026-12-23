@@ -1,0 +1,149 @@
+<UserControl x:Class="WinCoreManager.Views.ComparisonView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="clr-namespace:WinCoreManager.Localization"
+             xmlns:h="clr-namespace:WinCoreManager.Helpers"
+             xmlns:c="clr-namespace:WinCoreManager.Components">
+    <UserControl.Resources>
+        <DataTemplate x:Key="Line">
+            <TextBlock Text="{Binding}" TextWrapping="Wrap" Margin="0,2,0,0" />
+        </DataTemplate>
+        <Style x:Key="Column" TargetType="TextBlock" BasedOn="{StaticResource CaptionText}">
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Margin" Value="0,0,10,0" />
+        </Style>
+        <Style x:Key="Value" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Margin" Value="0,0,10,0" />
+            <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
+        </Style>
+    </UserControl.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+        <StackPanel>
+            <TextBlock Text="{Binding Notice}" Style="{StaticResource OptionalCaptionText}" Margin="0,0,0,8" AutomationProperties.LiveSetting="Polite" />
+
+            <Border Style="{StaticResource CardBorder}" Margin="0,0,0,12">
+                <Expander IsExpanded="True">
+                    <Expander.Header>
+                        <TextBlock Text="{loc:Loc GamingBoost.Compare.Guide}" Style="{StaticResource CardTitleText}" AutomationProperties.HeadingLevel="Level2" />
+                    </Expander.Header>
+                    <StackPanel Margin="0,8,0,0">
+                        <TextBlock Text="{loc:Loc GamingBoost.Compare.Step1}" TextWrapping="Wrap" />
+                        <TextBlock Text="{loc:Loc GamingBoost.Compare.Step2}" TextWrapping="Wrap" Margin="0,5,0,0" />
+                        <TextBlock Text="{loc:Loc GamingBoost.Compare.Step3}" TextWrapping="Wrap" Margin="0,5,0,0" />
+                        <TextBlock Text="{loc:Loc GamingBoost.Compare.Step4}" TextWrapping="Wrap" Margin="0,5,0,0" />
+                        <TextBlock Text="{loc:Loc GamingBoost.Compare.Rule}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,8,0,0" />
+                    </StackPanel>
+                </Expander>
+            </Border>
+
+            <Border Style="{StaticResource CardBorder}" Margin="0,0,0,12">
+                <StackPanel>
+                    <TextBlock Text="{loc:Loc GamingBoost.Compare.Choose}" Style="{StaticResource CardTitleText}" AutomationProperties.HeadingLevel="Level2" />
+                    <TextBlock Text="{loc:Loc GamingBoost.Capture.Empty}" TextWrapping="Wrap" Margin="0,8,0,0" Visibility="{Binding IsEmpty, Converter={StaticResource Show}}" />
+                    <StackPanel Visibility="{Binding IsEmpty, Converter={StaticResource Hide}}" Margin="0,8,0,0">
+                        <ComboBox ItemsSource="{Binding Games}" SelectedItem="{Binding GameFilter}" HorizontalAlignment="Left" MinWidth="260" MaxWidth="460" Margin="0,0,0,8" AutomationProperties.Name="{loc:Loc GamingBoost.Game}" />
+                        <ListBox ItemsSource="{Binding Rows}" MaxHeight="260" ScrollViewer.HorizontalScrollBarVisibility="Disabled" VirtualizingPanel.VirtualizationMode="Recycling"
+                                 KeyboardNavigation.TabNavigation="Continue" AutomationProperties.Name="{loc:Loc GamingBoost.Compare.Choose}">
+                            <ListBox.ItemContainerStyle>
+                                <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
+                                    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                    <Setter Property="Focusable" Value="False" />
+                                    <Setter Property="AutomationProperties.Name" Value="{Binding AccessibleName}" />
+                                </Style>
+                            </ListBox.ItemContainerStyle>
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <DockPanel Margin="2,5">
+                                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="12,0,0,0" IsEnabled="{Binding CanCompare}">
+                                            <CheckBox Content="{loc:Loc GamingBoost.Compare.Before}" IsChecked="{Binding IsBefore}" Margin="0,0,14,0" AutomationProperties.HelpText="{Binding Name}" />
+                                            <CheckBox Content="{loc:Loc GamingBoost.Compare.After}" IsChecked="{Binding IsAfter}" AutomationProperties.HelpText="{Binding Name}" />
+                                        </StackPanel>
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Text="{Binding Summary}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
+                                        </StackPanel>
+                                    </DockPanel>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource CardBorder}" Margin="0,0,0,12" Visibility="{Binding HasComparison, Converter={StaticResource Show}}">
+                <StackPanel>
+                    <TextBlock Text="{loc:Loc GamingBoost.Compare.Result}" Style="{StaticResource CardTitleText}" AutomationProperties.HeadingLevel="Level2" />
+                    <TextBlock Text="{Binding ComparisonSides}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,4,0,10" AutomationProperties.LiveSetting="Polite" />
+                    <Grid Margin="0,0,0,2">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="1.3*" /><ColumnDefinition Width="1.2*" /><ColumnDefinition Width="1.2*" /><ColumnDefinition Width="1.3*" /><ColumnDefinition Width="1.5*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="{loc:Loc GamingBoost.Compare.Metric}" Style="{StaticResource Column}" />
+                        <TextBlock Grid.Column="1" Text="{loc:Loc GamingBoost.Compare.Before}" Style="{StaticResource Column}" />
+                        <TextBlock Grid.Column="2" Text="{loc:Loc GamingBoost.Compare.After}" Style="{StaticResource Column}" />
+                        <TextBlock Grid.Column="3" Text="{loc:Loc GamingBoost.Compare.Change}" Style="{StaticResource Column}" />
+                        <TextBlock Grid.Column="4" Text="{loc:Loc GamingBoost.Compare.Reading}" Style="{StaticResource Column}" />
+                    </Grid>
+                    <ItemsControl ItemsSource="{Binding Comparison}" Focusable="False" AutomationProperties.Name="{loc:Loc GamingBoost.Compare.Result}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Focusable="True" AutomationProperties.Name="{Binding AccessibleName}" AutomationProperties.HelpText="{Binding Tip}" ToolTip="{Binding Tip}"
+                                            FocusVisualStyle="{DynamicResource {x:Static SystemParameters.FocusVisualStyleKey}}">
+                                    <Border Style="{StaticResource Divider}" Margin="0,6" />
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="1.3*" /><ColumnDefinition Width="1.2*" /><ColumnDefinition Width="1.2*" /><ColumnDefinition Width="1.3*" /><ColumnDefinition Width="1.5*" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="{Binding Name}" Style="{StaticResource Value}" FontWeight="SemiBold" />
+                                        <TextBlock Grid.Column="1" Text="{Binding Before}" Style="{StaticResource Value}" />
+                                        <TextBlock Grid.Column="2" Text="{Binding After}" Style="{StaticResource Value}" />
+                                        <TextBlock Grid.Column="3" Text="{Binding Difference}" Style="{StaticResource Value}" />
+                                        <DockPanel Grid.Column="4">
+                                            <c:WcSymbol Style="{StaticResource ToneSymbol}" Tag="{Binding Tone}" Width="16" Height="16" Margin="0,1,5,0" VerticalAlignment="Top" />
+                                            <TextBlock Text="{Binding Verdict}" TextWrapping="Wrap" />
+                                        </DockPanel>
+                                    </Grid>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Text="{loc:Loc GamingBoost.Compare.Differences}" FontWeight="SemiBold" Margin="0,16,0,0" />
+                    <ItemsControl ItemsSource="{Binding ComparisonDifferences}" ItemTemplate="{StaticResource Line}" Focusable="False" />
+                    <TextBlock Text="{Binding ComparisonMissing}" Style="{StaticResource GameLine}" />
+                    <TextBlock Text="{loc:Loc GamingBoost.Compare.Limits}" FontWeight="SemiBold" Margin="0,12,0,0" />
+                    <ItemsControl ItemsSource="{Binding ComparisonWarnings}" ItemTemplate="{StaticResource Line}" Focusable="False" />
+                    <WrapPanel Margin="0,14,0,0">
+                        <Button Content="{loc:Loc GamingBoost.Compare.Save}" Command="{Binding SaveComparisonCommand}" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0" />
+                        <Button Content="{loc:Loc GamingBoost.Export.Report}" Command="{Binding ExportComparisonCommand}" />
+                    </WrapPanel>
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource CardBorder}" Visibility="{Binding HasSaved, Converter={StaticResource Show}}">
+                <StackPanel>
+                    <TextBlock Text="{loc:Loc GamingBoost.Compare.SavedTitle}" Style="{StaticResource CardTitleText}" AutomationProperties.HeadingLevel="Level2" />
+                    <ItemsControl ItemsSource="{Binding SavedComparisons}" Focusable="False" AutomationProperties.Name="{loc:Loc GamingBoost.Compare.SavedTitle}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <DockPanel Margin="0,10,0,0">
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="12,0,0,0">
+                                        <Button Content="{loc:Loc GamingBoost.Compare.Open}" CommandParameter="{Binding}" Margin="0,0,8,0" AutomationProperties.HelpText="{Binding Name}"
+                                                Command="{Binding DataContext.OpenComparisonCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" />
+                                        <Button Content="{loc:Loc GamingBoost.Compare.Remove}" CommandParameter="{Binding}" Style="{StaticResource GhostButton}" AutomationProperties.HelpText="{Binding Name}"
+                                                Command="{Binding DataContext.DeleteComparisonCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" ToolTip="{loc:Loc GamingBoost.Compare.RemoveTip}" />
+                                    </StackPanel>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding Name}" TextWrapping="Wrap" />
+                                        <TextBlock Text="{Binding Details}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </DockPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

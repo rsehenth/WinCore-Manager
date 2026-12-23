@@ -46,8 +46,7 @@ public sealed record GamingBoostHistoryRow(string Target, string Details, string
 
 public sealed partial class GamingBoostViewModel
 {
-    internal const int ProfilesTab = 2;
-    internal const int HistoryTab = 4;
+    internal const int ProfilesTab = 2, PerformanceTab = 3, ComparisonTab = 4, DiagnosisTab = 5, UnhobbleXTab = 6, HistoryTab = 7;
     private readonly IGamingSystem _system;
     private readonly GameSessionManager _sessions;
     private readonly List<Task> _observed = [];
@@ -72,6 +71,7 @@ public sealed partial class GamingBoostViewModel
     partial void OnSelectedTabChanged(int value)
     {
         if (value == HistoryTab) _ = LoadHistoryAsync();
+        if (value is >= PerformanceTab and <= UnhobbleXTab) _ = Performance.OpenAsync();
     }
 
     internal static string DurationText(TimeSpan time) => time.TotalSeconds < 1 ? "–"
@@ -137,6 +137,7 @@ public sealed partial class GamingBoostViewModel
     {
         foreach (var row in Sessions) row.RefreshText();
         foreach (var row in LibraryGames) row.RefreshText();
+        Performance.RefreshSessions(Sessions);
         OnPropertyChanged(nameof(HasSession));
         OnPropertyChanged(nameof(HasActiveSession));
         OnPropertyChanged(nameof(NeedsRecovery));
@@ -160,13 +161,13 @@ public sealed partial class GamingBoostViewModel
         RefreshSessions();
         var cancelled = !session.GameSeen && session.Ending.IsCancellationRequested;
         await RecordAsync("GamingBoost.History.Session", session.Record, session.State, session.Played, cancelled,
-            session.FailureKey ?? (session.GameSeen ? null : "GamingBoost.Result.NotSeen"));
+            session.FailureKey ?? (session.GameSeen ? null : "GamingBoost.Result.NotSeen"), await Performance.HistoryLinesAsync(session));
         Notifications?.Publish(ModuleNotificationFactory.ForGamingSession($"gamingsession:{session.Id:N}", session.State));
         if (session.Profile.UnhobbleX && UnhobbleXOf(session.Game) is { } row) await InspectAsync(row);
     }
 
     // The entry carries the start of the session as its time. A later measurement can be matched to it by game and start.
-    private async Task RecordAsync(string details, SessionRecord record, SessionState state, TimeSpan? played, bool cancelled, string? noteKey)
+    private async Task RecordAsync(string details, SessionRecord record, SessionState state, TimeSpan? played, bool cancelled, string? noteKey, IReadOnlyList<string>? captures = null)
     {
         var profile = record.Profile is "GamingBoost.Profile.Default" or "GamingBoost.Profile.Performance" ? LocalizationService.Source(record.Profile) : record.Profile;
         var lines = new List<string>
@@ -176,6 +177,7 @@ public sealed partial class GamingBoostViewModel
         };
         if (noteKey is not null) lines.Add(LocalizationService.Source(noteKey));
         lines.AddRange(record.Adjustments.Select(item => ResultOf(item, LocalizationService.Source)));
+        lines.AddRange(captures ?? []);
         await _history.AddAsync(new HistoryRecord
         {
             Timestamp = record.Started,
@@ -191,8 +193,10 @@ public sealed partial class GamingBoostViewModel
             Message = string.Join('\n', lines),
             DurationMs = played is { } time ? (long)time.TotalMilliseconds : null,
         });
-        if (SelectedTab == HistoryTab) await LoadHistoryAsync();
+        await RefreshHistoryAsync();
     }
+
+    internal Task RefreshHistoryAsync() => SelectedTab == HistoryTab ? LoadHistoryAsync() : Task.CompletedTask;
 
     // ------------------------------------------------------------------ recovery
 
@@ -245,6 +249,7 @@ public sealed partial class GamingBoostViewModel
     {
         _visible = visible;
         UpdateClock();
+        Performance.SetActive(visible);
     }
 
     internal bool IsClockRunning => _clock?.IsEnabled == true;

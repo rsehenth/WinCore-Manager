@@ -77,6 +77,8 @@ public sealed class LineChart : FrameworkElement
     public Brush? Stroke { get => (Brush?)GetValue(StrokeProperty); set => SetValue(StrokeProperty, value); }
     public Brush? SecondStroke { get => (Brush?)GetValue(SecondStrokeProperty); set => SetValue(SecondStrokeProperty, value); }
     public Brush? Grid { get => (Brush?)GetValue(GridProperty); set => SetValue(GridProperty, value); }
+    /// <summary>Draws the first series as columns, for a distribution.</summary>
+    public bool Bars { get; set; }
     /// <summary>Topo fixo da escala (ex.: 100 para %). NaN = escala pelo maior valor.</summary>
     public double Maximum { get => (double)GetValue(MaximumProperty); set => SetValue(MaximumProperty, value); }
 
@@ -114,7 +116,17 @@ public sealed class LineChart : FrameworkElement
             var y = Math.Round(plot.Bottom - plot.Height * Limit / top) + .5;
             dc.DrawLine(new Pen(limit, 1) { DashStyle = DashStyles.Dash }, new Point(plot.Left, y), new Point(plot.Right, y));
         }
-        Plot(dc, first, Stroke, plot, top);
+        if (Bars && first.Length > 0 && Stroke is { } fill)
+        {
+            var width = plot.Width / first.Length;
+            for (var i = 0; i < first.Length; i++)
+            {
+                var height = plot.Height * Math.Clamp(first[i] / top, 0, 1);
+                // A column that has a value stays visible, however small it is next to the highest one.
+                if (first[i] > 0) dc.DrawRectangle(fill, null, new Rect(plot.Left + i * width, plot.Bottom - Math.Max(1, height), Math.Max(1, width - 1), Math.Max(1, height)));
+            }
+        }
+        else Plot(dc, first, Stroke, plot, top);
         Plot(dc, second, SecondStroke, plot, top);
     }
 

@@ -1,0 +1,66 @@
+<UserControl x:Class="WinCoreManager.Views.DiagnosisView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="clr-namespace:WinCoreManager.Localization"
+             xmlns:h="clr-namespace:WinCoreManager.Helpers"
+             xmlns:c="clr-namespace:WinCoreManager.Components">
+    <UserControl.Resources>
+        <DataTemplate x:Key="Line">
+            <TextBlock Text="{Binding}" TextWrapping="Wrap" Margin="0,2,0,0" />
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+        <StackPanel>
+            <Border Style="{StaticResource CardBorder}" Margin="0,0,0,12">
+                <StackPanel>
+                    <TextBlock Text="{loc:Loc GamingBoost.Tab.Diagnosis}" Style="{StaticResource CardTitleText}" AutomationProperties.HeadingLevel="Level2" />
+                    <TextBlock Text="{loc:Loc GamingBoost.Diagnosis.Body}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,4,0,10" />
+                    <TextBlock Text="{loc:Loc GamingBoost.Capture.Empty}" TextWrapping="Wrap" Visibility="{Binding IsEmpty, Converter={StaticResource Show}}" />
+                    <h:TileGrid MinItemWidth="260" Visibility="{Binding IsEmpty, Converter={StaticResource Hide}}">
+                        <StackPanel Margin="0,0,14,0">
+                            <TextBlock Text="{loc:Loc GamingBoost.Game}" Style="{StaticResource FieldLabelText}" />
+                            <ComboBox ItemsSource="{Binding Games}" SelectedItem="{Binding GameFilter}" AutomationProperties.Name="{loc:Loc GamingBoost.Game}" />
+                        </StackPanel>
+                        <StackPanel Margin="0,0,14,0">
+                            <TextBlock Text="{loc:Loc GamingBoost.Diagnosis.Capture}" Style="{StaticResource FieldLabelText}" />
+                            <ComboBox ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedCapture}" AutomationProperties.Name="{loc:Loc GamingBoost.Diagnosis.Capture}" />
+                        </StackPanel>
+                    </h:TileGrid>
+                </StackPanel>
+            </Border>
+
+            <ItemsControl ItemsSource="{Binding Findings}" Focusable="False" AutomationProperties.Name="{loc:Loc GamingBoost.Tab.Diagnosis}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Style="{StaticResource CardBorder}" Margin="0,0,0,12">
+                            <StackPanel>
+                                <WrapPanel>
+                                    <c:WcSymbol Style="{StaticResource ToneSymbol}" Tag="{Binding Tone}" Width="18" Height="18" Margin="0,0,8,0" />
+                                    <TextBlock Text="{Binding Title}" Style="{StaticResource CardTitleText}" TextWrapping="Wrap" Margin="0,0,10,0" AutomationProperties.HeadingLevel="Level2" />
+                                    <Border Style="{StaticResource BadgeBase}"><TextBlock Text="{Binding Grade}" Style="{StaticResource CaptionText}" /></Border>
+                                </WrapPanel>
+                                <TextBlock Text="{Binding Body}" TextWrapping="Wrap" Margin="0,8,0,0" />
+                                <TextBlock Text="{loc:Loc GamingBoost.Diagnosis.Evidence}" FontWeight="SemiBold" Margin="0,12,0,0" />
+                                <ItemsControl ItemsSource="{Binding Evidence}" ItemTemplate="{StaticResource Line}" Focusable="False" />
+                                <TextBlock Text="{Binding Interval}" Style="{StaticResource GameLine}" />
+                                <TextBlock Text="{loc:Loc GamingBoost.Diagnosis.Try}" FontWeight="SemiBold" Margin="0,12,0,0" />
+                                <TextBlock Text="{Binding Suggestion}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                                <TextBlock Text="{Binding Limit}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,10,0,0" />
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <Border Style="{StaticResource CardBorder}" Visibility="{Binding HasCapture, Converter={StaticResource Show}}">
+                <StackPanel>
+                    <TextBlock Text="{loc:Loc GamingBoost.Diagnosis.Limits}" FontWeight="SemiBold" />
+                    <ItemsControl ItemsSource="{Binding Cautions}" ItemTemplate="{StaticResource Line}" Focusable="False" />
+                    <TextBlock Text="{Binding NotAssessed}" Style="{StaticResource GameLine}" />
+                    <TextBlock Text="{loc:Loc GamingBoost.Diagnosis.NoPromise}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,6,0,0" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>
