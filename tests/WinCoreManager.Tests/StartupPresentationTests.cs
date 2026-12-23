@@ -363,7 +363,7 @@ public sealed partial class StartupPresentationTests
             var screens = new ScreenFixture();
             var vm = screens.CreateMain(benchmark: new BenchmarkViewModel(new Services.Benchmark.BenchmarkHistory(
                 Path.Combine(screens.Settings.DataDirectory, "benchmarks.json"))), gamingBoost: new GamingBoostViewModel(screens.Settings, new FakeHistoryService(), screens.External,
-                new() { SteamRoots = () => [], OtherFolders = () => [] }, new() { IsGpuSelected = () => false, InstalledCore = _ => null }));
+                new() { SteamRoots = () => [], OtherRecords = () => [] }, new() { IsGpuSelected = () => false, InstalledCore = _ => null }, system: new FakeGamingSystem()));
             var window = new MainWindow(vm) { ShowActivated = false, ShowInTaskbar = false, Opacity = 0, Width = 840, Height = 420 };
             try
             {

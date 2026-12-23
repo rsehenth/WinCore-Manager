@@ -65,10 +65,10 @@ public sealed class GamingBoostTests : IDisposable
         {
             SteamRoots = () => [steam],
             // The same folder reported by two sources is one installation.
-            OtherFolders = () => [(gog, GameStore.Gog), (gog, GameStore.Unknown), (Path.Combine(_root, "missing"), GameStore.Unknown)],
+            OtherRecords = () => [new(gog, GameStore.Gog), new(gog, GameStore.Unknown), new(Path.Combine(_root, "missing"), GameStore.Unknown)],
         };
 
-        var found = locator.Find([], CancellationToken.None).ToArray();
+        var found = locator.Find([], locator.ReadOthers(), CancellationToken.None).ToArray();
 
         Assert.Equal(3, found.Length);
         Assert.Equal("Metro 2033 Redux", Assert.Single(found, item => item.Incompatible is not null).Incompatible!.Name);
@@ -146,7 +146,7 @@ public sealed class GamingBoostTests : IDisposable
         Assert.False(File.Exists(Path.Combine(game.Directory, "par_allow280.txt")));
 
         // Files the loader writes while the game runs belong to the activation too.
-        Write(Path.Combine(game.Directory, "physx_loader.log"), "log");
+        Write(Path.Combine(game.Directory, "physx_loader.log"), LoaderLog);
         Write(Path.Combine(game.Directory, "unhobblex_working.txt"), "1 2026-12-23 10:00 game 1");
         Assert.NotNull(integration.Inspect(game).ParallelWorkSeen);
 
@@ -224,6 +224,75 @@ public sealed class GamingBoostTests : IDisposable
             Directory.GetFiles(Path.Combine(game.Directory, UnhobbleXIntegration.WorkFolder, "previous")))));
         Assert.Empty(Integration().Restore(game));
         Assert.Equal("loader of a newer game version", File.ReadAllText(loader));
+    }
+
+    [Fact]
+    public async Task File_the_loader_did_not_write_is_kept_and_reported()
+    {
+        var game = Game();
+        await Integration().ApplyAsync(game);
+        var log = Path.Combine(game.Directory, "physx_loader.log");
+        Write(log, "notes of another program");
+
+        Assert.Equal(["physx_loader.log"], Integration().Restore(game));
+        Assert.Equal("notes of another program", File.ReadAllText(log));
+        Assert.Equal("NVIDIA original loader", Read(game, "PhysXLoader.dll"));
+    }
+
+    [Fact]
+    public async Task Administrator_rights_are_the_last_resort_and_pin_the_folder_they_write_to()
+    {
+        var game = Game("elevated");
+        var before = Snapshot(game);
+        var elsewhere = Path.Combine(_root, "elsewhere");
+        var moves = 0;
+        // The game folder cannot be swapped for another one between the check and the write.
+        var elevated = Integration(elevated: true, move: (source, target) =>
+        {
+            moves++;
+            Assert.ThrowsAny<IOException>(() => Directory.Move(game.Directory, elsewhere));
+            Assert.ThrowsAny<IOException>(() => Directory.Move(_root, _root + "-moved"));
+            File.Move(source, target, overwrite: true);
+        });
+        await elevated.ApplyAsync(game);
+        Assert.Equal(GameState.Active, elevated.Inspect(game).State);
+        Assert.Empty(elevated.Restore(game));
+        Assert.True(moves > 0);
+        Assert.Equal(before, Snapshot(game));
+        // Nothing stays held afterwards.
+        Directory.Move(game.Directory, elsewhere);
+        Directory.Move(elsewhere, game.Directory);
+
+        // A link planted where WinCore keeps its files is refused, and what it points to is not touched.
+        var target = Directory.CreateDirectory(Path.Combine(_root, "target")).FullName;
+        Write(Path.Combine(target, "keep.txt"), "keep");
+        using (var junction = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("cmd.exe",
+            $"/c mklink /J \"{Path.Combine(game.Directory, UnhobbleXIntegration.WorkFolder)}\" \"{target}\"") { CreateNoWindow = true })!) await junction.WaitForExitAsync();
+        Assert.Equal("GamingBoost.Error.Link", (await Assert.ThrowsAsync<GamingBoostException>(
+            () => Integration(elevated: true).ApplyAsync(game))).ReasonKey);
+        Assert.Equal(["keep.txt"], Directory.GetFileSystemEntries(target).Select(path => Path.GetFileName(path)!));
+        Directory.Delete(Path.Combine(game.Directory, UnhobbleXIntegration.WorkFolder));
+    }
+
+    [Fact]
+    public async Task Elevated_change_runs_with_the_rights_of_the_user_when_they_are_enough()
+    {
+        var game = Game();
+        var before = Snapshot(game);
+        var impersonated = new List<bool>();
+        var integration = Integration(elevated: true, asUser: true, move: (source, target) =>
+        {
+            using var current = WindowsIdentity.GetCurrent(ifImpersonating: true);
+            impersonated.Add(current is not null);
+            File.Move(source, target, overwrite: true);
+        });
+
+        await integration.ApplyAsync(game);
+        Assert.Empty(integration.Restore(game));
+
+        Assert.NotEmpty(impersonated);
+        Assert.All(impersonated, Assert.True);
+        Assert.Equal(before, Snapshot(game));
     }
 
     [Fact]
@@ -338,20 +407,24 @@ public sealed class GamingBoostTests : IDisposable
         var history = new FakeHistoryService();
         var searches = 0;
         var page = new GamingBoostViewModel(settings, history, new NoNavigation(),
-            new GameLocator { SteamRoots = () => { searches++; return []; }, OtherFolders = () => [] }, Runtime(), Integration());
+            new GameLocator { SteamRoots = () => { searches++; return []; }, OtherRecords = () => [] }, Runtime(), Integration(), new FakeGamingSystem());
         page.Open();
         await page.Opening!;
+        var first = searches;
         page.Open();
         await page.Opening!;
-        Assert.Equal(1, searches);
+        Assert.True(first > 0);
+        Assert.Equal(first, searches);
         Assert.True(page.ShowEmpty);
 
-        page.PickFolder = () => _root;
+        var empty = Directory.CreateDirectory(Path.Combine(_root, "empty")).FullName;
+        page.PickFolder = () => empty;
         await page.AddFolderCommand.ExecuteAsync(null);
-        Assert.Contains(_root, page.FolderMessage);
+        Assert.Contains(empty, page.Notice);
         page.PickFolder = () => Path.Combine(_root, "BL2");
         await page.AddFolderCommand.ExecuteAsync(null);
-        Assert.Equal([folder], settings.Settings.GamingBoostFolders);
+        // The game is remembered in the library, so it is there again after a restart.
+        Assert.Equal(Path.Combine(folder, "Borderlands2.exe"), Assert.Single(new GameLibrary(settings.DataDirectory).Data.Games).Executable);
         var unread = Assert.Single(page.Games);
         Assert.Equal(GameState.Unconfirmed, unread.State);
         Assert.False(page.RunActionCommand.CanExecute(unread));
@@ -369,6 +442,7 @@ public sealed class GamingBoostTests : IDisposable
         page.Confirm = (_, _, _) => true;
         await page.RunActionCommand.ExecuteAsync(row);
         Assert.Equal((GameState.Active, "UnhobbleX ativo"), (row.State, row.StateText));
+        Assert.Equal([row.Folder], new GameLibrary(settings.DataDirectory).Data.UnhobbleXFolders);
         LocalizationService.Current.Apply("en-US");
         Assert.Equal("UnhobbleX active", row.StateText);
         await page.RunActionCommand.ExecuteAsync(row);
@@ -377,11 +451,30 @@ public sealed class GamingBoostTests : IDisposable
         Assert.False(page.IsChanging);
         Assert.All(history.Records, record => Assert.Equal((HistoryType.GamingBoost, HistoryStatus.Success), (record.Type, record.Status)));
         Assert.Equal(2, history.Records.Count);
+        Assert.Empty(new GameLibrary(settings.DataDirectory).Data.UnhobbleXFolders);
+
+        // One action restores every game WinCore changed, also one the page does not list, and leaves other copies alone.
+        var forgotten = Game("forgotten", "metro2033");
+        await Integration().ApplyAsync(forgotten);
+        var foreign = Game("foreign", "borderlands2");
+        File.WriteAllText(Path.Combine(foreign.Directory, "PhysXLoader.dll"), "MZ physx_loader attach other build");
+        var library = new GameLibrary(settings.DataDirectory);
+        library.Data.UnhobbleXFolders.AddRange([forgotten.Directory, foreign.Directory]);
+        library.Save();
+        var later = new GamingBoostViewModel(settings, history, new NoNavigation(),
+            new GameLocator { SteamRoots = () => [], OtherRecords = () => [] }, Runtime(), Integration(), new FakeGamingSystem()) { Confirm = (_, _, _) => true };
+        await later.RestoreAllCommand.ExecuteAsync(null);
+        Assert.Equal("NVIDIA original loader", Read(forgotten, "PhysXLoader.dll"));
+        Assert.Equal("MZ physx_loader attach other build", Read(foreign, "PhysXLoader.dll"));
+        Assert.Contains("1", later.Notice);
+        Directory.Delete(settings.DataDirectory, recursive: true);
     });
 
     // ------------------------------------------------------------------ fixtures
 
-    private GameInstall Game(string name = "game")
+    private const string LoaderLog = "10:00:00.000 [t1] physx_loader attach, pid 1234\r\nmore";
+
+    private GameInstall Game(string name = "game", string id = "fixture")
     {
         var directory = Path.Combine(_root, name);
         var core = Encoding.ASCII.GetBytes("CORE-audited--build");
@@ -390,11 +483,12 @@ public sealed class GamingBoostTests : IDisposable
         File.Copy(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.SystemX86), "find.exe"), Path.Combine(directory, "Fixture.exe"));
         File.WriteAllBytes(Path.Combine(directory, "PhysXCore.dll"), core);
         File.WriteAllText(Path.Combine(directory, "PhysXLoader.dll"), "NVIDIA original loader");
-        return new(directory, GameStore.Manual, new GameDefinition("fixture", "Fixture", 0, "", "", "Fixture.exe", "2.8.4",
+        return new(directory, GameStore.Manual, new GameDefinition(id, "Fixture", 0, "", "", "Fixture.exe", "2.8.4",
             [new("2.8.4", core.Length, Crc(core), false)], "") { LocalCoreOnly = true });
     }
 
-    private UnhobbleXIntegration Integration(PhysXRuntime? runtime = null, bool running = false, string? loaderHash = null, Action<string, string>? move = null)
+    private UnhobbleXIntegration Integration(PhysXRuntime? runtime = null, bool running = false, string? loaderHash = null, Action<string, string>? move = null,
+        bool elevated = false, bool asUser = false)
     {
         var loader = Path.Combine(_root, "component.dll");
         var bytes = Encoding.ASCII.GetBytes("LOADER physx_loader attach");
@@ -402,6 +496,8 @@ public sealed class GamingBoostTests : IDisposable
         return new(runtime ?? Runtime())
         {
             LoaderSource = loader, LoaderSha256 = loaderHash ?? Hash(bytes), IsRunning = _ => running, Threads = _ => 8,
+            // The current account stands in for the signed-in user; the test needs no administrator rights.
+            Elevated = () => elevated, StandardUser = () => asUser ? WindowsIdentity.GetCurrent().AccessToken : null,
             Move = move ?? ((source, target) => File.Move(source, target, overwrite: true)),
         };
     }
