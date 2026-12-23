@@ -70,7 +70,16 @@ public sealed record SavedComparisonRow(string Name, string Details)
 }
 
 /// <summary>A finding with everything needed to judge it: evidence, interval, grade, meaning, suggestion and limits.</summary>
-public sealed record FindingRow(string Title, string Grade, string Tone, string Interval, IReadOnlyList<string> Evidence, string Body, string Suggestion, string Limit);
+/// <summary>A possible limitation. <paramref name="Confidence"/> is 3 for consistent evidence, 2 for indications and 1 for insufficient data.</summary>
+public sealed record FindingRow(string Title, string Grade, string Tone, string Interval, IReadOnlyList<string> Evidence, string Body, string Suggestion, string Limit,
+    string Art, int Confidence);
+
+/// <summary>One headline measure, before and after. The shares draw both bars on the same scale.</summary>
+public sealed record ComparisonHighlight(string Name, string Direction, string Before, string After, double BeforeShare, double AfterShare,
+    string Change, string Verdict, string Glyph, string Tone)
+{
+    public string AccessibleName => $"{Name}: {Before}, {After}, {Change}. {Verdict}";
+}
 
 /// <summary>
 /// The Performance, Comparison and Bottleneck tabs of Gaming Boost. It shows what the capture manager and the store publish and
@@ -171,6 +180,14 @@ public sealed partial class GamePerformanceViewModel : ObservableObject
             Scenario = Scenario.Trim(), Resolution = Resolution.Trim(), GraphicsSettings = GraphicsSettings.Trim(), FpsLimit = limit, VSync = (VSyncSetting)Math.Clamp(VSyncIndex, 0, 2),
         }));
         if (capture is not null) RefreshCapture();
+    }
+
+    /// <summary>The capture the user chose to start with every session: the same measurement, with the defaults.</summary>
+    internal void Measure(GameSession session)
+    {
+        if (session.Process is not { } process) return;
+        _ui ??= SynchronizationContext.Current;
+        if (_captures.Start(session, new(process.Id, process.Path, null, TimeSpan.Zero, new())) is not null) RefreshCapture();
     }
 
     private bool CanStop => _captures.Current is { State: CaptureState.WaitingForFrames or CaptureState.Capturing, Stopping.IsCancellationRequested: false };
@@ -290,7 +307,8 @@ public sealed partial class GamePerformanceViewModel : ObservableObject
     [ObservableProperty] private string? _gameFilter;
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasCapture), nameof(Metrics), nameof(Conditions), nameof(Notes), nameof(FpsHistory), nameof(FrameTimeHistory), nameof(LongestHistory), nameof(DistributionBars),
-        nameof(DistributionText), nameof(StreamOptions), nameof(HasStreams), nameof(SelectedStream), nameof(Findings), nameof(Cautions), nameof(NotAssessed))]
+        nameof(DistributionText), nameof(StreamOptions), nameof(HasStreams), nameof(SelectedStream), nameof(Findings), nameof(Cautions), nameof(NotAssessed),
+        nameof(PrimaryFinding), nameof(OtherFindings), nameof(HasOtherFindings))]
     [NotifyCanExecuteChangedFor(nameof(ExportReportCommand), nameof(ExportMetricsCommand), nameof(ExportSamplesCommand), nameof(ExportJsonCommand), nameof(DeleteCaptureCommand), nameof(UseConditionsCommand))]
     private CaptureRow? _selectedCapture;
 
@@ -322,6 +340,8 @@ public sealed partial class GamePerformanceViewModel : ObservableObject
 
     /// <summary>Reads the stored captures once, when one of the tabs is first opened.</summary>
     internal Task OpenAsync() => Loading ??= LoadAsync();
+    /// <summary>Reads the store again, for tools that write captures into it directly.</summary>
+    internal Task ReloadAsync() => Loading = LoadAsync();
 
     private async Task LoadAsync()
     {
@@ -373,7 +393,11 @@ public sealed partial class GamePerformanceViewModel : ObservableObject
         RefreshComparison();
         ShowSaved();
         OnPropertyChanged(nameof(UnhobbleXMeasured));
+        _page.RefreshOverview();
     }
+
+    /// <summary>The latest stored result of a game, for the overview.</summary>
+    internal CaptureRecord? LastResult(string gameId) => _all.FirstOrDefault(record => record.GameId == gameId && record.Metrics is not null);
 
     private async Task MeasureStorageAsync()
     {
@@ -434,11 +458,14 @@ public sealed partial class GamePerformanceViewModel : ObservableObject
     // ------------------------------------------------------------------ comparison
 
     [ObservableProperty] private IReadOnlyList<ComparisonLine> _comparison = [];
+    [ObservableProperty] private IReadOnlyList<ComparisonHighlight> _highlights = [];
     [ObservableProperty] private IReadOnlyList<string> _comparisonDifferences = [];
     [ObservableProperty] private IReadOnlyList<string> _comparisonWarnings = [];
     [ObservableProperty] private string _comparisonMissing = "";
     [ObservableProperty] private string _comparisonSides = "";
-    [ObservableProperty, NotifyCanExecuteChangedFor(nameof(SaveComparisonCommand), nameof(ExportComparisonCommand))] private bool _hasComparison;
+    [ObservableProperty, NotifyCanExecuteChangedFor(nameof(SaveComparisonCommand), nameof(ExportComparisonCommand))]
+    [NotifyPropertyChangedFor(nameof(HasNoComparison))] private bool _hasComparison;
+    public bool HasNoComparison => !HasComparison;
     public ObservableCollection<SavedComparisonRow> SavedComparisons { get; } = [];
     public bool HasSaved => SavedComparisons.Count > 0;
 
@@ -452,6 +479,7 @@ public sealed partial class GamePerformanceViewModel : ObservableObject
         if (!HasComparison)
         {
             (Comparison, ComparisonDifferences, ComparisonWarnings, ComparisonMissing, ComparisonSides) = ([], [], [], "", "");
+            Highlights = [];
             return;
         }
         var result = CaptureComparison.Compare(before, after);
@@ -467,6 +495,28 @@ public sealed partial class GamePerformanceViewModel : ObservableObject
         ComparisonWarnings = [.. result.WarningKeys.Append("GamingBoost.Compare.Warning.Cause").Select(CaptureText.Text)];
         ComparisonMissing = CaptureText.MissingText(result);
         ComparisonSides = SidesText(before, after);
+        Highlights = [.. new[] { ComparedMetric.AverageFps, ComparedMetric.LowOnePercent, ComparedMetric.MedianFrameTime, ComparedMetric.Pacing }
+            .Select(metric => Highlight(result.Rows.First(row => row.Metric == metric)))];
+    }
+
+    // The bars only draw the two values the table already shows; the verdict comes from the comparison, unchanged.
+    private static ComparisonHighlight Highlight(ComparedRow row)
+    {
+        var (before, after) = (row.Before.Value ?? 0, row.After.Value ?? 0);
+        var largest = Math.Max(before, after);
+        var (glyph, tone) = row.Verdict switch
+        {
+            ComparisonVerdict.Improvement => ("▲", "Success"),
+            ComparisonVerdict.ObservedImprovement => ("↗", "Success"),
+            ComparisonVerdict.Regression => ("▼", "Danger"),
+            ComparisonVerdict.ObservedRegression => ("↘", "Warning"),
+            ComparisonVerdict.NoRelevantChange => ("=", "Neutral"),
+            ComparisonVerdict.Inconclusive => ("?", "Neutral"),
+            _ => ("–", "Neutral"),
+        };
+        return new(CaptureText.NameOf(row.Metric), CaptureText.Text(CaptureComparison.HigherIsBetter(row.Metric) ? "GamingBoost.Compare.HigherIsBetter" : "GamingBoost.Compare.LowerIsBetter"),
+            CaptureText.SideOf(row.Metric, row.Before), CaptureText.SideOf(row.Metric, row.After), largest > 0 ? before / largest : 0, largest > 0 ? after / largest : 0,
+            CaptureText.DifferenceOf(row), CaptureText.VerdictOf(row.Verdict), glyph, tone);
     }
 
     private static string SidesText(IReadOnlyList<CaptureRecord> before, IReadOnlyList<CaptureRecord> after) => LocalizationService.Current.Format("GamingBoost.Compare.Sides",
@@ -542,8 +592,18 @@ public sealed partial class GamePerformanceViewModel : ObservableObject
         return new FindingRow(CaptureText.Text(key), CaptureText.GradeOf(finding.Grade),
             finding.Grade == FindingGrade.Consistent && finding.Kind is not (FindingKind.GpuLimit or FindingKind.FrameRateCap) ? "Warning" : "Neutral", // a card in full use and a cap are not defects
              CaptureText.IntervalOf(finding),
-            [.. finding.Evidence.Select(CaptureText.EvidenceOf)], CaptureText.Text(key + ".Body"), CaptureText.Text(key + ".Tip"), CaptureText.Text(key + ".Limit"));
-    }).ToArray() ?? [];
+            [.. finding.Evidence.Select(CaptureText.EvidenceOf)], CaptureText.Text(key + ".Body"), CaptureText.Text(key + ".Tip"), CaptureText.Text(key + ".Limit"),
+            finding.Kind switch
+            {
+                FindingKind.CpuLimit => "cpu", FindingKind.GpuLimit or FindingKind.VideoMemoryPressure => "gpu", FindingKind.MemoryPressure => "ram",
+                FindingKind.StorageStutter => "disk", FindingKind.FrameRateCap or FindingKind.ThermalLimit => "perf", _ => "diagnosis",
+            },
+            finding.Grade switch { FindingGrade.Consistent => 3, FindingGrade.Indications => 2, _ => 1 });
+    }).OrderByDescending(finding => finding.Confidence).ToArray() ?? [];
+    // One possible limitation leads; the others are not presented as simultaneous problems.
+    public FindingRow? PrimaryFinding => Findings.FirstOrDefault();
+    public IReadOnlyList<FindingRow> OtherFindings => [.. Findings.Skip(1)];
+    public bool HasOtherFindings => OtherFindings.Count > 0;
     public IReadOnlyList<string> Cautions => Diagnosed?.CautionKeys.Select(CaptureText.Text).ToArray() ?? [];
     public string NotAssessed => Diagnosed is { NotAssessed.Count: > 0 } diagnosis ? LocalizationService.Current.Format("GamingBoost.Diagnosis.NotAssessed",
         string.Join(", ", diagnosis.NotAssessed.Select(kind => CaptureText.Text($"GamingBoost.Finding.{kind}")))) : "";

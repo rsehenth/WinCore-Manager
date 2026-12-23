@@ -90,6 +90,11 @@ public sealed class GamingBoostGameRow : ObservableObject
 }
 
 /// <summary>One line of the audited compatibility list.</summary>
+public sealed record PublishedResult(string Game, int Original, int Optimized)
+{
+    public string AccessibleName => $"{Game}: {Original} FPS, UnhobbleX {Optimized} FPS";
+}
+
 public sealed partial class GamingBoostCatalogRow(string id, string name, string physX, bool experimental) : ObservableObject
 {
     internal string Id { get; } = id;
@@ -154,6 +159,12 @@ public sealed partial class GamingBoostViewModel : ViewModelBase, IModuleActivit
     partial void OnIsDetectingChanged(bool value) => SyncActivity();
     partial void OnIsChangingChanged(bool value) => SyncActivity();
     public IReadOnlyList<GamingBoostCatalogRow> Catalog { get; }
+    /// <summary>Instantaneous FPS of specific scenes, as published by the UnhobbleX project (assets/readme/results.webp).</summary>
+    public static IReadOnlyList<PublishedResult> PublishedResults { get; } =
+    [
+        new("Metro: Last Light", 16, 245), new("Metro 2033", 15, 133), new("Mafia II Classic", 16, 60),
+        new("Borderlands 2", 37, 73), new("Cryostasis Tech Demo", 11, 125),
+    ];
     public string ComponentText => LocalizationService.Current.Format("GamingBoost.Component.Version",
         UnhobbleXComponent.Version, UnhobbleXComponent.Commit[..7]);
     public string ProjectText => "github.com/villevu/UnhobbleX";
@@ -166,7 +177,7 @@ public sealed partial class GamingBoostViewModel : ViewModelBase, IModuleActivit
     /// <summary>True while files of a game are being changed. Closing the app waits for it.</summary>
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(RefreshCommand), nameof(RunActionCommand), nameof(RestoreAllCommand), nameof(AddFolderCommand), nameof(AddGameCommand),
-        nameof(RemoveGameCommand), nameof(ChangeExecutableCommand), nameof(StartSessionCommand), nameof(AttachSessionCommand), nameof(RecoverCommand))]
+        nameof(RemoveGameCommand), nameof(ChangeExecutableCommand), nameof(StartSessionCommand), nameof(AttachSessionCommand), nameof(RecoverCommand), nameof(PlayCommand))]
     private bool _isChanging;
 
     [ObservableProperty] private bool _isPhysXOnGpu;
@@ -183,6 +194,7 @@ public sealed partial class GamingBoostViewModel : ViewModelBase, IModuleActivit
         {
             // The saved list appears at once; the search then brings it up to date.
             ShowLibrary();
+            _ = Performance.OpenAsync(); // the overview shows the last stored result
             Opening = Task.WhenAll(LoadPlansAsync(), RefreshCommand.ExecuteAsync(null));
         }
         else if (!RefreshCommand.IsRunning) _ = MarkOpenGamesAsync();

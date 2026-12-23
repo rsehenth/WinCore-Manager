@@ -93,7 +93,12 @@ public sealed partial class GamingBoostViewModel
 
     partial void OnSearchTextChanged(string value) => LibraryView.Refresh();
     partial void OnStoreFilterChanged(int value) => LibraryView.Refresh();
-    partial void OnSelectedGameChanged(LibraryGameRow? value) => ShowProfiles();
+    partial void OnSelectedGameChanged(LibraryGameRow? value)
+    {
+        ShowProfiles();
+        OnPropertyChanged(nameof(OverlaySummary));
+        RefreshOverview();
+    }
 
     private bool Matches(LibraryGameRow row) =>
         (string.IsNullOrWhiteSpace(SearchText) || row.Name.Contains(SearchText.Trim(), StringComparison.CurrentCultureIgnoreCase)) &&

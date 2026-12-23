@@ -46,7 +46,8 @@ public sealed record GamingBoostHistoryRow(string Target, string Details, string
 
 public sealed partial class GamingBoostViewModel
 {
-    internal const int ProfilesTab = 2, PerformanceTab = 3, ComparisonTab = 4, DiagnosisTab = 5, UnhobbleXTab = 6, HistoryTab = 7;
+    internal const int ProfilesTab = 2, OverlayTab = 3, PerformanceTab = 4, UnhobbleXTab = 5, HistoryTab = 6;
+    internal const int MeasureSection = 0, ComparisonSection = 1, DiagnosisSection = 2;
     private readonly IGamingSystem _system;
     private readonly GameSessionManager _sessions;
     private readonly List<Task> _observed = [];
@@ -71,7 +72,7 @@ public sealed partial class GamingBoostViewModel
     partial void OnSelectedTabChanged(int value)
     {
         if (value == HistoryTab) _ = LoadHistoryAsync();
-        if (value is >= PerformanceTab and <= UnhobbleXTab) _ = Performance.OpenAsync();
+        if (value is PerformanceTab or UnhobbleXTab) _ = Performance.OpenAsync();
     }
 
     internal static string DurationText(TimeSpan time) => time.TotalSeconds < 1 ? "–"
@@ -138,6 +139,8 @@ public sealed partial class GamingBoostViewModel
         foreach (var row in Sessions) row.RefreshText();
         foreach (var row in LibraryGames) row.RefreshText();
         Performance.RefreshSessions(Sessions);
+        _overlay?.Follow(CurrentSession);
+        RefreshOverview();
         OnPropertyChanged(nameof(HasSession));
         OnPropertyChanged(nameof(HasActiveSession));
         SyncActivity();
@@ -145,6 +148,7 @@ public sealed partial class GamingBoostViewModel
         OnPropertyChanged(nameof(RecoveryText));
         StartSessionCommand.NotifyCanExecuteChanged();
         AttachSessionCommand.NotifyCanExecuteChanged();
+        PlayCommand.NotifyCanExecuteChanged();
         RemoveGameCommand.NotifyCanExecuteChanged();
         ChangeExecutableCommand.NotifyCanExecuteChanged();
         UpdateClock();
@@ -236,6 +240,7 @@ public sealed partial class GamingBoostViewModel
     /// <summary>Ends every session, so closing WinCore Manager never leaves a temporary change behind. The games stay open.</summary>
     internal async Task ShutdownAsync()
     {
+        _overlay?.Dispose();
         await _sessions.EndAllAsync();
         await Task.WhenAll(_observed);
     }

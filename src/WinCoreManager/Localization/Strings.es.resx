@@ -16753,8 +16753,7 @@ Se seleccionarán {1} elemento(s) elegible(s) con asociación no concluyente o d
   <data name="GamingBoost.Import.Error.Newer" xml:space="preserve"><value>El perfil fue creado por una versión más nueva de WinCore Manager. Actualice la aplicación para importarlo.</value></data>
   <data name="GamingBoost.Import.Error.Field" xml:space="preserve"><value>El campo {0} del perfil falta o tiene un valor no permitido. No se importó nada.</value></data>
   <data name="GamingBoost.Import.Error.Unreadable" xml:space="preserve"><value>No se pudo leer el archivo del perfil.</value></data>
-  <data name="GamingBoost.Play.Title" xml:space="preserve"><value>Jugar con un perfil</value></data>
-  <data name="GamingBoost.Play.Body" xml:space="preserve"><value>La sesión aplica el perfil, sigue el juego y deshace los cambios cuando se cierra.</value></data>
+  <data name="GamingBoost.Play.Title" xml:space="preserve"><value>Listo para jugar</value></data>
   <data name="GamingBoost.Play.Changes" xml:space="preserve"><value>Qué hace este perfil</value></data>
   <data name="GamingBoost.Play.Start" xml:space="preserve"><value>Iniciar juego</value></data>
   <data name="GamingBoost.Play.Attach" xml:space="preserve"><value>Usar juego ya abierto</value></data>
@@ -17121,4 +17120,445 @@ Las copias instaladas por otros programas no se tocan.</value></data>
   <data name="GamingBoost.Export.Data" xml:space="preserve"><value>Exportar datos (JSON)</value></data>
   <data name="GamingBoost.Report.Title" xml:space="preserve"><value>Informe de rendimiento</value></data>
   <data name="GamingBoost.Report.Method" xml:space="preserve"><value>Medido con PresentMon a partir de los eventos de fotogramas de Windows. Las fórmulas están en docs/GAMING-BOOST.md en el repositorio del proyecto.</value></data>
+  <data name="GamingBoost.Overlay.Label.Fps" xml:space="preserve">
+    <value>FPS</value>
+  </data>
+  <data name="GamingBoost.Overlay.Label.AverageFps" xml:space="preserve">
+    <value>Media</value>
+  </data>
+  <data name="GamingBoost.Overlay.Label.LowOne" xml:space="preserve">
+    <value>1% low</value>
+  </data>
+  <data name="GamingBoost.Overlay.Label.LowPointOne" xml:space="preserve">
+    <value>0,1% low</value>
+  </data>
+  <data name="GamingBoost.Overlay.Label.FrameTime" xml:space="preserve">
+    <value>Frametime</value>
+  </data>
+  <data name="GamingBoost.Overlay.Label.FpsGraph" xml:space="preserve">
+    <value>Gráfico de FPS</value>
+  </data>
+  <data name="GamingBoost.Overlay.Label.FrameTimeGraph" xml:space="preserve">
+    <value>Frametime</value>
+  </data>
+  <data name="GamingBoost.Overlay.Label.Stutters" xml:space="preserve">
+    <value>Tirones</value>
+  </data>
+  <data name="GamingBoost.Overlay.Label.CpuUsage" xml:space="preserve">
+    <value>CPU</value>
+  </data>
+  <data name="GamingBoost.Overlay.Label.CpuClock" xml:space="preserve">
+    <value>Reloj CPU</value>
+  </data>
+  <data name="GamingBoost.Overlay.Label.CpuTemperature" xml:space="preserve">
+    <value>Temp. CPU</value>
+  </data>
+  <data name="GamingBoost.Overlay.Label.GpuUsage" xml:space="preserve">
+    <value>GPU</value>
+  </data>
+  <data name="GamingBoost.Overlay.Label.GpuClock" xml:space="preserve">
+    <value>Reloj GPU</value>
+  </data>
+  <data name="GamingBoost.Overlay.Label.GpuTemperature" xml:space="preserve">
+    <value>Temp. GPU</value>
+  </data>
+  <data name="GamingBoost.Overlay.Label.GpuPower" xml:space="preserve">
+    <value>Consumo GPU</value>
+  </data>
+  <data name="GamingBoost.Overlay.Label.VideoMemory" xml:space="preserve">
+    <value>VRAM</value>
+  </data>
+  <data name="GamingBoost.Overlay.Label.Memory" xml:space="preserve">
+    <value>RAM</value>
+  </data>
+  <data name="GamingBoost.Overlay.Label.Disk" xml:space="preserve">
+    <value>Disco</value>
+  </data>
+  <data name="GamingBoost.Overlay.Label.SessionTime" xml:space="preserve">
+    <value>Sesión</value>
+  </data>
+  <data name="GamingBoost.Overlay.Group.Frames" xml:space="preserve">
+    <value>Fotogramas</value>
+  </data>
+  <data name="GamingBoost.Overlay.Group.Cpu" xml:space="preserve">
+    <value>CPU</value>
+  </data>
+  <data name="GamingBoost.Overlay.Group.Gpu" xml:space="preserve">
+    <value>GPU</value>
+  </data>
+  <data name="GamingBoost.Overlay.Group.Memory" xml:space="preserve">
+    <value>Memoria</value>
+  </data>
+  <data name="GamingBoost.Overlay.Group.Storage" xml:space="preserve">
+    <value>Almacenamiento</value>
+  </data>
+  <data name="GamingBoost.Overlay.Group.Session" xml:space="preserve">
+    <value>Sesión</value>
+  </data>
+  <data name="GamingBoost.Overlay.Part.Usage" xml:space="preserve">
+    <value>Uso</value>
+  </data>
+  <data name="GamingBoost.Overlay.Part.Clock" xml:space="preserve">
+    <value>Reloj</value>
+  </data>
+  <data name="GamingBoost.Overlay.Part.Temperature" xml:space="preserve">
+    <value>Temperatura</value>
+  </data>
+  <data name="GamingBoost.Overlay.Part.Power" xml:space="preserve">
+    <value>Consumo</value>
+  </data>
+  <data name="GamingBoost.Overlay.FrameTimeGraph" xml:space="preserve">
+    <value>Gráfico de frametime</value>
+  </data>
+  <data name="GamingBoost.Overlay.Preset.Performance" xml:space="preserve">
+    <value>WinCore Performance</value>
+  </data>
+  <data name="GamingBoost.Overlay.Preset.Minimal" xml:space="preserve">
+    <value>Minimalista</value>
+  </data>
+  <data name="GamingBoost.Overlay.Preset.Neon" xml:space="preserve">
+    <value>Neón</value>
+  </data>
+  <data name="GamingBoost.Overlay.Preset.Competitive" xml:space="preserve">
+    <value>Competitivo</value>
+  </data>
+  <data name="GamingBoost.Overlay.Preset.Hardware" xml:space="preserve">
+    <value>Hardware</value>
+  </data>
+  <data name="GamingBoost.Overlay.Preset.Performance.Purpose" xml:space="preserve">
+    <value>FPS grande, gráfico y uso</value>
+  </data>
+  <data name="GamingBoost.Overlay.Preset.Minimal.Purpose" xml:space="preserve">
+    <value>Una línea discreta</value>
+  </data>
+  <data name="GamingBoost.Overlay.Preset.Neon.Purpose" xml:space="preserve">
+    <value>Colores vivos y gráficos</value>
+  </data>
+  <data name="GamingBoost.Overlay.Preset.Competitive.Purpose" xml:space="preserve">
+    <value>Solo FPS, 1% low y frametime</value>
+  </data>
+  <data name="GamingBoost.Overlay.Preset.Hardware.Purpose" xml:space="preserve">
+    <value>Componentes en detalle</value>
+  </data>
+  <data name="GamingBoost.Overlay.Color.Background" xml:space="preserve">
+    <value>Fondo</value>
+  </data>
+  <data name="GamingBoost.Overlay.Color.Text" xml:space="preserve">
+    <value>Texto</value>
+  </data>
+  <data name="GamingBoost.Overlay.Color.Accent" xml:space="preserve">
+    <value>Destaque</value>
+  </data>
+  <data name="GamingBoost.Overlay.Color.Graph" xml:space="preserve">
+    <value>Gráficos</value>
+  </data>
+  <data name="GamingBoost.Overlay.Monitor.Game" xml:space="preserve">
+    <value>El monitor del juego</value>
+  </data>
+  <data name="GamingBoost.Overlay.Monitor.Item" xml:space="preserve">
+    <value>Monitor {0} ({1} × {2})</value>
+  </data>
+  <data name="GamingBoost.Overlay.Monitor.Missing" xml:space="preserve">
+    <value>Monitor elegido (desconectado)</value>
+  </data>
+  <data name="GamingBoost.Overlay.Hotkey.None" xml:space="preserve">
+    <value>Sin atajo</value>
+  </data>
+  <data name="GamingBoost.Overlay.Density.Compact" xml:space="preserve">
+    <value>Compacta</value>
+  </data>
+  <data name="GamingBoost.Overlay.Density.Normal" xml:space="preserve">
+    <value>Normal</value>
+  </data>
+  <data name="GamingBoost.Overlay.Density.Comfortable" xml:space="preserve">
+    <value>Cómoda</value>
+  </data>
+  <data name="GamingBoost.Overlay.Anchor.TopLeft" xml:space="preserve">
+    <value>Arriba a la izquierda</value>
+  </data>
+  <data name="GamingBoost.Overlay.Anchor.TopCenter" xml:space="preserve">
+    <value>Arriba en el centro</value>
+  </data>
+  <data name="GamingBoost.Overlay.Anchor.TopRight" xml:space="preserve">
+    <value>Arriba a la derecha</value>
+  </data>
+  <data name="GamingBoost.Overlay.Anchor.BottomLeft" xml:space="preserve">
+    <value>Abajo a la izquierda</value>
+  </data>
+  <data name="GamingBoost.Overlay.Anchor.BottomCenter" xml:space="preserve">
+    <value>Abajo en el centro</value>
+  </data>
+  <data name="GamingBoost.Overlay.Anchor.BottomRight" xml:space="preserve">
+    <value>Abajo a la derecha</value>
+  </data>
+  <data name="GamingBoost.Overlay.Anchor.Custom" xml:space="preserve">
+    <value>Personalizada</value>
+  </data>
+  <data name="GamingBoost.Overlay.Editor.AllGames" xml:space="preserve">
+    <value>Predeterminado para todos los juegos</value>
+  </data>
+  <data name="GamingBoost.Overlay.Editor.OneGame" xml:space="preserve">
+    <value>Solo un juego</value>
+  </data>
+  <data name="GamingBoost.Overlay.Editor.Save" xml:space="preserve">
+    <value>Guardar y aplicar</value>
+  </data>
+  <data name="GamingBoost.Overlay.Editor.Discard" xml:space="preserve">
+    <value>Descartar</value>
+  </data>
+  <data name="GamingBoost.Overlay.Editor.Restore" xml:space="preserve">
+    <value>Restaurar ajuste</value>
+  </data>
+  <data name="GamingBoost.Overlay.Editor.UseDefault" xml:space="preserve">
+    <value>Usar el predeterminado</value>
+  </data>
+  <data name="GamingBoost.Overlay.Editor.Unsaved" xml:space="preserve">
+    <value>Cambios sin guardar</value>
+  </data>
+  <data name="GamingBoost.Overlay.Editor.FollowsDefault" xml:space="preserve">
+    <value>Este juego usa el predeterminado. Al guardar, tendrá su propio aspecto en su perfil.</value>
+  </data>
+  <data name="GamingBoost.Overlay.Editor.Preview" xml:space="preserve">
+    <value>Vista previa del overlay</value>
+  </data>
+  <data name="GamingBoost.Overlay.Editor.PreviewNote" xml:space="preserve">
+    <value>Los números son reales solo durante una captura. Fuera de ella son ilustrativos y no se guardan.</value>
+  </data>
+  <data name="GamingBoost.Overlay.Editor.Presets" xml:space="preserve">
+    <value>Ajustes predefinidos</value>
+  </data>
+  <data name="GamingBoost.Overlay.Editor.Content" xml:space="preserve">
+    <value>Métricas y orden</value>
+  </data>
+  <data name="GamingBoost.Overlay.Editor.ContentNote" xml:space="preserve">
+    <value>Lo que el equipo o la captura no informa aparece como “–”.</value>
+  </data>
+  <data name="GamingBoost.Overlay.Editor.MoveUp" xml:space="preserve">
+    <value>Subir</value>
+  </data>
+  <data name="GamingBoost.Overlay.Editor.MoveDown" xml:space="preserve">
+    <value>Bajar</value>
+  </data>
+  <data name="GamingBoost.Overlay.Editor.Appearance" xml:space="preserve">
+    <value>Apariencia</value>
+  </data>
+  <data name="GamingBoost.Overlay.Editor.Opacity" xml:space="preserve">
+    <value>Opacidad del fondo</value>
+  </data>
+  <data name="GamingBoost.Overlay.Editor.FontSize" xml:space="preserve">
+    <value>Tamaño de letra</value>
+  </data>
+  <data name="GamingBoost.Overlay.Editor.Scale" xml:space="preserve">
+    <value>Escala</value>
+  </data>
+  <data name="GamingBoost.Overlay.Editor.Spacing" xml:space="preserve">
+    <value>Espaciado</value>
+  </data>
+  <data name="GamingBoost.Overlay.Editor.Border" xml:space="preserve">
+    <value>Borde</value>
+  </data>
+  <data name="GamingBoost.Overlay.Editor.Corner" xml:space="preserve">
+    <value>Redondeo</value>
+  </data>
+  <data name="GamingBoost.Overlay.Editor.Titles" xml:space="preserve">
+    <value>Títulos</value>
+  </data>
+  <data name="GamingBoost.Overlay.Editor.Units" xml:space="preserve">
+    <value>Unidades</value>
+  </data>
+  <data name="GamingBoost.Overlay.Editor.Graphs" xml:space="preserve">
+    <value>Gráficos</value>
+  </data>
+  <data name="GamingBoost.Overlay.Editor.Bars" xml:space="preserve">
+    <value>Barras</value>
+  </data>
+  <data name="GamingBoost.Overlay.Editor.Horizontal" xml:space="preserve">
+    <value>Horizontal</value>
+  </data>
+  <data name="GamingBoost.Overlay.Editor.Density" xml:space="preserve">
+    <value>Densidad</value>
+  </data>
+  <data name="GamingBoost.Overlay.Editor.Position" xml:space="preserve">
+    <value>Posición</value>
+  </data>
+  <data name="GamingBoost.Overlay.Editor.Anchor" xml:space="preserve">
+    <value>Dónde se muestra</value>
+  </data>
+  <data name="GamingBoost.Overlay.Editor.Monitor" xml:space="preserve">
+    <value>Monitor</value>
+  </data>
+  <data name="GamingBoost.Overlay.Editor.Margin" xml:space="preserve">
+    <value>Distancia al borde</value>
+  </data>
+  <data name="GamingBoost.Overlay.Editor.PositionOnScreen" xml:space="preserve">
+    <value>Colocar en pantalla</value>
+  </data>
+  <data name="GamingBoost.Overlay.Editor.PositionNote" xml:space="preserve">
+    <value>Arrastre el overlay o use las flechas; Enter guarda y Esc cancela. En el juego queda fijo y no recibe clics.</value>
+  </data>
+  <data name="GamingBoost.Overlay.Editor.Session" xml:space="preserve">
+    <value>Durante la sesión</value>
+  </data>
+  <data name="GamingBoost.Overlay.Editor.ShowInSession" xml:space="preserve">
+    <value>Mostrar el overlay al empezar la sesión</value>
+  </data>
+  <data name="GamingBoost.Overlay.Editor.MeasureInSession" xml:space="preserve">
+    <value>Medir el rendimiento automáticamente</value>
+  </data>
+  <data name="GamingBoost.Overlay.Editor.MeasureNote" xml:space="preserve">
+    <value>FPS y sensores vienen de la captura. Puede pedir permiso de administrador, dura como máximo 15 minutos y se guarda con sus capturas.</value>
+  </data>
+  <data name="GamingBoost.Overlay.Editor.OnlyOverGame" xml:space="preserve">
+    <value>Mostrar solo sobre el juego</value>
+  </data>
+  <data name="GamingBoost.Overlay.Editor.Hotkey" xml:space="preserve">
+    <value>Atajo para mostrar y ocultar</value>
+  </data>
+  <data name="GamingBoost.Overlay.Editor.HotkeyNote" xml:space="preserve">
+    <value>Haga clic en el cuadro y pulse la combinación. El atajo solo existe durante una sesión.</value>
+  </data>
+  <data name="GamingBoost.Overlay.Editor.HotkeyReset" xml:space="preserve">
+    <value>Predeterminado</value>
+  </data>
+  <data name="GamingBoost.Overlay.Editor.HotkeyClear" xml:space="preserve">
+    <value>Sin atajo</value>
+  </data>
+  <data name="GamingBoost.Overlay.Waiting" xml:space="preserve">
+    <value>Esperando los primeros fotogramas…</value>
+  </data>
+  <data name="GamingBoost.Overlay.NoCapture" xml:space="preserve">
+    <value>Sin captura: FPS y sensores no disponibles</value>
+  </data>
+  <data name="GamingBoost.Overlay.EditHint" xml:space="preserve">
+    <value>Datos ilustrativos · arrastre · Enter guarda · Esc cancela</value>
+  </data>
+  <data name="GamingBoost.Overlay.Illustrative" xml:space="preserve">
+    <value>Datos ilustrativos</value>
+  </data>
+  <data name="GamingBoost.Overlay.Show" xml:space="preserve">
+    <value>Mostrar overlay</value>
+  </data>
+  <data name="GamingBoost.Overlay.Hide" xml:space="preserve">
+    <value>Ocultar overlay</value>
+  </data>
+  <data name="GamingBoost.Overlay.State.Auto" xml:space="preserve">
+    <value>Aparece al empezar la sesión</value>
+  </data>
+  <data name="GamingBoost.Overlay.State.Off" xml:space="preserve">
+    <value>Desactivado para este juego</value>
+  </data>
+  <data name="GamingBoost.Overlay.State.Hidden" xml:space="preserve">
+    <value>Oculto</value>
+  </data>
+  <data name="GamingBoost.Overlay.State.Visible" xml:space="preserve">
+    <value>Visible sobre el juego</value>
+  </data>
+  <data name="GamingBoost.Overlay.State.Behind" xml:space="preserve">
+    <value>Aparece cuando el juego está en primer plano</value>
+  </data>
+  <data name="GamingBoost.Overlay.HotkeyTaken" xml:space="preserve">
+    <value>Otro programa ya usa el atajo del overlay. Elija otro en la pestaña Overlay.</value>
+  </data>
+  <data name="GamingBoost.Overlay.Exclusive" xml:space="preserve">
+    <value>El juego está en pantalla completa exclusiva: puede que el overlay no aparezca. Use el modo de ventana sin bordes.</value>
+  </data>
+  <data name="GamingBoost.Tab.Overlay" xml:space="preserve">
+    <value>Overlay</value>
+  </data>
+  <data name="GamingBoost.Overview.Steps" xml:space="preserve">
+    <value>Elija el juego, inicie la sesión y mida antes y después para comparar.</value>
+  </data>
+  <data name="GamingBoost.Overview.Capture" xml:space="preserve">
+    <value>MEDICIÓN</value>
+  </data>
+  <data name="GamingBoost.Overview.OpenPerformance" xml:space="preserve">
+    <value>Abrir rendimiento</value>
+  </data>
+  <data name="GamingBoost.Overview.Customize" xml:space="preserve">
+    <value>Personalizar</value>
+  </data>
+  <data name="GamingBoost.Overview.LastResult" xml:space="preserve">
+    <value>ÚLTIMO RESULTADO</value>
+  </data>
+  <data name="GamingBoost.Overview.Compare" xml:space="preserve">
+    <value>Comparar</value>
+  </data>
+  <data name="GamingBoost.Overview.NoResult" xml:space="preserve">
+    <value>Aún no hay mediciones de este juego.</value>
+  </data>
+  <data name="GamingBoost.Section.Measure" xml:space="preserve">
+    <value>Medir</value>
+  </data>
+  <data name="GamingBoost.Profile.Temporary" xml:space="preserve">
+    <value>Ajustes temporales de la sesión</value>
+  </data>
+  <data name="GamingBoost.Profile.TemporaryBody" xml:space="preserve">
+    <value>Se aplican al iniciar la sesión y se restauran al terminar.</value>
+  </data>
+  <data name="GamingBoost.Profile.GameFiles" xml:space="preserve">
+    <value>Archivos del juego</value>
+  </data>
+  <data name="GamingBoost.Profile.OverlayCapture" xml:space="preserve">
+    <value>Overlay y captura</value>
+  </data>
+  <data name="GamingBoost.Profile.EditOverlay" xml:space="preserve">
+    <value>Editar overlay</value>
+  </data>
+  <data name="GamingBoost.Overlay.Summary.Shown" xml:space="preserve">
+    <value>se muestra al iniciar la sesión</value>
+  </data>
+  <data name="GamingBoost.Overlay.Summary.Manual" xml:space="preserve">
+    <value>se muestra con el botón o el atajo</value>
+  </data>
+  <data name="GamingBoost.Overlay.Summary.Measure" xml:space="preserve">
+    <value>mide automáticamente</value>
+  </data>
+  <data name="GamingBoost.Library.Play" xml:space="preserve">
+    <value>Jugar</value>
+  </data>
+  <data name="GamingBoost.Library.Details" xml:space="preserve">
+    <value>Detalles y opciones</value>
+  </data>
+  <data name="GamingBoost.Compare.HigherIsBetter" xml:space="preserve">
+    <value>Mayor es mejor</value>
+  </data>
+  <data name="GamingBoost.Compare.LowerIsBetter" xml:space="preserve">
+    <value>Menor es mejor</value>
+  </data>
+  <data name="GamingBoost.Compare.AllMeasures" xml:space="preserve">
+    <value>Todas las medidas</value>
+  </data>
+  <data name="GamingBoost.Diagnosis.Possible" xml:space="preserve">
+    <value>POSIBLE LIMITACIÓN</value>
+  </data>
+  <data name="GamingBoost.Diagnosis.Confidence" xml:space="preserve">
+    <value>Confianza</value>
+  </data>
+  <data name="GamingBoost.Diagnosis.Others" xml:space="preserve">
+    <value>Otras observaciones</value>
+  </data>
+  <data name="GamingBoost.Published.Title" xml:space="preserve">
+    <value>Antes y después con PhysX en la CPU</value>
+  </data>
+  <data name="GamingBoost.Published.Body" xml:space="preserve">
+    <value>Resultados publicados por el proyecto UnhobbleX. No son mediciones de WinCore Manager.</value>
+  </data>
+  <data name="GamingBoost.Published.Hardware" xml:space="preserve">
+    <value>Equipo del autor: Ryzen 7 3700X y RTX 3090.</value>
+  </data>
+  <data name="GamingBoost.Published.Original" xml:space="preserve">
+    <value>Original</value>
+  </data>
+  <data name="GamingBoost.Published.Limits" xml:space="preserve">
+    <value>Son valores instantáneos de escenas concretas, sin la configuración completa ni metodología publicada. No hay garantía de que su equipo los reproduzca: mida antes y después en la pestaña Rendimiento.</value>
+  </data>
+  <data name="GamingBoost.Published.Source" xml:space="preserve">
+    <value>Ver la fuente en GitHub</value>
+  </data>
+  <data name="GamingBoost.Overview.Overlay" xml:space="preserve">
+    <value>OVERLAY</value>
+  </data>
+  <data name="GamingBoost.Published.Attribution" xml:space="preserve">
+    <value>Powered by UnhobbleX · MIT</value>
+  </data>
 </root>

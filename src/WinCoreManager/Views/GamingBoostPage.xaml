@@ -16,6 +16,32 @@
         <Style x:Key="RowButton" TargetType="Button" BasedOn="{StaticResource AppButton}">
             <Setter Property="Margin" Value="0,0,8,8" />
         </Style>
+        <Style x:Key="Segment" TargetType="RadioButton">
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
+            <Setter Property="Margin" Value="0,0,6,4" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="segment" CornerRadius="16" Padding="18,7" BorderThickness="1" BorderBrush="{DynamicResource BorderBrush}" Background="Transparent">
+                            <ContentPresenter HorizontalAlignment="Center" TextElement.Foreground="{TemplateBinding Foreground}" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="segment" Property="BorderBrush" Value="{DynamicResource BorderStrongBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="segment" Property="Background" Value="{DynamicResource AccentSubtleBrush}" />
+                                <Setter TargetName="segment" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                                <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+                                <Setter Property="FontWeight" Value="SemiBold" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
     </UserControl.Resources>
 
     <Grid Margin="{StaticResource PagePadding}">
@@ -62,102 +88,20 @@
                     <Setter Property="Padding" Value="10,9" />
                 </Style>
             </TabControl.ItemContainerStyle>
+            <!-- Seven tabs wrap in a narrow window; the default TabPanel would also swap the rows on selection. -->
+            <TabControl.Template>
+                <ControlTemplate TargetType="TabControl">
+                    <DockPanel KeyboardNavigation.TabNavigation="Local">
+                        <Border DockPanel.Dock="Top" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
+                            <WrapPanel IsItemsHost="True" KeyboardNavigation.TabIndex="1" />
+                        </Border>
+                        <ContentPresenter x:Name="PART_SelectedContentHost" ContentSource="SelectedContent" Margin="0,8,0,0" />
+                    </DockPanel>
+                </ControlTemplate>
+            </TabControl.Template>
 
-            <!-- Overview: one game, one profile, one session. -->
             <TabItem Header="{loc:Loc GamingBoost.Tab.Overview}">
-                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
-                    <StackPanel>
-                        <ItemsControl ItemsSource="{Binding Sessions}" Focusable="False" AutomationProperties.Name="{loc:Loc GamingBoost.Session.Title}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Border Style="{StaticResource CardBorder}" Margin="0,0,0,12" AutomationProperties.Name="{Binding AccessibleName}">
-                                        <StackPanel>
-                                            <DockPanel>
-                                                <Button DockPanel.Dock="Right" Content="{loc:Loc GamingBoost.Session.End}" CommandParameter="{Binding}" VerticalAlignment="Top"
-                                                        IsEnabled="{Binding CanEnd}" ToolTip="{loc:Loc GamingBoost.Session.EndTip}" Margin="12,0,0,0"
-                                                        Command="{Binding DataContext.EndSessionCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                                        Visibility="{Binding IsActive, Converter={StaticResource Show}}" />
-                                                <StackPanel>
-                                                    <TextBlock Text="{Binding Name}" Style="{StaticResource CardTitleText}" TextWrapping="Wrap" />
-                                                    <WrapPanel Margin="0,4,0,0">
-                                                        <c:WcSymbol Style="{StaticResource ToneSymbol}" Tag="{Binding Tone}" Width="16" Height="16" Margin="0,0,5,0" />
-                                                        <TextBlock Text="{Binding StateText}" FontWeight="SemiBold" AutomationProperties.LiveSetting="Polite" />
-                                                    </WrapPanel>
-                                                    <TextBlock Text="{Binding ProfileText}" Style="{StaticResource GameLine}" />
-                                                    <TextBlock Text="{Binding TimeText}" Style="{StaticResource GameLine}" Typography.NumeralAlignment="Tabular" />
-                                                </StackPanel>
-                                            </DockPanel>
-                                            <TextBlock Text="{Binding FailureText}" Style="{StaticResource GameLine}" Foreground="{DynamicResource DangerTextBrush}"
-                                                       AutomationProperties.LiveSetting="Assertive" />
-                                            <ItemsControl ItemsSource="{Binding Results}" ItemTemplate="{StaticResource Line}" Focusable="False" Margin="0,8,0,0" />
-                                            <StackPanel Margin="0,10,0,0" Visibility="{Binding IsWaiting, Converter={StaticResource Show}}">
-                                                <TextBlock Text="{loc:Loc GamingBoost.Session.PickBody}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
-                                                <ComboBox MaxWidth="460" HorizontalAlignment="Left" MinWidth="260" Margin="0,6,0,0" DropDownOpened="OnAppsOpened" SelectionChanged="OnProcessPicked"
-                                                          ItemsSource="{Binding DataContext.RunningApps, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                                          AutomationProperties.Name="{loc:Loc GamingBoost.Session.Pick}" />
-                                            </StackPanel>
-                                        </StackPanel>
-                                    </Border>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-
-                        <Border Style="{StaticResource CardBorder}" Margin="0,0,0,12">
-                            <StackPanel>
-                                <TextBlock Text="{loc:Loc GamingBoost.Play.Title}" Style="{StaticResource CardTitleText}" AutomationProperties.HeadingLevel="Level2" />
-                                <TextBlock Text="{loc:Loc GamingBoost.Play.Body}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,4,0,12" />
-                                <TextBlock Text="{loc:Loc GamingBoost.Library.Empty}" TextWrapping="Wrap" Margin="0,0,0,10"
-                                           Visibility="{Binding ShowEmptyLibrary, Converter={StaticResource Show}}" />
-                                <h:TileGrid MinItemWidth="260">
-                                    <StackPanel Margin="0,0,14,12">
-                                        <TextBlock Text="{loc:Loc GamingBoost.Game}" Style="{StaticResource FieldLabelText}" />
-                                        <ComboBox ItemsSource="{Binding LibraryGames}" SelectedItem="{Binding SelectedGame}" AutomationProperties.Name="{loc:Loc GamingBoost.Game}" />
-                                    </StackPanel>
-                                    <StackPanel Margin="0,0,14,12">
-                                        <TextBlock Text="{loc:Loc GamingBoost.Profile}" Style="{StaticResource FieldLabelText}" />
-                                        <ComboBox ItemsSource="{Binding Profiles}" SelectedItem="{Binding AssignedProfile}" AutomationProperties.Name="{loc:Loc GamingBoost.Profile}" />
-                                    </StackPanel>
-                                </h:TileGrid>
-                                <StackPanel Visibility="{Binding HasGame, Converter={StaticResource Show}}">
-                                    <TextBlock Text="{loc:Loc GamingBoost.Play.Changes}" FontWeight="SemiBold" />
-                                    <ItemsControl ItemsSource="{Binding AssignedProfile.Changes}" ItemTemplate="{StaticResource Line}" Focusable="False" Margin="0,2,0,12" />
-                                </StackPanel>
-                                <WrapPanel>
-                                    <Button Content="{loc:Loc GamingBoost.Play.Start}" Command="{Binding StartSessionCommand}" Style="{StaticResource PrimaryButton}" Margin="0,0,8,8" />
-                                    <Button Content="{loc:Loc GamingBoost.Play.Attach}" Command="{Binding AttachSessionCommand}" Style="{StaticResource RowButton}"
-                                            ToolTip="{loc:Loc GamingBoost.Play.AttachTip}" />
-                                </WrapPanel>
-                            </StackPanel>
-                        </Border>
-
-                        <Border Style="{StaticResource CardBorder}">
-                            <StackPanel>
-                                <TextBlock Text="{loc:Loc GamingBoost.Settings.Title}" Style="{StaticResource CardTitleText}" AutomationProperties.HeadingLevel="Level2" />
-                                <TextBlock Text="{loc:Loc GamingBoost.Settings.Body}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,4,0,12" />
-                                <h:TileGrid MinItemWidth="260">
-                                    <StackPanel Margin="0,0,16,12">
-                                        <TextBlock Text="{loc:Loc GamingBoost.Settings.GameMode}" FontWeight="SemiBold" TextWrapping="Wrap" />
-                                        <TextBlock Text="{loc:Loc GamingBoost.Settings.GameModeBody}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,3,0,8" />
-                                        <Button Content="{loc:Loc GamingBoost.Settings.Open}" HorizontalAlignment="Left" Command="{Binding OpenWindowsSettingsCommand}" CommandParameter="gaming-gamemode"
-                                                ToolTip="{loc:Loc GamingBoost.Settings.GameMode}" AutomationProperties.HelpText="{loc:Loc GamingBoost.Settings.GameMode}" />
-                                    </StackPanel>
-                                    <StackPanel Margin="0,0,16,12">
-                                        <TextBlock Text="{loc:Loc GamingBoost.Settings.Gpu}" FontWeight="SemiBold" TextWrapping="Wrap" />
-                                        <TextBlock Text="{loc:Loc GamingBoost.Settings.GpuBody}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,3,0,8" />
-                                        <Button Content="{loc:Loc GamingBoost.Settings.Open}" HorizontalAlignment="Left" Command="{Binding OpenWindowsSettingsCommand}" CommandParameter="display-advancedgraphics"
-                                                ToolTip="{loc:Loc GamingBoost.Settings.Gpu}" AutomationProperties.HelpText="{loc:Loc GamingBoost.Settings.Gpu}" />
-                                    </StackPanel>
-                                    <StackPanel Margin="0,0,16,12">
-                                        <TextBlock Text="{loc:Loc GamingBoost.Settings.PowerMode}" FontWeight="SemiBold" TextWrapping="Wrap" />
-                                        <TextBlock Text="{loc:Loc GamingBoost.Settings.PowerModeBody}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,3,0,8" />
-                                        <Button Content="{loc:Loc GamingBoost.Settings.Open}" HorizontalAlignment="Left" Command="{Binding OpenWindowsSettingsCommand}" CommandParameter="powersleep"
-                                                ToolTip="{loc:Loc GamingBoost.Settings.PowerMode}" AutomationProperties.HelpText="{loc:Loc GamingBoost.Settings.PowerMode}" />
-                                    </StackPanel>
-                                </h:TileGrid>
-                            </StackPanel>
-                        </Border>
-                    </StackPanel>
-                </ScrollViewer>
+                <views:GamingOverviewView />
             </TabItem>
 
             <!-- Library: a virtualized list and the selected game. -->
@@ -202,8 +146,8 @@
 
                     <Grid Grid.Row="1" Visibility="{Binding ShowEmptyLibrary, Converter={StaticResource Hide}}">
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="292" />
+                            <ColumnDefinition Width="3*" />
+                            <ColumnDefinition Width="2*" MaxWidth="292" />
                         </Grid.ColumnDefinitions>
                         <ListBox x:Name="GameList" ItemsSource="{Binding LibraryView}" SelectedItem="{Binding SelectedGame}" ItemContainerStyle="{StaticResource ListRow}"
                                  ScrollViewer.HorizontalScrollBarVisibility="Disabled" VirtualizingPanel.VirtualizationMode="Recycling"
@@ -213,6 +157,9 @@
                                     <DockPanel Margin="2,5">
                                         <!-- The system highlight is faint in some themes; the bar shows the selection in all of them. -->
                                         <Border x:Name="SelectionBar" Width="3" Margin="0,2,9,2" Background="Transparent" />
+                                        <Button DockPanel.Dock="Right" Content="{loc:Loc GamingBoost.Library.Play}" CommandParameter="{Binding}" VerticalAlignment="Center" Margin="12,0,2,0"
+                                                Command="{Binding DataContext.PlayCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                AutomationProperties.HelpText="{Binding Name, Mode=OneWay}" />
                                         <c:AppIcon Width="32" Height="32" Margin="0,0,12,0" Title="{Binding Name, Mode=OneWay}" FilePath="{Binding ExecutablePath}" />
                                         <StackPanel VerticalAlignment="Center">
                                             <TextBlock Text="{Binding Name, Mode=OneWay}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
@@ -240,6 +187,10 @@
                                     <TextBlock Text="{loc:Loc GamingBoost.Profile}" Style="{StaticResource FieldLabelText}" Margin="0,12,0,4" />
                                     <ComboBox ItemsSource="{Binding DataContext.Profiles, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                               SelectedItem="{Binding DataContext.AssignedProfile, RelativeSource={RelativeSource AncestorType=UserControl}}" AutomationProperties.Name="{loc:Loc GamingBoost.Profile}" />
+                                    <Button Content="{loc:Loc GamingBoost.Library.Play}" Style="{StaticResource PrimaryButton}" Margin="0,14,0,10" HorizontalAlignment="Stretch"
+                                            Command="{Binding DataContext.PlayCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" />
+                                    <Expander Header="{loc:Loc GamingBoost.Library.Details}">
+                                        <StackPanel>
                                     <TextBlock Text="{loc:Loc GamingBoost.Library.Platform}" Style="{StaticResource FieldLabelText}" Margin="0,12,0,2" />
                                     <TextBlock Text="{Binding StoreText}" TextWrapping="Wrap" />
                                     <TextBlock Text="{loc:Loc GamingBoost.Library.Executable}" Style="{StaticResource FieldLabelText}" Margin="0,10,0,2" />
@@ -259,6 +210,8 @@
                                         <Button Content="{loc:Loc GamingBoost.Library.Remove}" Command="{Binding RemoveGameCommand}" Style="{StaticResource RowButton}"
                                                 ToolTip="{loc:Loc GamingBoost.Library.RemoveTip}" />
                                     </WrapPanel>
+                                                                        </StackPanel>
+                                    </Expander>
                                 </StackPanel>
                             </Border>
                         </ScrollViewer>
@@ -316,7 +269,7 @@
                             </StackPanel>
                         </Border>
 
-                        <Border Style="{StaticResource CardBorder}" Visibility="{Binding HasGame, Converter={StaticResource Show}}">
+                        <Border Style="{StaticResource CardBorder}" Visibility="{Binding HasGame, Converter={StaticResource Show}}" Margin="0,0,0,12">
                             <StackPanel>
                                 <TextBlock Text="{Binding SelectedProfile.DescriptionText}" TextWrapping="Wrap" Margin="0,0,0,12" />
                                 <!-- A template is shown with the same controls, disabled: it can be duplicated, not changed. -->
@@ -324,6 +277,10 @@
                                     <TextBlock Text="{loc:Loc GamingBoost.Profile.Name}" Style="{StaticResource FieldLabelText}" />
                                     <TextBox Text="{Binding SelectedProfile.Name, UpdateSourceTrigger=LostFocus}" MaxLength="80" Width="420" HorizontalAlignment="Left" KeyDown="OnNameKeyDown"
                                              AutomationProperties.Name="{loc:Loc GamingBoost.Profile.Name}" />
+
+                                    <TextBlock Text="{loc:Loc GamingBoost.Profile.Temporary}" Style="{StaticResource CardTitleText}" Margin="0,22,0,0"
+                                               AutomationProperties.HeadingLevel="Level3" TextWrapping="Wrap" />
+                                    <TextBlock Text="{loc:Loc GamingBoost.Profile.TemporaryBody}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,2,0,0" />
 
                                     <TextBlock Text="{loc:Loc GamingBoost.Option.PowerPlan}" Style="{StaticResource FieldLabelText}" Margin="0,14,0,4" />
                                     <ComboBox ItemsSource="{Binding PlanOptions}" SelectedValuePath="Key" SelectedValue="{Binding SelectedProfile.PlanKey}" Width="420" HorizontalAlignment="Left"
@@ -337,9 +294,6 @@
                                         <ComboBoxItem Content="{loc:Loc GamingBoost.Priority.AboveNormal}" />
                                     </ComboBox>
                                     <TextBlock Text="{loc:Loc GamingBoost.Option.PriorityBody}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,4,0,0" />
-
-                                    <CheckBox Content="{loc:Loc GamingBoost.Option.UnhobbleX}" IsChecked="{Binding SelectedProfile.UnhobbleX}" Margin="0,14,0,0" />
-                                    <TextBlock Text="{loc:Loc GamingBoost.Option.UnhobbleXBody}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,4,0,0" />
 
                                     <TextBlock Text="{loc:Loc GamingBoost.Option.CloseApps}" Style="{StaticResource FieldLabelText}" Margin="0,14,0,2" />
                                     <TextBlock Text="{loc:Loc GamingBoost.Option.CloseAppsBody}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
@@ -360,23 +314,75 @@
                                                   AutomationProperties.Name="{loc:Loc GamingBoost.Option.ChooseApp}" ToolTip="{loc:Loc GamingBoost.Option.ChooseApp}" />
                                         <Button Content="{loc:Loc GamingBoost.Option.AddApp}" Command="{Binding AddCloseAppCommand}" />
                                     </WrapPanel>
+
+                                    <TextBlock Text="{loc:Loc GamingBoost.Profile.GameFiles}" Style="{StaticResource CardTitleText}" Margin="0,22,0,0"
+                                               AutomationProperties.HeadingLevel="Level3" TextWrapping="Wrap" />
+                                    <CheckBox Content="{loc:Loc GamingBoost.Option.UnhobbleX}" IsChecked="{Binding SelectedProfile.UnhobbleX}" Margin="0,10,0,0" />
+                                    <TextBlock Text="{loc:Loc GamingBoost.Option.UnhobbleXBody}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,4,0,0" />
+
                                 </StackPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource CardBorder}" Visibility="{Binding HasGame, Converter={StaticResource Show}}">
+                            <DockPanel>
+                                <c:HardwareGlyph DockPanel.Dock="Left" Kind="overlay" Width="56" Height="56" Margin="0,0,14,0" VerticalAlignment="Top" />
+                                <Button DockPanel.Dock="Right" Content="{loc:Loc GamingBoost.Profile.EditOverlay}" Command="{Binding EditGameOverlayCommand}"
+                                        VerticalAlignment="Center" Margin="12,0,0,0" />
+                                <StackPanel>
+                                    <TextBlock Text="{loc:Loc GamingBoost.Profile.OverlayCapture}" Style="{StaticResource CardTitleText}" TextWrapping="Wrap" AutomationProperties.HeadingLevel="Level3" />
+                                    <TextBlock Text="{Binding OverlaySummary}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                                </StackPanel>
+                            </DockPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource CardBorder}" Margin="0,12,0,0">
+                            <StackPanel>
+                                <TextBlock Text="{loc:Loc GamingBoost.Settings.Title}" Style="{StaticResource CardTitleText}" AutomationProperties.HeadingLevel="Level2" />
+                                <TextBlock Text="{loc:Loc GamingBoost.Settings.Body}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,4,0,12" />
+                                <h:TileGrid MinItemWidth="260">
+                                    <StackPanel Margin="0,0,16,12">
+                                        <TextBlock Text="{loc:Loc GamingBoost.Settings.GameMode}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                        <TextBlock Text="{loc:Loc GamingBoost.Settings.GameModeBody}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,3,0,8" />
+                                        <Button Content="{loc:Loc GamingBoost.Settings.Open}" HorizontalAlignment="Left" Command="{Binding OpenWindowsSettingsCommand}" CommandParameter="gaming-gamemode"
+                                                ToolTip="{loc:Loc GamingBoost.Settings.GameMode}" AutomationProperties.HelpText="{loc:Loc GamingBoost.Settings.GameMode}" />
+                                    </StackPanel>
+                                    <StackPanel Margin="0,0,16,12">
+                                        <TextBlock Text="{loc:Loc GamingBoost.Settings.Gpu}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                        <TextBlock Text="{loc:Loc GamingBoost.Settings.GpuBody}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,3,0,8" />
+                                        <Button Content="{loc:Loc GamingBoost.Settings.Open}" HorizontalAlignment="Left" Command="{Binding OpenWindowsSettingsCommand}" CommandParameter="display-advancedgraphics"
+                                                ToolTip="{loc:Loc GamingBoost.Settings.Gpu}" AutomationProperties.HelpText="{loc:Loc GamingBoost.Settings.Gpu}" />
+                                    </StackPanel>
+                                    <StackPanel Margin="0,0,16,12">
+                                        <TextBlock Text="{loc:Loc GamingBoost.Settings.PowerMode}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                        <TextBlock Text="{loc:Loc GamingBoost.Settings.PowerModeBody}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,3,0,8" />
+                                        <Button Content="{loc:Loc GamingBoost.Settings.Open}" HorizontalAlignment="Left" Command="{Binding OpenWindowsSettingsCommand}" CommandParameter="powersleep"
+                                                ToolTip="{loc:Loc GamingBoost.Settings.PowerMode}" AutomationProperties.HelpText="{loc:Loc GamingBoost.Settings.PowerMode}" />
+                                    </StackPanel>
+                                </h:TileGrid>
                             </StackPanel>
                         </Border>
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>
 
+            <TabItem Header="{loc:Loc GamingBoost.Tab.Overlay}">
+                <views:OverlayEditorView DataContext="{Binding OverlayEditor}" />
+            </TabItem>
+
             <TabItem Header="{loc:Loc GamingBoost.Tab.Performance}">
-                <views:PerformanceView DataContext="{Binding Performance}" />
-            </TabItem>
-
-            <TabItem Header="{loc:Loc GamingBoost.Tab.Comparison}">
-                <views:ComparisonView DataContext="{Binding Performance}" />
-            </TabItem>
-
-            <TabItem Header="{loc:Loc GamingBoost.Tab.Diagnosis}">
-                <views:DiagnosisView DataContext="{Binding Performance}" />
+                <DockPanel>
+                    <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+                        <RadioButton Style="{StaticResource Segment}" Content="{loc:Loc GamingBoost.Section.Measure}" IsChecked="{Binding IsMeasureSection}" GroupName="GamingSection" />
+                        <RadioButton Style="{StaticResource Segment}" Content="{loc:Loc GamingBoost.Tab.Comparison}" IsChecked="{Binding IsCompareSection}" GroupName="GamingSection" />
+                        <RadioButton Style="{StaticResource Segment}" Content="{loc:Loc GamingBoost.Tab.Diagnosis}" IsChecked="{Binding IsDiagnoseSection}" GroupName="GamingSection" />
+                    </WrapPanel>
+                    <Grid DataContext="{Binding Performance}">
+                        <views:PerformanceView Visibility="{Binding DataContext.IsMeasureSection, RelativeSource={RelativeSource AncestorType=TabControl}, Converter={StaticResource Show}}" />
+                        <views:ComparisonView Visibility="{Binding DataContext.IsCompareSection, RelativeSource={RelativeSource AncestorType=TabControl}, Converter={StaticResource Show}}" />
+                        <views:DiagnosisView Visibility="{Binding DataContext.IsDiagnoseSection, RelativeSource={RelativeSource AncestorType=TabControl}, Converter={StaticResource Show}}" />
+                    </Grid>
+                </DockPanel>
             </TabItem>
 
             <TabItem Header="{loc:Loc GamingBoost.UnhobbleX}">

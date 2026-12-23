@@ -23,11 +23,6 @@ public partial class GamingBoostPage : UserControl
         if (Page is { } page) await page.ListAppsAsync();
     }
 
-    private void OnProcessPicked(object sender, SelectionChangedEventArgs e)
-    {
-        if (sender is ComboBox { SelectedItem: RunningAppRow app, DataContext: GameSessionRow session }) Page?.PickProcess(session, app);
-    }
-
     private void OnConfigureProfile(object sender, RoutedEventArgs e)
     {
         if (Page is { } page) page.SelectedTab = GamingBoostViewModel.ProfilesTab;

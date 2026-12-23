@@ -119,6 +119,7 @@ public partial class MainWindow : Window
                 var picker = new Microsoft.Win32.OpenFileDialog { Title = loc["GamingBoost.Import"], Filter = "JSON (*.json)|*.json" };
                 return picker.ShowDialog(this) == true ? picker.FileName : null;
             };
+            gamingBoost.AttachOverlay(() => new Components.OverlayWindow(), new Components.OverlayDesktop());
             gamingBoost.PickExportFile = name =>
             {
                 var extension = System.IO.Path.GetExtension(name);

@@ -14,6 +14,54 @@
                 </DockPanel>
             </Border>
 
+            <!-- Results published by the UnhobbleX project. The art carries no numbers; the bars are drawn from the values. -->
+            <Border Margin="0,0,0,12" CornerRadius="16" Padding="22,18" BorderThickness="1" BorderBrush="{DynamicResource BorderBrush}"
+                    Background="{DynamicResource GamingHeroBrush}">
+                <StackPanel>
+                    <DockPanel>
+                        <c:HardwareGlyph DockPanel.Dock="Right" Kind="unhobblex" Width="168" Height="168" Margin="20,0,0,0" VerticalAlignment="Center" />
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="{loc:Loc GamingBoost.Published.Title}" FontSize="22" FontWeight="Bold" TextWrapping="Wrap" AutomationProperties.HeadingLevel="Level2" />
+                            <TextBlock Text="{loc:Loc GamingBoost.Published.Body}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                            <TextBlock Text="{loc:Loc GamingBoost.Published.Hardware}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                        </StackPanel>
+                    </DockPanel>
+                    <ItemsControl ItemsSource="{Binding PublishedResults}" Focusable="False" Margin="0,8,0,0" Grid.IsSharedSizeScope="True"
+                                  AutomationProperties.Name="{loc:Loc GamingBoost.Published.Title}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Grid Margin="0,6,0,0" Focusable="True" AutomationProperties.Name="{Binding AccessibleName}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" SharedSizeGroup="Game" />
+                                        <ColumnDefinition Width="Auto" SharedSizeGroup="Side" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" SharedSizeGroup="Value" />
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
+                                    <TextBlock Grid.RowSpan="2" Text="{Binding Game}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,14,0" />
+                                    <TextBlock Grid.Column="1" Text="{loc:Loc GamingBoost.Published.Original}" Style="{StaticResource CaptionText}" Margin="0,0,8,0" />
+                                    <ProgressBar Grid.Column="2" Style="{StaticResource MeterProgressBar}" Maximum="245" Value="{Binding Original, Mode=OneWay}" Height="8"
+                                                 Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="3" Text="{Binding Original, StringFormat={}{0} FPS}" Margin="10,0,0,0" TextAlignment="Right" />
+                                    <TextBlock Grid.Row="1" Grid.Column="1" Text="{loc:Loc GamingBoost.UnhobbleX}" Style="{StaticResource CaptionText}" Margin="0,2,8,0" />
+                                    <ProgressBar Grid.Row="1" Grid.Column="2" Style="{StaticResource MeterProgressBar}" Maximum="245" Value="{Binding Optimized, Mode=OneWay}" Height="12"
+                                                 Foreground="{DynamicResource GamingAccentBrush}" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Row="1" Grid.Column="3" Text="{Binding Optimized, StringFormat={}{0} FPS}" FontWeight="Bold" Margin="10,0,0,0" TextAlignment="Right" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Text="{loc:Loc GamingBoost.Published.Limits}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,14,0,0" />
+                    <WrapPanel Margin="0,8,0,0">
+                        <Button Content="{loc:Loc GamingBoost.Published.Source}" Command="{Binding OpenProjectCommand}" />
+                        <TextBlock Text="{loc:Loc GamingBoost.Published.Attribution}" Style="{StaticResource CaptionText}" VerticalAlignment="Center" Margin="12,0,0,0" />
+                    </WrapPanel>
+                </StackPanel>
+            </Border>
+
             <Border Style="{StaticResource CardBorder}" Margin="0,0,0,12">
                 <StackPanel>
                     <DockPanel>
