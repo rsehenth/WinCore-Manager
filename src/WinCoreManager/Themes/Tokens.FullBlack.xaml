@@ -147,6 +147,9 @@
     <DrawingImage x:Key="ModuleArt.disk.body" />
     <DrawingImage x:Key="ModuleArt.disk.platter" />
     <DrawingImage x:Key="ModuleArt.disk.led" />
+    <DrawingImage x:Key="NetworkArt.scan" />
+    <DrawingImage x:Key="NetworkArt.dns" />
+    <DrawingImage x:Key="NetworkArt.diagnostics" />
 
     <!-- barra de resultado do Benchmark -->
     <DrawingImage x:Key="ScoreBarFrameImage" />

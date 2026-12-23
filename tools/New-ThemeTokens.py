@@ -150,6 +150,9 @@ MODULE_ART = [
     ("ModuleArt.disk.body", "disk-body"),
     ("ModuleArt.disk.platter", "disk-platter"),
     ("ModuleArt.disk.led", "disk-led"),
+    ("NetworkArt.scan", "net-scan"),
+    ("NetworkArt.dns", "net-dns"),
+    ("NetworkArt.diagnostics", "net-diag"),
 ]
 
 # Barra de resultado do Benchmark por skin: trilho (vertical), preenchimento, preenchimento neutro e brilho da ponta (horizontais).

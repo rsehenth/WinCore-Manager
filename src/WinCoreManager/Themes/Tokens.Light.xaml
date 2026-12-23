@@ -195,6 +195,9 @@
     <BitmapImage x:Key="ModuleArt.disk.body" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/disk-body-light.png" />
     <BitmapImage x:Key="ModuleArt.disk.platter" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/disk-platter-light.png" />
     <BitmapImage x:Key="ModuleArt.disk.led" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/disk-led-light.png" />
+    <BitmapImage x:Key="NetworkArt.scan" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/net-scan-light.png" />
+    <BitmapImage x:Key="NetworkArt.dns" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/net-dns-light.png" />
+    <BitmapImage x:Key="NetworkArt.diagnostics" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/net-diag-light.png" />
 
     <!-- barra de resultado do Benchmark -->
     <BitmapImage x:Key="ScoreBarFrameImage" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/bar-rim-light.png" />

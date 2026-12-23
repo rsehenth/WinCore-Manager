@@ -106,3 +106,10 @@ intermediates are not versioned.
 | `seg-lit`, `seg-off`, `seg-warn`, `seg-crit` | cells of the segmented meter |
 
 Full White, Full Black and High Contrast keep the static flat icons and brush-drawn meters.
+
+## Step 01 (1.1.8) Network and Internet empty states
+
+`models_118.py` writes the `.sculta` parts and `manifest-118.json` of three illustrations (`net-scan`, `net-dns`, `net-diag`).
+Evaluate every part with `sculta eval --strict --scene --out <part>.obj < <part>.sculta`, then run `shade_iso.py` as above (240 px)
+and copy the PNGs to `src/WinCoreManager/Assets/Visual/`. Theme keys: `NetworkArt.scan`, `.dns` and `.diagnostics`
+(empty in Full White, Full Black and High Contrast).
