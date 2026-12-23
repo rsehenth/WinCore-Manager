@@ -159,10 +159,19 @@ public partial class ProcessMonitorPage : UserControl
         _model = null;
     }
 
+    private void OpenChartFromCard(object sender, MouseButtonEventArgs e)
+    {
+        if (sender is FrameworkElement { DataContext: ProcessMetric { HasPercentScale: true } metric }) Open(metric);
+    }
+
     private void OpenChart(object sender, RoutedEventArgs e)
     {
-        if (sender is not Button { DataContext: ProcessMetric metric } || _model is not { } monitor ||
-            Window.GetWindow(this) is not { } owner) return;
+        if (sender is Button { DataContext: ProcessMetric metric }) Open(metric);
+    }
+
+    private void Open(ProcessMetric metric)
+    {
+        if (_model is not { } monitor || Window.GetWindow(this) is not { } owner) return;
         _chartWindow?.Close();
         var window = new ProcessChartWindow(metric, monitor) { Owner = owner };
         _chartWindow = window;

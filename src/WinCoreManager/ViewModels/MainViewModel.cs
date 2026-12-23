@@ -103,6 +103,9 @@ public partial class MainViewModel : ObservableObject
         WindowsApps = windowsApps;
         History = history;
         ProcessMonitor = new(Sensors, history.Storage);
+        // Same cached inventory name the widget uses; nothing is queried for it.
+        ProcessMonitor.InventoryCpuName = () => hardware.SummaryCards.SelectMany(section => section.Devices)
+            .FirstOrDefault(device => device.Kind == HardwareKind.Cpu)?.Name;
         Settings = settings;
         Notifications = notifications;
         Sensors.Advanced = settings.Advanced;

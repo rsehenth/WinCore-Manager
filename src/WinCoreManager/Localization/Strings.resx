@@ -6001,6 +6001,8 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="Benchmark.Component.Disk" xml:space="preserve"><value>Disco</value></data>
   <data name="Benchmark.Component.NotTested" xml:space="preserve"><value>Ainda não testado</value></data>
   <data name="Benchmark.Component.Measured" xml:space="preserve"><value>Medido em {0}</value></data>
+  <data name="Benchmark.Card.Points" xml:space="preserve"><value>pts</value></data>
+  <data name="Benchmark.Card.Running" xml:space="preserve"><value>Em andamento</value></data>
   <data name="Benchmark.RunFull" xml:space="preserve"><value>Executar benchmark completo</value></data>
   <data name="Benchmark.RunFullNote" xml:space="preserve"><value>Processador, memória, disco e gráficos, em sequência. Leva cerca de 1 a 2 minutos; mantenha o WinCore visível durante a parte gráfica. A internet não entra na pontuação.</value></data>
   <data name="Benchmark.RunThis" xml:space="preserve"><value>Iniciar teste</value></data>
@@ -7101,7 +7103,6 @@ A classificação não indica desempenho em jogos específicos nem identifica ga
   <data name="ProcessMonitor.Action.SensorsHint" xml:space="preserve"><value>Abre a página Sensores. Nada é encerrado.</value></data>
   <data name="ProcessMonitor.ViewDetails" xml:space="preserve"><value>Ver detalhes</value></data>
   <data name="ProcessMonitor.SearchHint" xml:space="preserve"><value>Pesquisar por nome ou PID</value></data>
-  <data name="ProcessMonitor.Scale" xml:space="preserve"><value>Escala 0–100%</value></data>
   <data name="Optimization.Games" xml:space="preserve">
     <value>Jogos</value>
   </data>
@@ -9763,4 +9764,17 @@ Deseja selecionar estes itens nesta revisão?</value></data>
   <data name="Maintenance.Result.ViewLog" xml:space="preserve"><value>Ver registro detalhado</value></data>
   <data name="Maintenance.Result.Timing" xml:space="preserve"><value>Encerrada às {0:HH:mm} · Tempo de execução: {1}</value></data>
   <data name="Maintenance.Quiet" xml:space="preserve"><value>A ferramenta continua em execução. Nenhuma mensagem nova há {0}.</value></data>
+  <data name="ProcessMonitor.Card.AvgPeak" xml:space="preserve"><value>Média {0} · Pico {1}</value></data>
+  <data name="ProcessMonitor.Card.MemoryUsed" xml:space="preserve"><value>Em uso</value></data>
+  <data name="ProcessMonitor.Card.MemoryOf" xml:space="preserve"><value>de {0}</value></data>
+  <data name="ProcessMonitor.Card.MemoryFree" xml:space="preserve"><value>{0} disponíveis</value></data>
+  <data name="ProcessMonitor.Card.Vram" xml:space="preserve"><value>VRAM {0}</value></data>
+  <data name="ProcessMonitor.Card.Read" xml:space="preserve"><value>Leitura {0}</value></data>
+  <data name="ProcessMonitor.Card.Write" xml:space="preserve"><value>Gravação {0}</value></data>
+  <data name="ProcessMonitor.Card.Received" xml:space="preserve"><value>Recebido</value></data>
+  <data name="ProcessMonitor.Card.Sent" xml:space="preserve"><value>Envio {0}</value></data>
+  <data name="ProcessMonitor.Card.Total" xml:space="preserve"><value>Total {0}</value></data>
+  <data name="ProcessMonitor.Card.NetworkLegend" xml:space="preserve"><value>Cheia: recebido · Tracejada: enviado</value></data>
+  <data name="ProcessMonitor.Card.Rates" xml:space="preserve"><value>Recebido {0} · Enviado {1}</value></data>
+  <data name="ProcessMonitor.Card.Max" xml:space="preserve"><value>máx. {0}</value></data>
 </root>

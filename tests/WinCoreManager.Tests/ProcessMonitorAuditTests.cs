@@ -478,6 +478,42 @@ public sealed class ProcessMonitorAuditTests
     }
 
     [Fact]
+    public void Network_rate_scale_uses_rounded_decimal_steps()
+    {
+        Assert.Equal(10_000, ProcessChart.Ceiling(0));
+        Assert.Equal(200_000, ProcessChart.Ceiling(120_000));
+        Assert.Equal(2_000_000, ProcessChart.Ceiling(1_500_000));
+    }
+
+    [Fact]
+    public async Task Disk_card_shows_rates_only_from_the_device_and_sample_of_its_activity()
+    {
+        await WpfTestThread.Run(() =>
+        {
+            var monitor = new ProcessMonitorViewModel(new SensorPanelViewModel(new NullSensors()), new FakeHistoryService());
+            var now = DateTimeOffset.UtcNow;
+            HardwareReading Reading(string device, string key, double value, string unit, DateTimeOffset at) =>
+                new(device, WinCoreManager.Localization.LocalizationService.Source(key), value, "test", ReadingState.Available, unit, at);
+            monitor.ApplySensor(new(now,
+            [
+                new("busy", "Busy disk",
+                [
+                    Reading("busy", "Sensors.DiskActive", 40, "%", now), Reading("busy", "Sensors.DiskRead", 5e6, "B/s", now),
+                    Reading("busy", "Sensors.DiskWrite", 1e6, "B/s", now.AddSeconds(-5)), // older sample
+                ]),
+                new("idle", "Idle disk",
+                    [Reading("idle", "Sensors.DiskActive", 2, "%", now), Reading("idle", "Sensors.DiskWrite", 9e6, "B/s", now)]),
+            ], []));
+
+            var disk = monitor.Metrics[3];
+            Assert.Equal("Busy disk", disk.Caption);
+            Assert.Contains("5", disk.Aside1);
+            Assert.Null(disk.Aside2); // neither the stale write nor the other disk's write
+            return Task.CompletedTask;
+        });
+    }
+
+    [Fact]
     public void Cpu_rate_clamps_small_sampling_jitter_near_100_and_rejects_anomalous_jumps()
     {
         var before = new ProcessFrame(DateTimeOffset.UtcNow, Stopwatch.Frequency,

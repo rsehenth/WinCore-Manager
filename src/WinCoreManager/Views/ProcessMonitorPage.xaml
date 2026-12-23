@@ -204,6 +204,96 @@
             </Setter>
         </Style>
 
+        <!-- Cartões dos indicadores principais: cabeçalho com arte, valor grande, gráfico e rodapé. -->
+        <Style x:Key="CardLine" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+            <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
+            <Setter Property="ToolTip" Value="{Binding Text, RelativeSource={RelativeSource Self}}" />
+            <Style.Triggers>
+                <Trigger Property="Text" Value="">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                </Trigger>
+                <Trigger Property="Text" Value="{x:Null}">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+        <DataTemplate x:Key="MetricCard">
+            <Grid Margin="0,0,8,8">
+                <Border Style="{StaticResource CardPanel}" Padding="10,8" Background="{DynamicResource CardBgBrush}" MouseLeftButtonUp="OpenChartFromCard">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <DockPanel>
+                            <c:HardwareGlyph DockPanel.Dock="Left" Kind="{Binding Symbol}" AccentKey="{Binding Accent}" Width="44" Height="44" Margin="-3,0,7,0" />
+                            <StackPanel VerticalAlignment="Center" Margin="0,0,20,0">
+                                <TextBlock Text="{Binding Label}" FontWeight="SemiBold" FontSize="13" TextTrimming="CharacterEllipsis" ToolTip="{Binding Details}" />
+                                <TextBlock Text="{Binding Caption}" Style="{StaticResource CardLine}" />
+                            </StackPanel>
+                        </DockPanel>
+                        <!-- O valor tem a largura que precisa; em cartão estreito quem encurta são as leituras ao lado. -->
+                        <Grid Grid.Row="1" MinHeight="40" Margin="0,2,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="6,0,0,0">
+                                <TextBlock Text="{Binding Aside1}" Style="{StaticResource CardLine}" TextAlignment="Right" />
+                                <TextBlock Text="{Binding Aside2}" Style="{StaticResource CardLine}" TextAlignment="Right" />
+                            </StackPanel>
+                            <Grid VerticalAlignment="Center">
+                                <StackPanel Orientation="Horizontal" Visibility="{Binding Available, Converter={StaticResource BoolToVis}}">
+                                    <TextBlock Text="{Binding Number}" FontSize="28" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular" />
+                                    <TextBlock Text="{Binding Unit}" FontSize="13" Margin="3,0,0,5" VerticalAlignment="Bottom" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                </StackPanel>
+                                <TextBlock Text="{Binding Value}" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" MaxWidth="170" Foreground="{DynamicResource TextMutedBrush}">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Available}" Value="False">
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </Grid>
+                        </Grid>
+                        <v:ProcessChart Grid.Row="2" Values="{Binding Samples}" Second="{Binding SentSamples}" Maximum="{Binding ChartMaximum}"
+                                        Height="56" Margin="-4,2,-4,2" v:Accent.Key="{Binding Accent}"
+                                        AutomationProperties.Name="{Binding Label}" AutomationProperties.ItemStatus="{Binding Value}" />
+                        <StackPanel Grid.Row="3">
+                            <TextBlock Text="{Binding Footer}" Style="{StaticResource CardLine}" />
+                            <TextBlock x:Name="SeriesNote" Text="{Binding SeriesNote}" Style="{StaticResource ShownWhenText}" FontSize="11" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+                <Button Click="OpenChart" ToolTip="{loc:Loc ProcessMonitor.ExpandChart}" Width="28" Height="28" Margin="0,4,4,0"
+                        HorizontalAlignment="Right" VerticalAlignment="Top" Cursor="Hand" FocusVisualStyle="{StaticResource FocusRing}"
+                        AutomationProperties.Name="{Binding ExpandName}" AutomationProperties.HelpText="{Binding Details}"
+                        Visibility="{Binding HasPercentScale, Converter={StaticResource BoolToVis}}">
+                    <Button.Template>
+                        <ControlTemplate TargetType="Button">
+                            <Border x:Name="hit" Background="Transparent" BorderBrush="Transparent" BorderThickness="2" CornerRadius="{StaticResource RadiusSm}">
+                                <TextBlock Text="&#xE740;" Style="{StaticResource IconText}" FontSize="12" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" />
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="hit" Property="BorderBrush" Value="{DynamicResource AccentBrush}" /></Trigger>
+                                <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="hit" Property="Background" Value="{DynamicResource HoverLayerBrush}" /></Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Button.Template>
+                </Button>
+            </Grid>
+        </DataTemplate>
+
         <!-- Ícone real quando disponível; símbolo neutro caso contrário. -->
         <DataTemplate x:Key="ProcessIconSlot">
             <Image Width="28" Height="28" x:Name="Slot" Source="{Binding Row.Icon, FallbackValue={x:Null}}" />
@@ -217,24 +307,24 @@
 
         <!-- Processo em destaque: maior uso relativo. A barra só existe quando há denominador definido. -->
         <DataTemplate x:Key="HighlightCard">
-            <Button Click="OpenInsight" Style="{StaticResource CardButton}" Margin="0,0,10,10" MinHeight="150"
-                    ToolTip="{loc:Loc ProcessMonitor.ViewDetails}" Focusable="{Binding HasRow}"
-                    AutomationProperties.Name="{Binding Label}" AutomationProperties.HelpText="{Binding Value}">
+            <Button Click="OpenInsight" Style="{StaticResource CardButton}" Margin="0,0,8,8"
+                    ToolTip="{Binding Explanation}" Focusable="{Binding HasRow}"
+                    AutomationProperties.Name="{Binding Label}" AutomationProperties.HelpText="{Binding Help}">
                 <StackPanel>
                     <DockPanel>
-                        <c:WcSymbol x:Name="Symbol" DockPanel.Dock="Left" Kind="{Binding Symbol}" AccentKey="{Binding Accent}" Width="20" Height="20" Margin="0,0,7,0" />
-                        <TextBlock x:Name="Glyph" DockPanel.Dock="Left" Style="{StaticResource IconText}" Text="{Binding Glyph}" FontSize="15" Margin="0,0,7,0"
+                        <c:HardwareGlyph x:Name="Symbol" DockPanel.Dock="Left" Kind="{Binding Symbol}" AccentKey="{Binding Accent}" Width="28" Height="28" Margin="-2,0,7,0" />
+                        <TextBlock x:Name="Glyph" DockPanel.Dock="Left" Style="{StaticResource IconText}" Text="{Binding Glyph}" FontSize="17" Margin="2,0,9,0"
                                    v:Accent.Key="{Binding Accent}" Visibility="Collapsed" />
-                        <TextBlock Text="{Binding Label}" Style="{StaticResource LabelText}" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding Label}" Style="{StaticResource LabelText}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
                     </DockPanel>
-                    <DockPanel Margin="0,8,0,0">
-                        <ContentControl DockPanel.Dock="Left" Margin="0,0,9,0" Content="{Binding}" ContentTemplate="{StaticResource ProcessIconSlot}" />
+                    <DockPanel Margin="0,6,0,0">
+                        <ContentControl DockPanel.Dock="Left" Margin="0,0,9,0" VerticalAlignment="Center" Content="{Binding}" ContentTemplate="{StaticResource ProcessIconSlot}" />
                         <StackPanel>
-                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="14" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}" />
-                            <TextBlock Text="{Binding Amount}" FontSize="20" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular" />
+                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="13" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}" />
+                            <TextBlock Text="{Binding Amount}" FontSize="20" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular" TextWrapping="Wrap" />
                         </StackPanel>
                     </DockPanel>
-                    <StackPanel Margin="0,6,0,0">
+                    <StackPanel Margin="0,4,0,0">
                         <StackPanel.Style>
                             <Style TargetType="StackPanel">
                                 <Style.Triggers>
@@ -244,23 +334,11 @@
                                 </Style.Triggers>
                             </Style>
                         </StackPanel.Style>
-                        <ProgressBar Style="{StaticResource SlimBar}" Height="5" Maximum="1" Value="{Binding Fraction, Mode=OneWay, TargetNullValue=0}"
+                        <ProgressBar Style="{StaticResource SlimBar}" Height="4" Maximum="1" Value="{Binding Fraction, Mode=OneWay, TargetNullValue=0}"
                                      v:Accent.Key="{Binding Accent}" />
-                        <TextBlock Text="{Binding Denominator}" Style="{StaticResource Muted}" Margin="0,2,0,0" />
+                        <TextBlock Text="{Binding Denominator}" Style="{StaticResource CardLine}" Margin="0,2,0,0" />
                     </StackPanel>
-                    <TextBlock Text="{Binding Explanation}" Style="{StaticResource Muted}" Margin="0,6,0,0" />
-                    <Border HorizontalAlignment="Left" Margin="0,8,0,0">
-                        <Border.Style>
-                            <Style TargetType="Border" BasedOn="{StaticResource Chip}">
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding Badge}" Value="{x:Null}">
-                                        <Setter Property="Visibility" Value="Collapsed" />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </Border.Style>
-                        <TextBlock Text="{Binding Badge}" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
-                    </Border>
+                    <TextBlock Text="{Binding Badge}" Style="{StaticResource ShownWhenText}" FontSize="11" Margin="0,4,0,0" />
                 </StackPanel>
             </Button>
             <DataTemplate.Triggers>
@@ -409,91 +487,33 @@
             <TabItem Header="{loc:Loc ProcessMonitor.Overview}">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                     <StackPanel Margin="4,8,4,4">
-                        <ItemsControl ItemsSource="{Binding Metrics}">
+                        <ItemsControl ItemsSource="{Binding Metrics}" ItemTemplate="{StaticResource MetricCard}">
                             <ItemsControl.ItemsPanel>
-                                <ItemsPanelTemplate><h:TileGrid MinItemWidth="178" FillLastRow="True" /></ItemsPanelTemplate>
+                                <ItemsPanelTemplate><h:TileGrid MinItemWidth="208" FillLastRow="True" NoOrphan="True" /></ItemsPanelTemplate>
                             </ItemsControl.ItemsPanel>
                             <ItemsControl.ItemContainerStyle>
                                 <Style TargetType="ContentPresenter">
                                     <Setter Property="Visibility" Value="{Binding Shown, Converter={StaticResource BoolToVis}}" />
                                 </Style>
                             </ItemsControl.ItemContainerStyle>
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Grid Margin="0,0,10,10">
-                                    <Border Style="{StaticResource CardPanel}" MinHeight="168">
-                                        <StackPanel>
-                                            <DockPanel>
-                                                <c:WcSymbol DockPanel.Dock="Left" Kind="{Binding Symbol}" AccentKey="{Binding Accent}" Width="20" Height="20" Margin="0,0,7,0" />
-                                                <TextBlock Text="{Binding Label}" Style="{StaticResource LabelText}" TextWrapping="Wrap" />
-                                            </DockPanel>
-                                            <TextBlock Text="{Binding Value}" TextWrapping="Wrap" Margin="0,4,0,0" Typography.NumeralAlignment="Tabular">
-                                                <TextBlock.Style>
-                                                    <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
-                                                        <Setter Property="FontSize" Value="24" />
-                                                        <Setter Property="FontWeight" Value="SemiBold" />
-                                                        <Style.Triggers>
-                                                            <DataTrigger Binding="{Binding HasPercentScale}" Value="False">
-                                                                <Setter Property="FontSize" Value="16" />
-                                                            </DataTrigger>
-                                                            <DataTrigger Binding="{Binding Available}" Value="False">
-                                                                <Setter Property="FontSize" Value="16" />
-                                                                <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
-                                                            </DataTrigger>
-                                                        </Style.Triggers>
-                                                    </Style>
-                                                </TextBlock.Style>
-                                            </TextBlock>
-                                            <v:ProcessChart Values="{Binding Samples}" Height="58" Margin="0,6,0,4" ShowScale="True" Visibility="{Binding HasPercentScale, Converter={StaticResource BoolToVis}}" v:Accent.Key="{Binding Accent}"
-                                                            AutomationProperties.Name="{Binding Label}" AutomationProperties.ItemStatus="{Binding Value}" />
-                                            <TextBlock Text="{Binding Summary}" TextWrapping="Wrap">
-                                                <TextBlock.Style>
-                                                    <Style TargetType="TextBlock" BasedOn="{StaticResource ShownWhenText}">
-                                                        <Setter Property="FontSize" Value="11" />
-                                                        <Style.Triggers>
-                                                            <DataTrigger Binding="{Binding HasPercentScale}" Value="False">
-                                                                <Setter Property="FontSize" Value="16" />
-                                                                <Setter Property="FontWeight" Value="SemiBold" />
-                                                            </DataTrigger>
-                                                        </Style.Triggers>
-                                                    </Style>
-                                                </TextBlock.Style>
-                                            </TextBlock>
-                                            <TextBlock Text="{Binding Context}" Style="{StaticResource Muted}" Margin="0,2,0,0" />
-                                            <TextBlock x:Name="SeriesNote" Text="{Binding SeriesNote}" Style="{StaticResource ShownWhenText}" FontSize="11" TextWrapping="Wrap" Margin="0,2,0,0" />
-                                        </StackPanel>
-                                    </Border>
-                                    <Button Click="OpenChart" ToolTip="{loc:Loc ProcessMonitor.ExpandChart}"
-                                            AutomationProperties.Name="{Binding ExpandName}" FocusVisualStyle="{StaticResource FocusRing}"
-                                            Visibility="{Binding HasPercentScale, Converter={StaticResource BoolToVis}}"
-                                            HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" Cursor="Hand">
-                                        <Button.Template>
-                                            <ControlTemplate TargetType="Button">
-                                                <Border x:Name="hit" Background="Transparent" BorderBrush="Transparent" BorderThickness="2" CornerRadius="{StaticResource RadiusLg}">
-                                                    <TextBlock Text="&#xE740;" Style="{StaticResource IconText}" FontSize="12" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,12,12,0" Foreground="{DynamicResource TextSecondaryBrush}" />
-                                                </Border>
-                                                <ControlTemplate.Triggers>
-                                                    <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="hit" Property="BorderBrush" Value="{DynamicResource AccentBrush}" /></Trigger>
-                                                    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="hit" Property="BorderBrush" Value="{DynamicResource BorderStrongBrush}" /></Trigger>
-                                                </ControlTemplate.Triggers>
-                                            </ControlTemplate>
-                                        </Button.Template>
-                                    </Button>
-                                    </Grid>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
                         </ItemsControl>
-                        <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
-                            <TextBlock Text="{loc:Loc ProcessMonitor.Uptime}" Style="{StaticResource CaptionText}" Margin="0,0,7,0" />
-                            <TextBlock Text="{Binding Uptime}" Style="{StaticResource CaptionText}" Typography.NumeralAlignment="Tabular" />
-                            <TextBlock Text="{loc:Loc ProcessMonitor.Scale}" Style="{StaticResource CaptionText}" Margin="16,0,0,0" />
-                        </StackPanel>
-                        <TextBlock Text="{loc:Loc ProcessMonitor.Highlights}" FontWeight="SemiBold" FontSize="16" />
-                        <TextBlock Text="{loc:Loc ProcessMonitor.HighlightHint}" Style="{StaticResource Muted}" Margin="0,2,0,10" />
+                        <DockPanel Margin="0,4,8,6">
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                <TextBlock Text="{loc:Loc ProcessMonitor.Uptime}" Style="{StaticResource CaptionText}" Margin="0,0,7,0" />
+                                <TextBlock Text="{Binding Uptime}" Style="{StaticResource CaptionText}" Typography.NumeralAlignment="Tabular" />
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="{loc:Loc ProcessMonitor.Highlights}" FontWeight="SemiBold" FontSize="16" />
+                                <TextBlock x:Name="HighlightHintMark" Text="&#xE946;" Style="{StaticResource IconText}" FontSize="13" Margin="8,0,0,0" VerticalAlignment="Center"
+                                           Foreground="{DynamicResource TextSecondaryBrush}" Background="Transparent" Focusable="True"
+                                           FocusVisualStyle="{StaticResource FocusRing}" ToolTip="{loc:Loc ProcessMonitor.HighlightHint}"
+                                           AutomationProperties.Name="{loc:Loc ProcessMonitor.HighlightHint}" />
+                            </StackPanel>
+                        </DockPanel>
                         <ItemsControl ItemsSource="{Binding Highlights}" ItemTemplate="{StaticResource HighlightCard}"
                                       KeyboardNavigation.TabNavigation="Continue">
                             <ItemsControl.ItemsPanel>
-                                <ItemsPanelTemplate><h:TileGrid MinItemWidth="246" FillLastRow="True" /></ItemsPanelTemplate>
+                                <ItemsPanelTemplate><h:TileGrid MinItemWidth="196" FillLastRow="True" /></ItemsPanelTemplate>
                             </ItemsControl.ItemsPanel>
                         </ItemsControl>
                         <StackPanel Margin="0,0,0,8">

@@ -9213,6 +9213,8 @@ Carpeta sugerida
   <data name="Benchmark.Component.Measured" xml:space="preserve">
     <value>Medido el {0}</value>
   </data>
+  <data name="Benchmark.Card.Points" xml:space="preserve"><value>pts</value></data>
+  <data name="Benchmark.Card.Running" xml:space="preserve"><value>En curso</value></data>
   <data name="Benchmark.RunFull" xml:space="preserve">
     <value>Ejecutar evaluación completa</value>
   </data>
@@ -12480,9 +12482,6 @@ La valoración no indica el rendimiento en juegos concretos ni identifica cuello
   </data>
   <data name="ProcessMonitor.SearchHint" xml:space="preserve">
     <value>Buscar por nombre o PID</value>
-  </data>
-  <data name="ProcessMonitor.Scale" xml:space="preserve">
-    <value>Escala de 0 a 100 %</value>
   </data>
   <data name="Optimization.Games" xml:space="preserve">
     <value>Juegos</value>
@@ -16557,4 +16556,17 @@ Se seleccionarán {1} elemento(s) elegible(s) con asociación no concluyente o d
   <data name="Maintenance.Result.ViewLog" xml:space="preserve"><value>Ver registro detallado</value></data>
   <data name="Maintenance.Result.Timing" xml:space="preserve"><value>Finalizó a las {0:HH:mm} · Tiempo de ejecución: {1}</value></data>
   <data name="Maintenance.Quiet" xml:space="preserve"><value>La herramienta sigue en ejecución. Sin mensajes nuevos desde hace {0}.</value></data>
+  <data name="ProcessMonitor.Card.AvgPeak" xml:space="preserve"><value>Media {0} · Máximo {1}</value></data>
+  <data name="ProcessMonitor.Card.MemoryUsed" xml:space="preserve"><value>En uso</value></data>
+  <data name="ProcessMonitor.Card.MemoryOf" xml:space="preserve"><value>de {0}</value></data>
+  <data name="ProcessMonitor.Card.MemoryFree" xml:space="preserve"><value>{0} disponibles</value></data>
+  <data name="ProcessMonitor.Card.Vram" xml:space="preserve"><value>VRAM {0}</value></data>
+  <data name="ProcessMonitor.Card.Read" xml:space="preserve"><value>Lectura {0}</value></data>
+  <data name="ProcessMonitor.Card.Write" xml:space="preserve"><value>Escritura {0}</value></data>
+  <data name="ProcessMonitor.Card.Received" xml:space="preserve"><value>Recibido</value></data>
+  <data name="ProcessMonitor.Card.Sent" xml:space="preserve"><value>Envío {0}</value></data>
+  <data name="ProcessMonitor.Card.Total" xml:space="preserve"><value>Total {0}</value></data>
+  <data name="ProcessMonitor.Card.NetworkLegend" xml:space="preserve"><value>Continua: recibido · Discontinua: enviado</value></data>
+  <data name="ProcessMonitor.Card.Rates" xml:space="preserve"><value>Recibido {0} · Enviado {1}</value></data>
+  <data name="ProcessMonitor.Card.Max" xml:space="preserve"><value>máx. {0}</value></data>
 </root>

@@ -50,25 +50,12 @@ internal static partial class Program
         using var bindingLog = new System.Diagnostics.TextWriterTraceListener(Path.Combine(directory, tag + "-binding.log"));
         System.Diagnostics.PresentationTraceSources.DataBindingSource.Listeners.Add(bindingLog);
         System.Diagnostics.PresentationTraceSources.DataBindingSource.Switch.Level = System.Diagnostics.SourceLevels.Warning;
-        for (var i = 16; i >= 0; i--)
+        if (Args.ContainsKey("overview-perf"))
         {
-            var at = now.AddSeconds(-i);
-            // Two missing readings in the middle of the CPU series: the chart must show a gap, not an interpolated line.
-            var cpu = new SensorGroup("cpu/system", "CPU",
-                i is 8 or 9 ? [] : [Read("cpu/system", "Message.TotalUtilization", 32 + i % 7 * 3, "%", at)]);
-            var gpu = new SensorGroup("gpu/fixture", "Fixture GPU",
-                [Read("gpu/fixture", "Message.GPUUtilization", 20 + i % 6 * 4, "%", at),
-                 Read("gpu/fixture", "Message.ReportedVRAMUsage", 2300d * 1024 * 1024, "B", at)]);
-            var disk = new SensorGroup("disk/fixture", "Fixture disk",
-                [Read("disk/fixture", "Sensors.DiskActive", 10 + i % 5 * 10, "%", at)]);
-            model.ApplySensor(new(at, [cpu, gpu, disk], [])
-            {
-                Memory = new(new(32UL << 30, 3UL << 30, 91), at),
-                ProcessGpu = new(at, new Dictionary<int, double> { [samples[0].Id.Pid] = 42 },
-                    new Dictionary<int, ProcessGpuMemory> { [samples[0].Id.Pid] = new(224UL << 20, 32UL << 20) }),
-            });
-            model.Apply(new(at, i, samples, true));
+            await MeasureOverviewAsync(window, vm, directory, tag, samples);
+            return;
         }
+        for (var i = 59; i >= 0; i--) FeedOverview(model, samples, now.AddSeconds(-i), i);
         await Capture("01-overview");
         var overview = Find<ScrollViewer>(window, viewer => viewer.Content is StackPanel panel &&
             panel.Children.OfType<ItemsControl>().Count() == 2);
@@ -212,6 +199,112 @@ internal static partial class Program
         }
 
         void Navigate(ViewModelBase target) => vm.NavItems.Single(item => ReferenceEquals(item.ViewModel, target)).IsSelected = true;
+    }
+
+    /// <summary>One synthetic reading of every card. The same data feeds the captures and the before/after measurement.</summary>
+    private static void FeedOverview(ProcessMonitorViewModel model, MonitorSample[] samples, DateTimeOffset at, int i)
+    {
+        // Two missing readings in the middle of the CPU series: the chart must show a gap, not an interpolated line.
+        var cpu = new SensorGroup("cpu/system", "CPU",
+            i is 8 or 9 ? [] : [Read("cpu/system", "Message.TotalUtilization", 32 + i % 7 * 3, "%", at)]);
+        var thermal = new SensorGroup("cpu/temperature/fixture", "CPU · Fixture Processor 8-Core",
+            [HardwareReading.Create("cpu/temperature/fixture", "Temperature", 52d + i % 4, CpuTemperatureSensors.Source, at, "°C")]);
+        var gpu = new SensorGroup("gpu/fixture", "Fixture GPU",
+            [Read("gpu/fixture", "Message.GPUUtilization", 20 + i % 6 * 4, "%", at),
+             Read("gpu/fixture", "Message.GPUTemperature", 47 + i % 3, "°C", at),
+             Read("gpu/fixture", "Message.ReportedVRAMUsage", 2300d * 1024 * 1024, "B", at)]);
+        var disk = new SensorGroup("disk/fixture", "Fixture NVMe SSD 1 TB",
+            [Read("disk/fixture", "Sensors.DiskActive", 10 + i % 5 * 10, "%", at),
+             Read("disk/fixture", "Sensors.DiskRead", (12 + i % 9) * 1048576d, "B/s", at),
+             Read("disk/fixture", "Sensors.DiskWrite", (3 + i % 4) * 1048576d, "B/s", at)]);
+        model.ApplySensor(new(at, [cpu, thermal, gpu, disk], [])
+        {
+            Memory = new(new(32UL << 30, (ulong)(12 - i % 3) << 30, (uint)(62 + i % 3 * 3)), at),
+            ProcessGpu = new(at, new Dictionary<int, double> { [samples[0].Id.Pid] = 42 },
+                new Dictionary<int, ProcessGpuMemory> { [samples[0].Id.Pid] = new(224UL << 20, 32UL << 20) }),
+        });
+        Set("_networkRate", ((double Received, double Sent)?)((4 + i % 11 * 1.7) * 1048576, (0.4 + i % 5 * 0.3) * 1048576));
+        Set("_networkAt", (DateTimeOffset?)at);
+        model.Apply(new(at, at.ToUnixTimeMilliseconds(), samples, true));
+
+        // Network counters are read from the machine in the app; the harness injects a rate so no real traffic is shown.
+        void Set(string field, object value) => typeof(ProcessMonitorViewModel)
+            .GetField(field, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)?.SetValue(model, value);
+    }
+
+    private static async Task MeasureOverviewAsync(MainWindow window, MainViewModel vm, string directory, string tag, MonitorSample[] samples)
+    {
+        var model = vm.ProcessMonitor;
+        using var process = Process.GetCurrentProcess();
+        var now = DateTimeOffset.UtcNow;
+        var tick = 0;
+        void Feed() => FeedOverview(model, samples, now.AddSeconds(++tick), tick);
+        void Go(ViewModelBase target) => vm.NavItems.Single(item => ReferenceEquals(item.ViewModel, target)).IsSelected = true;
+        async Task<double> Step(Action action)
+        {
+            var start = Stopwatch.GetTimestamp();
+            action();
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            window.UpdateLayout();
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            return Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+        }
+
+        await Step(() => Go(vm.Settings));
+        var first = await Step(() => { Go(model); Feed(); });
+        for (var i = 0; i < 60; i++) await Step(Feed);
+        var reopen = new List<double>();
+        for (var i = 0; i < 15; i++)
+        {
+            await Step(() => Go(vm.Settings));
+            reopen.Add(await Step(() => Go(model)));
+        }
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+        var allocated = GC.GetTotalAllocatedBytes(true);
+        var cpu = process.TotalProcessorTime;
+        var updates = new List<double>();
+        for (var i = 0; i < 300; i++) updates.Add(await Step(Feed));
+        var allocatedPerUpdate = (GC.GetTotalAllocatedBytes(true) - allocated) / 1024d / updates.Count;
+        process.Refresh();
+        var cpuPerUpdate = (process.TotalProcessorTime - cpu).TotalMilliseconds / updates.Count;
+        // The same readings again: nothing changed, so nothing should be rebuilt or redrawn.
+        allocated = GC.GetTotalAllocatedBytes(true);
+        var unchanged = new List<double>();
+        for (var i = 0; i < 100; i++)
+            unchanged.Add(await Step(() => FeedOverview(model, samples, now.AddSeconds(tick), tick)));
+        var allocatedUnchanged = (GC.GetTotalAllocatedBytes(true) - allocated) / 1024d / unchanged.Count;
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+        process.Refresh();
+        updates.Sort();
+        reopen.Sort();
+        unchanged.Sort();
+        var result = new
+        {
+            firstOpenMs = first,
+            reopenMedianMs = reopen[reopen.Count / 2],
+            updateMedianMs = updates[updates.Count / 2],
+            updateP95Ms = updates[(int)(updates.Count * .95)],
+            allocatedKiBPerUpdate = allocatedPerUpdate,
+            cpuMsPerUpdate = cpuPerUpdate,
+            unchangedMedianMs = unchanged[unchanged.Count / 2],
+            allocatedKiBPerUnchanged = allocatedUnchanged,
+            visuals = CountVisuals(window),
+            privateMiB = process.PrivateMemorySize64 / 1048576d,
+            managedMiB = GC.GetTotalMemory(false) / 1048576d,
+            handles = process.HandleCount
+        };
+        File.WriteAllText(Path.Combine(directory, tag + "-overview.json"), JsonSerializer.Serialize(result, new JsonSerializerOptions { WriteIndented = true }));
+
+        static int CountVisuals(DependencyObject root)
+        {
+            var count = 1;
+            for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++) count += CountVisuals(VisualTreeHelper.GetChild(root, i));
+            return count;
+        }
     }
 
     private static HardwareReading Read(string id, string key, double value, string unit, DateTimeOffset at) =>
