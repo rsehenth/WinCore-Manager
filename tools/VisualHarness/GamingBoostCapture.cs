@@ -29,7 +29,61 @@ internal static partial class Program
         sp.GetRequiredService<ISettingsService>(), sp.GetRequiredService<IHistoryService>(), sp.GetRequiredService<IExternalNavigation>(),
         new GameLocator { SteamRoots = () => _gamingBoostSteam is { } steam ? [steam] : [], OtherRecords = () => [] }, new PhysXRuntime { InstalledCore = _ => null, IsGpuSelected = () => true },
         GamingBoostFixtureIntegration(), new FixtureGamingSystem(), new GameSessionManager(new FixtureGamingSystem(), GamingBoostFixtureIntegration(),
-            sp.GetRequiredService<ISettingsService>().DataDirectory)));
+            sp.GetRequiredService<ISettingsService>().DataDirectory),
+        new CaptureManager(new FixtureFrames(), new(sp.GetRequiredService<ISettingsService>().DataDirectory), GamingBoostFixtureIntegration()) { ReadEnvironment = (_, path) => FixtureEnvironment(path), IsGone = _ => false }));
+
+    private static CaptureEnvironment FixtureEnvironment(string path) => new()
+    {
+        Executable = Path.GetFileName(path), GameVersion = "1.4.2", Cpu = "Fixture CPU 8-Core", Gpu = "Fixture GPU 12 GB", GpuDriver = "32.0.15.7000", GpuMemory = 12e9, Memory = 32e9,
+        Windows = "Windows 11 25H2 (26300)", WindowSize = "2560 × 1440", RefreshRate = 144,
+    };
+
+    /// <summary>Artificial frames for the live view: a wave around 110 FPS in real time.</summary>
+    private sealed class FixtureFrames : IFrameSource
+    {
+        public bool NeedsApproval => true;
+        public async Task<FrameSourceResult> RunAsync(ProcessIdentity target, TimeSpan limit, FrameBytes receive, Action started, CancellationToken stop)
+        {
+            started();
+            receive("Application,ProcessID,SwapChainAddress,PresentRuntime,SyncInterval,AllowsTearing,PresentMode,TimeInQPC,MsBetweenPresents,MsBetweenDisplayChange,MsCPUBusy,MsGPUBusy\n"u8);
+            var time = Stopwatch.GetTimestamp();
+            for (var frame = 0; !stop.IsCancellationRequested; frame++)
+            {
+                var ms = FixtureFrameTime(frame, 9);
+                time += (long)(ms * Stopwatch.Frequency / 1000);
+                receive(Encoding.ASCII.GetBytes(string.Create(System.Globalization.CultureInfo.InvariantCulture, $"game.exe,{target.Pid},0x10,DXGI,0,1,Hardware: Independent Flip,{time},{ms:F4},{ms:F4},{ms * 0.5:F4},{ms * 0.96:F4}\n")));
+                if (Stopwatch.GetTimestamp() < time) await Task.Delay(Stopwatch.GetElapsedTime(Stopwatch.GetTimestamp(), time)).ConfigureAwait(false);
+            }
+            return new(FrameSourceOutcome.Completed);
+        }
+    }
+
+    private static double FixtureFrameTime(int frame, double center) => center + Math.Sin(frame / 220d) * center * 0.12 + frame * 7919 % 13 * 0.05 + (frame % 900 == 899 ? center * 2.4 : 0);
+
+    /// <summary>Artificial captures of one game: three before and three after, and one that a limiter held.</summary>
+    private static void SaveFixtureCaptures(CaptureStore store, LibraryGame game)
+    {
+        for (var index = 0; index < 7; index++)
+        {
+            var (after, capped) = (index is >= 3 and < 6, index == 6);
+            var center = capped ? 16.67 : after ? 8.2 + index * 0.03 : 9.4 + index * 0.04;
+            var frames = new List<FrameSample>();
+            for (double time = 0; time < 60;)
+            {
+                var ms = (float)(capped ? 16.6667 + (frames.Count % 2 == 0 ? 0.1 : -0.1) : FixtureFrameTime(frames.Count, center));
+                frames.Add(new(time += ms / 1000d, ms, ms, ms * 0.5f, ms * (capped ? 0.45f : 0.96f), 0, true));
+            }
+            var metrics = FrameMetrics.From(frames, 0)!;
+            var system = new SystemReading { CpuLoad = 41, BusiestCore = 74, CpuClock = 4700, CpuTemperature = 68, GpuLoad = capped ? 48 : 97, GpuClock = 2610, GpuTemperature = 71, GpuPower = 214, GpuMemoryUsed = 7.6e9, MemoryLoad = 52, MemoryAvailable = 15e9, MemoryLow = false, DiskActive = 3, DiskRate = 2e6, GameFileRate = 1e6 };
+            store.Save(new()
+            {
+                Id = Guid.NewGuid(), Session = Guid.NewGuid(), GameId = game.Id, Game = game.Name, Profile = after ? "Noite" : "Padrão", Started = DateTimeOffset.Now.AddMinutes(-90 + index * 9), State = CaptureState.Completed, RequestedSeconds = 60,
+                Conditions = new() { Scenario = "Benchmark", Resolution = "2560 × 1440", GraphicsSettings = "Ultra", VSync = VSyncSetting.Off, FpsLimit = capped ? 60 : null },
+                Environment = FixtureEnvironment(game.Executable!), Runtime = "DXGI", PresentMode = "Hardware: Independent Flip", Metrics = metrics,
+                Seconds = CaptureManager.SecondsOf(frames, [.. Enumerable.Range(0, 61).Select(second => (second + 0.5, system))]), Distribution = FrameMetrics.Distribution(frames, metrics),
+            }, frames);
+        }
+    }
 
     /// <summary>Shows a session on screen without touching a power plan, a process or a store.</summary>
     private sealed class FixtureGamingSystem : IGamingSystem
@@ -129,11 +183,12 @@ internal static partial class Program
             page.StartSessionCommand.Execute(null);
             await Task.Delay(1500);
             await Tab(0, "session");
+            await CapturePerformanceAsync(window, page, directory, tag, scale);
             page.EndSessions();
             while (page.HasActiveSession) await Task.Delay(50);
             await Tab(0, "session-ended");
-            await Tab(4, "history");
-            await Tab(3, "unhobblex");
+            await Tab(GamingBoostViewModel.HistoryTab, "history");
+            await Tab(GamingBoostViewModel.UnhobbleXTab, "unhobblex");
             var scroll = Descendant<ScrollViewer>(Descendant<UnhobbleXView>(view));
 
             var integration = GamingBoostFixtureIntegration();
@@ -180,6 +235,47 @@ internal static partial class Program
             await page.RunActionCommand.ExecuteAsync(page.Games[1]);
         }
         finally { Directory.Delete(root, recursive: true); }
+    }
+
+    /// <summary>The Performance, Comparison and Bottleneck tabs, from the first visit to a running capture.</summary>
+    private static async Task CapturePerformanceAsync(MainWindow window, GamingBoostViewModel page, string directory, string tag, double scale)
+    {
+        var performance = page.Performance;
+        var content = (FrameworkElement)window.Content;
+        async Task Pages<T>(int tab, string name) where T : FrameworkElement
+        {
+            page.SelectedTab = tab;
+            await Settle(700);
+            var scroll = Descendant<ScrollViewer>(Descendant<T>(window));
+            scroll.ScrollToTop();
+            await Settle(250);
+            for (var part = 1; ; part++)
+            {
+                Shot(content, Path.Combine(directory, $"{tag}-{name}-{part}.png"), scale);
+                if (scroll.VerticalOffset >= scroll.ScrollableHeight - 1) break;
+                scroll.ScrollToVerticalOffset(scroll.VerticalOffset + scroll.ViewportHeight * 0.85);
+                await Settle(250);
+            }
+        }
+
+        SaveFixtureCaptures(performance.Captures.Store, page.SelectedGame!.Game);
+        page.SelectedTab = GamingBoostViewModel.PerformanceTab;
+        await performance.Loading!;
+        performance.Delay = performance.Delays[0];
+        performance.StartCaptureCommand.Execute(null);
+        await Task.Delay(6000);
+        page.SelectedTab = GamingBoostViewModel.PerformanceTab;
+        await Settle(600);
+        Shot(content, Path.Combine(directory, $"{tag}-capturing.png"), scale);
+        performance.CancelCaptureCommand.Execute(null);
+        while (performance.IsCapturing) await Task.Delay(50);
+        performance.SelectedCapture = performance.Rows[1];
+        await Pages<PerformanceView>(GamingBoostViewModel.PerformanceTab, "performance");
+        foreach (var row in performance.Rows.Skip(1).Take(3)) row.IsAfter = true;
+        foreach (var row in performance.Rows.Skip(4)) row.IsBefore = true;
+        await performance.SaveComparisonCommand.ExecuteAsync(null);
+        await Pages<ComparisonView>(GamingBoostViewModel.ComparisonTab, "comparison");
+        await Pages<DiagnosisView>(GamingBoostViewModel.DiagnosisTab, "diagnosis");
     }
 
     private static async Task ProfileGamingBoostAsync(MainViewModel main, string directory)
@@ -235,7 +331,7 @@ internal static partial class Program
         var refresh = Stopwatch.StartNew();
         await page.RefreshCommand.ExecuteAsync(null);
         lines.Add($"manual-refresh-ms\t{refresh.Elapsed.TotalMilliseconds:F1}");
-        for (var tab = 1; tab < 5; tab++)
+        for (var tab = 1; tab < 8; tab++)
         {
             var clock = Stopwatch.StartNew();
             page.SelectedTab = tab;
