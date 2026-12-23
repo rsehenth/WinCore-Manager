@@ -25,7 +25,7 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <HeaderedContentControl Style="{StaticResource PageHeader}" Tag="{StaticResource Art.gpu}" Margin="0,0,0,12">
+        <HeaderedContentControl Style="{StaticResource PageHeader}" Tag="{Binding Activity}" Margin="0,0,0,12">
             <HeaderedContentControl.Header>
                 <StackPanel>
                     <TextBlock Text="{loc:Loc GamingBoost.Title}" Style="{StaticResource PageTitleText}" TextWrapping="Wrap"

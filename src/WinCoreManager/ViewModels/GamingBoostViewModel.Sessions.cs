@@ -140,6 +140,7 @@ public sealed partial class GamingBoostViewModel
         Performance.RefreshSessions(Sessions);
         OnPropertyChanged(nameof(HasSession));
         OnPropertyChanged(nameof(HasActiveSession));
+        SyncActivity();
         OnPropertyChanged(nameof(NeedsRecovery));
         OnPropertyChanged(nameof(RecoveryText));
         StartSessionCommand.NotifyCanExecuteChanged();

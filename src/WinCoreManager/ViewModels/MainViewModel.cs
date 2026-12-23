@@ -163,7 +163,7 @@ public partial class MainViewModel : ObservableObject
                 new(LocalizationService.Source("Functional.Privacy"), "Art.privacy_security", privacy, false, OnNavSelected));
         if (gamingBoost is not null)
             navigation.Insert(navigation.FindIndex(item => item.ViewModel == Essentials),
-                new(LocalizationService.Source("GamingBoost.Title"), "Art.gpu", gamingBoost, false, OnNavSelected));
+                new(LocalizationService.Source("GamingBoost.Title"), "Art.gaming", gamingBoost, false, OnNavSelected));
         if (network is not null)
             navigation.Insert(navigation.FindIndex(item => item.ViewModel == Essentials),
                 new(LocalizationService.Source("Navigation.NetworkInternet"), "Art.network", network, false, OnNavSelected));

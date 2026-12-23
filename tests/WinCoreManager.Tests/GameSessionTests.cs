@@ -456,12 +456,14 @@ public sealed class GameSessionTests : IDisposable
         await Until(() => session.Session.State == SessionState.Running && page.IsClockRunning);
         Assert.False(page.StartSessionCommand.CanExecute(null));
         Assert.False(page.RemoveGameCommand.CanExecute(null));
+        Assert.Equal(ModuleActivity.Working, page.Activity.Value); // the menu icon moves while a session runs
         page.SetActive(false);
         Assert.False(page.IsClockRunning);
         await Task.Delay(1100);
         process.Exit();
         await Until(() => history.Records.Count == 1);
         await page.ShutdownAsync();
+        Assert.Equal(ModuleActivity.Completed, page.Activity.Value);
 
         var record = history.Records[0];
         Assert.Equal((HistoryType.GamingBoost, HistoryStatus.Success, "Portal"), (record.Type, record.Status, record.Target));

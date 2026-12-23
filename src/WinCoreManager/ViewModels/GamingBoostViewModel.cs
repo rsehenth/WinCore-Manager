@@ -106,8 +106,9 @@ public sealed partial class GamingBoostCatalogRow(string id, string name, string
 /// waits for that one game; without a session no timer, watcher or helper process exists. This part is the UnhobbleX tab;
 /// the library, the profiles and the sessions have their own files.
 /// </summary>
-public sealed partial class GamingBoostViewModel : ViewModelBase
+public sealed partial class GamingBoostViewModel : ViewModelBase, IModuleActivitySource
 {
+    private readonly ModuleActivityRun _activity = new(ModuleIcon.Gaming);
     private readonly ISettingsService _settings;
     private readonly IHistoryService _history;
     private readonly IExternalNavigation _external;
@@ -147,6 +148,11 @@ public sealed partial class GamingBoostViewModel : ViewModelBase
     public GamePerformanceViewModel Performance { get; }
 
     public ObservableCollection<GamingBoostGameRow> Games { get; } = [];
+    public ModuleActivityTracker Activity => _activity.Tracker;
+    // A capture only exists inside a session, so the session covers it.
+    private void SyncActivity() => _activity.Sync(HasActiveSession || IsDetecting || IsChanging);
+    partial void OnIsDetectingChanged(bool value) => SyncActivity();
+    partial void OnIsChangingChanged(bool value) => SyncActivity();
     public IReadOnlyList<GamingBoostCatalogRow> Catalog { get; }
     public string ComponentText => LocalizationService.Current.Format("GamingBoost.Component.Version",
         UnhobbleXComponent.Version, UnhobbleXComponent.Commit[..7]);

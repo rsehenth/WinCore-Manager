@@ -195,7 +195,7 @@ public sealed partial class OperationNotification : ObservableObject
         NotificationModule.Benchmark => "Art.performance_settings",
         NotificationModule.Network => "Art.network",
         NotificationModule.AppCenter => "Art.central_apps",
-        NotificationModule.GamingBoost => "Art.gpu",
+        NotificationModule.GamingBoost => "Art.gaming",
         _ => "Art.dashboard",
     };
 
