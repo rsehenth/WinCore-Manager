@@ -37,6 +37,7 @@ internal static partial class Program
                 Args[key] = "";
             }
         }
+        if (Args.TryGetValue("maintenance-emit", out var rate)) return EmitMaintenanceOutput(int.Parse(rate), int.Parse(Args["seconds"]));
         if (Args.ContainsKey("update-lab")) return RunUpdateLab();
         if (Args.TryGetValue("disk-benchmark", out var count))
             return MeasureDiskScan(int.Parse(count), Args["out"]);
@@ -60,7 +61,7 @@ internal static partial class Program
         if (Args.ContainsKey("appcenter-2") || Args.ContainsKey("rc20-applogos") || Args.ContainsKey("rc22-updates-progress") ||
             Args.ContainsKey("stable-1.0.1") || Args.ContainsKey("stable-etapa05") || Args.ContainsKey("etapa04-dns") ||
             Args.ContainsKey("etapa05e-diagnostics") || Args.ContainsKey("etapa06e-design") || Args.ContainsKey("etapa07a") ||
-            Args.ContainsKey("etapa07b") || Args.ContainsKey("v111") || Args.ContainsKey("etapa04b") || Args.ContainsKey("etapa02") || Args.ContainsKey("etapa02-116") || Args.ContainsKey("etapa03-04") || Args.ContainsKey("etapa04a") || Args.ContainsKey("network-redesign"))
+            Args.ContainsKey("etapa07b") || Args.ContainsKey("v111") || Args.ContainsKey("etapa04b") || Args.ContainsKey("etapa02") || Args.ContainsKey("etapa02-116") || Args.ContainsKey("etapa03-04") || Args.ContainsKey("etapa04a") || Args.ContainsKey("network-redesign") || Args.ContainsKey("maintenance-perf") || Args.ContainsKey("maintenance-capture"))
             Args["out"] = Path.GetFullPath(Args["out"]);
         if (Args.ContainsKey("rc22-etapa16b-capture") || Args.ContainsKey("rc22-etapa16b-profile"))
         {
@@ -112,7 +113,7 @@ internal static partial class Program
                 ConfigureRc20Concurrency(services);
             if (Args.ContainsKey("rc22-widget") || Args.ContainsKey("rc22-process-monitor"))
                 services.AddSingleton<ISensorScheduler, WidgetCaptureSensors>();
-            if (Args.ContainsKey("rc20-maintenance-summary")) ConfigureRc20MaintenanceSummary(services);
+            if (Args.ContainsKey("maintenance-capture")) ConfigureMaintenanceCapture(services);
             if (Args.ContainsKey("rc20-uninstaller") || Args.ContainsKey("rc22-etapa19c")) ConfigureRc20Uninstaller(services);
             if (Args.ContainsKey("post-rc24-etapa3")) ConfigurePostRc24Etapa3(services);
             if (Args.ContainsKey("rc27-ownership")) services.AddSingleton<IResidueQuarantineService>(_ => new InMemoryCaptureQuarantine());
@@ -136,6 +137,7 @@ internal static partial class Program
             if (Args.ContainsKey("etapa07b")) ConfigureEtapa07B(services);
             if (Args.ContainsKey("network-redesign")) ConfigureEtapa06EDesign(services);
             if (Args.ContainsKey("v111")) ConfigureV111(services);
+            if (Args.ContainsKey("maintenance-perf")) ConfigureMaintenancePerf(services);
             if (Args.ContainsKey("etapa04b")) ConfigureEtapa04B(services);
         });
         app.InitializeComponent();
@@ -235,6 +237,12 @@ internal static partial class Program
         if (Args.ContainsKey("network-redesign"))
         {
             await CaptureNetworkRedesignAsync(window, vm, outDir, scale);
+            return;
+        }
+
+        if (Args.ContainsKey("maintenance-perf"))
+        {
+            await RunMaintenancePerfAsync(window, vm, outDir, tag);
             return;
         }
 
@@ -441,9 +449,9 @@ internal static partial class Program
             return;
         }
 
-        if (Args.ContainsKey("rc20-maintenance-summary"))
+        if (Args.ContainsKey("maintenance-capture"))
         {
-            await CaptureRc20MaintenanceSummaryAsync(window, vm, outDir, tag, scale);
+            await CaptureMaintenanceAsync(window, vm, outDir, tag, scale);
             return;
         }
 

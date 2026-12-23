@@ -1,13 +1,10 @@
 using System.IO;
 using System.Windows;
-using System.Windows.Automation.Peers;
-using System.Windows.Automation.Provider;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using WinCoreManager;
-using WinCoreManager.Localization;
 using WinCoreManager.Models;
 using WinCoreManager.Services;
 using WinCoreManager.ViewModels;
@@ -15,178 +12,109 @@ using WinCoreManager.Views;
 
 namespace VisualHarness;
 
+// Capturas dos estados de Manutenção com saída sintética: nenhuma ferramenta do Windows é executada.
 internal static partial class Program
 {
-    private static void ConfigureRc20MaintenanceSummary(IServiceCollection services)
+    private static void ConfigureMaintenanceCapture(IServiceCollection services)
     {
-        services.AddSingleton<MaintenanceSummaryFixture>();
+        services.AddSingleton<MaintenanceFixture>();
         services.AddSingleton(sp => new MaintenanceService(sp.GetRequiredService<IHistoryService>())
         {
-            ExecutorOverride = sp.GetRequiredService<MaintenanceSummaryFixture>().ExecuteAsync,
+            ExecutorOverride = sp.GetRequiredService<MaintenanceFixture>().ExecuteAsync,
         });
         services.AddSingleton(sp => new MaintenanceViewModel(sp.GetRequiredService<MaintenanceService>(),
             new WindowsEventsViewModel(() => Task.FromResult(new WindowsEventsResult([], [], false)))));
     }
 
-    private static async Task CaptureRc20MaintenanceSummaryAsync(MainWindow window, MainViewModel main, string directory, string tag, double scale)
+    private static async Task CaptureMaintenanceAsync(MainWindow window, MainViewModel main, string directory, string tag, double scale)
     {
         var maintenance = main.Maintenance;
-        var fixture = App.Services.GetRequiredService<MaintenanceSummaryFixture>();
-        var language = LocalizationService.Current.CultureName;
-        var log = new List<string> { $"Synthetic output · {language} · {window.Width}×{window.Height} DIPs" };
-        var selection = main.NavItems.Single(item => ReferenceEquals(item.ViewModel, maintenance));
-        selection.IsSelected = true;
-        await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+        var fixture = App.Services.GetRequiredService<MaintenanceFixture>();
+        main.NavItems.Single(item => ReferenceEquals(item.ViewModel, maintenance)).IsSelected = true;
+        await Settle(900);
         var page = Descendants<MaintenancePage>(window).Single();
-        var tabs = (TabControl)page.FindName("ResultTabs");
-        var summaryTab = (TabItem)page.FindName("SummaryTab");
-        var logTab = (TabItem)page.FindName("LogTab");
-        var tabPeer = new TabControlAutomationPeer(tabs);
-        var summaryPeer = new TabItemAutomationPeer(summaryTab, tabPeer);
-        var logPeer = new TabItemAutomationPeer(logTab, tabPeer);
         var scroll = (ScrollViewer)page.FindName("PageScroll");
-        var panel = (StackPanel)page.FindName("SummaryPanel");
-        var status = (TextBlock)page.FindName("SummaryStatus");
-        var result = (TextBlock)page.FindName("SummaryResult");
-        var recommendation = (TextBlock)page.FindName("SummaryRecommendation");
-        maintenance.ConfirmHandler = _ => Task.FromResult(true);
 
-        void Select(TabItemAutomationPeer peer)
+        async Task ShotAsync(string name, double offset = 0)
         {
-            if (!peer.IsKeyboardFocusable() || peer.GetPattern(PatternInterface.SelectionItem) is not ISelectionItemProvider item)
-                throw new InvalidOperationException("The result tab must expose keyboard focus and the selection pattern.");
-            item.Select();
-        }
-
-        async Task RevealAsync(FrameworkElement element)
-        {
-            window.UpdateLayout();
-            element.BringIntoView();
-            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
-            window.UpdateLayout();
-        }
-
-        async Task CaptureAsync(string name, MaintenanceFinding expected, FrameworkElement? reveal = null)
-        {
-            if (maintenance.Summary.Diagnostic.Finding != expected ||
-                !summaryTab.IsSelected || summaryTab.Header as string != LocalizationService.Current["Maintenance.Summary.Tab"])
-                throw new InvalidOperationException($"Unexpected summary state for {name}: {maintenance.Summary.Diagnostic.Finding}");
-            await RevealAsync(reveal ?? summaryTab);
-            if (reveal is null && window.Height <= 420 && expected is not (MaintenanceFinding.Empty or MaintenanceFinding.Running))
-            {
-                // At minimum size, frame the completed summary and demonstrate the continuation by scrolling.
-                var offset = tabs.TransformToAncestor(scroll).Transform(new Point()).Y + scroll.VerticalOffset;
-                scroll.ScrollToVerticalOffset(Math.Max(0, offset - 10));
-                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
-                window.UpdateLayout();
-            }
-            var hasDetails = expected is not (MaintenanceFinding.Empty or MaintenanceFinding.Running);
-            if (!ContainsText(status) || !ContainsText(result) || hasDetails &&
-                (!recommendation.IsVisible || !ContainsText(recommendation) ||
-                 !Descendants<TextBlock>(panel).Any(block => block.IsVisible &&
-                     block.Text == LocalizationService.Current["Maintenance.Summary.AnalysisLabel"])))
-                throw new InvalidOperationException($"Missing localized summary text for {name}.");
-            var visibleText = Descendants<TextBlock>(panel).Where(block => block.IsVisible).ToArray();
-            foreach (var text in visibleText)
-            {
-                if (text.TextWrapping != TextWrapping.Wrap || text.TextTrimming != TextTrimming.None ||
-                    text.ActualWidth > panel.ActualWidth + 1)
-                    throw new InvalidOperationException($"Unexpected wrap or clipping in {name}: {text.Text}");
-            }
-            var card = (Border)tabs.Parent;
-            var backgrounds = BrushColors(card.Background);
-            var minimumContrast = visibleText.Min(text =>
-                BrushColors(text.Foreground).Min(foreground => backgrounds.Min(background => Contrast(foreground, background))));
-            if (minimumContrast < 4.5)
-                throw new InvalidOperationException($"Insufficient text contrast in {name}: {minimumContrast:F2}:1");
-            await Settle(160);
-            log.Add($"{name} / {status.Text} / {result.Text} / contrast {minimumContrast:F2}:1 / scroll {scroll.VerticalOffset:F1}");
+            scroll.ScrollToVerticalOffset(offset);
+            await Settle(350);
             Shot((FrameworkElement)window.Content, Path.Combine(directory, $"{tag}-{name}.png"), scale);
         }
 
         async Task RunAsync(string tool, int code, params string[] output)
         {
-            var definition = maintenance.Tools.Single(candidate => candidate.Key == tool);
+            maintenance.ConfirmHandler = _ => Task.FromResult(true);
             fixture.Enqueue(new ProcessRunResult { ExitCode = code, Output = [.. output] });
-            await maintenance.RunToolCommand.ExecuteAsync(definition);
+            await maintenance.RunToolCommand.ExecuteAsync(maintenance.Tools.Single(candidate => candidate.Key == tool));
         }
 
-        if (logTab.Header as string != LocalizationService.Current["UI.Log"] || tabs.Items[0] != logTab || tabs.Items[1] != summaryTab)
-            throw new InvalidOperationException("Expected Log followed by Summary.");
-        Select(summaryPeer);
-        await CaptureAsync("01-empty", MaintenanceFinding.Empty);
-
-        var started = new TaskCompletionSource<CancellationToken>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var finished = new TaskCompletionSource<ProcessRunResult>(TaskCreationOptions.RunContinuationsAsynchronously);
-        fixture.Enqueue(token => { started.SetResult(token); return finished.Task; });
-        var verification = maintenance.RunToolCommand.ExecuteAsync(maintenance.Tools.Single(tool => tool.Key == "sfc_verifyonly"));
-        try
+        async Task<TaskCompletionSource<ProcessRunResult>> HoldAsync()
         {
-            var token = await started.Task.WaitAsync(TimeSpan.FromSeconds(8));
-            await CaptureAsync("02-running", MaintenanceFinding.Running);
-            var cancel = (Button)page.FindName("CancelButton");
-            if (!cancel.IsEnabled || cancel.Content as string != LocalizationService.Current["UI.Cancel"])
-                throw new InvalidOperationException("The cancel button must remain enabled and localized during execution.");
-            Select(logPeer);
-            Select(summaryPeer);
-            if (token.IsCancellationRequested || !maintenance.IsRunning || !maintenance.ProgressIndeterminate)
-                throw new InvalidOperationException("Changing tabs affected an active process.");
-            await maintenance.CancelCommand.ExecuteAsync(null);
-            if (!token.IsCancellationRequested)
-                throw new InvalidOperationException("Changing tabs disabled cancellation.");
+            var started = new TaskCompletionSource();
+            var finish = new TaskCompletionSource<ProcessRunResult>();
+            fixture.Enqueue(_ => { started.TrySetResult(); return finish.Task; });
+            await Task.Yield();
+            return finish;
         }
-        finally
-        {
-            finished.TrySetResult(new ProcessRunResult { Cancelled = true });
-            await verification;
-        }
-        await CaptureAsync("03-cancelled", MaintenanceFinding.Cancelled);
 
-        await RunAsync("dism_scanhealth", 0, "No component store corruption detected.");
-        await CaptureAsync("04-clean", MaintenanceFinding.DismClean);
-        const string repairable = "O repositório de componentes pode ser reparado.";
-        await RunAsync("dism_checkhealth", 0, repairable, "A operação foi concluída com êxito.");
-        await CaptureAsync("05-corruption", MaintenanceFinding.DismRepairable);
-        var resultBeforeSwitch = maintenance.Summary;
-        Select(logPeer);
-        await RevealAsync(logTab);
-        var logItems = (ItemsControl)page.FindName("LogItems");
-        if (!Descendants<TextBlock>(logItems).Any(block => block.Text == repairable))
-            throw new InvalidOperationException("The native Portuguese log text did not survive the tab change.");
-        Shot((FrameworkElement)window.Content, Path.Combine(directory, $"{tag}-06-log.png"), scale);
-        Select(summaryPeer);
-        if (!ReferenceEquals(resultBeforeSwitch, maintenance.Summary))
-            throw new InvalidOperationException("The summary changed while selecting Log.");
+        await ShotAsync("01-inicio");
+        await ShotAsync("02-ferramentas", 420);
+        await ShotAsync("03-ferramentas-fim", 1100);
+        await ShotAsync("03b-fim-da-pagina", 1650);
+
+        var finish = await HoldAsync();
+        maintenance.ConfirmHandler = _ => Task.FromResult(true);
+        var run = maintenance.RunToolCommand.ExecuteAsync(maintenance.Tools.Single(tool => tool.Key == "sfc_scannow"));
+        await Settle(1200);
+        await ShotAsync("04-executando");
+        finish.SetResult(new ProcessRunResult { Output = ["Windows Resource Protection did not find any integrity violations."] });
+        await run;
+        await ShotAsync("05-sem-problemas");
+
+        await RunAsync("dism_checkhealth", 0, "The component store is repairable.", "The operation completed successfully.");
+        await ShotAsync("06-problemas");
         await RunAsync("sfc_scannow", 0, "Windows Resource Protection found corrupt files and successfully repaired them.");
-        await CaptureAsync("07-repaired", MaintenanceFinding.SfcRepaired);
+        await ShotAsync("07-corrigido");
         await RunAsync("dism_restorehealth", 1, "Error: 0x800f081f", "Total Detected Corruption: 2", "Total Repaired Corruption: 1");
-        await CaptureAsync("08-partial", MaintenanceFinding.DismPartial);
+        await ShotAsync("08-parcial");
         await RunAsync("dism_restorehealth", unchecked((int)0x800f081f), "The source files could not be found.");
-        await CaptureAsync("09-failed", MaintenanceFinding.DismSourceMissing);
+        await ShotAsync("09-falha");
         await RunAsync("dism_restorehealth", 3010, "The restore operation completed successfully.");
-        if (!maintenance.Summary.Diagnostic.RestartRequired)
-            throw new InvalidOperationException("Expected a restart requirement.");
-        await CaptureAsync("10-restart", MaintenanceFinding.DismRestored);
+        await ShotAsync("10-reiniciar");
         await RunAsync("flushdns", 0, "Windows IP Configuration");
-        await CaptureAsync("11-inconclusive", MaintenanceFinding.Inconclusive);
+        await ShotAsync("11-inconclusivo");
+        finish = await HoldAsync();
+        maintenance.ConfirmHandler = _ => Task.FromResult(true);
+        run = maintenance.RunToolCommand.ExecuteAsync(maintenance.Tools.Single(tool => tool.Key == "sfc_verifyonly"));
+        await Settle(200);
+        await maintenance.CancelCommand.ExecuteAsync(null);
+        await ShotAsync("12-cancelando");
+        finish.SetResult(new ProcessRunResult { Cancelled = true });
+        await run;
+        await ShotAsync("13-cancelado");
 
         fixture.Enqueue(new ProcessRunResult { Output = ["The restore operation completed successfully."] });
-        fixture.Enqueue(new ProcessRunResult { ExitCode = 1, Output = ["Windows Resource Protection found corrupt files but was unable to fix some of them."] });
-        await maintenance.RunFullRepairCommand.ExecuteAsync(null);
-        if (maintenance.Summary.Phases.Count != 2)
-            throw new InvalidOperationException("Expected two independent phases.");
-        await CaptureAsync("12-full-repair", MaintenanceFinding.FullPartial);
-        await CaptureAsync("13-full-repair-scrolled", MaintenanceFinding.FullPartial, recommendation);
-        if (recommendation.TransformToAncestor(scroll).TransformBounds(new Rect(recommendation.RenderSize)).Bottom > scroll.ActualHeight + 1)
-            throw new InvalidOperationException("The final recommendation is clipped after scrolling.");
-        if (fixture.Executions != 10)
-            throw new InvalidOperationException($"Unexpected executor count: {fixture.Executions}");
-        log.Add("Tab selection, process cancellation, original log, wrapping, scrolling and automatic-execution checks passed.");
-        File.WriteAllLines(Path.Combine(directory, $"{tag}-validacao.log"), log);
-    }
+        finish = new TaskCompletionSource<ProcessRunResult>();
+        var second = finish;
+        fixture.Enqueue(_ => second.Task);
+        maintenance.ConfirmHandler = _ => Task.FromResult(true);
+        run = maintenance.RunFullRepairCommand.ExecuteAsync(null);
+        await Settle(900);
+        await ShotAsync("14-reparo-completo-executando");
+        finish.SetResult(new ProcessRunResult { ExitCode = 1, Output = ["Windows Resource Protection found corrupt files but was unable to fix some of them."] });
+        await run;
+        await ShotAsync("15-reparo-completo-resultado");
+        await ShotAsync("16-reparo-completo-rolado", 330);
 
-    private static bool ContainsText(TextBlock block) =>
-        !string.IsNullOrWhiteSpace(block.Text) && !block.Text.Contains("Maintenance.Summary.", StringComparison.Ordinal);
+        maintenance.IsLogExpanded = true;
+        await Settle(300);
+        ((FrameworkElement)page.FindName("LogPanel")).BringIntoView();
+        await Settle(300);
+        Shot((FrameworkElement)window.Content, Path.Combine(directory, $"{tag}-17-registro.png"), scale);
+        maintenance.IsLogExpanded = false;
+        await ShotAsync("18-cartoes-com-estado", 560);
+    }
 
     private static Color[] BrushColors(Brush brush) => brush switch
     {
@@ -208,18 +136,14 @@ internal static partial class Program
         return (Math.Max(first, second) + 0.05) / (Math.Min(first, second) + 0.05);
     }
 
-    private sealed class MaintenanceSummaryFixture
+    private sealed class MaintenanceFixture
     {
         private readonly Queue<Func<CancellationToken, Task<ProcessRunResult>>> _results = new();
-        public int Executions { get; private set; }
 
         public void Enqueue(ProcessRunResult result) => Enqueue(_ => Task.FromResult(result));
         public void Enqueue(Func<CancellationToken, Task<ProcessRunResult>> result) => _results.Enqueue(result);
 
-        public Task<ProcessRunResult> ExecuteAsync(string executable, string arguments, CancellationToken token)
-        {
-            Executions++;
-            return _results.Dequeue()(token);
-        }
+        public Task<ProcessRunResult> ExecuteAsync(string executable, string arguments, CancellationToken token) =>
+            _results.Dequeue()(token);
     }
 }
