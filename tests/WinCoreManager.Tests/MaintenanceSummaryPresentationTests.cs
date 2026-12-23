@@ -1,3 +1,5 @@
+using System.Reflection;
+using System.Diagnostics;
 using System.Windows;
 using System.Windows.Automation.Peers;
 using System.Windows.Automation.Provider;
@@ -91,6 +93,12 @@ public sealed partial class StartupPresentationTests
                 await Settle(page);
                 Assert.False(Named<Border>(page, "ResultCard").IsVisible);
                 Assert.Equal("running", maintenance.Cards[scan.Key].Symbol);
+
+                // A silent tool is reported as still running, not left looking frozen.
+                typeof(MaintenanceViewModel).GetField("_lastOutputAt", BindingFlags.Instance | BindingFlags.NonPublic)!
+                    .SetValue(maintenance, Stopwatch.GetTimestamp() - 30 * Stopwatch.Frequency);
+                await Task.Delay(600);
+                Assert.Contains("continua em execução", maintenance.LastActivityText);
                 main.NavItems.First(item => item.ViewModel != maintenance).IsSelected = true;
                 await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
                 page = await OpenMaintenance();
