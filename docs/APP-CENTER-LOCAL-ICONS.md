@@ -4,7 +4,9 @@ RC.22 added 47 PNG files from `src/WinCoreManager/Assets/AppLogos/` to identify 
 Step 02 raised the set to 48 files with `marktext.png`. Step 07C of the 1.1.0 cycle added nine files, for a total of 57; in
 Step 08B, eight of them were removed for lack of documented redistribution permission and now use the category's generic icon.
 Step 08A of the 1.1.3 cycle added nine more files supplied by the project owner, bringing the set to 58 PNG files,
-including `windirstat.png`, kept under CC BY 3.0. The 1.1.7 cycle added two, for the current total of 60. The Stirling PDF
+including `windirstat.png`, kept under CC BY 3.0. The 1.1.7 cycle added two, bringing the set to 60. The 1.1.8 cycle
+removed `marktext.png` and added four logos (`markdown-core.png`, `argus.png`, `arke.png` and `prism.png`), for the current
+total of 63. The Stirling PDF
 artwork remains in a separate resource, `src/WinCoreManager/Assets/Icons/stirling_pdf.png`.
 
 The table and notes below record Step 8B. The set includes seven IDs beyond the 40 recorded in that step: `framework35`,
@@ -115,7 +117,25 @@ centering, without recoloring, distorting or redrawing the mark.
 WinGet package, so their cards open the official GitHub repository. The licenses cover the applications; the marks belong to
 their holders.
 
-## MarkText — Stable 1.0.0 Step 02
+## 1.1.8 cycle — Markdown Core, Argus, Arke and Prism Download Manager (MarkText removed)
+
+On 2026-12-23 `marktext` and `marktext.png` were removed from the App Center catalog. Four logos were retrieved directly from
+each project's official GitHub repository and normalized to 256×256 RGBA PNG without metadata, outer transparency cropped
+(alpha ≤ 8), proportional fit to 224×224 with premultiplied-alpha Lanczos resampling and centering. Vector SVGs were rendered
+at 1024×1024 with a transparent background before normalization.
+
+| ID | Official repository source | Code license | Brand / logo terms | SHA-256 of the source file | SHA-256 of the embedded PNG |
+| --- | --- | --- | --- | --- | --- |
+| `markdown-core` | `rsehenth/markdown-core` — `packages/desktop/build/icons/markdown-core.svg` | MIT | No separate trademark license file in the repository; mark belongs to the project owner. | `dd693dc7cae3608717679e8b792d128018494e1a79441503de908986a5bb779c` | `3c9264b94948b4b506bc28b3dc5ff4a133253ed4558976b52bc3cff890f7fbcf` |
+| `argus` | `Ray-lea/Argus` — `resources/logo.svg` | AGPL-3.0-or-later | No separate trademark license file in the repository; mark belongs to Argus contributors. | `b1da5581a328933040b2b160bd121af77c1e3a0db9d211cfba8a4e7349c4b7b4` | `3a155f64232cc229e556858474d91316b4608ab2a98a6235d5981d5ff7f529c3` |
+| `arke` | `Koimsurai/Arke` — `crates/app/assets/brand/arke.svg` | AGPL-3.0-only | No separate trademark license file in the repository; `NOTICE` covers code only. Mark belongs to Koimsurai. | `e722badbb8de280a87db41b7468824897374fefbdaa4d50ae24d7d951060f184` | `f6582f24913e1d56b196857b93fe37cd0a282d157796dbf6e4b9a9bef4e43d6c` |
+| `prism` | `FortoGraphy/prism-download-manager` — `app/src-tauri/icons/icon.png` (512×512) | MIT | No separate trademark license file in the repository; README notes names are trademarks of their owners. | `9c0097642126d3cfc36ffdb5b40b54b47e28f10abd680fbeebdde0c909409430` | `7fdcfae2f5b90efc00ea65f3fa4a45f949a0f26e6630e56d17d51d379ea1ba27` |
+
+`argus` uses the official WinGet package `Ray-lea.Argus`. `markdown-core`, `arke` and `prism` have no official WinGet package
+and open their respective official GitHub repositories. The software licenses above do not grant separate trademark rights;
+the embedded marks are used strictly to identify their official products in the App Center.
+
+## MarkText — removed in 1.1.8 (previously added in Stable 1.0.0 Step 02)
 
 On 2026-12-12 the owner supplied `mark-text.png` (1025×1025, RGBA). The original file was kept outside the repository; the embedded
 resource is a reduction to 256×256 with Lanczos resampling in premultiplied alpha, without metadata, without recoloring,
