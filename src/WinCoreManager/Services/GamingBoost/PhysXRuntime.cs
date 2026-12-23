@@ -1,6 +1,8 @@
 using System.Diagnostics;
 using System.IO;
+using System.Security.Principal;
 using Microsoft.Win32;
+using Microsoft.Win32.SafeHandles;
 using WinCoreManager.Services.Startup;
 
 namespace WinCoreManager.Services.GamingBoost;
@@ -44,55 +46,54 @@ internal sealed class PhysXRuntime
     }
 
     /// <summary>Copies the 32-bit core, its cooking library and its CUDA runtime out of the game's own PhysX installer.</summary>
-    internal async Task ExtractAsync(GameDefinition game, BundledPhysX bundle, string gameDirectory, string destination)
+    internal async Task ExtractAsync(GameDefinition game, BundledPhysX bundle, string gameDirectory, string destination, string temporary)
     {
-        var temporary = Directory.CreateTempSubdirectory("WinCoreGamingBoost-").FullName;
-        try
+        var package = Path.Combine(temporary, "physx.msi");
+        using (var source = OpenBundle(bundle, gameDirectory) ?? throw new GamingBoostException("GamingBoost.Error.Bundle"))
+        using (var target = new FileStream(package, FileMode.CreateNew, FileAccess.Write, FileShare.None))
         {
-            var package = Path.Combine(temporary, "physx.msi");
-            using (var source = OpenBundle(bundle, gameDirectory) ?? throw new GamingBoostException("GamingBoost.Error.Bundle"))
-            using (var target = new FileStream(package, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            source.Position = bundle.MsiOffset;
+            var buffer = new byte[1 << 16];
+            for (var left = bundle.MsiLength; left > 0;)
             {
-                source.Position = bundle.MsiOffset;
-                var buffer = new byte[1 << 16];
-                for (var left = bundle.MsiLength; left > 0;)
-                {
-                    var read = await source.ReadAsync(buffer.AsMemory(0, (int)Math.Min(buffer.Length, left)));
-                    if (read == 0) throw new GamingBoostException("GamingBoost.Error.Bundle");
-                    await target.WriteAsync(buffer.AsMemory(0, read));
-                    left -= read;
-                }
+                var read = await source.ReadAsync(buffer.AsMemory(0, (int)Math.Min(buffer.Length, left)));
+                if (read == 0) throw new GamingBoostException("GamingBoost.Error.Bundle");
+                await target.WriteAsync(buffer.AsMemory(0, read));
+                left -= read;
             }
-            var unpacked = Path.Combine(temporary, "files");
-            using (new FileStream(package, FileMode.Open, FileAccess.Read, FileShare.Read)) await Unpack(package, unpacked);
+        }
+        var unpacked = Path.Combine(temporary, "files");
+        using (new FileStream(package, FileMode.Open, FileAccess.Read, FileShare.Read)) await Unpack(package, unpacked);
 
-            var core = Directory.EnumerateFiles(unpacked, "PhysXCore.dll", SearchOption.AllDirectories).FirstOrDefault(path =>
-                string.Equals(Path.GetFileName(Path.GetDirectoryName(path)), "v" + game.RuntimeVersion, StringComparison.OrdinalIgnoreCase));
-            if (core is null) throw new GamingBoostException("GamingBoost.Error.Bundle");
-            Directory.CreateDirectory(destination);
-            File.Copy(core, Path.Combine(destination, "PhysXCore.dll"));
-            File.Copy(Path.Combine(Path.GetDirectoryName(core)!, "PhysXCooking.dll"), Path.Combine(destination, "PhysXCooking.dll"));
-            foreach (var cuda in Directory.EnumerateFiles(unpacked, "*cudart*.dll", SearchOption.AllDirectories))
-                if (!Path.GetFileName(cuda).Contains("64", StringComparison.Ordinal))
-                    File.Copy(cuda, Path.Combine(destination, Path.GetFileName(cuda)), overwrite: true);
-            var staged = Path.Combine(destination, "PhysXCore.dll");
-            if (new FileInfo(staged).Length != bundle.Core.Size || GameFiles.Crc32(staged) != bundle.Core.Crc32)
-                throw new GamingBoostException("GamingBoost.Error.Bundle");
-        }
-        finally
-        {
-            try { Directory.Delete(temporary, recursive: true); }
-            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
-            {
-                DiagnosticTrace.Operation("gamingboost.extract.cleanup", error, "temporary folder kept");
-            }
-        }
+        var core = Directory.EnumerateFiles(unpacked, "PhysXCore.dll", SearchOption.AllDirectories).FirstOrDefault(path =>
+            string.Equals(Path.GetFileName(Path.GetDirectoryName(path)), "v" + game.RuntimeVersion, StringComparison.OrdinalIgnoreCase));
+        if (core is null) throw new GamingBoostException("GamingBoost.Error.Bundle");
+        Directory.CreateDirectory(destination);
+        File.Copy(core, Path.Combine(destination, "PhysXCore.dll"));
+        File.Copy(Path.Combine(Path.GetDirectoryName(core)!, "PhysXCooking.dll"), Path.Combine(destination, "PhysXCooking.dll"));
+        foreach (var cuda in Directory.EnumerateFiles(unpacked, "*cudart*.dll", SearchOption.AllDirectories))
+            if (!Path.GetFileName(cuda).Contains("64", StringComparison.Ordinal))
+                File.Copy(cuda, Path.Combine(destination, Path.GetFileName(cuda)), overwrite: true);
+        var staged = Path.Combine(destination, "PhysXCore.dll");
+        if (new FileInfo(staged).Length != bundle.Core.Size || GameFiles.Crc32(staged) != bundle.Core.Crc32)
+            throw new GamingBoostException("GamingBoost.Error.Bundle");
     }
 
     // An administrative install (/a) only copies the files out of the package; nothing is installed or registered.
     private static async Task UnpackAsync(string package, string destination)
     {
         using var deadline = new CancellationTokenSource(TimeSpan.FromMinutes(3));
+        if (WindowsIdentity.GetCurrent(ifImpersonating: true) is { } acting)
+        {
+            // A new process would start with WinCore's administrator token, not with the user's rights in use here.
+            acting.Dispose();
+            using var worker = WindowsIdentity.RunImpersonated(SafeAccessTokenHandle.InvalidHandle, () => WindowsSessionCapabilities.LaunchStandardWorker(
+                Path.Combine(Environment.SystemDirectory, "msiexec.exe"), $"/a \"{package}\" /qn TARGETDIR=\"{destination}\""));
+            try { await worker.WaitForExitAsync(deadline.Token); }
+            catch (OperationCanceledException) { throw new GamingBoostException("GamingBoost.Error.Bundle"); }
+            if (worker.ExitCode != 0) throw new GamingBoostException(worker.ExitCode == 1618 ? "GamingBoost.Error.InstallerBusy" : "GamingBoost.Error.Bundle");
+            return;
+        }
         var result = await ProcessRunner.RunAsync(new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "msiexec.exe"))
         {
             // msiexec parses its own command line and needs the quotes inside the property.

@@ -1,6 +1,9 @@
 using System.Diagnostics;
 using System.IO;
+using System.Security.Principal;
 using System.Text.Json;
+using System.Text.RegularExpressions;
+using Microsoft.Win32.SafeHandles;
 using WinCoreManager.Services.Benchmark;
 
 namespace WinCoreManager.Services.GamingBoost;
@@ -31,7 +34,7 @@ internal sealed record GameInspection(GameState State, string ReasonKey, string?
 /// the first change and names every file with its SHA-256 before and after, so an interrupted run can always be undone and
 /// a file that someone else changed is recognised and left alone.
 /// </summary>
-internal sealed class UnhobbleXIntegration(PhysXRuntime runtime)
+internal sealed partial class UnhobbleXIntegration(PhysXRuntime runtime)
 {
     internal const string WorkFolder = "WinCoreGamingBoost";
     internal const string LoaderName = "PhysXLoader.dll";
@@ -47,6 +50,9 @@ internal sealed class UnhobbleXIntegration(PhysXRuntime runtime)
     internal Func<string, bool> IsRunning { get; init; } = IsProcessRunning;
     internal Func<GameDefinition, int> Threads { get; init; } = game =>
         UnhobbleXCatalog.DefaultThreads(game, Environment.ProcessorCount, CpuTopology.Read().Count);
+    internal Func<bool> Elevated { get; init; } = () => Environment.IsPrivilegedProcess;
+    /// <summary>The signed-in user's token without administrator rights, or null when there is none to use.</summary>
+    internal Func<SafeAccessTokenHandle?> StandardUser { get; init; } = OpenStandardUser;
     internal Action<string, string> Move { get; init; } = (source, target) => File.Move(source, target, overwrite: true);
 
     internal enum Phase { Applying, Applied, Removing }
@@ -138,8 +144,39 @@ internal sealed class UnhobbleXIntegration(PhysXRuntime runtime)
 
     // ------------------------------------------------------------------ activation
 
+    /// <summary>
+    /// Runs a file operation with the fewest rights that work. With WinCore elevated, the user's own rights are tried first:
+    /// there, redirecting a path reaches nothing the user could not already change. Only a folder that refuses them is written
+    /// with administrator rights, and then every folder involved is held open.
+    /// </summary>
+    private async Task<T> WithLeastRightsAsync<T>(string directory, Func<string, FolderGuard?, Task<T>> operation)
+    {
+        if (!Elevated()) return await operation(directory, null);
+        using (var user = StandardUser())
+            if (user is not null)
+                try { return await WindowsIdentity.RunImpersonatedAsync(user, () => operation(directory, null)); }
+                catch (GamingBoostException error) when (error.NeedsAdministrator) { }
+        using var guard = new FolderGuard(directory);
+        return await operation(guard.Root, guard);
+    }
+
+    private static SafeAccessTokenHandle? OpenStandardUser()
+    {
+        try { return WindowsSessionCapabilities.OpenStandardDesktopToken(); }
+        catch (Exception error) when (error is System.ComponentModel.Win32Exception or UnauthorizedAccessException or InvalidOperationException or ArgumentException)
+        {
+            return null;
+        }
+    }
+
     /// <summary>Activates UnhobbleX in its original, exact mode. Does nothing when it is already active.</summary>
-    internal async Task ApplyAsync(GameInstall install)
+    internal Task ApplyAsync(GameInstall install) => WithLeastRightsAsync(install.Directory, async (directory, guard) =>
+    {
+        await ApplyAsync(install with { Directory = directory }, guard);
+        return true;
+    });
+
+    private async Task ApplyAsync(GameInstall install, FolderGuard? guard)
     {
         var inspection = Inspect(install);
         if (inspection.State == GameState.Active) return;
@@ -152,7 +189,7 @@ internal sealed class UnhobbleXIntegration(PhysXRuntime runtime)
         try
         {
             RejectLinks(directory, [WorkFolder, CoreFolder]);
-            PrepareStaging(staging);
+            PrepareStaging(directory, guard);
             CopyDurable(LoaderSource, Path.Combine(staging, LoaderName));
             if (GameFiles.Sha256(Path.Combine(staging, LoaderName)) != LoaderSha256) throw new GamingBoostException("GamingBoost.Error.Component");
             WriteDurable(Path.Combine(staging, "physx_par.txt"), Threads(game).ToString(System.Globalization.CultureInfo.InvariantCulture));
@@ -161,7 +198,9 @@ internal sealed class UnhobbleXIntegration(PhysXRuntime runtime)
             WriteDurable(Path.Combine(staging, "par_overlay.txt"), "off popup=off");
             if (game.OptInFile is { } optIn) WriteDurable(Path.Combine(staging, optIn), "");
             if (inspection.Bundle is { } bundle)
-                await runtime.ExtractAsync(game, bundle, directory, Path.Combine(staging, CoreFolder, "v" + game.RuntimeVersion));
+                await runtime.ExtractAsync(game, bundle, directory,
+                    CreateFolder(guard, directory, Path.Combine(WorkFolder, "staging", CoreFolder, "v" + game.RuntimeVersion)),
+                    CreateFolder(guard, directory, Path.Combine(WorkFolder, "unpack")));
 
             // The loader goes last, so the game never starts with it and without its configuration.
             var staged = Directory.EnumerateFiles(staging, "*", SearchOption.AllDirectories)
@@ -174,27 +213,29 @@ internal sealed class UnhobbleXIntegration(PhysXRuntime runtime)
             var pending = new Manifest(1, game.Id, UnhobbleXComponent.Version, Phase.Applying, files);
             WriteManifest(directory, pending);
             manifest = pending;
-            foreach (var file in files) BackUp(directory, file);
+            foreach (var file in files) BackUp(directory, file, guard);
             EnsureClosed(game);
             foreach (var file in files.Where(file => file.Installed is not null))
-                Replace(Path.Combine(staging, file.Path), Path.Combine(directory, file.Path));
+                Replace(Path.Combine(staging, file.Path), directory, file.Path, guard);
             foreach (var file in files.Where(file => file.Installed is not null))
                 if (GameFiles.Sha256(Path.Combine(directory, file.Path)) != file.Installed)
                     throw new GamingBoostException("GamingBoost.Error.Verification");
             WriteManifest(directory, manifest with { Phase = Phase.Applied });
+            guard?.ReleaseSubfolders();
             DeleteStaging(directory);
         }
         catch (Exception error) when (IsExpected(error))
         {
+            guard?.ReleaseSubfolders();
             if (manifest is null) DeleteStaging(directory);
             else
-                try { Undo(directory, manifest); }
+                try { Undo(directory, manifest, guard); }
                 catch (Exception undo) when (IsExpected(undo))
                 {
                     DiagnosticTrace.Operation("gamingboost.rollback", undo, "manifest kept for recovery");
                     throw new GamingBoostException("GamingBoost.Error.RollbackPending", error);
                 }
-            throw Explain(error, beforeChanges: manifest is null);
+            throw Explain(error, needsMoreRights: manifest is null && guard is null);
         }
     }
 
@@ -204,22 +245,46 @@ internal sealed class UnhobbleXIntegration(PhysXRuntime runtime)
     /// Deactivation, rollback and recovery are the same operation. Returns the files it left alone because someone else changed
     /// them after activation. Safe to repeat at any point.
     /// </summary>
-    internal IReadOnlyList<string> Restore(GameInstall install)
+    internal IReadOnlyList<string> Restore(GameInstall install) =>
+        // Nothing in a restore waits, so the task is already complete here.
+        WithLeastRightsAsync(install.Directory, (directory, guard) =>
+            Task.FromResult(Restore(install with { Directory = directory }, guard))).GetAwaiter().GetResult();
+
+    /// <summary>The game in a folder that holds a WinCore manifest, whatever detection knows about it. Null when there is none.</summary>
+    internal static GameInstall? FindManaged(string directory)
+    {
+        try
+        {
+            var manifest = ManifestPath(directory);
+            return File.Exists(manifest) && UnhobbleXCatalog.Games.FirstOrDefault(game => ReadManifest(manifest, game) is not null) is { } known
+                ? new(directory, GameStore.Manual, known) : null;
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException) { return null; }
+    }
+
+    private IReadOnlyList<string> Restore(GameInstall install, FolderGuard? guard)
     {
         if (install.Game is not { } game || !File.Exists(ManifestPath(install.Directory))) return [];
         var manifest = ReadManifest(ManifestPath(install.Directory), game) ?? throw new GamingBoostException("GamingBoost.Reason.ManifestUnreadable");
         EnsureClosed(game);
+        var changing = false;
         try
         {
             RejectLinks(install.Directory, [WorkFolder, CoreFolder, .. manifest.Files.Select(file => file.Path)]);
+            guard?.Hold(Path.Combine(install.Directory, WorkFolder));
             WriteManifest(install.Directory, manifest with { Phase = Phase.Removing });
-            return Undo(install.Directory, manifest);
+            changing = true;
+            return Undo(install.Directory, manifest, guard);
         }
-        catch (Exception error) when (IsExpected(error)) { throw Explain(error, beforeChanges: false); }
+        catch (Exception error) when (IsExpected(error)) { throw Explain(error, needsMoreRights: !changing && guard is null); }
     }
 
-    private List<string> Undo(string directory, Manifest manifest)
+    private List<string> Undo(string directory, Manifest manifest, FolderGuard? guard)
     {
+        if (guard is not null)
+            foreach (var folder in manifest.Files.Select(file => Path.GetDirectoryName(file.Path)!).Where(path => path.Length > 0)
+                .SelectMany(path => new[] { CoreFolder, path }).Concat([WorkFolder, Path.Combine(WorkFolder, "backup")]).Distinct())
+                if (Directory.Exists(Path.Combine(directory, folder))) guard.Hold(Path.Combine(directory, folder));
         var kept = new List<string>();
         foreach (var file in manifest.Files.OrderByDescending(file => file.Path == LoaderName))
         {
@@ -231,14 +296,15 @@ internal sealed class UnhobbleXIntegration(PhysXRuntime runtime)
                 // Never touched, already restored, or put back by the store. Our copy is no longer needed.
                 if (file.Original is not null && GameFiles.Sha256(backup) == file.Original) Delete(backup);
             }
-            else if (current is null || file.Installed is null || current == file.Installed)
+            else if (current is null || (file.Installed is null ? IsLoaderOutput(target) : current == file.Installed))
             {
                 if (file.Original is null) Delete(target);
-                else if (GameFiles.Sha256(backup) == file.Original) Replace(backup, target);
+                else if (GameFiles.Sha256(backup) == file.Original) Replace(backup, directory, file.Path, guard);
                 else throw new GamingBoostException("GamingBoost.Error.BackupMissing");
             }
             else kept.Add(file.Path);
         }
+        guard?.ReleaseSubfolders();
         DeleteStaging(directory);
         Delete(ManifestPath(directory));
         foreach (var folder in manifest.Files.Select(file => Path.GetDirectoryName(file.Path)!).Where(path => path.Length > 0).Distinct()
@@ -252,6 +318,24 @@ internal sealed class UnhobbleXIntegration(PhysXRuntime runtime)
     private static string ManifestPath(string directory) => Path.Combine(directory, WorkFolder, "manifest.json");
     private static string CorePath(GameDefinition game) => Path.Combine(CoreFolder, "v" + game.RuntimeVersion, "PhysXCore.dll");
     private static string BackupPath(string path) => path == LoaderName ? LoaderBackupName : Path.Combine(WorkFolder, "backup", path);
+
+    /// <summary>
+    /// The two files the loader writes are recognised by their first line, as the audited source prints it. A file of the same
+    /// name with any other content belongs to someone else.
+    /// </summary>
+    private static bool IsLoaderOutput(string path)
+    {
+        using var reader = new StreamReader(new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete));
+        var start = new char[400];
+        var first = new string(start, 0, reader.ReadBlock(start)).Split('\n')[0].TrimEnd('\r');
+        return (path.EndsWith("physx_loader.log", StringComparison.OrdinalIgnoreCase) ? LoaderLog() : LoaderWorking()).IsMatch(first);
+    }
+
+    [GeneratedRegex(@"\A\d\d:\d\d:\d\d\.\d{3} \[t\d+\] physx_loader attach, pid \d+", RegexOptions.CultureInvariant)]
+    private static partial Regex LoaderLog();
+    [GeneratedRegex(@"\A\d+ \d{4}-\d\d-\d\d \d\d:\d\d game \d+\z", RegexOptions.CultureInvariant)]
+    private static partial Regex LoaderWorking();
+
     private static bool IsLibrary(string path) => path.EndsWith(".dll", StringComparison.OrdinalIgnoreCase);
 
     // The manifest lives in a folder other programs can write to, so it may only ever name files this integration creates.
@@ -278,7 +362,7 @@ internal sealed class UnhobbleXIntegration(PhysXRuntime runtime)
         File.Move(path + ".new", path, overwrite: true);
     }
 
-    private static void BackUp(string directory, Entry file)
+    private static void BackUp(string directory, Entry file, FolderGuard? guard)
     {
         if (file.Original is null || file.Original == file.Installed) return;
         var backup = Path.Combine(directory, BackupPath(file.Path));
@@ -288,27 +372,41 @@ internal sealed class UnhobbleXIntegration(PhysXRuntime runtime)
         {
             // A copy kept from an earlier activation whose original has since been replaced: it stays available.
             var previous = Path.Combine(directory, WorkFolder, "previous", $"{Path.GetFileName(file.Path)}.{existing[..12]}");
-            Directory.CreateDirectory(Path.GetDirectoryName(previous)!);
+            CreateFolder(guard, directory, Path.Combine(WorkFolder, "previous"));
             File.Move(backup, previous, overwrite: true);
         }
-        Directory.CreateDirectory(Path.GetDirectoryName(backup)!);
+        CreateFolder(guard, directory, Path.GetDirectoryName(BackupPath(file.Path))!);
         CopyDurable(Path.Combine(directory, file.Path), backup + ".new");
         if (GameFiles.Sha256(backup + ".new") != file.Original) throw new GamingBoostException("GamingBoost.Error.Verification");
         File.Move(backup + ".new", backup, overwrite: true);
         File.SetAttributes(backup, File.GetAttributes(Path.Combine(directory, file.Path)));
     }
 
-    private void Replace(string source, string target)
+    // Creates the folder one level at a time and, with administrator rights, holds each level before going deeper.
+    private static string CreateFolder(FolderGuard? guard, string directory, string relative)
     {
-        Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+        var folder = directory;
+        foreach (var part in relative.Split('\\', StringSplitOptions.RemoveEmptyEntries))
+        {
+            folder = Path.Combine(folder, part);
+            Directory.CreateDirectory(folder);
+            guard?.Hold(folder);
+        }
+        return folder;
+    }
+
+    private void Replace(string source, string directory, string path, FolderGuard? guard)
+    {
+        var target = Path.Combine(directory, path);
+        CreateFolder(guard, directory, Path.GetDirectoryName(path)!);
         ClearReadOnly(target);
         Move(source, target);
     }
 
     private static void CopyDurable(string source, string target)
     {
-        using (var input = new FileStream(source, FileMode.Open, FileAccess.Read, FileShare.Read))
-        using (var output = new FileStream(target, FileMode.Create, FileAccess.Write, FileShare.None))
+        using (var input = GameFiles.OpenNoFollow(source, create: false))
+        using (var output = GameFiles.OpenNoFollow(target, create: true))
         {
             input.CopyTo(output);
             output.Flush(flushToDisk: true);
@@ -318,15 +416,16 @@ internal sealed class UnhobbleXIntegration(PhysXRuntime runtime)
 
     private static void WriteDurable(string path, string text)
     {
-        using var output = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.None);
+        using var output = GameFiles.OpenNoFollow(path, create: true);
         output.Write(System.Text.Encoding.UTF8.GetBytes(text));
         output.Flush(flushToDisk: true);
     }
 
-    private static void PrepareStaging(string staging)
+    private static void PrepareStaging(string directory, FolderGuard? guard)
     {
+        var staging = Path.Combine(directory, WorkFolder, "staging");
         if (Directory.Exists(staging)) Directory.Delete(staging, recursive: true);
-        Directory.CreateDirectory(staging);
+        CreateFolder(guard, directory, Path.Combine(WorkFolder, "staging"));
     }
 
     // Leftover staging copies are harmless, so failing to delete them never turns a finished operation into a failure.
@@ -334,8 +433,8 @@ internal sealed class UnhobbleXIntegration(PhysXRuntime runtime)
     {
         try
         {
-            var staging = Path.Combine(directory, WorkFolder, "staging");
-            if (Directory.Exists(staging)) Directory.Delete(staging, recursive: true);
+            foreach (var folder in new[] { "staging", "unpack" })
+                if (Directory.Exists(Path.Combine(directory, WorkFolder, folder))) Directory.Delete(Path.Combine(directory, WorkFolder, folder), recursive: true);
             DeleteEmpty(Path.Combine(directory, WorkFolder));
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
@@ -391,10 +490,10 @@ internal sealed class UnhobbleXIntegration(PhysXRuntime runtime)
 
     private static bool IsExpected(Exception error) => error is IOException or UnauthorizedAccessException or GamingBoostException;
 
-    private static GamingBoostException Explain(Exception error, bool beforeChanges) => error switch
+    private static GamingBoostException Explain(Exception error, bool needsMoreRights) => error switch
     {
         GamingBoostException known => known,
-        UnauthorizedAccessException when beforeChanges && !Environment.IsPrivilegedProcess =>
+        UnauthorizedAccessException when needsMoreRights =>
             new("GamingBoost.Error.NeedsAdministrator", error) { NeedsAdministrator = true },
         IOException { HResult: unchecked((int)0x80070070) or unchecked((int)0x80070027) } => new("GamingBoost.Error.DiskFull", error),
         _ => new("GamingBoost.Error.FileRefused", error),
