@@ -1,3 +1,4 @@
+using WinCoreManager.ViewModels;
 using System.Reflection;
 using System.Diagnostics;
 using System.Windows;
