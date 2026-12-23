@@ -71,6 +71,8 @@
     <EmbeddedResource Include="Assets\Benchmark\blender-4.5.0-windows.tsv" LogicalName="WinCoreManager.Benchmark.blender-4.5.0-windows.tsv" />
     <!-- Official UnhobbleX 0.0.1 loader, unmodified. A loose file checked by SHA-256 before each use; see docs/GAMING-BOOST.md. -->
     <None Update="ThirdParty\UnhobbleX\PhysXLoader.dll" TargetPath="Components\UnhobbleX\PhysXLoader.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <!-- Official PresentMon 2.6.1 console application, unmodified. Started only for a capture, after a SHA-256 check. -->
+    <None Update="ThirdParty\PresentMon\PresentMon.exe" TargetPath="Components\PresentMon\PresentMon.exe" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <None Update="ThirdParty\YamlDotNet.LICENSE.txt" TargetPath="Licencas\YamlDotNet.LICENSE.txt" CopyToPublishDirectory="PreserveNewest" />
     <!-- Keep the published Licencas\ directory and the two BCUninstaller files at the application root. -->
     <None Include="..\..\LICENSE" TargetPath="Licencas\WinCoreManager-LICENSE.txt" CopyToPublishDirectory="PreserveNewest" />

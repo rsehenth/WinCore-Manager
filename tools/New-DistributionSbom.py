@@ -116,6 +116,16 @@ def build_inventory(portable, setup, commit, inno_version, file_hashes=False):
                 "externalReferences": [{"type": "vcs", "url": "https://github.com/villevu/UnhobbleX/tree/a94d24443fe70670b5e4f76e961624e5a92862e6"}],
                 **license_fields("MIT"),
             })
+        capture = root + "Components/PresentMon/PresentMon.exe"
+        if capture in names:
+            with archive.open(capture) as stream:
+                hashes = [{"alg": "SHA-256", "content": file_digest(stream, "sha256").hexdigest()}]
+            components.append({
+                "type": "application", "bom-ref": "portable:Components/PresentMon/PresentMon.exe", "name": "PresentMon",
+                "version": "2.6.1", "description": "Official x64 console application, redistributed without changes.", "hashes": hashes,
+                "externalReferences": [{"type": "vcs", "url": "https://github.com/GameTechDev/PresentMon/tree/95d0312ab564d89f4b98278a3501ba347259f6cb"}],
+                **license_fields("MIT"),
+            })
         if file_hashes:
             for info in sorted(archive.infolist(), key=lambda item: item.filename):
                 if info.is_dir():
