@@ -81,6 +81,9 @@ public partial class MainWindow
         Add("windowsapps.remove", "Message.Uninstaller", loc["Shutdown.OpWindowsApps"], ShutdownBehavior.Critical,
             () => vm.WindowsApps?.IsRemoving == true,
             criticalReason: loc["Shutdown.CriticalReason.WindowsAppsRemove"]);
+        Add("gamingboost.change", "GamingBoost.Title", loc["Shutdown.OpGamingBoost"], ShutdownBehavior.Critical,
+            () => vm.GamingBoost?.IsChanging == true,
+            criticalReason: loc["Shutdown.CriticalReason.SystemTransaction"]);
 
         var cleanup = vm.Cleanup;
         Add("cleanup.files", "Message.Cleanup", loc["Shutdown.OpCleanupEmpty"], ShutdownBehavior.Cancellable,

@@ -608,6 +608,8 @@ public partial class App : Application
             sp.GetRequiredService<NetworkScannerViewModel>(),
             sp.GetRequiredService<DnsBenchmarkViewModel>(),
             sp.GetRequiredService<NetworkDiagnosticViewModel>()));
+        services.AddSingleton(sp => new GamingBoostViewModel(sp.GetRequiredService<ISettingsService>(),
+            sp.GetRequiredService<IHistoryService>(), sp.GetRequiredService<IExternalNavigation>()));
         services.AddSingleton<MainViewModel>();
 
         services.AddSingleton<MainWindow>();

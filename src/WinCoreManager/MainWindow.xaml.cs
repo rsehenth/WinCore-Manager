@@ -100,6 +100,16 @@ public partial class MainWindow : Window
                 _ => $"{package.Name} ({package.Id} · {package.Source})",
             })), "AppHub.Install", symbol: "download");
         viewModel.Essentials.AppHub?.UpdateAvailability();
+        if (viewModel.GamingBoost is { } gamingBoost)
+        {
+            gamingBoost.RequestAdministratorRestart = viewModel.Settings.RequestAdministratorRestart;
+            gamingBoost.Confirm = (title, message, accept) => LocalizedDialog.Confirm(this, title, message, accept);
+            gamingBoost.PickFolder = () =>
+            {
+                var picker = new Microsoft.Win32.OpenFolderDialog { Title = loc["GamingBoost.PickFolder"], Multiselect = false };
+                return picker.ShowDialog(this) == true ? picker.FolderName : null;
+            };
+        }
         if (viewModel.Privacy is { } privacy)
         {
             privacy.Presentation.RequestAdministratorRestart = viewModel.Settings.RequestAdministratorRestart;

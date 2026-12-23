@@ -91,6 +91,9 @@
         <DataTemplate DataType="{x:Type vm:NetworkViewModel}">
             <views:NetworkPage />
         </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:GamingBoostViewModel}">
+            <views:GamingBoostPage />
+        </DataTemplate>
     </Window.Resources>
 
     <!-- Animações decorativas param enquanto um benchmark mede. -->

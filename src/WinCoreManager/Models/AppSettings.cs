@@ -51,6 +51,8 @@ public sealed class AppSettings
     public bool WidgetAlwaysOnTop { get; set; }
     public int? WidgetX { get; set; }
     public int? WidgetY { get; set; }
+    /// <summary>Game folders the user pointed Gaming Boost at. Games found in store libraries are not stored.</summary>
+    public List<string> GamingBoostFolders { get; set; } = [];
 }
 
 public sealed record HiddenUpdate(string Name, string Id, string Source);

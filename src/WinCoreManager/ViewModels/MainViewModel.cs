@@ -34,6 +34,7 @@ public partial class MainViewModel : ObservableObject
     public HistoryViewModel History { get; }
     public BenchmarkViewModel? Benchmark { get; }
     public NetworkViewModel? Network { get; }
+    public GamingBoostViewModel? GamingBoost { get; }
     public SettingsViewModel Settings { get; }
     public IOperationNotificationService? Notifications { get; }
     public NotificationCenterViewModel NotificationCenter => Dashboard.NotificationCenter;
@@ -87,7 +88,8 @@ public partial class MainViewModel : ObservableObject
         WindowsAppsViewModel? windowsApps = null,
         BenchmarkViewModel? benchmark = null,
         NetworkViewModel? network = null,
-        IOperationNotificationService? notifications = null)
+        IOperationNotificationService? notifications = null,
+        GamingBoostViewModel? gamingBoost = null)
     {
         Dashboard = dashboard;
         Updates = updates;
@@ -111,6 +113,7 @@ public partial class MainViewModel : ObservableObject
         Sensors.Advanced = settings.Advanced;
         About = about;
         Network = network;
+        GamingBoost = gamingBoost;
 
         if (notifications is not null)
         {
@@ -126,6 +129,7 @@ public partial class MainViewModel : ObservableObject
                 if (network.Diagnostics is not null) network.Diagnostics.Notifications = notifications;
             }
             Essentials.Notifications = notifications;
+            if (gamingBoost is not null) gamingBoost.Notifications = notifications;
             notifications.OpenNotificationRequested += NavigateToNotification;
             notifications.OpenPanelRequested += OpenNotificationPanel;
         }
@@ -156,6 +160,9 @@ public partial class MainViewModel : ObservableObject
         if (privacy is not null)
             navigation.Insert(navigation.FindIndex(item => item.ViewModel == Tweaks) + 1,
                 new(LocalizationService.Source("Functional.Privacy"), "Art.privacy_security", privacy, false, OnNavSelected));
+        if (gamingBoost is not null)
+            navigation.Insert(navigation.FindIndex(item => item.ViewModel == Essentials),
+                new(LocalizationService.Source("GamingBoost.Title"), "Art.gpu", gamingBoost, false, OnNavSelected));
         if (network is not null)
             navigation.Insert(navigation.FindIndex(item => item.ViewModel == Essentials),
                 new(LocalizationService.Source("Navigation.NetworkInternet"), "Art.network", network, false, OnNavSelected));
@@ -286,7 +293,8 @@ public partial class MainViewModel : ObservableObject
         Maintenance.NativeCriticalBusy = () => Startup.ApplyCommand.IsRunning || Cleanup.EmptyCommand.IsRunning ||
             Cleanup.EmptyNativeCommand.IsRunning || Tweaks.IsChanging ||
             Essentials.InstallSelectedAppsCommand.IsRunning || Privacy?.IsChanging == true || WindowsApps?.IsRemoving == true ||
-            Settings.Advanced?.IsBusy == true || Settings.ClearHistoryCommand.IsRunning || Benchmark?.IsBusy == true;
+            Settings.Advanced?.IsBusy == true || Settings.ClearHistoryCommand.IsRunning || Benchmark?.IsBusy == true ||
+            GamingBoost?.IsChanging == true;
         ServicingGate.Changed += () =>
         {
             Maintenance.NotifyPackageChangeState();
@@ -379,6 +387,7 @@ public partial class MainViewModel : ObservableObject
         TweaksViewModel => AdministratorPage.Tweaks,
         MaintenanceViewModel => AdministratorPage.Maintenance,
         UninstallersViewModel => AdministratorPage.Uninstaller,
+        GamingBoostViewModel => AdministratorPage.GamingBoost,
         _ => AdministratorPage.Settings,
     };
 
@@ -392,6 +401,7 @@ public partial class MainViewModel : ObservableObject
         AdministratorPage.Maintenance => Maintenance,
         AdministratorPage.Uninstaller => Uninstallers,
         AdministratorPage.ResidueCleanup => Uninstallers,
+        AdministratorPage.GamingBoost => GamingBoost,
         _ => Settings,
     }) ?? Settings);
 
@@ -521,6 +531,10 @@ public partial class MainViewModel : ObservableObject
                     }
                     break;
 
+                case NotificationModule.GamingBoost when GamingBoost is not null:
+                    OnNavigateRequested(GamingBoost);
+                    break;
+
                 default:
                     resultAvailable = false;
                     OnNavigateRequested(Dashboard);
@@ -595,6 +609,10 @@ public partial class MainViewModel : ObservableObject
         else if (item.ViewModel is PrivacyViewModel privacy)
         {
             privacy.Open();
+        }
+        else if (item.ViewModel is GamingBoostViewModel gamingBoost)
+        {
+            gamingBoost.Open();
         }
         else if (item.ViewModel is TweaksViewModel tweaks)
         {

@@ -16572,4 +16572,91 @@ Se seleccionarán {1} elemento(s) elegible(s) con asociación no concluyente o d
   <data name="ProcessMonitor.Card.NetworkLegend" xml:space="preserve"><value>Continua: recibido · Discontinua: enviado</value></data>
   <data name="ProcessMonitor.Card.Rates" xml:space="preserve"><value>Recibido {0} · Enviado {1}</value></data>
   <data name="ProcessMonitor.Card.Max" xml:space="preserve"><value>máx. {0}</value></data>
+  <data name="GamingBoost.Title" xml:space="preserve"><value>Gaming Boost</value></data>
+  <data name="GamingBoost.Subtitle" xml:space="preserve"><value>Mejoras para juegos compatibles, activadas juego a juego y reversibles.</value></data>
+  <data name="GamingBoost.Refresh" xml:space="preserve"><value>Buscar juegos</value></data>
+  <data name="GamingBoost.AddFolder" xml:space="preserve"><value>Añadir carpeta del juego</value></data>
+  <data name="GamingBoost.PickFolder" xml:space="preserve"><value>Elija la carpeta del juego</value></data>
+  <data name="GamingBoost.Detecting" xml:space="preserve"><value>Buscando juegos instalados…</value></data>
+  <data name="GamingBoost.Found.Title" xml:space="preserve"><value>Juegos encontrados en este PC</value></data>
+  <data name="GamingBoost.Empty.Title" xml:space="preserve"><value>No se encontró ningún juego compatible</value></data>
+  <data name="GamingBoost.Empty.Body" xml:space="preserve"><value>La búsqueda revisa las bibliotecas de Steam, GOG y Epic y los programas instalados en Windows. Si el juego está en otro lugar, añada su carpeta.</value></data>
+  <data name="GamingBoost.FolderUnknown" xml:space="preserve"><value>No se reconoció ningún juego compatible en {0}. Elija la carpeta principal del juego o la carpeta donde está el ejecutable.</value></data>
+  <data name="GamingBoost.Gpu" xml:space="preserve"><value>PhysX en este PC está configurado para usar la tarjeta gráfica. UnhobbleX solo acelera el PhysX que se ejecuta en el procesador. Para usarlo, elija CPU en Panel de control de NVIDIA &gt; Configurar Surround, PhysX. WinCore Manager no cambia esa opción.</value></data>
+  <data name="GamingBoost.Store.Manual" xml:space="preserve"><value>Carpeta añadida por usted</value></data>
+  <data name="GamingBoost.Store.Windows" xml:space="preserve"><value>Instalado en Windows</value></data>
+  <data name="GamingBoost.State.Checking" xml:space="preserve"><value>Comprobando</value></data>
+  <data name="GamingBoost.State.Compatible" xml:space="preserve"><value>Compatible</value></data>
+  <data name="GamingBoost.State.Unconfirmed" xml:space="preserve"><value>Compatibilidad no confirmada</value></data>
+  <data name="GamingBoost.State.Incompatible" xml:space="preserve"><value>Versión incompatible</value></data>
+  <data name="GamingBoost.State.Active" xml:space="preserve"><value>UnhobbleX activo</value></data>
+  <data name="GamingBoost.State.ActiveOutsideWinCore" xml:space="preserve"><value>UnhobbleX instalado por otro programa</value></data>
+  <data name="GamingBoost.State.RecoveryNeeded" xml:space="preserve"><value>Recuperación necesaria</value></data>
+  <data name="GamingBoost.State.Activating" xml:space="preserve"><value>Activando UnhobbleX</value></data>
+  <data name="GamingBoost.State.Restoring" xml:space="preserve"><value>Restaurando archivos</value></data>
+  <data name="GamingBoost.State.Failed" xml:space="preserve"><value>Error</value></data>
+  <data name="GamingBoost.State.Found" xml:space="preserve"><value>Encontrado</value></data>
+  <data name="GamingBoost.State.NotFound" xml:space="preserve"><value>No encontrado</value></data>
+  <data name="GamingBoost.Reason.Compatible" xml:space="preserve"><value>UnhobbleX no está instalado en este juego.</value></data>
+  <data name="GamingBoost.Reason.Active" xml:space="preserve"><value>Los archivos originales están guardados y se pueden restaurar aquí.</value></data>
+  <data name="GamingBoost.Reason.Outside" xml:space="preserve"><value>El juego ya usa UnhobbleX, pero WinCore Manager no lo instaló. Quítelo con el programa que lo instaló para administrarlo aquí.</value></data>
+  <data name="GamingBoost.Reason.OtherEdition" xml:space="preserve"><value>Esta edición del juego no usa el PhysX antiguo que UnhobbleX acelera.</value></data>
+  <data name="GamingBoost.Reason.UnknownCore" xml:space="preserve"><value>La versión de PhysX que usa este juego no es una de las que UnhobbleX reconoce. No tendría efecto.</value></data>
+  <data name="GamingBoost.Reason.AlteredCore" xml:space="preserve"><value>El PhysX de este juego se parece a una versión conocida, pero el contenido del archivo es diferente.</value></data>
+  <data name="GamingBoost.Reason.MissingFile" xml:space="preserve"><value>El archivo {0} no está en la carpeta del juego. Verifique los archivos del juego en la tienda y busque de nuevo.</value></data>
+  <data name="GamingBoost.Reason.RuntimeMissing" xml:space="preserve"><value>El juego necesita NVIDIA PhysX System Software con la versión {0}, que no se encontró en este PC.</value></data>
+  <data name="GamingBoost.Reason.Unreadable" xml:space="preserve"><value>No se pudieron leer los archivos del juego para confirmar la versión.</value></data>
+  <data name="GamingBoost.Reason.Interrupted" xml:space="preserve"><value>Un cambio anterior se interrumpió. Restaure los archivos originales para continuar.</value></data>
+  <data name="GamingBoost.Reason.ChangedOutside" xml:space="preserve"><value>{0} cambió después de la activación, por ejemplo en una actualización del juego. La restauración conserva el archivo nuevo y quita lo que queda de UnhobbleX.</value></data>
+  <data name="GamingBoost.Reason.ManifestUnreadable" xml:space="preserve"><value>El registro de la activación no se puede leer, por lo que no se cambió ningún archivo. El original está junto al juego como PhysXLoader.dll.orig-wincore, o se puede recuperar con la verificación de archivos de la tienda.</value></data>
+  <data name="GamingBoost.Scope.Particles" xml:space="preserve"><value>PhysX {0}: partículas en varios núcleos. Las telas, si las hay, siguen en uno solo.</value></data>
+  <data name="GamingBoost.Scope.Cloth" xml:space="preserve"><value>PhysX {0}: partículas y telas en varios núcleos.</value></data>
+  <data name="GamingBoost.EffectsSetting" xml:space="preserve"><value>Los efectos PhysX deben estar activados en el propio juego: {0}.</value></data>
+  <data name="GamingBoost.WorkSeen" xml:space="preserve"><value>Trabajo en varios núcleos registrado por UnhobbleX el {0}.</value></data>
+  <data name="GamingBoost.WorkNotSeen" xml:space="preserve"><value>UnhobbleX aún no registró trabajo en varios núcleos en este juego. Aparece después de jugar una escena con efectos PhysX.</value></data>
+  <data name="GamingBoost.Kept" xml:space="preserve"><value>Restaurado. Estos archivos fueron cambiados por otro programa y se dejaron como estaban: {0}.</value></data>
+  <data name="GamingBoost.Action.Activate" xml:space="preserve"><value>Activar UnhobbleX</value></data>
+  <data name="GamingBoost.Action.Restore" xml:space="preserve"><value>Desactivar y restaurar</value></data>
+  <data name="GamingBoost.Action.Recover" xml:space="preserve"><value>Restaurar archivos</value></data>
+  <data name="GamingBoost.Action.OpenFolder" xml:space="preserve"><value>Abrir carpeta</value></data>
+  <data name="GamingBoost.Experimental" xml:space="preserve"><value>Experimental</value></data>
+  <data name="GamingBoost.Note.Experimental" xml:space="preserve"><value>El proyecto UnhobbleX trata la compatibilidad con este juego como experimental.</value></data>
+  <data name="GamingBoost.Note.ArkhamAsylum" xml:space="preserve"><value>El proyecto UnhobbleX documenta una pequeña diferencia conocida en las telas de este juego respecto al PhysX original.</value></data>
+  <data name="GamingBoost.Confirm.Title" xml:space="preserve"><value>¿Activar UnhobbleX en {0}?</value></data>
+  <data name="GamingBoost.Confirm.What" xml:space="preserve"><value>UnhobbleX reparte entre los núcleos del procesador parte de los efectos PhysX antiguos del juego. WinCore Manager solo usa el modo que conserva los efectos originales. La mejora depende del juego, la escena y el procesador.</value></data>
+  <data name="GamingBoost.Confirm.Backup" xml:space="preserve"><value>El PhysXLoader.dll original se guardará y puede restaurarlo aquí cuando quiera.</value></data>
+  <data name="GamingBoost.Confirm.ThirdParty" xml:space="preserve"><value>El PhysXLoader.dll actual no es de NVIDIA y puede ser de un mod. Se guardará y volverá cuando desactive, pero el mod no tendrá efecto mientras UnhobbleX esté activo.</value></data>
+  <data name="GamingBoost.Confirm.Added" xml:space="preserve"><value>Este juego usa el PhysXLoader.dll instalado en Windows. Se añadirá un archivo a la carpeta del juego y se quitará cuando desactive.</value></data>
+  <data name="GamingBoost.Confirm.Bundle" xml:space="preserve"><value>Los archivos de PhysX {0} se copiarán del instalador que vino con el juego a su carpeta. No se instala nada en Windows.</value></data>
+  <data name="GamingBoost.Error.Running" xml:space="preserve"><value>El juego está abierto. Ciérrelo e inténtelo de nuevo.</value></data>
+  <data name="GamingBoost.Error.NeedsAdministrator" xml:space="preserve"><value>Windows no permite cambiar la carpeta de este juego sin permiso de administrador. No se cambió nada.</value></data>
+  <data name="GamingBoost.Error.FileRefused" xml:space="preserve"><value>Windows rechazó el cambio de un archivo del juego. Puede estar en uso o protegido.</value></data>
+  <data name="GamingBoost.Error.DiskFull" xml:space="preserve"><value>No hay suficiente espacio libre en el disco del juego.</value></data>
+  <data name="GamingBoost.Error.Component" xml:space="preserve"><value>El archivo de UnhobbleX que acompaña a WinCore Manager falta o fue modificado. Un antivirus puede haber actuado sobre él. Reinstale WinCore Manager.</value></data>
+  <data name="GamingBoost.Error.Bundle" xml:space="preserve"><value>No se pudieron obtener los archivos de PhysX del instalador que acompaña al juego.</value></data>
+  <data name="GamingBoost.Error.InstallerBusy" xml:space="preserve"><value>Hay otra instalación en curso en Windows. Espere a que termine e inténtelo de nuevo.</value></data>
+  <data name="GamingBoost.Error.Verification" xml:space="preserve"><value>Los archivos escritos no pasaron la verificación. Los originales se conservaron.</value></data>
+  <data name="GamingBoost.Error.Link" xml:space="preserve"><value>La carpeta del juego tiene un enlace del sistema en lugar de un archivo que se cambiaría. No se cambió nada.</value></data>
+  <data name="GamingBoost.Error.BackupMissing" xml:space="preserve"><value>La copia del archivo original no se encontró o fue modificada. Use la verificación de archivos de la tienda para recuperar PhysXLoader.dll y luego restaure aquí.</value></data>
+  <data name="GamingBoost.Error.RollbackPending" xml:space="preserve"><value>La activación falló y los archivos originales aún no volvieron a su lugar. Cierre el juego y use Restaurar archivos.</value></data>
+  <data name="GamingBoost.Catalog.Title" xml:space="preserve"><value>Juegos compatibles con UnhobbleX</value></data>
+  <data name="GamingBoost.Catalog.Body" xml:space="preserve"><value>Solo las ediciones originales de 32 bits. Metro Redux y Mafia II: Definitive Edition usan otro motor y no son compatibles.</value></data>
+  <data name="GamingBoost.Component.PoweredBy" xml:space="preserve"><value>Powered by UnhobbleX</value></data>
+  <data name="GamingBoost.Component.What" xml:space="preserve"><value>Proyecto de código abierto que acelera, en algunos juegos antiguos, los efectos PhysX que se ejecutan en un solo núcleo del procesador. Creado por UnhobbleX authors (villevu en GitHub), bajo la licencia MIT. WinCore Manager solo realiza la integración.</value></data>
+  <data name="GamingBoost.Component.Version" xml:space="preserve"><value>Versión integrada: {0} (commit {1})</value></data>
+  <data name="GamingBoost.Component.Open" xml:space="preserve"><value>Abrir el proyecto UnhobbleX en GitHub</value></data>
+  <data name="GamingBoost.History.Activate" xml:space="preserve"><value>Activación de UnhobbleX</value></data>
+  <data name="GamingBoost.History.Restore" xml:space="preserve"><value>Restauración de los archivos del juego</value></data>
+  <data name="GamingBoost.History.Activated" xml:space="preserve"><value>UnhobbleX activado. Los archivos originales se guardaron.</value></data>
+  <data name="GamingBoost.History.Restored" xml:space="preserve"><value>Archivos originales restaurados.</value></data>
+  <data name="GamingBoost.History.RestoredKept" xml:space="preserve"><value>UnhobbleX eliminado. Se conservaron los archivos cambiados por otro programa.</value></data>
+  <data name="Shutdown.OpGamingBoost" xml:space="preserve"><value>Cambio de los archivos de un juego</value></data>
+  <data name="Notification.GamingBoost.TitleActivated" xml:space="preserve"><value>Juego preparado</value></data>
+  <data name="Notification.GamingBoost.TitleRestored" xml:space="preserve"><value>Archivos del juego restaurados</value></data>
+  <data name="Notification.GamingBoost.TitleFailed" xml:space="preserve"><value>El cambio del juego no se completó</value></data>
+  <data name="Notification.GamingBoost.SummaryActivated" xml:space="preserve"><value>La mejora está activada y los archivos originales están guardados.</value></data>
+  <data name="Notification.GamingBoost.SummaryRestored" xml:space="preserve"><value>El juego volvió a usar los archivos originales.</value></data>
+  <data name="Notification.GamingBoost.SummaryRestoredKept" xml:space="preserve"><value>La mejora se eliminó. Se conservaron los archivos cambiados por otro programa.</value></data>
+  <data name="Notification.GamingBoost.SummaryFailed" xml:space="preserve"><value>Abra Gaming Boost para ver el motivo y qué hacer.</value></data>
+  <data name="About.FeatureGamingBoostDetails" xml:space="preserve"><value>Mejoras reversibles para juegos compatibles, con el proyecto abierto UnhobbleX.</value></data>
 </root>

@@ -17,7 +17,7 @@ using WinCoreManager.Services.Uninstaller;
 namespace WinCoreManager.Services;
 
 // Value 2 belonged to the retired driver updater and must never be reassigned.
-internal enum AdministratorPage { Settings = 0, Sensors = 1, Startup = 3, Privacy = 4, Maintenance = 5, Uninstaller = 6, Dashboard = 7, ResidueCleanup = 8, Tweaks = 9 }
+internal enum AdministratorPage { Settings = 0, Sensors = 1, Startup = 3, Privacy = 4, Maintenance = 5, Uninstaller = 6, Dashboard = 7, ResidueCleanup = 8, Tweaks = 9, GamingBoost = 10 }
 internal enum AdministratorRestartResult { Transferred, Cancelled, Failed, DifferentAccount }
 
 /// <summary>
