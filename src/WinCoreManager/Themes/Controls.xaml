@@ -1257,6 +1257,7 @@
                         <ToggleButton x:Name="header"
                                       Foreground="{TemplateBinding Foreground}"
                                       IsChecked="{Binding IsExpanded, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}"
+                                      AutomationProperties.Name="{TemplateBinding AutomationProperties.Name}"
                                       Cursor="Hand"
                                       FocusVisualStyle="{StaticResource FocusRing}"
                                       HorizontalContentAlignment="Stretch">

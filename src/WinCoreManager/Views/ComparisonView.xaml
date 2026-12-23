@@ -24,7 +24,7 @@
             <TextBlock Text="{Binding Notice}" Style="{StaticResource OptionalCaptionText}" Margin="0,0,0,8" AutomationProperties.LiveSetting="Polite" />
 
             <Border Style="{StaticResource CardBorder}" Margin="0,0,0,12">
-                <Expander IsExpanded="True">
+                <Expander IsExpanded="True" AutomationProperties.Name="{loc:Loc GamingBoost.Compare.Guide}">
                     <Expander.Header>
                         <TextBlock Text="{loc:Loc GamingBoost.Compare.Guide}" Style="{StaticResource CardTitleText}" AutomationProperties.HeadingLevel="Level2" />
                     </Expander.Header>
