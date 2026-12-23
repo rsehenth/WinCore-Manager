@@ -84,6 +84,9 @@ public partial class MainWindow
         Add("gamingboost.change", "GamingBoost.Title", loc["Shutdown.OpGamingBoost"], ShutdownBehavior.Critical,
             () => vm.GamingBoost?.IsChanging == true,
             criticalReason: loc["Shutdown.CriticalReason.SystemTransaction"]);
+        // Closing waits for the settings to go back; the game itself stays open.
+        Add("gamingboost.session", "GamingBoost.Title", loc["Shutdown.OpGamingSession"], ShutdownBehavior.Cancellable,
+            () => vm.GamingBoost?.HasActiveSession == true, () => vm.GamingBoost?.EndSessions());
 
         var cleanup = vm.Cleanup;
         Add("cleanup.files", "Message.Cleanup", loc["Shutdown.OpCleanupEmpty"], ShutdownBehavior.Cancellable,

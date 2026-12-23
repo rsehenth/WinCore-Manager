@@ -9781,7 +9781,6 @@ Select these items in this review?</value></data>
   <data name="ProcessMonitor.Card.Rates" xml:space="preserve"><value>Received {0} · Sent {1}</value></data>
   <data name="ProcessMonitor.Card.Max" xml:space="preserve"><value>max. {0}</value></data>
   <data name="GamingBoost.Title" xml:space="preserve"><value>Gaming Boost</value></data>
-  <data name="GamingBoost.Subtitle" xml:space="preserve"><value>Improvements for compatible games, turned on game by game and reversible.</value></data>
   <data name="GamingBoost.Refresh" xml:space="preserve"><value>Find games</value></data>
   <data name="GamingBoost.AddFolder" xml:space="preserve"><value>Add game folder</value></data>
   <data name="GamingBoost.PickFolder" xml:space="preserve"><value>Choose the game folder</value></data>
@@ -9789,7 +9788,6 @@ Select these items in this review?</value></data>
   <data name="GamingBoost.Found.Title" xml:space="preserve"><value>Games found on this PC</value></data>
   <data name="GamingBoost.Empty.Title" xml:space="preserve"><value>No compatible game was found</value></data>
   <data name="GamingBoost.Empty.Body" xml:space="preserve"><value>The search looks at Steam, GOG and Epic libraries and at the programs installed in Windows. If the game is somewhere else, add its folder.</value></data>
-  <data name="GamingBoost.FolderUnknown" xml:space="preserve"><value>No compatible game was recognized in {0}. Choose the main game folder or the folder that holds the executable.</value></data>
   <data name="GamingBoost.Gpu" xml:space="preserve"><value>PhysX on this PC is set to use the graphics card. UnhobbleX only speeds up PhysX running on the processor. To use it, choose CPU in NVIDIA Control Panel &gt; Configure Surround, PhysX. WinCore Manager does not change that setting.</value></data>
   <data name="GamingBoost.Store.Manual" xml:space="preserve"><value>Folder you added</value></data>
   <data name="GamingBoost.Store.Windows" xml:space="preserve"><value>Installed in Windows</value></data>
@@ -9866,5 +9864,187 @@ Select these items in this review?</value></data>
   <data name="Notification.GamingBoost.SummaryRestored" xml:space="preserve"><value>The game is using its original files again.</value></data>
   <data name="Notification.GamingBoost.SummaryRestoredKept" xml:space="preserve"><value>The improvement was removed. Files changed by another program were kept.</value></data>
   <data name="Notification.GamingBoost.SummaryFailed" xml:space="preserve"><value>Open Gaming Boost to see the reason and what to do.</value></data>
-  <data name="About.FeatureGamingBoostDetails" xml:space="preserve"><value>Reversible improvements for compatible games, with the open source UnhobbleX project.</value></data>
+  <data name="GamingBoost.Subtitle" xml:space="preserve"><value>Game library, per-game profiles and sessions that put everything back as it was.</value></data>
+  <data name="GamingBoost.FolderUnknown" xml:space="preserve"><value>No game program was found in {0}. Choose the folder of the game itself or use Add game to point at its executable.</value></data>
+  <data name="GamingBoost.AddGame" xml:space="preserve"><value>Add game</value></data>
+  <data name="GamingBoost.PickExecutable" xml:space="preserve"><value>Choose the game executable</value></data>
+  <data name="GamingBoost.PickExecutable.Filter" xml:space="preserve"><value>Programs</value></data>
+  <data name="GamingBoost.Tab.Overview" xml:space="preserve"><value>Overview</value></data>
+  <data name="GamingBoost.Tab.Library" xml:space="preserve"><value>Game library</value></data>
+  <data name="GamingBoost.Tab.Profiles" xml:space="preserve"><value>Profiles</value></data>
+  <data name="GamingBoost.Tab.History" xml:space="preserve"><value>History</value></data>
+  <data name="GamingBoost.Game" xml:space="preserve"><value>Game</value></data>
+  <data name="GamingBoost.Profile" xml:space="preserve"><value>Profile</value></data>
+  <data name="GamingBoost.UnhobbleX" xml:space="preserve"><value>UnhobbleX</value></data>
+  <data name="GamingBoost.Library.NoExecutable" xml:space="preserve"><value>Not identified. Choose the executable to follow the game.</value></data>
+  <data name="GamingBoost.Library.UnhobbleXUnknown" xml:space="preserve"><value>Not in the list of compatible games</value></data>
+  <data name="GamingBoost.Library.NeverPlayed" xml:space="preserve"><value>No session yet</value></data>
+  <data name="GamingBoost.Library.InSession" xml:space="preserve"><value>In session</value></data>
+  <data name="GamingBoost.Library.Open" xml:space="preserve"><value>Open now</value></data>
+  <data name="GamingBoost.Library.Count" xml:space="preserve"><value>Games: {0}</value></data>
+  <data name="GamingBoost.Library.ExecutableTaken" xml:space="preserve"><value>That executable already belongs to {0}.</value></data>
+  <data name="GamingBoost.Library.RemoveTitle" xml:space="preserve"><value>Remove {0} from the list?</value></data>
+  <data name="GamingBoost.Library.RemoveBody" xml:space="preserve"><value>Profiles created for this game that will be deleted: {0}. The game stays installed.</value></data>
+  <data name="GamingBoost.Library.Remove" xml:space="preserve"><value>Remove from list</value></data>
+  <data name="GamingBoost.Library.RemoveTip" xml:space="preserve"><value>The game stays installed and none of its files are deleted. To bring it back, use Add game.</value></data>
+  <data name="GamingBoost.Library.FolderNotOpened" xml:space="preserve"><value>The game folder could not be opened.</value></data>
+  <data name="GamingBoost.Library.NewerFile" xml:space="preserve"><value>The library was saved by a newer version of WinCore Manager. It was not changed, and changes made now will not be kept.</value></data>
+  <data name="GamingBoost.Library.Unreadable" xml:space="preserve"><value>The library file could not be read. A copy of it was kept in the data folder and a new list was created.</value></data>
+  <data name="GamingBoost.Library.NotSaved" xml:space="preserve"><value>The library could not be saved. Changes last only until WinCore Manager closes.</value></data>
+  <data name="GamingBoost.Library.Search" xml:space="preserve"><value>Search games</value></data>
+  <data name="GamingBoost.Library.Filter" xml:space="preserve"><value>Filter by source</value></data>
+  <data name="GamingBoost.Library.All" xml:space="preserve"><value>All sources</value></data>
+  <data name="GamingBoost.Library.EmptyTitle" xml:space="preserve"><value>No games in the library</value></data>
+  <data name="GamingBoost.Library.Empty" xml:space="preserve"><value>The search looks at Steam, GOG and Epic libraries and at the most common game folders. For a game from elsewhere, use Add game in the Game library tab.</value></data>
+  <data name="GamingBoost.Library.Name" xml:space="preserve"><value>Name</value></data>
+  <data name="GamingBoost.Library.Platform" xml:space="preserve"><value>Source</value></data>
+  <data name="GamingBoost.Library.Executable" xml:space="preserve"><value>Executable</value></data>
+  <data name="GamingBoost.Library.Folder" xml:space="preserve"><value>Folder</value></data>
+  <data name="GamingBoost.Library.LastSession" xml:space="preserve"><value>Last session</value></data>
+  <data name="GamingBoost.Library.Played" xml:space="preserve"><value>Time in sessions</value></data>
+  <data name="GamingBoost.Library.PlayedTip" xml:space="preserve"><value>Adds up only the sessions started here. The time recorded by the store is not read.</value></data>
+  <data name="GamingBoost.Library.ConfigureProfile" xml:space="preserve"><value>Set up profile</value></data>
+  <data name="GamingBoost.Library.ChangeExecutable" xml:space="preserve"><value>Change executable</value></data>
+  <data name="GamingBoost.Profile.Default" xml:space="preserve"><value>Default</value></data>
+  <data name="GamingBoost.Profile.Performance" xml:space="preserve"><value>Performance</value></data>
+  <data name="GamingBoost.Profile.Custom" xml:space="preserve"><value>Custom</value></data>
+  <data name="GamingBoost.Profile.DefaultBody" xml:space="preserve"><value>Changes nothing. The session only follows the game and records the time.</value></data>
+  <data name="GamingBoost.Profile.PerformanceBody" xml:space="preserve"><value>Uses the High performance power plan and above normal priority while you play, and undoes both changes at the end. The effect depends on the game and the PC and may be none. Duplicate it to adjust.</value></data>
+  <data name="GamingBoost.Profile.CustomBody" xml:space="preserve"><value>This profile belongs to this game only. Each change is saved right away and applies from the next session on.</value></data>
+  <data name="GamingBoost.Profile.Edit" xml:space="preserve"><value>Profile to view or edit</value></data>
+  <data name="GamingBoost.Profile.Use" xml:space="preserve"><value>Use in this game</value></data>
+  <data name="GamingBoost.Profile.New" xml:space="preserve"><value>New profile</value></data>
+  <data name="GamingBoost.Profile.Duplicate" xml:space="preserve"><value>Duplicate</value></data>
+  <data name="GamingBoost.Profile.Delete" xml:space="preserve"><value>Delete profile</value></data>
+  <data name="GamingBoost.Profile.DeleteTitle" xml:space="preserve"><value>Delete the profile {0}?</value></data>
+  <data name="GamingBoost.Profile.DeleteBody" xml:space="preserve"><value>If the game uses this profile, it goes back to Default. To keep a copy, export it first.</value></data>
+  <data name="GamingBoost.Profile.Name" xml:space="preserve"><value>Profile name</value></data>
+  <data name="GamingBoost.Profile.InUse" xml:space="preserve"><value>In use in this game:</value></data>
+  <data name="GamingBoost.Plan.Unchanged" xml:space="preserve"><value>Do not change</value></data>
+  <data name="GamingBoost.Plan.HighPerformance" xml:space="preserve"><value>High performance</value></data>
+  <data name="GamingBoost.Plan.Missing" xml:space="preserve"><value>{0} (not on this PC)</value></data>
+  <data name="GamingBoost.Priority.Unchanged" xml:space="preserve"><value>Do not change</value></data>
+  <data name="GamingBoost.Priority.Normal" xml:space="preserve"><value>Normal</value></data>
+  <data name="GamingBoost.Priority.AboveNormal" xml:space="preserve"><value>Above normal</value></data>
+  <data name="GamingBoost.Change.Nothing" xml:space="preserve"><value>No setting is changed.</value></data>
+  <data name="GamingBoost.Change.PowerPlan" xml:space="preserve"><value>Power plan during the session: {0}</value></data>
+  <data name="GamingBoost.Change.Priority" xml:space="preserve"><value>Priority of the game process: {0}</value></data>
+  <data name="GamingBoost.Change.UnhobbleX" xml:space="preserve"><value>UnhobbleX on during the session, if the game is compatible</value></data>
+  <data name="GamingBoost.Change.CloseApps" xml:space="preserve"><value>Programs to close before playing: {0}</value></data>
+  <data name="GamingBoost.Option.PowerPlan" xml:space="preserve"><value>Power plan</value></data>
+  <data name="GamingBoost.Option.PowerPlanBody" xml:space="preserve"><value>Applies to the whole PC while the session lasts, and the earlier plan comes back at the end. On laptops, a stronger plan uses more battery. Many laptops only have the Balanced plan: on those, use the Windows power mode.</value></data>
+  <data name="GamingBoost.Option.Priority" xml:space="preserve"><value>Game priority</value></data>
+  <data name="GamingBoost.Option.PriorityBody" xml:space="preserve"><value>Applies only to the game process and ends with it. Some games with anti-cheat refuse the change; the session tells you when that happens.</value></data>
+  <data name="GamingBoost.Option.UnhobbleX" xml:space="preserve"><value>Turn UnhobbleX on during the session</value></data>
+  <data name="GamingBoost.Option.UnhobbleXBody" xml:space="preserve"><value>Only for the games listed in the UnhobbleX tab. The original files come back when the session ends.</value></data>
+  <data name="GamingBoost.Option.CloseApps" xml:space="preserve"><value>Programs to close before playing</value></data>
+  <data name="GamingBoost.Option.CloseAppsBody" xml:space="preserve"><value>You choose each one. WinCore Manager asks the program to close, without forcing it, and it may ask whether to save. At the end of the session the settings come back, but closed programs are not reopened.</value></data>
+  <data name="GamingBoost.Option.RemoveApp" xml:space="preserve"><value>Take off the list</value></data>
+  <data name="GamingBoost.Option.ChooseApp" xml:space="preserve"><value>Choose from the open programs</value></data>
+  <data name="GamingBoost.Option.AddApp" xml:space="preserve"><value>Add to the list</value></data>
+  <data name="GamingBoost.Export" xml:space="preserve"><value>Export profile</value></data>
+  <data name="GamingBoost.Export.Done" xml:space="preserve"><value>Profile exported to {0}.</value></data>
+  <data name="GamingBoost.Export.Failed" xml:space="preserve"><value>The profile file could not be written to that folder.</value></data>
+  <data name="GamingBoost.Import" xml:space="preserve"><value>Import profile</value></data>
+  <data name="GamingBoost.Import.Title" xml:space="preserve"><value>Check the profile before saving</value></data>
+  <data name="GamingBoost.Import.MadeFor" xml:space="preserve"><value>Made for {0} ({1})</value></data>
+  <data name="GamingBoost.Import.Ignored" xml:space="preserve"><value>Unknown fields, ignored: {0}</value></data>
+  <data name="GamingBoost.Import.ChooseGame" xml:space="preserve"><value>Choose which game on this PC receives the profile.</value></data>
+  <data name="GamingBoost.Import.SavedAs" xml:space="preserve"><value>It will be saved as {0}. The game only uses it when you choose to.</value></data>
+  <data name="GamingBoost.Import.UnhobbleXWarning" xml:space="preserve"><value>The profile asks for UnhobbleX, which is not available for the chosen game. That option will be skipped in sessions.</value></data>
+  <data name="GamingBoost.Import.Target" xml:space="preserve"><value>Game that receives the profile</value></data>
+  <data name="GamingBoost.Import.Save" xml:space="preserve"><value>Save profile</value></data>
+  <data name="GamingBoost.Import.Done" xml:space="preserve"><value>Profile saved in {0}. No setting was changed.</value></data>
+  <data name="GamingBoost.Import.Error.TooLarge" xml:space="preserve"><value>The file is too large to be a profile. Nothing was imported.</value></data>
+  <data name="GamingBoost.Import.Error.NotJson" xml:space="preserve"><value>The file is incomplete or is not valid JSON. Nothing was imported.</value></data>
+  <data name="GamingBoost.Import.Error.NotProfile" xml:space="preserve"><value>The file is not a WinCore Manager game profile. Nothing was imported.</value></data>
+  <data name="GamingBoost.Import.Error.Newer" xml:space="preserve"><value>The profile was created by a newer version of WinCore Manager. Update the app to import it.</value></data>
+  <data name="GamingBoost.Import.Error.Field" xml:space="preserve"><value>The profile field {0} is missing or has a value that is not allowed. Nothing was imported.</value></data>
+  <data name="GamingBoost.Import.Error.Unreadable" xml:space="preserve"><value>The profile file could not be read.</value></data>
+  <data name="GamingBoost.Play.Title" xml:space="preserve"><value>Play with a profile</value></data>
+  <data name="GamingBoost.Play.Body" xml:space="preserve"><value>The session applies the profile, follows the game and undoes the changes when it closes.</value></data>
+  <data name="GamingBoost.Play.Changes" xml:space="preserve"><value>What this profile does</value></data>
+  <data name="GamingBoost.Play.Start" xml:space="preserve"><value>Start game</value></data>
+  <data name="GamingBoost.Play.Attach" xml:space="preserve"><value>Use a game already open</value></data>
+  <data name="GamingBoost.Play.AttachTip" xml:space="preserve"><value>Applies the profile without opening the game. If it is not open yet, the session waits.</value></data>
+  <data name="GamingBoost.Session.Title" xml:space="preserve"><value>Game sessions</value></data>
+  <data name="GamingBoost.Session.End" xml:space="preserve"><value>End session</value></data>
+  <data name="GamingBoost.Session.EndTip" xml:space="preserve"><value>Undoes the changes of the profile now. The game stays open.</value></data>
+  <data name="GamingBoost.Session.Profile" xml:space="preserve"><value>Profile: {0}</value></data>
+  <data name="GamingBoost.Session.Time" xml:space="preserve"><value>Started at {0} · play time {1}</value></data>
+  <data name="GamingBoost.Session.Pick" xml:space="preserve"><value>Choose the game program</value></data>
+  <data name="GamingBoost.Session.PickBody" xml:space="preserve"><value>If the game is already open and the session keeps waiting, choose its program. The store launcher does not count as the game.</value></data>
+  <data name="GamingBoost.Session.State.Preparing" xml:space="preserve"><value>Preparing</value></data>
+  <data name="GamingBoost.Session.State.Applying" xml:space="preserve"><value>Applying profile</value></data>
+  <data name="GamingBoost.Session.State.Waiting" xml:space="preserve"><value>Waiting for the game</value></data>
+  <data name="GamingBoost.Session.State.Running" xml:space="preserve"><value>Running</value></data>
+  <data name="GamingBoost.Session.State.Restoring" xml:space="preserve"><value>Restoring</value></data>
+  <data name="GamingBoost.Session.State.Finished" xml:space="preserve"><value>Finished</value></data>
+  <data name="GamingBoost.Session.State.FinishedWithWarnings" xml:space="preserve"><value>Finished with warnings</value></data>
+  <data name="GamingBoost.Session.State.RecoveryNeeded" xml:space="preserve"><value>Recovery needed</value></data>
+  <data name="GamingBoost.Session.State.Failed" xml:space="preserve"><value>Failed</value></data>
+  <data name="GamingBoost.Session.Error.Store" xml:space="preserve"><value>The store of this game could not be opened. Check that it is installed, or open the game from it and choose Use a game already open.</value></data>
+  <data name="GamingBoost.Session.Error.Executable" xml:space="preserve"><value>The game executable was not found. Choose another one in the library.</value></data>
+  <data name="GamingBoost.Session.Error.Launch" xml:space="preserve"><value>Windows could not open the game.</value></data>
+  <data name="GamingBoost.Session.Error.Unexpected" xml:space="preserve"><value>The session ended early because of an unexpected error.</value></data>
+  <data name="GamingBoost.Result.Final" xml:space="preserve"><value>Final state: {0}</value></data>
+  <data name="GamingBoost.Result.Profile" xml:space="preserve"><value>Profile: {0}</value></data>
+  <data name="GamingBoost.Result.NotSeen" xml:space="preserve"><value>The game was not seen open during the session.</value></data>
+  <data name="GamingBoost.Result.PowerPlan" xml:space="preserve"><value>Power plan: {0}</value></data>
+  <data name="GamingBoost.Result.Priority" xml:space="preserve"><value>Game priority: {0}</value></data>
+  <data name="GamingBoost.Result.UnhobbleX" xml:space="preserve"><value>UnhobbleX: {0}</value></data>
+  <data name="GamingBoost.Result.CloseApp" xml:space="preserve"><value>Close {0}: {1}</value></data>
+  <data name="GamingBoost.Adjustment.Pending" xml:space="preserve"><value>interrupted while being applied</value></data>
+  <data name="GamingBoost.Adjustment.Applied" xml:space="preserve"><value>applied</value></data>
+  <data name="GamingBoost.Adjustment.AlreadySet" xml:space="preserve"><value>was already set</value></data>
+  <data name="GamingBoost.Adjustment.Unavailable" xml:space="preserve"><value>could not be used here, nothing changed</value></data>
+  <data name="GamingBoost.Adjustment.UsedByOtherSession" xml:space="preserve"><value>another session already decides this option</value></data>
+  <data name="GamingBoost.Adjustment.Closed" xml:space="preserve"><value>closed, will not be reopened</value></data>
+  <data name="GamingBoost.Adjustment.StillOpen" xml:space="preserve"><value>stayed open</value></data>
+  <data name="GamingBoost.Adjustment.NotRunning" xml:space="preserve"><value>was not open</value></data>
+  <data name="GamingBoost.Adjustment.Restored" xml:space="preserve"><value>original restored</value></data>
+  <data name="GamingBoost.Adjustment.EndedWithGame" xml:space="preserve"><value>ended with the game</value></data>
+  <data name="GamingBoost.Adjustment.HeldByOtherSession" xml:space="preserve"><value>another session still uses it and will restore it</value></data>
+  <data name="GamingBoost.Adjustment.ChangedByUser" xml:space="preserve"><value>changed during the session and was left as it is</value></data>
+  <data name="GamingBoost.Adjustment.RestoreFailed" xml:space="preserve"><value>did not go back to the original</value></data>
+  <data name="GamingBoost.Recovery.Title" xml:space="preserve"><value>An earlier session did not finish undoing its changes</value></data>
+  <data name="GamingBoost.Recovery.Session" xml:space="preserve"><value>{0}, started on {1}. If the game is open, close it before restoring.</value></data>
+  <data name="GamingBoost.Recovery.Unreadable" xml:space="preserve"><value>The session record cannot be read, so what changed is unknown. Check the Windows power plan and the UnhobbleX tab. Restoring keeps a copy of the record and allows new sessions.</value></data>
+  <data name="GamingBoost.Recovery.Action" xml:space="preserve"><value>Restore now</value></data>
+  <data name="GamingBoost.Recovery.Done" xml:space="preserve"><value>Recovery finished. The history shows what went back.</value></data>
+  <data name="GamingBoost.Recovery.Pending" xml:space="preserve"><value>Part of it has not gone back to the original yet. Close the game and try again.</value></data>
+  <data name="GamingBoost.Settings.Title" xml:space="preserve"><value>Options of Windows itself</value></data>
+  <data name="GamingBoost.Settings.Body" xml:space="preserve"><value>Windows offers no documented way for another program to change these options. WinCore Manager opens the right page and the choice is yours.</value></data>
+  <data name="GamingBoost.Settings.GameMode" xml:space="preserve"><value>Game Mode</value></data>
+  <data name="GamingBoost.Settings.GameModeBody" xml:space="preserve"><value>It is on by default in Windows. It keeps Windows Update from installing drivers while you play.</value></data>
+  <data name="GamingBoost.Settings.Gpu" xml:space="preserve"><value>Graphics card per game</value></data>
+  <data name="GamingBoost.Settings.GpuBody" xml:space="preserve"><value>Useful on PCs with more than one graphics card. With only one, nothing changes. The game has to be opened again after the choice.</value></data>
+  <data name="GamingBoost.Settings.PowerMode" xml:space="preserve"><value>Power mode</value></data>
+  <data name="GamingBoost.Settings.PowerModeBody" xml:space="preserve"><value>It is the right control on laptops that only have the Balanced plan.</value></data>
+  <data name="GamingBoost.Settings.Open" xml:space="preserve"><value>Open in Windows</value></data>
+  <data name="GamingBoost.Settings.NotOpened" xml:space="preserve"><value>Windows Settings could not be opened.</value></data>
+  <data name="GamingBoost.RestoreAll" xml:space="preserve"><value>Restore every game</value></data>
+  <data name="GamingBoost.RestoreAll.Tip" xml:space="preserve"><value>Removes UnhobbleX from every game where WinCore Manager turned it on and puts the original files back.</value></data>
+  <data name="GamingBoost.RestoreAll.Title" xml:space="preserve"><value>Restore the original files of every game?</value></data>
+  <data name="GamingBoost.RestoreAll.Body" xml:space="preserve"><value>UnhobbleX will be removed from:
+
+{0}
+
+Copies installed by other programs are not touched.</value></data>
+  <data name="GamingBoost.RestoreAll.None" xml:space="preserve"><value>No game has UnhobbleX turned on by WinCore Manager.</value></data>
+  <data name="GamingBoost.RestoreAll.Done" xml:space="preserve"><value>Games restored: {0}.</value></data>
+  <data name="GamingBoost.RestoreAll.Partial" xml:space="preserve"><value>Games that still have to be restored: {0}. Each one shows the reason.</value></data>
+  <data name="GamingBoost.History.Session" xml:space="preserve"><value>Game session</value></data>
+  <data name="GamingBoost.History.Recovery" xml:space="preserve"><value>Recovery of an interrupted session</value></data>
+  <data name="GamingBoost.History.Empty" xml:space="preserve"><value>Nothing recorded yet. Sessions and UnhobbleX changes appear here and stay on this PC only.</value></data>
+  <data name="Shutdown.OpGamingSession" xml:space="preserve"><value>active game session, with settings to restore</value></data>
+  <data name="Notification.GamingSession.TitleFinished" xml:space="preserve"><value>Game session finished</value></data>
+  <data name="Notification.GamingSession.SummaryFinished" xml:space="preserve"><value>The changes of the profile were undone.</value></data>
+  <data name="Notification.GamingSession.TitleWarnings" xml:space="preserve"><value>Game session finished with warnings</value></data>
+  <data name="Notification.GamingSession.SummaryWarnings" xml:space="preserve"><value>Open Gaming Boost to see what did not go as the profile asked.</value></data>
+  <data name="Notification.GamingSession.TitleFailed" xml:space="preserve"><value>The game session failed</value></data>
+  <data name="Notification.GamingSession.SummaryFailed" xml:space="preserve"><value>The changes of the profile were undone. Open Gaming Boost to see the reason.</value></data>
+  <data name="Notification.GamingSession.TitleRecovery" xml:space="preserve"><value>A game session needs recovery</value></data>
+  <data name="Notification.GamingSession.SummaryRecovery" xml:space="preserve"><value>A change of the profile has not gone back to the original yet. Open Gaming Boost to restore it.</value></data>
+  <data name="About.FeatureGamingBoostDetails" xml:space="preserve"><value>Game library, per-game profiles, reversible sessions and the open source UnhobbleX project.</value></data>
 </root>

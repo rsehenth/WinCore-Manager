@@ -109,6 +109,22 @@ public partial class MainWindow : Window
                 var picker = new Microsoft.Win32.OpenFolderDialog { Title = loc["GamingBoost.PickFolder"], Multiselect = false };
                 return picker.ShowDialog(this) == true ? picker.FolderName : null;
             };
+            gamingBoost.PickExecutable = () =>
+            {
+                var picker = new Microsoft.Win32.OpenFileDialog { Title = loc["GamingBoost.PickExecutable"], Filter = $"{loc["GamingBoost.PickExecutable.Filter"]} (*.exe)|*.exe" };
+                return picker.ShowDialog(this) == true ? picker.FileName : null;
+            };
+            gamingBoost.PickImportFile = () =>
+            {
+                var picker = new Microsoft.Win32.OpenFileDialog { Title = loc["GamingBoost.Import"], Filter = "JSON (*.json)|*.json" };
+                return picker.ShowDialog(this) == true ? picker.FileName : null;
+            };
+            gamingBoost.PickExportFile = name =>
+            {
+                var picker = new Microsoft.Win32.SaveFileDialog { Title = loc["GamingBoost.Export"], Filter = "JSON (*.json)|*.json", FileName = name, AddExtension = true, DefaultExt = ".json" };
+                return picker.ShowDialog(this) == true ? picker.FileName : null;
+            };
+            Loaded += (_, _) => gamingBoost.AnnounceInterruptedSession();
         }
         if (viewModel.Privacy is { } privacy)
         {
@@ -144,6 +160,8 @@ public partial class MainWindow : Window
                 || (viewModel.Benchmark is not null && viewModel.CurrentViewModel == viewModel.Benchmark)));
         void UpdateMonitor() => viewModel.ProcessMonitor.SetActive(IsVisible && WindowState != WindowState.Minimized
             && viewModel.CurrentViewModel == viewModel.ProcessMonitor);
+        void UpdateGamingBoost() => viewModel.GamingBoost?.SetActive(IsVisible && WindowState != WindowState.Minimized
+            && viewModel.CurrentViewModel == viewModel.GamingBoost);
         void UpdateSettingsVisibility()
         {
             var visible = IsVisible && WindowState != WindowState.Minimized;
@@ -178,6 +196,7 @@ public partial class MainWindow : Window
             {
                 UpdateSensors();
                 UpdateMonitor();
+                UpdateGamingBoost();
                 if (viewModel.CurrentViewModel == viewModel.Settings)
                     viewModel.Settings.RefreshWindowsStartup();
             }
@@ -191,12 +210,13 @@ public partial class MainWindow : Window
             viewModel.Sensors.SetActive(false);
             CloseNotificationPanel();
         };
-        IsVisibleChanged += (_, _) => { UpdateSensors(); UpdateMonitor(); UpdateSettingsVisibility(); };
+        IsVisibleChanged += (_, _) => { UpdateSensors(); UpdateMonitor(); UpdateGamingBoost(); UpdateSettingsVisibility(); };
         StateChanged += (_, _) =>
         {
             if (WindowState != WindowState.Minimized) _lastNonMinimizedWindowState = WindowState;
             UpdateSensors();
             UpdateMonitor();
+            UpdateGamingBoost();
             UpdateSettingsVisibility();
         };
         Closed += (_, _) =>
@@ -311,6 +331,7 @@ public partial class MainWindow : Window
                 App.Services?.GetService<DnsBenchmarkEngine>()?.ShutdownAsync() ?? Task.CompletedTask,
                 viewModel.Network?.Diagnostics?.ShutdownAsync() ?? Task.CompletedTask,
                 viewModel.Sensors.CloseAsync(), viewModel.ProcessMonitor.CloseAsync(),
+                viewModel.GamingBoost?.ShutdownAsync() ?? Task.CompletedTask,
                 viewModel.Settings.Advanced?.StopCheckingAsync() ?? Task.CompletedTask).WaitAsync(TimeSpan.FromSeconds(15));
         }
         catch (Exception error) when (error is not OutOfMemoryException)

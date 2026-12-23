@@ -27,7 +27,8 @@ public sealed class GamingBoostGameRow : ObservableObject
     public string Name => Install.Game?.Name ?? Install.Incompatible!.Name;
     public string Folder => Install.Directory;
     public string? ExecutablePath => Install.Game is { } game ? Path.Combine(Install.Directory, game.Executable) : null;
-    public string StoreText => Install.Store switch
+    public string StoreText => TextOf(Install.Store);
+    internal static string TextOf(GameStore store) => store switch
     {
         GameStore.Steam => "Steam",
         GameStore.Gog => "GOG",
@@ -101,7 +102,9 @@ public sealed partial class GamingBoostCatalogRow(string id, string name, string
 }
 
 /// <summary>
-/// Gaming Boost page. It works only when the user opens it or presses a button: no timer, watcher or helper process stays behind.
+/// Gaming Boost page. It works only when the user opens it or presses a button. While a session the user started is running it
+/// waits for that one game; without a session no timer, watcher or helper process exists. This part is the UnhobbleX tab;
+/// the library, the profiles and the sessions have their own files.
 /// </summary>
 public sealed partial class GamingBoostViewModel : ViewModelBase
 {
@@ -111,10 +114,11 @@ public sealed partial class GamingBoostViewModel : ViewModelBase
     private readonly GameLocator _locator;
     private readonly PhysXRuntime _runtime;
     private readonly UnhobbleXIntegration _integration;
-    private string? _unknownFolder;
+    private (string Key, string Subject)? _notice;
 
     internal GamingBoostViewModel(ISettingsService settings, IHistoryService history, IExternalNavigation external,
-        GameLocator? locator = null, PhysXRuntime? runtime = null, UnhobbleXIntegration? integration = null)
+        GameLocator? locator = null, PhysXRuntime? runtime = null, UnhobbleXIntegration? integration = null,
+        IGamingSystem? system = null, GameSessionManager? sessions = null)
     {
         _settings = settings;
         _history = history;
@@ -122,6 +126,9 @@ public sealed partial class GamingBoostViewModel : ViewModelBase
         _locator = locator ?? new();
         _runtime = runtime ?? new();
         _integration = integration ?? new(_runtime);
+        _system = system ?? new WindowsGamingSystem();
+        _sessions = sessions ?? new(_system, _integration, settings.DataDirectory);
+        _sessions.Changed += OnSessionChanged;
         Title = LocalizationService.Source("GamingBoost.Title");
         Catalog = UnhobbleXCatalog.Games.Select(game =>
             new GamingBoostCatalogRow(game.Id, game.Name, game.RuntimeVersion, game.Experimental)).ToArray();
@@ -143,25 +150,33 @@ public sealed partial class GamingBoostViewModel : ViewModelBase
     public string ProjectText => "github.com/villevu/UnhobbleX";
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowEmpty))]
-    [NotifyCanExecuteChangedFor(nameof(RunActionCommand), nameof(AddFolderCommand))]
+    [NotifyPropertyChangedFor(nameof(ShowEmpty), nameof(ShowEmptyLibrary))]
+    [NotifyCanExecuteChangedFor(nameof(RunActionCommand), nameof(RestoreAllCommand), nameof(AddFolderCommand), nameof(AddGameCommand), nameof(RemoveGameCommand), nameof(ChangeExecutableCommand))]
     private bool _isDetecting;
 
     /// <summary>True while files of a game are being changed. Closing the app waits for it.</summary>
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(RefreshCommand), nameof(RunActionCommand), nameof(AddFolderCommand))]
+    [NotifyCanExecuteChangedFor(nameof(RefreshCommand), nameof(RunActionCommand), nameof(RestoreAllCommand), nameof(AddFolderCommand), nameof(AddGameCommand),
+        nameof(RemoveGameCommand), nameof(ChangeExecutableCommand), nameof(StartSessionCommand), nameof(AttachSessionCommand), nameof(RecoverCommand))]
     private bool _isChanging;
 
     [ObservableProperty] private bool _isPhysXOnGpu;
     [ObservableProperty] private string _linkMessage = "";
 
     public bool ShowEmpty => !IsDetecting && Games.Count == 0;
-    public string FolderMessage => _unknownFolder is null ? "" : LocalizationService.Current.Format("GamingBoost.FolderUnknown", _unknownFolder);
+    /// <summary>The outcome of the last action that did not go as expected, or that has nothing else to show.</summary>
+    public string Notice => _notice is { } notice ? LocalizationService.Current.Format(notice.Key, notice.Subject) : "";
 
     /// <summary>Detection runs on the first visit only; afterwards the user refreshes when they want to.</summary>
     internal void Open()
     {
-        if (Opening is null) Opening = RefreshCommand.ExecuteAsync(null);
+        if (Opening is null)
+        {
+            // The saved list appears at once; the search then brings it up to date.
+            ShowLibrary();
+            Opening = Task.WhenAll(LoadPlansAsync(), RefreshCommand.ExecuteAsync(null));
+        }
+        else if (!RefreshCommand.IsRunning) _ = MarkOpenGamesAsync();
     }
 
     private bool CanChange => !IsChanging && !IsDetecting;
@@ -170,37 +185,23 @@ public sealed partial class GamingBoostViewModel : ViewModelBase
     private async Task RefreshAsync(CancellationToken cancellation)
     {
         IsDetecting = true;
-        ShowFolderMessage(null);
+        ShowNotice(null);
         Games.Clear();
         foreach (var row in Catalog) row.IsFound = false;
         try
         {
             IsPhysXOnGpu = await Task.Run(_runtime.IsGpuSelected, cancellation);
-            using var found = _locator.Find(_settings.Settings.GamingBoostFolders.ToArray(), cancellation).GetEnumerator();
+            var others = await Task.Run(_locator.ReadOthers, cancellation);
+            await FindGamesAsync(others, cancellation);
+            using var found = _locator.Find(UnhobbleXFolders(), others, cancellation).GetEnumerator();
             while (await Task.Run(found.MoveNext, cancellation)) await AddAsync(found.Current);
+            await MarkOpenGamesAsync();
         }
         catch (OperationCanceledException) { }
         finally { IsDetecting = false; }
     }
 
     private bool CanRefresh => !IsChanging;
-
-    [RelayCommand(CanExecute = nameof(CanChange))]
-    private async Task AddFolderAsync()
-    {
-        if (PickFolder?.Invoke() is not { } folder) return;
-        var install = await Task.Run(() => GameLocator.Identify(folder));
-        ShowFolderMessage(install is null ? folder : null);
-        if (install is null || Games.Any(row => string.Equals(row.Folder, install.Directory, StringComparison.OrdinalIgnoreCase))) return;
-        _settings.Settings.GamingBoostFolders.Add(install.Directory);
-        try { _settings.Save(); }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
-        {
-            // The game stays usable in this session; only remembering the folder failed.
-            DiagnosticTrace.Operation("gamingboost.folder.save", error, "folder kept for this session");
-        }
-        await AddAsync(install);
-    }
 
     private async Task AddAsync(GameInstall install)
     {
@@ -214,6 +215,7 @@ public sealed partial class GamingBoostViewModel : ViewModelBase
     {
         row.Show(await Task.Run(() => _integration.Inspect(row.Install)));
         RunActionCommand.NotifyCanExecuteChanged();
+        foreach (var game in LibraryGames) game.RefreshText();
     }
 
     private bool CanRunAction(GamingBoostGameRow? row) => CanChange && row?.HasAction == true;
@@ -234,9 +236,45 @@ public sealed partial class GamingBoostViewModel : ViewModelBase
             if (offered == GameState.Compatible)
             {
                 if (Confirm?.Invoke(LocalizationService.Current.Format("GamingBoost.Confirm.Title", row.Name), ActivationText(row), "GamingBoost.Action.Activate") != true) return;
+                // Remembered before the first change, so an interrupted activation is found again wherever the game is.
+                if (!Library.Data.UnhobbleXFolders.Contains(row.Folder, StringComparer.OrdinalIgnoreCase)) Library.Data.UnhobbleXFolders.Add(row.Folder);
+                SaveLibrary();
                 await ChangeAsync(row, GameState.Activating, async () => { await _integration.ApplyAsync(row.Install); return []; });
             }
             else await ChangeAsync(row, GameState.Restoring, () => Task.FromResult(_integration.Restore(row.Install)));
+        }
+        finally { IsChanging = false; }
+    }
+
+    /// <summary>
+    /// Restores every game where WinCore Manager turned UnhobbleX on, including one that left the library. Copies installed by
+    /// another program are never touched.
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(CanChange))]
+    private async Task RestoreAllAsync()
+    {
+        var folders = UnhobbleXFolders();
+        var managed = await Task.Run(() => folders.Select(UnhobbleXIntegration.FindManaged).OfType<GameInstall>()
+            .DistinctBy(install => install.Directory, StringComparer.OrdinalIgnoreCase).ToArray());
+        if (managed.Length == 0)
+        {
+            ShowNotice("GamingBoost.RestoreAll.None");
+            return;
+        }
+        if (Confirm?.Invoke(Text("GamingBoost.RestoreAll.Title"), LocalizationService.Current.Format("GamingBoost.RestoreAll.Body",
+                string.Join(Environment.NewLine, managed.Select(install => $"{install.Game!.Name} · {install.Directory}"))), "GamingBoost.RestoreAll") != true) return;
+        IsChanging = true;
+        try
+        {
+            foreach (var install in managed)
+            {
+                if (Games.FirstOrDefault(item => GameLibrary.SamePath(item.Folder, install.Directory)) is not { } row) Games.Add(row = new(install));
+                row.Finish(null, []);
+                await ChangeAsync(row, GameState.Restoring, () => Task.FromResult(_integration.Restore(install)));
+            }
+            var left = await Task.Run(() => managed.Count(install => UnhobbleXIntegration.FindManaged(install.Directory) is not null));
+            if (left == 0) ShowNotice("GamingBoost.RestoreAll.Done", managed.Length.ToString(LocalizationService.Current.Culture));
+            else ShowNotice("GamingBoost.RestoreAll.Partial", left.ToString(LocalizationService.Current.Culture));
         }
         finally { IsChanging = false; }
     }
@@ -255,6 +293,11 @@ public sealed partial class GamingBoostViewModel : ViewModelBase
         }
         await InspectAsync(row);
         row.Finish(failure, kept);
+        if (row.State is not (GameState.Active or GameState.RecoveryNeeded or GameState.Failed) && Library.Data.UnhobbleXFolders.Contains(row.Folder, StringComparer.OrdinalIgnoreCase))
+        {
+            Library.Data.UnhobbleXFolders.RemoveAll(folder => GameLibrary.SamePath(folder, row.Folder));
+            SaveLibrary();
+        }
 
         var activating = working == GameState.Activating;
         await _history.AddAsync(new HistoryRecord
@@ -264,7 +307,7 @@ public sealed partial class GamingBoostViewModel : ViewModelBase
             Details = LocalizationService.Source(activating ? "GamingBoost.History.Activate" : "GamingBoost.History.Restore"),
             Status = failure is null ? HistoryStatus.Success : HistoryStatus.Failure,
             Message = LocalizationService.Source(failure?.ReasonKey ??
-                (activating ? "GamingBoost.History.Activated" : kept.Count > 0 ? "GamingBoost.History.RestoredKept" : "GamingBoost.History.Restored")),
+                (activating ? "GamingBoost.History.Activated" : kept.Count > 0 ? "GamingBoost.History.RestoredKept" : "GamingBoost.History.Restored"), row.Inspection.Subject),
             VersionTo = activating ? $"UnhobbleX {UnhobbleXComponent.Version}" : "",
             DurationMs = (long)Stopwatch.GetElapsedTime(started).TotalMilliseconds,
         });
@@ -297,17 +340,26 @@ public sealed partial class GamingBoostViewModel : ViewModelBase
     [RelayCommand]
     private Task RestartAsAdministratorAsync() => RequestAdministratorRestart?.Invoke() ?? Task.CompletedTask;
 
-    private void ShowFolderMessage(string? folder)
+    private void ShowNotice(string? key, string subject = "")
     {
-        _unknownFolder = folder;
-        OnPropertyChanged(nameof(FolderMessage));
+        _notice = key is null ? null : (key, subject);
+        OnPropertyChanged(nameof(Notice));
     }
+
+    private static string Text(string key) => LocalizationService.Current[key];
 
     private void OnLanguageChanged(object? sender, PropertyChangedEventArgs e)
     {
         foreach (var row in Games) row.RefreshText();
         foreach (var row in Catalog) row.RefreshText();
-        OnPropertyChanged(nameof(ComponentText));
-        OnPropertyChanged(nameof(FolderMessage));
+        foreach (var row in LibraryGames) row.RefreshText();
+        foreach (var row in Sessions) row.RefreshText();
+        Import?.RefreshText();
+        // Every computed text of the page follows the language. A refilled drop-down list loses its selection, so it is given back.
+        var filter = StoreFilter;
+        OnPropertyChanged(string.Empty);
+        StoreFilter = filter;
+        foreach (var row in Profiles) row.RefreshText();
+        if (SelectedTab == HistoryTab) _ = LoadHistoryAsync();
     }
 }

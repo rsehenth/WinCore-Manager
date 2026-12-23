@@ -121,4 +121,19 @@
         <Setter Property="FontSize" Value="12" />
         <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
     </Style>
+
+    <!-- Tag receives the tone of the state (Neutral, Info, Success, Warning, Danger). -->
+    <Style x:Key="ToneSymbol" TargetType="c:WcSymbol">
+        <Setter Property="Kind" Value="info" />
+        <Style.Triggers>
+            <Trigger Property="Tag" Value="Info"><Setter Property="Kind" Value="running" /></Trigger>
+            <Trigger Property="Tag" Value="Success"><Setter Property="Kind" Value="success" /></Trigger>
+            <Trigger Property="Tag" Value="Warning"><Setter Property="Kind" Value="attention" /></Trigger>
+            <Trigger Property="Tag" Value="Danger"><Setter Property="Kind" Value="failure" /></Trigger>
+        </Style.Triggers>
+    </Style>
+    <Style x:Key="GameLine" TargetType="TextBlock" BasedOn="{StaticResource OptionalCaptionText}">
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="Margin" Value="0,3,0,0" />
+    </Style>
 </ResourceDictionary>

@@ -225,6 +225,7 @@ internal static partial class PresentationText
             (index == 0 && template.Key == "Optimization.IndexDetails") ||
             template.Key is "Optimization.AnimationConfirm" or "Optimization.HiberDetails" ||
             (index == 2 && template.Key == "Message.ResidueHistoryDetails" && text == LocalizationService.Source("Message.ResidueHistoryNoBackups")) ||
+            (template.Key.StartsWith("GamingBoost.Result.", StringComparison.Ordinal) && !text.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) ||
             (LocalizedMeasurement().IsMatch(text) && template.Key is "Message.Capacity0Used1Free2" or
                 "Message.PotentialSavings0SizesAvailableFor1Of" or "Message.0CategorySelectedEstimatedSize1" or
                 "Message.0CategoriesSelectedEstimatedSize1" or "Cleanup.Result" or "Cleanup.ResultWithFolders" or
@@ -252,6 +253,7 @@ internal static partial class PresentationText
                 !key.StartsWith("UpdateOperation.", StringComparison.Ordinal) && !key.StartsWith("UpdatesList.", StringComparison.Ordinal) &&
                 !key.StartsWith("Cleanup.", StringComparison.Ordinal) &&
                 !key.StartsWith("Essentials.", StringComparison.Ordinal) &&
+                !(key.StartsWith("GamingBoost.", StringComparison.Ordinal) && HistoryKey().IsMatch(key)) &&
                 !key.StartsWith("Startup.", StringComparison.Ordinal) &&
                 !key.StartsWith("Maintenance.", StringComparison.Ordinal) &&
                 !key.StartsWith("About.", StringComparison.Ordinal) &&
@@ -321,6 +323,10 @@ internal static partial class PresentationText
         // Empate: o modelo com início fixo vence, senão "{0} minutos" engole "Atual · {0}".
         return new Catalog(exact, templates.OrderByDescending(t => t.Specificity).ThenByDescending(t => t.Prefix.Length).ToArray());
     }
+
+    // The Gaming Boost texts that history stores; the rest of that module is always read by key.
+    [GeneratedRegex(@"\AGamingBoost\.(History|Result|Adjustment|Session\.State|Session\.Error|Profile|Error|Reason)\.", RegexOptions.CultureInvariant)]
+    private static partial Regex HistoryKey();
 
     [GeneratedRegex(@"\{(\d+)(?:,-?\d+)?(?::([^{}]*))?\}", RegexOptions.CultureInvariant)]
     private static partial Regex Placeholder();

@@ -962,8 +962,10 @@ public partial class App : Application
     protected override void OnSessionEnding(SessionEndingCancelEventArgs e)
     {
         base.OnSessionEnding(e);
-        if (!e.Cancel)
-            (MainWindow as MainWindow)?.PrepareApplicationShutdown(WindowCloseReason.WindowsSession);
+        if (e.Cancel) return;
+        // Windows allows about five seconds here. What does not fit stays in the session file and is offered on the next start.
+        Services?.GetService<GamingBoostViewModel>()?.RestoreBeforeWindowsEnds(TimeSpan.FromSeconds(3));
+        (MainWindow as MainWindow)?.PrepareApplicationShutdown(WindowCloseReason.WindowsSession);
     }
 
     protected override void OnExit(ExitEventArgs e)
