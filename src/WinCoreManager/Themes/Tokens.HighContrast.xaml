@@ -78,6 +78,7 @@
     <SolidColorBrush x:Key="WidgetGpuBrush" Color="{DynamicResource {x:Static SystemColors.WindowTextColorKey}}" />
     <SolidColorBrush x:Key="WidgetRamBrush" Color="{DynamicResource {x:Static SystemColors.WindowTextColorKey}}" />
     <SolidColorBrush x:Key="WidgetDiskBrush" Color="{DynamicResource {x:Static SystemColors.WindowTextColorKey}}" />
+    <SolidColorBrush x:Key="WidgetNetBrush" Color="{DynamicResource {x:Static SystemColors.WindowTextColorKey}}" />
     <SolidColorBrush x:Key="GlowBorderBrush" Color="{DynamicResource {x:Static SystemColors.HighlightColorKey}}" />
 
     <!-- painéis de arte: azul-marinho nas duas skins para os recortes comporem sem moldura -->
@@ -170,6 +171,13 @@
     <TranslateTransform x:Key="PrimaryButtonPressTransform" />
 
     <!-- Sensores: modelos e células do Sculta (Claro/Escuro); arte estática nos demais temas. -->
+    <!-- Sem arte 3D neste tema: os cartões de hardware usam o símbolo vetorial. -->
+    <x:Null x:Key="HardwareArt.cpu" />
+    <x:Null x:Key="HardwareArt.memory" />
+    <x:Null x:Key="HardwareArt.gpu" />
+    <x:Null x:Key="HardwareArt.drive" />
+    <x:Null x:Key="HardwareArt.traffic" />
+    <x:Null x:Key="HardwareArt.io" />
     <BitmapImage x:Key="SensorArt.cpu" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/sensor_cpu.png" />
     <BitmapImage x:Key="SensorArt.gpu" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/sensor_gpu.png" />
     <BitmapImage x:Key="SensorArt.ram" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/sensor_memory.png" />

@@ -78,6 +78,7 @@
     <SolidColorBrush x:Key="WidgetGpuBrush" Color="#0B7A70" />
     <SolidColorBrush x:Key="WidgetRamBrush" Color="#5B3FC4" />
     <SolidColorBrush x:Key="WidgetDiskBrush" Color="#8A5200" />
+    <SolidColorBrush x:Key="WidgetNetBrush" Color="#A02468" />
     <SolidColorBrush x:Key="GlowBorderBrush" Color="#4C94E6" />
 
     <!-- painéis de arte: azul-marinho nas duas skins para os recortes comporem sem moldura -->
@@ -242,6 +243,13 @@
     <SolidColorBrush x:Key="{x:Static SystemColors.ControlBrushKey}" Color="Transparent" />
 
     <!-- Sensores: modelos e células do Sculta (Claro/Escuro); arte estática nos demais temas. -->
+    <!-- Arte 3D do hardware (Monitor de Processos e Benchmark), a mesma dos Sensores. -->
+    <BitmapImage x:Key="HardwareArt.cpu" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/sensor-cpu-light.png" />
+    <BitmapImage x:Key="HardwareArt.memory" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/sensor-ram-light.png" />
+    <BitmapImage x:Key="HardwareArt.gpu" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/sensor-gpu-light.png" />
+    <BitmapImage x:Key="HardwareArt.drive" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/sensor-disk-light.png" />
+    <BitmapImage x:Key="HardwareArt.traffic" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/sensor-network-light.png" />
+    <BitmapImage x:Key="HardwareArt.io" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/sensor-io-light.png" />
     <BitmapImage x:Key="SensorArt.cpu" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/sensor-cpu-light.png" />
     <BitmapImage x:Key="SensorArt.gpu" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/sensor-gpu-light.png" />
     <BitmapImage x:Key="SensorArt.ram" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/sensor-ram-light.png" />
