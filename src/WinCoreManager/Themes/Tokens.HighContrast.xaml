@@ -148,6 +148,9 @@
     <DrawingImage x:Key="ModuleArt.disk.body" />
     <DrawingImage x:Key="ModuleArt.disk.platter" />
     <DrawingImage x:Key="ModuleArt.disk.led" />
+    <DrawingImage x:Key="ModuleArt.gaming.pad" />
+    <DrawingImage x:Key="ModuleArt.gaming.sticks" />
+    <DrawingImage x:Key="ModuleArt.gaming.buttons" />
     <DrawingImage x:Key="NetworkArt.scan" />
     <DrawingImage x:Key="NetworkArt.dns" />
     <DrawingImage x:Key="NetworkArt.diagnostics" />
@@ -190,4 +193,17 @@
     <x:Null x:Key="SensorSegment.off" />
     <x:Null x:Key="SensorSegment.warn" />
     <x:Null x:Key="SensorSegment.crit" />
+
+    <!-- Gaming Boost identity and its 3D art (vector symbols of the same name in the static skins). -->
+    <SolidColorBrush x:Key="GamingHeroBrush" Color="{DynamicResource {x:Static SystemColors.WindowColorKey}}" />
+    <SolidColorBrush x:Key="GamingAccentBrush" Color="{DynamicResource {x:Static SystemColors.HighlightColorKey}}" />
+    <x:Null x:Key="HardwareArt.gamepad" />
+    <x:Null x:Key="HardwareArt.perf" />
+    <x:Null x:Key="HardwareArt.sliders" />
+    <x:Null x:Key="HardwareArt.compare" />
+    <x:Null x:Key="HardwareArt.diagnosis" />
+    <x:Null x:Key="HardwareArt.session" />
+    <x:Null x:Key="HardwareArt.overlay" />
+    <x:Null x:Key="HardwareArt.unhobblex" />
+    <x:Null x:Key="HardwareArt.beforeafter" />
 </ResourceDictionary>

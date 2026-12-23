@@ -125,3 +125,15 @@ reading icons still come from `models_117.py`: do not copy its `cpu`, `gpu`, `ra
 
 Theme keys: `HardwareArt.cpu`, `.memory`, `.gpu`, `.drive`, `.traffic` and `.io`, drawn by `HardwareGlyph`. Full White,
 Full Black and High Contrast leave them empty, and the vector symbol is drawn instead.
+
+## Step 04D (1.1.8) Gaming Boost
+
+`models_120.py` draws the original Gaming Boost art: an asymmetric game controller without logo, letters or brand
+colors, and the hero illustrations. Copy it and `models_119.py` to a work folder, run it, render each `.sculta`
+piece with `render.mjs`, then:
+
+- `python shade_iso.py manifest-120.json <obj folder> <png folder>` for the tilted page art
+  (`gb-*` and `gbhero-*`, copied to `Assets/Visual/gaming-*`);
+- `python compose_gaming.py <work folder> <obj folder> ../../src/WinCoreManager/Assets/Visual ../../src/WinCoreManager/Assets/Icons/gaming_boost.png`
+  for the animated menu icon: top view shaded by `shade.py`, three layers (`gaming-pad`, `gaming-sticks`,
+  `gaming-buttons`) in one frame, plus the static rest pose.

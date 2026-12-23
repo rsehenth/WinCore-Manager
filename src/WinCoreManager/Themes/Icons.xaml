@@ -51,6 +51,7 @@
     <BitmapImage x:Key="Art.drive_check" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/drive_check.png" />
     <BitmapImage x:Key="Art.energy" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/energy.png" />
     <BitmapImage x:Key="Art.folder_options" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/folder_options.png" />
+    <BitmapImage x:Key="Art.gaming" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/gaming_boost.png" />
     <BitmapImage x:Key="Art.gpu" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/gpu.png" />
     <BitmapImage x:Key="Art.health_scan" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/health_scan.png" />
     <BitmapImage x:Key="Art.history" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/history.png" />

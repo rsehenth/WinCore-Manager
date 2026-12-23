@@ -128,7 +128,7 @@ for name, parts in manifest.items():
     low, high = everything.min(0), everything.max(0)
     offset = np.array([(low[0]+high[0])/2, (low[1]+high[1])/2, 0])
     half = max(high[0]-low[0], high[1]-low[1])/2*(1.0 if segment else 1.04)
-    px = 64 if segment else 96 if name in ("thermo", "power", "fan") else 240 if name.startswith("net-") else 160
+    px = 64 if segment else 96 if name in ("thermo", "power", "fan") else 360 if name.startswith("gbhero-") else 240 if name.startswith("net-") else 160
     for theme in ("dark", "light"):
         image = render([(v, f, np.array(part[theme]), part.get("metal", False)) for (v, f), part in zip(meshes, parts)], px, rotation, half, offset)
         if segment:  # crop to the cell so WPF can stretch it edge to edge

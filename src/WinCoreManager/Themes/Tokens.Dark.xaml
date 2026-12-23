@@ -197,6 +197,9 @@
     <BitmapImage x:Key="ModuleArt.disk.body" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/disk-body-dark.png" />
     <BitmapImage x:Key="ModuleArt.disk.platter" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/disk-platter-dark.png" />
     <BitmapImage x:Key="ModuleArt.disk.led" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/disk-led-dark.png" />
+    <BitmapImage x:Key="ModuleArt.gaming.pad" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/gaming-pad-dark.png" />
+    <BitmapImage x:Key="ModuleArt.gaming.sticks" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/gaming-sticks-dark.png" />
+    <BitmapImage x:Key="ModuleArt.gaming.buttons" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/gaming-buttons-dark.png" />
     <BitmapImage x:Key="NetworkArt.scan" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/net-scan-dark.png" />
     <BitmapImage x:Key="NetworkArt.dns" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/net-dns-dark.png" />
     <BitmapImage x:Key="NetworkArt.diagnostics" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/net-diag-dark.png" />
@@ -263,4 +266,21 @@
     <BitmapImage x:Key="SensorSegment.off" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/sensor-seg-off-dark.png" />
     <BitmapImage x:Key="SensorSegment.warn" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/sensor-seg-warn-dark.png" />
     <BitmapImage x:Key="SensorSegment.crit" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/sensor-seg-crit-dark.png" />
+
+    <!-- Gaming Boost identity and its 3D art (vector symbols of the same name in the static skins). -->
+    <LinearGradientBrush x:Key="GamingHeroBrush" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#FF152A52" Offset="0" />
+        <GradientStop Color="#FF221F55" Offset="0.55" />
+        <GradientStop Color="#FF0E2C48" Offset="1" />
+    </LinearGradientBrush>
+    <SolidColorBrush x:Key="GamingAccentBrush" Color="#FF57DCF5" />
+    <BitmapImage x:Key="HardwareArt.gamepad" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/gaming-gamepad-dark.png" />
+    <BitmapImage x:Key="HardwareArt.perf" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/gaming-performance-dark.png" />
+    <BitmapImage x:Key="HardwareArt.sliders" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/gaming-profiles-dark.png" />
+    <BitmapImage x:Key="HardwareArt.compare" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/gaming-compare-dark.png" />
+    <BitmapImage x:Key="HardwareArt.diagnosis" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/gaming-diagnosis-dark.png" />
+    <BitmapImage x:Key="HardwareArt.session" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/gaming-session-dark.png" />
+    <BitmapImage x:Key="HardwareArt.overlay" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/gaming-overlay-dark.png" />
+    <BitmapImage x:Key="HardwareArt.unhobblex" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/gaming-unhobblex-dark.png" />
+    <BitmapImage x:Key="HardwareArt.beforeafter" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/gaming-beforeafter-dark.png" />
 </ResourceDictionary>
