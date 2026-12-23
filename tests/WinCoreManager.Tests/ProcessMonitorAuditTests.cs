@@ -504,6 +504,7 @@ public sealed class ProcessMonitorAuditTests
                 new("idle", "Idle disk",
                     [Reading("idle", "Sensors.DiskActive", 2, "%", now), Reading("idle", "Sensors.DiskWrite", 9e6, "B/s", now)]),
             ], []));
+            monitor.Apply(new(now, 1, [], true)); // the cards are filled when a process frame arrives
 
             var disk = monitor.Metrics[3];
             Assert.Equal("Busy disk", disk.Caption);

@@ -131,13 +131,14 @@ public sealed class ProcessChart : FrameworkElement
     private (double Left, double Right, double Top, double Bottom) Plot() =>
         (ShowScale ? ScaleWidth : Pad, ActualWidth - Pad, ShowScale ? Pad : CeilingHeight, ActualHeight - Pad);
 
-    /// <summary>Rounded top of a rate scale (10, 20, 30, 50 … 500, 1000 × KB, MB or GB, as the rates are written),
+    /// <summary>Rounded top of a rate scale (1, 2, 3, 5, 10 … 500, 1000 × KB, MB or GB, as the rates are written),
     /// never below 10 KB/s.</summary>
     internal static double Ceiling(double peak)
     {
+        peak = Math.Max(peak, 10_000);
         double unit = 1000;
         while (peak > unit * 1000) unit *= 1000;
-        foreach (var step in (ReadOnlySpan<int>)[10, 20, 30, 50, 100, 200, 300, 500])
+        foreach (var step in (ReadOnlySpan<int>)[1, 2, 3, 5, 10, 20, 30, 50, 100, 200, 300, 500])
             if (peak <= step * unit) return step * unit;
         return 1000 * unit;
     }
