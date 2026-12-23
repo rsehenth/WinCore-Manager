@@ -664,11 +664,13 @@ public sealed class BenchmarkViewModelTests : IDisposable
         var first = vm.Run(BenchmarkKind.Cpu);
         await Task.Delay(100);
         Assert.True(vm.IsBusy);
+        Assert.Equal("cpu", vm.RunningComponent); // the card marked as running
         await vm.Run(BenchmarkKind.Memory);
         Assert.Equal(BenchmarkViewModel.L("Benchmark.Busy"), vm.Message);
         vm.CancelCommand.Execute(null);
         await first;
         Assert.False(vm.IsBusy);
+        Assert.Equal("", vm.RunningComponent);
         Assert.Equal(BenchmarkOutcome.Cancelled, Assert.Single(vm.Runs).Outcome);
     }
 

@@ -3,10 +3,12 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:c="clr-namespace:WinCoreManager.Components"
              xmlns:v="clr-namespace:WinCoreManager.Views"
-             xmlns:loc="clr-namespace:WinCoreManager.Localization">
+             xmlns:loc="clr-namespace:WinCoreManager.Localization"
+             xmlns:h="clr-namespace:WinCoreManager.Helpers">
     <UserControl.Resources>
         <ResourceDictionary>
             <!-- Tipografia do módulo: um título por seção, números tabulares grandes, unidade pequena ao lado. -->
+            <h:SameTextConverter x:Key="SameText" />
             <Style x:Key="Panel" TargetType="Border" BasedOn="{StaticResource CardBorder}">
                 <Setter Property="Padding" Value="18,14" />
                 <Setter Property="Margin" Value="0,0,0,12" />
@@ -380,7 +382,7 @@
                             </ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <Border Style="{StaticResource CardBorder}" Padding="16,12">
+                                    <Border x:Name="Card" Style="{StaticResource CardBorder}" Padding="16,12">
                                         <DockPanel>
                                             <Button DockPanel.Dock="Bottom" Content="{loc:Loc Benchmark.RunThis}" HorizontalAlignment="Stretch"
                                                     Margin="0,10,0,0" AutomationProperties.HelpText="{Binding Name}"
@@ -389,12 +391,30 @@
                                                     IsEnabled="{Binding DataContext.CanStartMeasurement, RelativeSource={RelativeSource AncestorType=UserControl}}" />
                                             <StackPanel>
                                                 <DockPanel>
-                                                    <c:WcSymbol x:Name="Icon" DockPanel.Dock="Left" Kind="cpu" Width="24" Height="24" Margin="0,0,8,0" />
-                                                    <TextBlock DockPanel.Dock="Right" Text="{Binding Delta}" Style="{StaticResource CaptionText}"
-                                                               VerticalAlignment="Center" />
-                                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                                    <c:HardwareGlyph x:Name="Icon" DockPanel.Dock="Left" Kind="cpu" Width="48" Height="48" Margin="0,0,10,0" />
+                                                    <StackPanel VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                                        <!-- Model names are long: two lines, the full text in the tooltip. -->
+                                                        <TextBlock Text="{Binding Hardware}" ToolTip="{Binding Hardware}" Style="{StaticResource OptionalCaptionText}"
+                                                                   TextTrimming="CharacterEllipsis" MaxHeight="34" />
+                                                    </StackPanel>
                                                 </DockPanel>
-                                                <TextBlock Text="{Binding Score}" Style="{StaticResource Metric}" Margin="0,6,0,4" />
+                                                <Grid Margin="0,8,0,4" MinHeight="40">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <StackPanel x:Name="Result" Orientation="Horizontal">
+                                                        <TextBlock Text="{Binding Score}" Style="{StaticResource Metric}" FontSize="32" />
+                                                        <TextBlock Text="{loc:Loc Benchmark.Card.Points}" Style="{StaticResource CaptionText}"
+                                                                   Margin="5,0,0,6" VerticalAlignment="Bottom" />
+                                                    </StackPanel>
+                                                    <TextBlock x:Name="NotTested" Text="{loc:Loc Benchmark.Component.NotTested}" FontSize="17"
+                                                               Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap"
+                                                               VerticalAlignment="Center" Visibility="Collapsed" />
+                                                    <TextBlock Grid.Column="1" Text="{Binding Delta}" Style="{StaticResource CaptionText}"
+                                                               VerticalAlignment="Bottom" Margin="8,0,0,6" />
+                                                </Grid>
                                                 <c:ScoreBar Fraction="{Binding Fraction}"
                                                             Reference="{Binding DataContext.ReferenceMark, RelativeSource={RelativeSource AncestorType=UserControl}, Mode=OneWay}" />
                                                 <StackPanel Orientation="Horizontal" Margin="0,4,0,0"
@@ -426,11 +446,31 @@
                                                         </Button.ToolTip>
                                                     </Button>
                                                 </StackPanel>
-                                                <TextBlock Text="{Binding Detail}" Style="{StaticResource Caption}" Margin="0,4,0,0" />
+                                                <TextBlock Text="{Binding Detail}" Style="{StaticResource OptionalCaptionText}" Margin="0,4,0,0" />
+                                                <StackPanel x:Name="Running" Margin="0,6,0,0" Visibility="Collapsed">
+                                                    <TextBlock Text="{loc:Loc Benchmark.Card.Running}" FontWeight="SemiBold"
+                                                               Foreground="{DynamicResource AccentTextBrush}" />
+                                                    <TextBlock Text="{Binding DataContext.PhaseText, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                               Style="{StaticResource OptionalCaptionText}" />
+                                                </StackPanel>
                                             </StackPanel>
                                         </DockPanel>
                                     </Border>
                                     <DataTemplate.Triggers>
+                                        <DataTrigger Binding="{Binding Measured}" Value="False">
+                                            <Setter TargetName="Result" Property="Visibility" Value="Collapsed" />
+                                            <Setter TargetName="NotTested" Property="Visibility" Value="Visible" />
+                                        </DataTrigger>
+                                        <DataTrigger Value="True">
+                                            <DataTrigger.Binding>
+                                                <MultiBinding Converter="{StaticResource SameText}">
+                                                    <Binding Path="Id" />
+                                                    <Binding Path="DataContext.RunningComponent" RelativeSource="{RelativeSource AncestorType=UserControl}" />
+                                                </MultiBinding>
+                                            </DataTrigger.Binding>
+                                            <Setter TargetName="Running" Property="Visibility" Value="Visible" />
+                                            <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                                        </DataTrigger>
                                         <DataTrigger Binding="{Binding Id}" Value="gpu">
                                             <Setter TargetName="Icon" Property="Kind" Value="gpu" />
                                         </DataTrigger>

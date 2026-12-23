@@ -16,7 +16,7 @@ using WinCoreManager.Services.Notifications;
 namespace WinCoreManager.ViewModels;
 
 public sealed record BenchmarkComponentRow(string Id, string Name, string Score, double Fraction, string Delta, string Tone, string Detail,
-    string Relative = "", bool Measured = false, string ReferenceTip = "", string ReferenceName = "");
+    string Relative = "", bool Measured = false, string ReferenceTip = "", string ReferenceName = "", string Hardware = "");
 public sealed record BenchmarkValueRow(string Name, string Value, string Note = "", double Fraction = 0);
 public sealed record BenchmarkDiskRow(string Test, string Description, string Read, string Write, string Iops, string Latency,
     double ReadFraction = 0, double WriteFraction = 0);
@@ -104,6 +104,8 @@ public sealed partial class BenchmarkViewModel : ViewModelBase, IModuleActivityS
     public bool CanStartMeasurement => !IsBusy && !IsLoading;
     [ObservableProperty] private int _selectedTab;
     [ObservableProperty] private string _runningLabel = "";
+    /// <summary>Id of the component card being measured right now; empty when none.</summary>
+    [ObservableProperty] private string _runningComponent = "";
     [ObservableProperty] private string _phaseText = "";
     [ObservableProperty] private string _liveText = "";
     [ObservableProperty] private double _progress;
@@ -346,6 +348,8 @@ public sealed partial class BenchmarkViewModel : ViewModelBase, IModuleActivityS
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancel.Token, timeout.Token);
         _cancel = cancel;
         _runningKind = kind;
+        RunningComponent = kind is BenchmarkKind.Cpu or BenchmarkKind.Gpu or BenchmarkKind.Memory or BenchmarkKind.Disk
+            ? kind.ToString().ToLowerInvariant() : "";
         IsBusy = true;
         Progress = 0;
         RunningLabel = KindName(kind);
@@ -417,6 +421,7 @@ public sealed partial class BenchmarkViewModel : ViewModelBase, IModuleActivityS
         {
             _cancel = null;
             _runningKind = null;
+            RunningComponent = "";
             _partial = null;
             GpuStageVisible = false;
             IsBusy = false;
@@ -553,6 +558,7 @@ public sealed partial class BenchmarkViewModel : ViewModelBase, IModuleActivityS
         if (!IsBusy) return;
         Progress = Math.Clamp(p.Fraction, 0, 1);
         PhaseText = PhaseName(p.Phase);
+        RunningComponent = p.Phase.Split('.')[0]; // the full run reports which component is being measured
         var value = p.Value ?? p.Rate;
         if (value is { } cpuRate && p.Unit == "MB/s" && p.Phase.StartsWith("cpu.", StringComparison.Ordinal))
             value = StorageSize.BinaryMegabytesToDecimal(cpuRate);
@@ -675,15 +681,15 @@ public sealed partial class BenchmarkViewModel : ViewModelBase, IModuleActivityS
             var latest = full ?? composed?.Components[c.Id] ?? Latest(c.Id);
             var value = latest?.ComponentScore(c.Id);
             var before = latest is null ? null : Previous(latest, c.Id)?.ComponentScore(c.Id);
-            var detail = latest is null ? L("Benchmark.Component.NotTested") : L("Benchmark.Component.Measured", Date(latest.At));
-            if (c.Id == "gpu" && latest?.Gpu is { } g) detail = g.Renderer;
+            var detail = latest is null ? "" : L("Benchmark.Component.Measured", Date(latest.At));
             if (c.Id == "cpu" && latest is not null && BenchmarkScoring.IsProvisional(latest))
                 detail = L("Benchmark.Provisional.Short") + " · " + detail;
             if (c.Id == "gpu" && latest is null && _runs.FirstOrDefault(r => r.Gpu?.Software == true) is not null)
                 detail = L("Benchmark.Gpu.Software");
             return new BenchmarkComponentRow(c.Id, L(c.Key), N(value), value is { } v ? v / Scale : double.NaN,
                 before is null || value is null ? "" : Percent(value, before), Tone(value, before), detail,
-                OfReference(value), value is not null, ReferenceTip(c.Id, value, latest), ReferenceName(c.Id));
+                OfReference(value), value is not null, ReferenceTip(c.Id, value, latest), ReferenceName(c.Id),
+                ComponentHardware(c.Id, latest));
         }).ToArray();
 
         HardwareRows = _hardware is not { } h ? [] :
@@ -714,6 +720,16 @@ public sealed partial class BenchmarkViewModel : ViewModelBase, IModuleActivityS
         return string.Join(" · ", new[] { capacity, _memoryProfile?.Type,
             _memoryProfile?.Speed is { } speed ? $"{N(speed)} MT/s" : null }.Where(part => !string.IsNullOrEmpty(part)));
     }
+
+    /// <summary>Hardware shown on the result card: what the result was measured on, else what a test would use now.</summary>
+    private string ComponentHardware(string id, BenchmarkRun? latest) => id switch
+    {
+        "cpu" => latest?.Hardware?.Cpu ?? _hardware?.Cpu ?? "",
+        "gpu" => latest?.Gpu?.Renderer ?? _hardware?.Gpu ?? "",
+        "memory" => _hardware is { } hardware ? MemoryInventoryText(hardware) : "",
+        _ => (latest?.Disk?.Drive ?? SelectedDrive?.Letter) is { } letter
+            ? $"{letter} {Drives.FirstOrDefault(d => d.Letter == letter)?.Inventory?.Model}".TrimEnd() : "",
+    };
 
     private static string DiskInventoryText(DiskTarget drive) =>
         string.Join(' ', new[] { drive.Letter, drive.Inventory?.Model, drive.Inventory?.Technology, drive.FileSystem,
