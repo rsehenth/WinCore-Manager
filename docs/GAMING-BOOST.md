@@ -1,6 +1,6 @@
 # Gaming Boost
 
-Gaming Boost keeps a library of the installed games, a profile for each one, and runs game sessions: a session applies a profile, follows the game and undoes the changes when the game closes. It promises no frame rate gain. It also integrates [UnhobbleX](https://github.com/villevu/UnhobbleX) 0.0.1, by the UnhobbleX authors, under the MIT license. Credits and hashes are in [NOTICE-UnhobbleX.md](../distribution/licenses/NOTICE-UnhobbleX.md).
+Gaming Boost keeps a library of the installed games, a profile for each one, and runs game sessions: a session applies a profile, follows the game and undoes the changes when the game closes. It can measure the frames of the game during a session, compare captures and point out what may have limited them. It promises no frame rate gain. It also integrates [UnhobbleX](https://github.com/villevu/UnhobbleX) 0.0.1, by the UnhobbleX authors, under the MIT license. Credits and hashes are in [NOTICE-UnhobbleX.md](../distribution/licenses/NOTICE-UnhobbleX.md).
 
 ## Library
 
@@ -26,6 +26,70 @@ A session records the original value in `gaming-session.json` before each change
 Ending a session never closes the game. The store launcher does not count as the game. A game that closes and opens again within 12 seconds stays in the same session, and a session waits up to 30 minutes for a game to open. Two sessions that want the same power plan share it, and the last one restores it; a second session that wants another plan reports that the option is in use. New sessions wait until an interrupted one is restored. No service or scheduled task exists: closing WinCore Manager ends the sessions first.
 
 Game Mode, the graphics card per game and the Windows power mode have no documented interface for other programs to change them. The page opens the right Windows Settings page instead.
+
+## Performance captures
+
+A capture measures the frames the game of a running session presents. The user starts and stops it; nothing is measured at any other time. WinCore Manager runs the console application of [PresentMon](https://github.com/GameTechDev/PresentMon) 2.6.1 (Intel, MIT), which reads the frame events that Windows itself publishes (ETW). It loads nothing into the game, installs no driver or service, and records no image, sound or input. PresentMon ends with the capture.
+
+Windows lets only administrators and members of *Performance Log Users* read those events. For anyone else, Windows asks for approval at each capture. The approved process measures the one process it was asked for, talks only to the WinCore Manager that started it, and ends with the capture. The file `Components\PresentMon\PresentMon.exe` is checked against its known SHA-256 every time, and is refused when it differs.
+
+Frames are matched by process number and creation time, so a program that later gets the same number is never mixed in. When the game draws in another process than the one the session follows, the user can choose the program. When a process draws several images (swap chains), each one is kept apart, the one with the most frames is used, and the user can choose another one right after the capture.
+
+A game that presents its frames in a way Windows does not report shows *Unavailable* with the reason. No number is ever estimated from the load of the graphics card or the processor.
+
+### Metrics
+
+All results come from the valid frames of one image, with the same formulas for every capture (method 1). Frame time is the time between two calls with which the game hands over a frame. It is taken from the moments of those calls (`TimeInQPC`), because PresentMon writes frames that never reached the screen late and out of order, and its `MsBetweenPresents` is wrong for them.
+
+| Metric | Definition |
+|---|---|
+| Average FPS | `1000 × frames ÷ sum of frame times`. Never the mean of FPS values. |
+| 1% low, 0.1% low | `1000 ÷ mean of the slowest 1% (0.1%) of frame times`, rounded up to whole frames. Shown only when that share has at least 10 frames: 1,000 and 10,000 frames in total. |
+| Percentiles P95, P99, P99.9 | Frame time below which that share of frames lies, interpolated between neighbours. A boundary, not a mean, so P99 and 1% low differ. P99.9 needs 10,000 frames. |
+| Minimum and maximum FPS | Frames in the worst and in the best whole second. |
+| Change between frames | Mean absolute difference between consecutive frame times. |
+| Stutter | A frame of at least twice the median of the 30 frames before and the 30 after it, and at least 4 ms longer than it. A lasting change of frame rate is not a stutter. |
+| Displayed FPS | Frames that reached the screen per second, from `MsBetweenDisplayChange`. Frames replaced before the refresh are *not displayed*. |
+| Discarded frames | Rows without a usable frame time. Slow frames are never discarded. |
+| Gaps | Moments in which two frames are further apart than the frame time explains. They are counted and left out of every value. |
+
+A capture needs 5 seconds and 100 frames to count as complete. Frames that a driver generates between two rendered ones may be reported as presented, so results with and without frame generation are not comparable. Frame time is not input latency.
+
+### Comparison
+
+Captures of one game are marked as *before* or *after*. Each capture counts once: its metrics are computed first and then averaged. A difference is relevant from 3% (average FPS, median frame time), 5% (1% low, P95, P99), 10% (0.1% low, change between frames) or 25% and one per minute (stutters).
+
+- With one capture on a side, a relevant difference is *observed, not confirmed*.
+- With at least two on each side, it is *confirmed* only when it is also larger than the 95% confidence interval of the difference of the means (Welch's t interval). It is *no relevant difference* when the whole interval lies below the threshold, and *inconclusive* otherwise.
+
+The page lists every recorded condition that differs and those nobody informed. It never says what caused a difference.
+
+### Bottleneck diagnosis
+
+The diagnosis needs 20 seconds and 1,000 frames, and combines signals second by second. A condition has to hold in at least 70% of the seconds unless noted. There is no percentage of certainty; a finding is *consistent evidence* or *indications*.
+
+| Finding | Signals |
+|---|---|
+| Mostly limited by the GPU | The card worked on this game for at least 90% of the frame time. Consistent when the total load is 85% or more. |
+| Mostly limited by the CPU | The card worked for less than 80%, the game prepared frames for at least 85% of the time, and its busiest thread used at least 85% of a core. Consistent from 95%, unless the frame rate is so steady that a limiter may be waiting in a loop. Where the threads are not known, a processor at 85% gives indications. |
+| RAM pressure | Windows signals low memory, or 93% in use with less than 1.5 GB left, in at least 20% of the seconds. |
+| Possible video memory pressure | 95% of the video memory in use in 30% of the seconds, with stutters in them. Never more than indications. |
+| Possible thermal limit | High temperature together with a clock 10% lower while the load stays. The sensors do not say why a clock fell, so never more than indications. |
+| Stutters together with disk activity | At least half of the seconds with a stutter had a busy disk, and at least twice as many as the others. |
+| Artificial FPS cap | Steady frame rate, idle time on the card, and a match with the informed limit, vertical sync or a common limit. |
+| Inconclusive | None of the above, or not enough data. |
+
+High use of the card, a full processor, full video memory, a high temperature or an active disk never lead to a finding on their own.
+
+### Files
+
+Captures are kept in `Data\gaming-captures` (portable) or the data folder of WinCore Manager: one JSON file with conditions, results and one line per second, and one compressed CSV with the samples. When the samples of all captures reach 200 MB, new captures keep only their results. Nothing is deleted automatically; captures are deleted on the page.
+
+Exports are a text report, a CSV with the metrics of all captures of the game, a CSV with every valid frame, and a JSON document (`"format": "wincore-game-capture", "version": 1`). They hold model names, versions and what the user typed in the conditions. They hold no folder, account, PC name, session or library identifier.
+
+### Live data for other parts of the app
+
+`IGameTelemetry` publishes an immutable `GameTelemetrySnapshot` four times per second while a capture runs, and nothing otherwise: current and average FPS, frame time, 1% low, and the readings of GPU, CPU, RAM, video memory, temperatures, clocks, power and disk. The Performance tab reads it, and an overlay can use the same object. No consumer starts another measurement.
 
 ## Shared profile file
 
