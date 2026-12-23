@@ -32,6 +32,8 @@ internal sealed record GameProfile
     /// <summary>File names of programs the user chose to close before playing.</summary>
     public IReadOnlyList<string> CloseApps { get; init; } = [];
     public bool UnhobbleX { get; init; }
+    /// <summary>The overlay of this game; null follows the default of the library. It changes nothing in Windows.</summary>
+    public OverlaySettings? Overlay { get; init; }
     [JsonExtensionData] public Dictionary<string, JsonElement>? Unknown { get; init; }
 
     [JsonIgnore] internal bool IsTemplate => Id is DefaultId or PerformanceId;
@@ -75,7 +77,9 @@ internal sealed class ProfileFormatException(string reasonKey, string field = ""
 internal static class ProfileFile
 {
     internal const string Format = "wincore-game-profile";
-    internal const int Version = 1;
+    /// <summary>Version 2 adds the overlay section. A profile without one is still written as version 1.</summary>
+    internal const int Version = 2;
+    private static readonly JsonSerializerOptions OverlayJson = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase, PropertyNameCaseInsensitive = true };
     internal const int MaximumBytes = 64 * 1024;
 
     internal static string Export(GameProfile profile, string name, LibraryGame game)
@@ -85,7 +89,7 @@ internal static class ProfileFile
         {
             json.WriteStartObject();
             json.WriteString("format", Format);
-            json.WriteNumber("version", Version);
+            json.WriteNumber("version", profile.Overlay is null ? 1 : Version);
             json.WriteString("name", name);
             json.WriteStartObject("game");
             json.WriteString("name", game.Name);
@@ -101,9 +105,30 @@ internal static class ProfileFile
             json.WriteEndArray();
             json.WriteBoolean("unhobbleX", profile.UnhobbleX);
             json.WriteEndObject();
+            if (profile.Overlay is { } overlay) WriteOverlay(json, overlay);
             json.WriteEndObject();
         }
         return System.Text.Encoding.UTF8.GetString(stream.ToArray());
+    }
+
+    // The monitor name belongs to this computer, and measuring may ask for administrator permission: neither travels.
+    private static void WriteOverlay(Utf8JsonWriter json, OverlaySettings overlay)
+    {
+        json.WriteStartObject("overlay");
+        foreach (var property in JsonSerializer.SerializeToElement(overlay with { Unknown = null }, OverlayJson).EnumerateObject())
+            if (property.Name is not ("monitor" or "measureInSession")) property.WriteTo(json);
+        json.WriteEndObject();
+    }
+
+    private static OverlaySettings? ReadOverlay(JsonElement root, List<string> ignored)
+    {
+        if (!root.TryGetProperty("overlay", out var section) || section.ValueKind == JsonValueKind.Null) return null;
+        if (section.ValueKind != JsonValueKind.Object) throw Invalid("overlay");
+        OverlaySettings overlay;
+        try { overlay = section.Deserialize<OverlaySettings>(OverlayJson) ?? throw Invalid("overlay"); }
+        catch (JsonException) { throw Invalid("overlay"); }
+        ignored.AddRange((overlay.Unknown?.Keys ?? Enumerable.Empty<string>()).Select(name => "overlay." + (name.Length > 40 ? name[..40] + "…" : name)));
+        return (overlay with { Monitor = "", MeasureInSession = false, Unknown = null }).Normalized();
     }
 
     internal static ImportedProfile Read(string path)
@@ -128,7 +153,8 @@ internal static class ProfileFile
             if (!root.TryGetProperty("version", out var number) || number.ValueKind != JsonValueKind.Number || !number.TryGetInt32(out var version) || version < 1)
                 throw Invalid("version");
             if (version > Version) throw new ProfileFormatException("GamingBoost.Import.Error.Newer");
-            Note(root, "", ["format", "version", "name", "game", "options"]);
+            Note(root, "", version == 1 ? ["format", "version", "name", "game", "options"] : ["format", "version", "name", "game", "options", "overlay"]);
+            var overlay = version == 1 ? null : ReadOverlay(root, ignored);
 
             var name = Text(root, "name", GameProfile.MaximumName);
             if (!GameProfile.IsName(name)) throw Invalid("name");
@@ -169,7 +195,7 @@ internal static class ProfileFile
             if (options.TryGetProperty("unhobbleX", out var flag))
                 unhobbleX = flag.ValueKind is JsonValueKind.True or JsonValueKind.False ? flag.GetBoolean() : throw Invalid("options.unhobbleX");
 
-            return new(new() { Name = name!.Trim(), PowerPlan = plan, Priority = priority, CloseApps = apps, UnhobbleX = unhobbleX },
+            return new(new() { Name = name!.Trim(), PowerPlan = plan, Priority = priority, CloseApps = apps, UnhobbleX = unhobbleX, Overlay = overlay },
                 new(gameName.Trim(), store, storeId, executable), ignored);
 
             void Note(JsonElement element, string prefix, string[] known) => ignored.AddRange(element.EnumerateObject()

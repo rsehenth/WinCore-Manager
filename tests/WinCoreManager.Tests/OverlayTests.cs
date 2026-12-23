@@ -1,0 +1,118 @@
+using WinCoreManager.Services;
+using WinCoreManager.Services.GamingBoost;
+using WinCoreManager.Services.ProcessMonitor;
+
+namespace WinCoreManager.Tests;
+
+/// <summary>Game overlay: its life follows the session, it never invents numbers and never ends up off screen. Fakes only.</summary>
+public sealed class OverlayTests
+{
+    private const int GamePid = 42;
+
+    [Fact]
+    public void Overlay_follows_the_session_and_leaves_nothing_behind()
+    {
+        var telemetry = new Telemetry
+        {
+            // A capture of another session must not feed this overlay.
+            Latest = new(default, Guid.NewGuid(), "Other", CaptureState.Capturing, TimeSpan.Zero, 10, 99, 10, 99, 99, null, null, new SystemReading()),
+        };
+        var desktop = new Desktop();
+        var windows = new List<Window>();
+        var measured = 0;
+        using var controller = new OverlayController(telemetry, () => { var window = new Window(); windows.Add(window); return window; }, desktop)
+        {
+            SettingsOf = _ => OverlaySettings.For(OverlayPreset.Performance) with { ShowInSession = true, MeasureInSession = true },
+            Measure = _ => measured++,
+        };
+        var session = new GameSession(new LibraryGame { Id = "g", Name = "G" }, GameProfile.Default, launch: false) { State = SessionState.Waiting };
+
+        desktop.Process = 7;
+        controller.Follow(session);
+        Assert.Empty(windows);
+        Assert.NotNull(desktop.Pressed);
+
+        session.State = SessionState.Running;
+        session.Process = new(new ProcessIdentity(GamePid, 1), "game.exe");
+        desktop.Process = GamePid;
+        controller.Follow(session);
+        controller.Follow(session);
+
+        Assert.Equal(1, measured);
+        var overlay = Assert.Single(windows);
+        Assert.True(overlay.Visible);
+        Assert.Equal("–", overlay.Content!.Items.First(item => item.Metric == OverlayMetric.Fps).Value);
+        Assert.Equal("GamingBoost.Overlay.NoCapture", overlay.Content.Note);
+
+        desktop.Process = 7; // Another program in front.
+        controller.Tick();
+        Assert.False(overlay.Visible);
+
+        desktop.Process = GamePid;
+        desktop.Pressed!();
+        Assert.False(controller.Requested);
+        Assert.False(overlay.Visible);
+
+        controller.Follow(null);
+        Assert.True(overlay.Disposed);
+        Assert.Null(desktop.Pressed);
+        Assert.Null(controller.Session);
+    }
+
+    [Fact]
+    public void An_unchanged_preview_compares_equal_so_it_is_not_redrawn()
+    {
+        var settings = OverlaySettings.For(OverlayPreset.Neon);
+        Assert.Equal(OverlayContent.Sample(settings, "x"), OverlayContent.Sample(settings, "x"));
+    }
+
+    [Theory]
+    [InlineData(OverlayAnchor.TopLeft)]
+    [InlineData(OverlayAnchor.BottomRight)]
+    [InlineData(OverlayAnchor.Custom)]
+    public void Overlay_stays_inside_the_monitor_it_is_shown_on(OverlayAnchor anchor)
+    {
+        // Saved on a large screen, shown on a small one to the left of the main screen.
+        var monitor = new ScreenArea(-800, 0, 0, 600);
+        var settings = OverlaySettings.For(OverlayPreset.Performance) with { Anchor = anchor, X = 1, Y = 1, Margin = 200 };
+
+        var at = OverlayController.Place(settings, monitor, 700, 500, 1.5);
+
+        Assert.InRange(at.X, monitor.Left, monitor.Right - 700);
+        Assert.InRange(at.Y, monitor.Top, monitor.Bottom - 500);
+    }
+
+    [Theory]
+    [InlineData("Ctrl+Shift+O", true)]
+    [InlineData("F8", true)]
+    [InlineData("O", false)]
+    [InlineData("Shift+O", false)]
+    [InlineData("Ctrl+Hyper+O", false)]
+    public void Shortcut_never_takes_a_typing_key_from_the_game(string gesture, bool accepted) =>
+        Assert.Equal(accepted, OverlayController.TryParseHotkey(gesture, out _, out _));
+
+    private sealed class Telemetry : IGameTelemetry
+    {
+        public GameTelemetrySnapshot? Latest { get; init; }
+        public event Action<GameTelemetrySnapshot>? Published { add { } remove { } }
+    }
+
+    private sealed class Desktop : IOverlayDesktop
+    {
+        internal int Process;
+        internal Action? Pressed;
+        public (nint Window, int Process) Foreground => (1, Process);
+        public bool Register(string gesture, Action pressed) { Pressed = pressed; return true; }
+        public void Unregister() => Pressed = null;
+    }
+
+    private sealed class Window : IOverlayWindow
+    {
+        internal bool Visible, Disposed;
+        internal OverlayContent? Content;
+        public void Show(OverlaySettings settings, OverlayContent content, nint game) => (Visible, Content) = (true, content);
+        public void Hide() => Visible = false;
+        public void Edit(OverlaySettings settings, OverlayContent content, Action<OverlaySettings?> done) => done(null);
+        public void Dispose() => Disposed = true;
+    }
+}

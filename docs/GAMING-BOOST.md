@@ -89,7 +89,19 @@ Exports are a text report, a CSV with the metrics of all captures of the game, a
 
 ### Live data for other parts of the app
 
-`IGameTelemetry` publishes an immutable `GameTelemetrySnapshot` four times per second while a capture runs, and nothing otherwise: current and average FPS, frame time, 1% low, and the readings of GPU, CPU, RAM, video memory, temperatures, clocks, power and disk. The Performance tab reads it, and an overlay can use the same object. No consumer starts another measurement.
+`IGameTelemetry` publishes an immutable `GameTelemetrySnapshot` four times per second while a capture runs, and nothing otherwise: current and average FPS, frame time, 1% low, and the readings of GPU, CPU, RAM, video memory, temperatures, clocks, power and disk. The Performance tab and the overlay read the same object. No consumer starts another measurement.
+
+## Overlay
+
+The overlay shows live numbers over the game during a session. It is an ordinary transparent window of WinCore Manager that stays on top, never takes focus, has no taskbar button and lets clicks through. Nothing is injected into the game, no driver is installed, no game file is changed and no anti-cheat is worked around.
+
+- **Data.** It draws the numbers of the running capture and nothing else. Showing or hiding it starts, restarts and stops nothing. Without a capture it shows the session time and says so; a value that is not known is a dash, never zero. A capture lasts at most 15 minutes, and Windows may ask for approval at each one. A profile can ask for one capture to start with each session; that is off by default.
+- **Editor.** Five presets (WinCore Performance, Minimal, Neon, Competitive, Hardware), colours, opacity, sizes, the metrics and their order, position and monitor, with a live preview. The preview numbers are illustrative, labelled as such and never stored. Settings are one default for every game or one per game, kept with its profile.
+- **Position.** Six anchors or a custom place set by dragging or with the arrow keys. It stays inside the monitor when the resolution changes or the monitor is removed.
+- **Shortcut.** One global shortcut shows and hides it (`Ctrl+Shift+O` by default), registered with `RegisterHotKey` only while a session runs. It needs `Ctrl`, `Alt`, `Win` or a function key, can be changed or turned off, and a shortcut owned by another program is reported.
+- **When it is visible.** By default only while the game is the window in front.
+
+It works over windowed and borderless games. **Exclusive full screen covers it**; choose borderless mode in the game. Protected games and anti-cheat software were not tested, and no compatibility with them is claimed.
 
 ## Shared profile file
 
@@ -112,7 +124,8 @@ A profile can be exported to a JSON file and imported on another PC. The file ha
 
 | Field | Rule |
 | --- | --- |
-| `format`, `version` | Exactly `wincore-game-profile` and `1`. A higher version is refused with a request to update |
+| `format`, `version` | `wincore-game-profile`; `1`, or `2` when the file carries overlay settings. A higher version is refused with a request to update |
+| `overlay` | Optional, version 2 only: the overlay of the profile. The monitor and "measure in every session" stay on the PC that exported it. Unknown or out of range values fall back to the preset |
 | `name` | Required, up to 80 characters |
 | `game.name`, `game.store` | Required. `store` is `steam`, `gog`, `epic`, `manual` or `unknown` |
 | `game.storeId`, `game.executable` | Optional. The identifier must have the format of its store; the executable is a file name without a folder |

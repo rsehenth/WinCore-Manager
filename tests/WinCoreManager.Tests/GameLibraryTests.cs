@@ -142,13 +142,13 @@ public sealed class GameLibraryTests : IDisposable
         // Data a later stage adds to the same format is carried along.
         File.WriteAllText(path, """
             {"Schema":1,"Future":{"a":1},"Games":[{"Id":"steam:1","Name":"G","Store":"Steam","Root":"C:\\G","Fps":60}],
-             "Profiles":[{"Id":"p","Name":"P","GameId":"steam:1","Overlay":true},{"Id":"bad","Name":"P","GameId":"steam:1","CloseApps":["..\\x.exe"]}]}
+             "Profiles":[{"Id":"p","Name":"P","GameId":"steam:1","Haptics":true},{"Id":"bad","Name":"P","GameId":"steam:1","CloseApps":["..\\x.exe"]}]}
             """);
         library = new GameLibrary(_root);
         Assert.Equal("p", Assert.Single(library.Data.Profiles).Id);
         library.Save();
         var saved = File.ReadAllText(path);
-        Assert.All(["\"Future\"", "\"Fps\"", "\"Overlay\""], name => Assert.Contains(name, saved));
+        Assert.All(["\"Future\"", "\"Fps\"", "\"Haptics\""], name => Assert.Contains(name, saved));
     }
 
     [Theory]
@@ -182,11 +182,32 @@ public sealed class GameLibraryTests : IDisposable
         Assert.Null(ProfileFile.Match(imported.Game, [new() { Name = "Portal" }]));
     }
 
+    [Fact]
+    public void Shared_overlay_leaves_local_choices_behind_and_tolerates_unknown_values()
+    {
+        var game = new LibraryGame { Id = "steam:620", Name = "Portal 2", Store = GameStore.Steam, StoreId = "620" };
+        var overlay = OverlaySettings.For(OverlayPreset.Neon) with { Accent = "#112233", Monitor = "LocalScreen", MeasureInSession = true };
+
+        var text = ProfileFile.Export(GameProfile.Default with { Overlay = overlay }, "Neon", game);
+        Assert.DoesNotContain("LocalScreen", text);
+        var imported = ProfileFile.Parse(text).Profile.Overlay!;
+        Assert.Equal((OverlayPreset.Neon, "#112233", "", false), (imported.Preset, imported.Accent, imported.Monitor, imported.MeasureInSession));
+
+        var hand = ProfileFile.Parse("""
+            {"format":"wincore-game-profile","version":2,"name":"P","game":{"name":"G","store":"manual"},"options":{},
+             "overlay":{"preset":"hologram","accent":"red","opacity":9,"metrics":["fps","latency"],"measureInSession":true}}
+            """).Profile.Overlay!;
+        Assert.Equal((OverlayPreset.Performance, false), (hand.Preset, hand.MeasureInSession));
+        Assert.Equal(OverlaySettings.For(OverlayPreset.Performance).Accent, hand.Accent);
+        Assert.InRange(hand.Opacity, 0, 1);
+        Assert.Equal([OverlayMetric.Fps], hand.Metrics);
+    }
+
     [Theory]
     [InlineData("{", "NotJson")]
     [InlineData("[]", "NotProfile")]
     [InlineData("""{"format":"other","version":1}""", "NotProfile")]
-    [InlineData("""{"format":"wincore-game-profile","version":2}""", "Newer")]
+    [InlineData("""{"format":"wincore-game-profile","version":3}""", "Newer")]
     [InlineData("""{"format":"wincore-game-profile","version":0}""", "Field:version")]
     [InlineData("""{"format":"wincore-game-profile","version":1,"game":{"name":"G","store":"steam"},"options":{}}""", "Field:name")]
     [InlineData("""{"format":"wincore-game-profile","version":1,"name":"P","options":{}}""", "Field:game")]
