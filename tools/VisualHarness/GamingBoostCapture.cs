@@ -1,3 +1,5 @@
+using WinCoreManager.Components;
+using System.Windows.Media;
 using System.Diagnostics;
 using System.IO;
 using System.Text;
@@ -180,6 +182,8 @@ internal static partial class Program
             page.ImportProfileCommand.Execute(null);
             await Tab(2, "import");
             page.CancelImportCommand.Execute(null);
+            await Tab(GamingBoostViewModel.OverlayTab, "overlay");
+            CaptureOverlayPresets(directory, tag, scale);
             page.StartSessionCommand.Execute(null);
             await Task.Delay(1500);
             await Tab(0, "session");
@@ -237,14 +241,33 @@ internal static partial class Program
         finally { Directory.Delete(root, recursive: true); }
     }
 
+    /// <summary>Every preset drawn by the overlay renderer over a plain game-like backdrop, with illustrative numbers.</summary>
+    private static void CaptureOverlayPresets(string directory, string tag, double scale)
+    {
+        foreach (var preset in Enum.GetValues<OverlayPreset>())
+        {
+            var settings = OverlaySettings.For(preset);
+            var view = new OverlayView { Settings = settings, Content = OverlayContent.Sample(settings, "Dados ilustrativos") };
+            var host = new Border
+            {
+                Child = view, Padding = new Thickness(24),
+                Background = new LinearGradientBrush(System.Windows.Media.Color.FromRgb(0x2B, 0x4C, 0x6F), System.Windows.Media.Color.FromRgb(0x6E, 0x7F, 0x95), 90),
+            };
+            host.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+            host.Arrange(new Rect(host.DesiredSize));
+            host.UpdateLayout();
+            Shot(host, Path.Combine(directory, $"{tag}-preset-{preset.ToString().ToLowerInvariant()}.png"), scale);
+        }
+    }
+
     /// <summary>The Performance, Comparison and Bottleneck tabs, from the first visit to a running capture.</summary>
     private static async Task CapturePerformanceAsync(MainWindow window, GamingBoostViewModel page, string directory, string tag, double scale)
     {
         var performance = page.Performance;
         var content = (FrameworkElement)window.Content;
-        async Task Pages<T>(int tab, string name) where T : FrameworkElement
+        async Task Pages<T>(int section, string name) where T : FrameworkElement
         {
-            page.SelectedTab = tab;
+            (page.SelectedTab, page.PerformanceSection) = (GamingBoostViewModel.PerformanceTab, section);
             await Settle(700);
             var scroll = Descendant<ScrollViewer>(Descendant<T>(window));
             scroll.ScrollToTop();
@@ -260,7 +283,7 @@ internal static partial class Program
 
         SaveFixtureCaptures(performance.Captures.Store, page.SelectedGame!.Game);
         page.SelectedTab = GamingBoostViewModel.PerformanceTab;
-        await performance.Loading!;
+        await performance.ReloadAsync();
         performance.Delay = performance.Delays[0];
         performance.StartCaptureCommand.Execute(null);
         await Task.Delay(6000);
@@ -270,12 +293,12 @@ internal static partial class Program
         performance.CancelCaptureCommand.Execute(null);
         while (performance.IsCapturing) await Task.Delay(50);
         performance.SelectedCapture = performance.Rows[1];
-        await Pages<PerformanceView>(GamingBoostViewModel.PerformanceTab, "performance");
+        await Pages<PerformanceView>(GamingBoostViewModel.MeasureSection, "performance");
         foreach (var row in performance.Rows.Skip(1).Take(3)) row.IsAfter = true;
         foreach (var row in performance.Rows.Skip(4)) row.IsBefore = true;
         await performance.SaveComparisonCommand.ExecuteAsync(null);
-        await Pages<ComparisonView>(GamingBoostViewModel.ComparisonTab, "comparison");
-        await Pages<DiagnosisView>(GamingBoostViewModel.DiagnosisTab, "diagnosis");
+        await Pages<ComparisonView>(GamingBoostViewModel.ComparisonSection, "comparison");
+        await Pages<DiagnosisView>(GamingBoostViewModel.DiagnosisSection, "diagnosis");
     }
 
     private static async Task ProfileGamingBoostAsync(MainViewModel main, string directory)
@@ -331,7 +354,7 @@ internal static partial class Program
         var refresh = Stopwatch.StartNew();
         await page.RefreshCommand.ExecuteAsync(null);
         lines.Add($"manual-refresh-ms\t{refresh.Elapsed.TotalMilliseconds:F1}");
-        for (var tab = 1; tab < 8; tab++)
+        for (var tab = 1; tab < 7; tab++)
         {
             var clock = Stopwatch.StartNew();
             page.SelectedTab = tab;
@@ -340,6 +363,9 @@ internal static partial class Program
         }
         lines.Add($"memory-all-tabs-mb\t{Memory():F1}\tmanaged={GC.GetTotalMemory(true) / 1048576d:F1}");
         lines.Add($"children-after\t{Children(process.Id)}");
+        page.SelectedTab = GamingBoostViewModel.OverlayTab;
+        await Task.Delay(2000);
+        lines.Add($"idle-cpu-overlay-editor-percent\t{await Cpu(10):F3}");
         await ProfileGamingFixturesAsync(lines, process, Cpu);
         File.WriteAllLines(Path.Combine(directory, "gaming-boost-profile.tsv"), lines);
     }
