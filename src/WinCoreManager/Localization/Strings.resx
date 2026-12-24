@@ -10087,7 +10087,7 @@ Cópias instaladas por outros programas não são tocadas.</value></data>
   <data name="GamingBoost.Capture.Conditions" xml:space="preserve"><value>Condições do teste</value></data>
   <data name="GamingBoost.Capture.ConditionsBody" xml:space="preserve"><value>Opcional. Anote o que só você sabe, para comparar capturas feitas nas mesmas condições. O WinCore não lê nem altera a configuração do jogo.</value></data>
   <data name="GamingBoost.Capture.Start" xml:space="preserve"><value>Iniciar captura</value></data>
-  <data name="GamingBoost.Capture.Stop" xml:space="preserve"><value>Encerrar e salvar</value></data>
+  <data name="GamingBoost.Capture.Stop" xml:space="preserve"><value>Encerrar e salvar captura</value></data>
   <data name="GamingBoost.Capture.StopTip" xml:space="preserve"><value>Encerra agora e guarda o que já foi medido.</value></data>
   <data name="GamingBoost.Capture.Cancel" xml:space="preserve"><value>Cancelar captura</value></data>
   <data name="GamingBoost.Capture.CancelTip" xml:space="preserve"><value>Encerra agora e descarta o que foi medido.</value></data>
@@ -10634,10 +10634,10 @@ Cópias instaladas por outros programas não são tocadas.</value></data>
     <value>Mostrar o overlay quando a sessão começar</value>
   </data>
   <data name="GamingBoost.Overlay.Editor.MeasureInSession" xml:space="preserve">
-    <value>Monitorar o desempenho durante toda a sessão</value>
+    <value>Monitorar desempenho durante a sessão</value>
   </data>
   <data name="GamingBoost.Overlay.Editor.MeasureNote" xml:space="preserve">
-    <value>Fornece FPS e sensores ao overlay até a sessão terminar, sem salvar nada. O Windows pode pedir permissão de administrador uma vez por sessão. Para salvar e comparar resultados, faça uma captura na aba Desempenho.</value>
+    <value>Fornece FPS e sensores ao overlay até a sessão terminar. Não salva uma captura no histórico. O Windows pode pedir permissão de administrador uma vez por sessão. Para salvar e comparar resultados, faça uma captura na aba Desempenho.</value>
   </data>
   <data name="GamingBoost.Overlay.Editor.OnlyOverGame" xml:space="preserve">
     <value>Mostrar somente sobre o jogo</value>

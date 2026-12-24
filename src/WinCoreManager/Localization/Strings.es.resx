@@ -16879,7 +16879,7 @@ Las copias instaladas por otros programas no se tocan.</value></data>
   <data name="GamingBoost.Capture.Conditions" xml:space="preserve"><value>Condiciones de la prueba</value></data>
   <data name="GamingBoost.Capture.ConditionsBody" xml:space="preserve"><value>Opcional. Anote lo que solo usted sabe, para comparar capturas hechas en las mismas condiciones. WinCore no lee ni cambia la configuración del juego.</value></data>
   <data name="GamingBoost.Capture.Start" xml:space="preserve"><value>Iniciar captura</value></data>
-  <data name="GamingBoost.Capture.Stop" xml:space="preserve"><value>Detener y guardar</value></data>
+  <data name="GamingBoost.Capture.Stop" xml:space="preserve"><value>Detener y guardar captura</value></data>
   <data name="GamingBoost.Capture.StopTip" xml:space="preserve"><value>Se detiene ahora y conserva lo ya medido.</value></data>
   <data name="GamingBoost.Capture.Cancel" xml:space="preserve"><value>Cancelar captura</value></data>
   <data name="GamingBoost.Capture.CancelTip" xml:space="preserve"><value>Se detiene ahora y descarta lo medido.</value></data>
@@ -17426,10 +17426,10 @@ Las copias instaladas por otros programas no se tocan.</value></data>
     <value>Mostrar el overlay al empezar la sesión</value>
   </data>
   <data name="GamingBoost.Overlay.Editor.MeasureInSession" xml:space="preserve">
-    <value>Supervisar el rendimiento durante toda la sesión</value>
+    <value>Supervisar el rendimiento durante la sesión</value>
   </data>
   <data name="GamingBoost.Overlay.Editor.MeasureNote" xml:space="preserve">
-    <value>Proporciona FPS y sensores al overlay hasta que termine la sesión, sin guardar nada. Windows puede pedir permiso de administrador una vez por sesión. Para guardar y comparar resultados, haga una captura en la pestaña Rendimiento.</value>
+    <value>Proporciona FPS y sensores al overlay hasta que termine la sesión. No guarda una captura en el historial. Windows puede pedir permiso de administrador una vez por sesión. Para guardar y comparar resultados, haga una captura en la pestaña Rendimiento.</value>
   </data>
   <data name="GamingBoost.Overlay.Editor.OnlyOverGame" xml:space="preserve">
     <value>Mostrar solo sobre el juego</value>
