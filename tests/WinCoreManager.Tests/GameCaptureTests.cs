@@ -3,6 +3,7 @@ using System.IO;
 using System.IO.Pipes;
 using System.Text;
 using System.Text.Json;
+using WinCoreManager.Localization;
 using WinCoreManager.Models;
 using WinCoreManager.Services;
 using WinCoreManager.Services.GamingBoost;
@@ -441,6 +442,10 @@ public sealed class GameCaptureTests : IDisposable
         Assert.Equal(CaptureText.VerdictOf(ComparisonVerdict.ObservedImprovement), performance.Comparison[0].Verdict);
         await performance.SaveComparisonCommand.ExecuteAsync(null);
         Assert.Equal(HistoryType.GamingBoost, Assert.Single(history.Records).Type);
+        // The stored line keeps the source language; on screen its metric and verdict follow the current one, old entries included.
+        var shown = PresentationText.Translate(history.Records[0].Message!, System.Globalization.CultureInfo.GetCultureInfo("en-US"));
+        Assert.StartsWith("Average FPS:", shown);
+        Assert.DoesNotContain("Melhora", shown);
         performance.Rows[0].IsAfter = false;
         Assert.False(performance.HasComparison);
         performance.OpenComparisonCommand.Execute(Assert.Single(performance.SavedComparisons));

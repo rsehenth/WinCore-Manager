@@ -1,4 +1,4 @@
-using System.Collections;
+﻿using System.Collections;
 using System.Collections.Concurrent;
 using System.Globalization;
 using System.Text;
@@ -226,6 +226,7 @@ internal static partial class PresentationText
             template.Key is "Optimization.AnimationConfirm" or "Optimization.HiberDetails" ||
             (index == 2 && template.Key == "Message.ResidueHistoryDetails" && text == LocalizationService.Source("Message.ResidueHistoryNoBackups")) ||
             (template.Key.StartsWith("GamingBoost.Result.", StringComparison.Ordinal) && !text.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) ||
+            (template.Key == "GamingBoost.History.ComparisonLine" && index is 0 or 3) ||
             (LocalizedMeasurement().IsMatch(text) && template.Key is "Message.Capacity0Used1Free2" or
                 "Message.PotentialSavings0SizesAvailableFor1Of" or "Message.0CategorySelectedEstimatedSize1" or
                 "Message.0CategoriesSelectedEstimatedSize1" or "Cleanup.Result" or "Cleanup.ResultWithFolders" or
@@ -325,7 +326,7 @@ internal static partial class PresentationText
     }
 
     // The Gaming Boost texts that history stores; the rest of that module is always read by key.
-    [GeneratedRegex(@"\AGamingBoost\.(History|Result|Adjustment|Session\.State|Session\.Error|Profile|Error|Reason)\.", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"\AGamingBoost\.(History|Result|Adjustment|Session\.State|Session\.Error|Profile|Error|Reason|Metric|Verdict)\.", RegexOptions.CultureInvariant)]
     private static partial Regex HistoryKey();
 
     [GeneratedRegex(@"\{(\d+)(?:,-?\d+)?(?::([^{}]*))?\}", RegexOptions.CultureInvariant)]
