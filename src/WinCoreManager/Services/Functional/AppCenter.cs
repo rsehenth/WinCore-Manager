@@ -92,6 +92,7 @@ internal static class AppCenterCatalog
         ["libreoffice"] = "TheDocumentFoundation.LibreOffice",
         ["cpuz"] = "CPUID.CPU-Z",
         ["appflowy"] = "AppFlowy.AppFlowy",
+        ["affine"] = "ToEverything.AFFiNE",
     };
 
     private const string LegacyVcId = "Microsoft.VCRedist.2015+.x64";

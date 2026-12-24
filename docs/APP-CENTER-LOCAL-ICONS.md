@@ -5,8 +5,8 @@ Step 02 raised the set to 48 files with `marktext.png`. Step 07C of the 1.1.0 cy
 Step 08B, eight of them were removed for lack of documented redistribution permission and now use the category's generic icon.
 Step 08A of the 1.1.3 cycle added nine more files supplied by the project owner, bringing the set to 58 PNG files,
 including `windirstat.png`, kept under CC BY 3.0. The 1.1.7 cycle added two, bringing the set to 60. The 1.1.8 cycle
-removed `marktext.png` and added four logos (`markdown-core.png`, `argus.png`, `arke.png` and `prism.png`), for the current
-total of 63. The Stirling PDF
+removed `marktext.png` and added six logos (`markdown-core.png`, `argus.png`, `arke.png`, `prism.png`, `rustyrar.png` and
+`affine.png`), for the current total of 65. The Stirling PDF
 artwork remains in a separate resource, `src/WinCoreManager/Assets/Icons/stirling_pdf.png`.
 
 The table and notes below record Step 8B. The set includes seven IDs beyond the 40 recorded in that step: `framework35`,
@@ -134,6 +134,18 @@ at 1024×1024 with a transparent background before normalization.
 `argus` uses the official WinGet package `Ray-lea.Argus`. `markdown-core`, `arke` and `prism` have no official WinGet package
 and open their respective official GitHub repositories. The software licenses above do not grant separate trademark rights;
 the embedded marks are used strictly to identify their official products in the App Center.
+
+### RustyRAR and AFFiNE
+
+Added on 2026-12-24 with the same normalization. Both sources are the original PNG files, without redrawing or recoloring.
+
+| ID | Official repository source | Code license | Brand / logo terms | SHA-256 of the source file | SHA-256 of the embedded PNG |
+| --- | --- | --- | --- | --- | --- |
+| `rustyrar` | `Sujalx77/Rustyrar` — `.github/assets/logo.png` (256×256), tag `v0.3.9`, commit `ccfdc929b4384c3daea6d41ca14e65a8b9b80fb3` | MIT | No separate trademark license; `docs/brand-guidelines.md` sets no terms for third parties. The artwork includes a gear with the letter R that resembles the Rust project's logo, whose trademark belongs to its own holder. | `53d868cd3701efcc3d1dd4c927724972e2572e7787c42b7fa22b2688e6bb4903` | `a70281256c961c4ccdbc0bc9c78517a6469e3e1e4b20100ad6ed70fcd61dde6b` |
+| `affine` | `toeverything/AFFiNE` — `packages/frontend/apps/electron/resources/icons/icon_stable_512x512.png` (512×512), tag `v0.27.4`, commit `b4c8548c09da21b2898443559a5b846f0ccf5dd8` | MIT for the client; `packages/backend` and `packages/common/native` use the AFFiNE Enterprise Edition license | The file is in the MIT part of the repository; no separate trademark license was found. The mark belongs to TOEVERYTHING PTE. LTD. | `7483a801a358760e79c1d9026dcb762f3c6503e3ba60a22d69576050ec810f9d` | `3244080cd6871ea0b362802b744cd053abcd526c27414bffc6fbdc7d7fa6edd5` |
+
+`affine` uses the WinGet package `ToEverything.AFFiNE`, whose x64 installer is the one in the official release. `rustyrar` has no
+WinGet package and opens its official GitHub repository.
 
 ## MarkText — removed in 1.1.8 (previously added in Stable 1.0.0 Step 02)
 

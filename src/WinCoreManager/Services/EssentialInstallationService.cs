@@ -95,7 +95,7 @@ internal sealed partial class EssentialInstallationService : IEssentialInstallat
         }
 
         // Short or generic names: only the publisher written by the official installer tells the product apart.
-        foreach (var (id, publisher) in new[] { ("markdown-core", "Markdown Core Contributors"), ("arke", "Arke contributors") })
+        foreach (var (id, publisher) in new[] { ("markdown-core", "Markdown Core Contributors"), ("arke", "Arke contributors"), ("rustyrar", "Sujalx7") })
         {
             var app = EssentialAppCatalog.Apps.Single(a => a.Id == id);
             var installed = inventory.Programs.Where(program => program.Name.Equals(app.ProductName, StringComparison.OrdinalIgnoreCase)
