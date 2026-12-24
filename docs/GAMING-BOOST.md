@@ -43,7 +43,7 @@ Live monitoring supplies FPS and sensors to the overlay and to the *Performance*
 
 It and a capture share one run of PresentMon. A capture can start and end while monitoring is on, with its own duration, conditions and samples, and Windows does not ask again. When a capture ends while the overlay is shown, monitoring stays on, so the overlay does not lose its numbers; it can be stopped at any time. A capture of another program ends it first, because only one program is measured at a time. When a game restarts within its session, monitoring resumes by itself only if Windows does not need to ask for approval.
 
-PresentMon reports lost frame events once per second (`--track_etw_status`), so a capture that shares the run is judged by the events lost during that capture.
+PresentMon reports lost frame events only when it ends. A capture that shares the run with live monitoring therefore cannot be marked for lost events; missing time still shows as gaps. For a measurement meant for comparison, capture with live monitoring off.
 
 ### Metrics
 

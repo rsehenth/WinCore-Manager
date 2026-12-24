@@ -93,6 +93,8 @@ public sealed class GameCaptureTests : IDisposable
         var started = 0;
         var result = await Helper($"type \"{file}\"").RunAsync(new(9, 1), TimeSpan.FromSeconds(5), bytes => received.Write(bytes), () => started++, CancellationToken.None);
         Assert.Equal((FrameSourceOutcome.Completed, false, 1), (result.Outcome, result.LostEvents, started));
+        // This option prints status lines into the CSV of PresentMon 2.6.1, and then no frame can be read.
+        Assert.DoesNotContain("--track_etw_status", PresentMonComponent.Arguments(1, 1));
         Assert.Equal(File.ReadAllBytes(file), received.ToArray());
 
         static Task<FrameSourceResult> Run(PresentMonSource source) => source.RunAsync(new(9, 1), TimeSpan.FromSeconds(5), _ => { }, () => { }, CancellationToken.None);

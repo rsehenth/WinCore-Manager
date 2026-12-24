@@ -82,11 +82,6 @@ internal sealed class FrameParser(int pid, long begin, long frequency)
     /// <summary>Frames of another process. The helper is asked for one process only, so this stays at zero.</summary>
     internal int Foreign { get; private set; }
     internal long? FirstFrame { get; private set; }
-    /// <summary>Frame events Windows or PresentMon lost since the first row this parser saw. PresentMon refreshes the numbers once per second.</summary>
-    internal long LostEvents { get; private set; }
-    private static readonly string[] LossNames = ["EtwEventsLost", "EtwBuffersLost", "OverflowedPresents"];
-    private int[] _losses = [];
-    private long? _lostBefore;
 
     /// <summary>The image to show: the one with the most frames among those still drawn. A swap chain the game replaced does not hide the new one.</summary>
     internal FrameStream? Shown(double now)
@@ -129,12 +124,6 @@ internal sealed class FrameParser(int pid, long begin, long frequency)
         }
         if (_fromEnd[0] >= count || !Whole(line, 0, out var owner) || !Swap(line, 1, out var swap) || !Whole(line, 6, out var time)) { Unreadable++; return null; }
         if (owner != pid) { Foreign++; return null; }
-        if (_losses.Length > 0)
-        {
-            long lost = 0;
-            foreach (var column in _losses) if (Utf8Parser.TryParse(line[_fields[column]], out long value, out _)) lost += value;
-            LostEvents = lost - (_lostBefore ??= lost);
-        }
         if (time < begin) return null;
         if (!Streams.TryGetValue(swap, out var stream))
         {
@@ -176,7 +165,6 @@ internal sealed class FrameParser(int pid, long begin, long frequency)
         var positions = Names.Select(name => Array.IndexOf(columns, name)).ToArray();
         if (positions.Contains(-1) || columns.Length > _fields.Length) UnknownFormat = true;
         else _fromEnd = positions.Select(position => columns.Length - 1 - position).ToArray();
-        _losses = [.. LossNames.Select(name => Array.IndexOf(columns, name)).Where(position => position >= 0).Select(position => columns.Length - 1 - position)];
     }
 
     private ReadOnlySpan<byte> Field(ReadOnlySpan<byte> line, int name) => line[_fields[_fromEnd![name]]];

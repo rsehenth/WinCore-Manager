@@ -36,12 +36,15 @@ internal static class PresentMonComponent
         throw new GamingBoostException("GamingBoost.Capture.Reason.Component");
     }
 
-    /// <summary>Only the target process, no keyboard or mouse events, and a time limit the helper enforces by itself.</summary>
+    /// <summary>
+    /// Only the target process, no keyboard or mouse events, and a time limit the helper enforces by itself. --track_etw_status must stay out:
+    /// PresentMon 2.6.1 prints that report into the same standard output as the CSV, even before the header.
+    /// </summary>
     internal static string[] Arguments(int pid, int seconds) =>
     [
         "--process_id", pid.ToString(CultureInfo.InvariantCulture), "--output_stdout", "--qpc_time", "--no_track_input",
         "--terminate_on_proc_exit", "--timed", seconds.ToString(CultureInfo.InvariantCulture), "--terminate_after_timed",
-        "--session_name", SessionName, "--stop_existing_session", "--track_etw_status",
+        "--session_name", SessionName, "--stop_existing_session",
     ];
 }
 

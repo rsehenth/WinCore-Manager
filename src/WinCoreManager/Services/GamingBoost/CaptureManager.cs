@@ -97,7 +97,7 @@ internal sealed class CaptureManager(IFrameSource source, CaptureStore store, Un
     internal Func<GameSession, bool> KeepsLive { get; set; } = _ => false;
     internal Func<ProcessIdentity, string, CaptureEnvironment> ReadEnvironment { get; init; } = CaptureEnvironment.Read;
     internal Func<ProcessIdentity, bool> IsGone { get; init; } = Ended;
-    /// <summary>How long a capture waits for its result while the helper goes on: the last frames arrive late, and lost events are reported once per second.</summary>
+    /// <summary>How long a capture waits for its result while the helper goes on: the last frames arrive late.</summary>
     internal TimeSpan Settling { get; init; } = TimeSpan.FromSeconds(1.5);
     internal TimeSpan NoFramesHint { get; init; } = TimeSpan.FromSeconds(15);
     internal TimeSpan NoFramesLimit { get; init; } = TimeSpan.FromSeconds(60);
@@ -369,7 +369,7 @@ internal sealed class CaptureManager(IFrameSource source, CaptureStore store, Un
         if (capture.Discarded) { Finish(capture, CaptureState.Inactive, null); return; }
         try
         {
-            result = result with { LostEvents = parser is { LostEvents: > 0 } || result.LostEvents && !recording.Late };
+            result = result with { LostEvents = result.LostEvents && !recording.Late };
             var cut = recording.Longest;
             if (recording.EndedAt is { } end && parser?.FirstFrame is { } from) cut = Math.Min(cut, Stopwatch.GetElapsedTime(from, end).TotalSeconds);
             foreach (var stream in parser?.Streams.Values ?? Enumerable.Empty<FrameStream>())
