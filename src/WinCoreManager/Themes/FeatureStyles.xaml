@@ -136,4 +136,11 @@
         <Setter Property="TextWrapping" Value="Wrap" />
         <Setter Property="Margin" Value="0,3,0,0" />
     </Style>
+    <!-- A dim game-like backdrop: the overlay is judged against a picture, not against the theme of the app. -->
+    <LinearGradientBrush x:Key="OverlayScene" StartPoint="0,0" EndPoint="0.4,1">
+        <GradientStop Color="#FF2B4C6F" Offset="0" />
+        <GradientStop Color="#FF6E7F95" Offset="0.45" />
+        <GradientStop Color="#FF2F3A2E" Offset="0.62" />
+        <GradientStop Color="#FF12161A" Offset="1" />
+    </LinearGradientBrush>
 </ResourceDictionary>

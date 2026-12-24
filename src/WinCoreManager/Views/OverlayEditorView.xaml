@@ -74,13 +74,6 @@
                 </Setter.Value>
             </Setter>
         </Style>
-        <!-- A dim game-like backdrop: the overlay is judged against a picture, not against the theme of the app. -->
-        <LinearGradientBrush x:Key="Scene" StartPoint="0,0" EndPoint="0.4,1">
-            <GradientStop Color="#FF2B4C6F" Offset="0" />
-            <GradientStop Color="#FF6E7F95" Offset="0.45" />
-            <GradientStop Color="#FF2F3A2E" Offset="0.62" />
-            <GradientStop Color="#FF12161A" Offset="1" />
-        </LinearGradientBrush>
     </UserControl.Resources>
 
     <DockPanel>
@@ -119,7 +112,7 @@
             </Grid.RowDefinitions>
             <ScrollViewer x:Name="Looks" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
                 <StackPanel Margin="0,0,12,0">
-                    <Border x:Name="PreviewBox" CornerRadius="12" Background="{StaticResource Scene}" Height="340" ClipToBounds="True" Margin="0,0,0,6"
+                    <Border x:Name="PreviewBox" CornerRadius="12" Background="{StaticResource OverlayScene}" Height="340" ClipToBounds="True" Margin="0,0,0,6"
                             AutomationProperties.Name="{loc:Loc GamingBoost.Overlay.Editor.Preview}">
                         <Canvas x:Name="Stage">
                             <c:OverlayView x:Name="Preview" Settings="{Binding PreviewSettings}" Content="{Binding PreviewContent}" />
@@ -139,7 +132,7 @@
                         <ListBox.ItemTemplate>
                             <DataTemplate>
                                 <StackPanel Width="150">
-                                    <Border Height="96" CornerRadius="6" Background="{StaticResource Scene}" Padding="6">
+                                    <Border Height="96" CornerRadius="6" Background="{StaticResource OverlayScene}" Padding="6">
                                         <Viewbox Stretch="Uniform" StretchDirection="DownOnly">
                                             <c:OverlayView Settings="{Binding Settings}" Content="{Binding Content}" />
                                         </Viewbox>
