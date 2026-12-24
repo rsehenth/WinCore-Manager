@@ -8,7 +8,8 @@ namespace WinCoreManager.Components;
 
 /// <summary>
 /// Draws the performance overlay: the same element in the game window, the editor preview and the preset
-/// thumbnails. One drawing pass, no child elements, no animation; it redraws only when the content changes.
+/// thumbnails. One drawing pass, no child elements, no animation; it redraws only when the content changes. What does not
+/// change with the numbers (brushes, labels, units, reserved widths) is made once per settings, resolution and language.
 /// </summary>
 public sealed class OverlayView : FrameworkElement
 {
@@ -23,55 +24,79 @@ public sealed class OverlayView : FrameworkElement
     public OverlaySettings? Settings { get => (OverlaySettings?)GetValue(SettingsProperty); set => SetValue(SettingsProperty, value); }
     public OverlayContent? Content { get => (OverlayContent?)GetValue(ContentProperty); set => SetValue(ContentProperty, value); }
 
-    protected override Size MeasureOverride(Size availableSize) => Paint(null);
+    private Painter? _painter;
+    private Layout? _layout;
 
-    protected override void OnRender(DrawingContext context) => Paint(context);
+    protected override Size MeasureOverride(Size availableSize) => Arranged()?.Size ?? default;
+
+    protected override void OnRender(DrawingContext context) => Arranged()?.Draw(context);
 
     /// <summary>A part of the overlay: its size, and how to draw it at a corner with the width it was given.</summary>
     private readonly record struct Block(double Width, double Height, Action<DrawingContext, Point, double> Draw);
 
-    private Size Paint(DrawingContext? context)
+    /// <summary>The layout of the current content. Measuring makes it and drawing uses the same one.</summary>
+    private Layout? Arranged()
     {
-        if (Settings is not { } settings || Content is not { } content || content.Items.Count == 0 && content.Note.Length == 0) return default;
-        var density = settings.Density switch { OverlayDensity.Compact => 0.75, OverlayDensity.Comfortable => 1.3, _ => 1.0 };
-        var painter = new Painter(settings, VisualTreeHelper.GetDpi(this).PixelsPerDip, density);
-        var blocks = settings.Preset switch
-        {
-            OverlayPreset.Minimal => content.Items.Select(painter.Inline).ToList(),
-            OverlayPreset.Competitive => content.Items.Select(painter.Stacked).ToList(),
-            OverlayPreset.Hardware => painter.Grouped(content.Items),
-            _ => painter.Panel(content.Items),
-        };
-        if (content.Note.Length > 0) blocks.Add(painter.Note(content.Note));
-
-        var gap = settings.Spacing * density;
-        var padding = settings.FontSize * 0.75 * density;
-        var horizontal = settings.Horizontal;
-        var between = horizontal ? gap * 2 : gap;
-        var width = horizontal ? blocks.Sum(block => block.Width) + between * (blocks.Count - 1) : blocks.Max(block => block.Width);
-        var height = horizontal ? blocks.Max(block => block.Height) : blocks.Sum(block => block.Height) + between * (blocks.Count - 1);
-        var size = new Size(Math.Ceiling(width + padding * 2), Math.Ceiling(height + padding * 2));
-        if (context is null) return size;
-
-        painter.Background(context, size);
-        var corner = new Point(padding, padding);
-        foreach (var block in blocks)
-        {
-            // Blocks in a row are centred on each other; blocks in a column share the width.
-            var at = horizontal ? new Point(corner.X, padding + (height - block.Height) / 2) : corner;
-            block.Draw(context, at, horizontal ? block.Width : width);
-            corner = horizontal ? new(corner.X + block.Width + between, corner.Y) : new(corner.X, corner.Y + block.Height + between);
-        }
-        return size;
+        if (Settings is not { } settings || Content is not { } content || content.Items.Count == 0 && content.Note.Length == 0) return _layout = null;
+        var (dpi, culture) = (VisualTreeHelper.GetDpi(this).PixelsPerDip, LocalizationService.Current.Culture);
+        if (_painter?.Fits(settings, dpi, culture) != true) (_painter, _layout) = (new(settings, dpi, culture), null);
+        return _layout?.Content == content ? _layout : _layout = new(_painter!, settings, content);
     }
 
-    private sealed class Painter(OverlaySettings settings, double pixelsPerDip, double density)
+    private sealed class Layout
     {
+        private readonly Painter _painter;
+        private readonly List<Block> _blocks;
+        private readonly double _between, _padding, _width, _height;
+        private readonly bool _horizontal;
+        internal OverlayContent Content { get; }
+        internal Size Size { get; }
+
+        internal Layout(Painter painter, OverlaySettings settings, OverlayContent content)
+        {
+            (_painter, Content, _horizontal) = (painter, content, settings.Horizontal);
+            _blocks = settings.Preset switch
+            {
+                OverlayPreset.Minimal => content.Items.Select(painter.Inline).ToList(),
+                OverlayPreset.Competitive => content.Items.Select(painter.Stacked).ToList(),
+                OverlayPreset.Hardware => painter.Grouped(content.Items),
+                _ => painter.Panel(content.Items),
+            };
+            if (content.Note.Length > 0) _blocks.Add(painter.Note(content.Note));
+
+            var gap = settings.Spacing * painter.Density;
+            _padding = settings.FontSize * 0.75 * painter.Density;
+            _between = _horizontal ? gap * 2 : gap;
+            _width = _horizontal ? _blocks.Sum(block => block.Width) + _between * (_blocks.Count - 1) : _blocks.Max(block => block.Width);
+            _height = _horizontal ? _blocks.Max(block => block.Height) : _blocks.Sum(block => block.Height) + _between * (_blocks.Count - 1);
+            Size = new(Math.Ceiling(_width + _padding * 2), Math.Ceiling(_height + _padding * 2));
+        }
+
+        internal void Draw(DrawingContext context)
+        {
+            _painter.Background(context, Size);
+            var corner = new Point(_padding, _padding);
+            foreach (var block in _blocks)
+            {
+                // Blocks in a row are centred on each other; blocks in a column share the width.
+                var at = _horizontal ? new Point(corner.X, _padding + (_height - block.Height) / 2) : corner;
+                block.Draw(context, at, _horizontal ? block.Width : _width);
+                corner = _horizontal ? new(corner.X + block.Width + _between, corner.Y) : new(corner.X, corner.Y + block.Height + _between);
+            }
+        }
+    }
+
+    private sealed class Painter(OverlaySettings settings, double pixelsPerDip, CultureInfo culture)
+    {
+        private readonly Dictionary<(string, double, Brush, FontWeight), FormattedText> _fixed = [];
+        internal double Density { get; } = settings.Density switch { OverlayDensity.Compact => 0.75, OverlayDensity.Comfortable => 1.3, _ => 1.0 };
         private readonly double _em = settings.FontSize;
         private readonly Brush _text = Solid(settings.Text, 1);
         private readonly Brush _dim = Solid(settings.Text, 0.68);
         private readonly Brush _accent = Solid(settings.Accent, 1);
         private readonly Brush _track = Solid(settings.Text, 0.14);
+        private readonly Brush _background = Solid(settings.Background, settings.Opacity);
+        private readonly Pen _graph = Line(settings.Graph, 1, 1.5), _glow = Line(settings.Graph, 0.25, 5), _baseline = Line(settings.Text, 0.14, 1);
         private bool Neon => settings.Preset == OverlayPreset.Neon;
         private double ColumnWidth => _em * (settings.Horizontal ? 10 : 17);
 
@@ -82,7 +107,23 @@ public sealed class OverlayView : FrameworkElement
             return brush;
         }
 
-        private FormattedText Text(string text, double size, Brush brush, FontWeight? weight = null) => new(text, LocalizationService.Current.Culture,
+        private static Pen Line(string color, double opacity, double thickness)
+        {
+            var pen = new Pen(Solid(color, opacity), thickness) { LineJoin = PenLineJoin.Round };
+            pen.Freeze();
+            return pen;
+        }
+
+        internal bool Fits(OverlaySettings other, double dpi, CultureInfo language) => ReferenceEquals(other, settings) && dpi == pixelsPerDip && ReferenceEquals(language, culture);
+
+        /// <summary>A text that is the same at every update: a label, a unit or the widest value. There are only a few of them.</summary>
+        private FormattedText Fixed(string text, double size, Brush brush, FontWeight? weight = null)
+        {
+            var key = (text, size, brush, weight ?? FontWeights.Normal);
+            return _fixed.TryGetValue(key, out var made) ? made : _fixed[key] = Text(text, size, brush, weight);
+        }
+
+        private FormattedText Text(string text, double size, Brush brush, FontWeight? weight = null) => new(text, culture,
             FlowDirection.LeftToRight, new Typeface(Font, FontStyles.Normal, weight ?? FontWeights.Normal, FontStretches.Normal), size, brush, pixelsPerDip);
 
         private static string Label(OverlayMetric metric) => LocalizationService.Current[$"GamingBoost.Overlay.Label.{metric}"];
@@ -102,7 +143,7 @@ public sealed class OverlayView : FrameworkElement
         {
             var area = new Rect(size);
             var corner = settings.Corner;
-            context.DrawRoundedRectangle(Solid(settings.Background, settings.Opacity), null, area, corner, corner);
+            context.DrawRoundedRectangle(_background, null, area, corner, corner);
             if (settings.Border <= 0) return;
             // The neon glow is three still strokes: no effect, no animation.
             if (Neon)
@@ -121,9 +162,9 @@ public sealed class OverlayView : FrameworkElement
         internal Block Inline(OverlayItem item)
         {
             if (item.Series is not null) return Graph(item);
-            var label = item.Metric == OverlayMetric.Fps ? null : Text(Label(item.Metric), _em * 0.85, _dim);
-            var reserve = Text(Widest(item.Metric), _em, _text, FontWeights.SemiBold).WidthIncludingTrailingWhitespace;
-            var unit = Text(Unit(item), _em * 0.75, _dim);
+            var label = item.Metric == OverlayMetric.Fps ? null : Fixed(Label(item.Metric), _em * 0.85, _dim);
+            var reserve = Fixed(Widest(item.Metric), _em, _text, FontWeights.SemiBold).WidthIncludingTrailingWhitespace;
+            var unit = Fixed(Unit(item), _em * 0.75, _dim);
             var value = Text(item.Value, _em, item.Metric == OverlayMetric.Fps ? _accent : _text, FontWeights.SemiBold);
             var lead = label is null ? 0 : label.Width + _em * 0.35;
             var trail = unit.Width > 0 ? unit.Width + _em * 0.15 : 0;
@@ -145,10 +186,10 @@ public sealed class OverlayView : FrameworkElement
 
         private Block Number(OverlayItem item, double size, Brush brush, bool captioned)
         {
-            var caption = captioned ? Text(Label(item.Metric).ToUpper(LocalizationService.Current.Culture), _em * 0.68, _dim, FontWeights.SemiBold) : null;
+            var caption = captioned ? Fixed(Label(item.Metric).ToUpper(culture), _em * 0.68, _dim, FontWeights.SemiBold) : null;
             var value = Text(item.Value, size, brush, FontWeights.Bold);
-            var unit = Text(Unit(item), _em * 0.75, _dim);
-            var reserve = Text(Widest(item.Metric), size, brush, FontWeights.Bold).Width;
+            var unit = Fixed(Unit(item), _em * 0.75, _dim);
+            var reserve = Fixed(Widest(item.Metric), size, brush, FontWeights.Bold).Width;
             var trail = unit.Width > 0 ? unit.Width + _em * 0.2 : 0;
             var top = caption?.Height ?? 0;
             return new(Math.Max(reserve + trail, caption?.Width ?? 0), top + value.Height, (context, at, _) =>
@@ -162,11 +203,11 @@ public sealed class OverlayView : FrameworkElement
         /// <summary>Name on the left, value on the right and, when the metric has a ceiling, a bar under them.</summary>
         private Block Row(OverlayItem item, string label)
         {
-            var name = Text(label, _em * 0.9, _dim);
+            var name = Fixed(label, _em * 0.9, _dim);
             var value = Text(item.Value, _em, _text, FontWeights.SemiBold);
-            var unit = Text(Unit(item), _em * 0.75, _dim);
+            var unit = Fixed(Unit(item), _em * 0.75, _dim);
             var bar = settings.Bars && item.Fill is not null ? _em * 0.28 : 0;
-            var width = Math.Max(ColumnWidth, name.Width + Text(Widest(item.Metric), _em, _text).Width + _em * 2.5);
+            var width = Math.Max(ColumnWidth, name.Width + Fixed(Widest(item.Metric), _em, _text).Width + _em * 2.5);
             return new(width, value.Height + (bar > 0 ? bar + _em * 0.15 : 0), (context, at, room) =>
             {
                 context.DrawText(name, new(at.X, at.Y + value.Baseline - name.Baseline));
@@ -183,10 +224,10 @@ public sealed class OverlayView : FrameworkElement
 
         private Block Graph(OverlayItem item)
         {
-            var caption = settings.Titles ? Text(Label(item.Metric).ToUpper(LocalizationService.Current.Culture), _em * 0.68, _dim, FontWeights.SemiBold) : null;
+            var caption = settings.Titles ? Fixed(Label(item.Metric).ToUpper(culture), _em * 0.68, _dim, FontWeights.SemiBold) : null;
             var value = Text($"{item.Value} {Unit(item)}".TrimEnd(), _em * 0.8, _dim);
             var top = caption?.Height ?? 0;
-            var height = _em * 2.6 * density;
+            var height = _em * 2.6 * Density;
             var values = item.Series!;
             return new(ColumnWidth, top + height, (context, at, room) =>
             {
@@ -196,11 +237,11 @@ public sealed class OverlayView : FrameworkElement
                     context.DrawText(value, new(at.X + room - value.Width, at.Y + caption.Baseline - value.Baseline));
                 }
                 var area = new Rect(at.X, at.Y + top, room, height);
-                context.DrawLine(new Pen(_track, 1), area.BottomLeft, area.BottomRight);
+                context.DrawLine(_baseline, area.BottomLeft, area.BottomRight);
                 var line = Line(values, area, item.Metric == OverlayMetric.FrameTimeGraph ? 20 : 30);
                 if (line is null) return;
-                if (Neon) context.DrawGeometry(null, new Pen(Solid(settings.Graph, 0.25), 5) { LineJoin = PenLineJoin.Round }, line);
-                context.DrawGeometry(null, new Pen(Solid(settings.Graph, 1), 1.5) { LineJoin = PenLineJoin.Round }, line);
+                if (Neon) context.DrawGeometry(null, _glow, line);
+                context.DrawGeometry(null, _graph, line);
             });
         }
 
@@ -271,10 +312,10 @@ public sealed class OverlayView : FrameworkElement
                 var rows = group.Select(item => item.Series is not null ? Graph(item) : Row(item, Part(item.Metric))).ToList();
                 if (settings.Titles)
                 {
-                    var title = Text(LocalizationService.Current[$"GamingBoost.Overlay.Group.{group.Key}"].ToUpper(LocalizationService.Current.Culture), _em * 0.72, _accent, FontWeights.Bold);
+                    var title = Fixed(LocalizationService.Current[$"GamingBoost.Overlay.Group.{group.Key}"].ToUpper(culture), _em * 0.72, _accent, FontWeights.Bold);
                     rows.Insert(0, new(title.Width, title.Height, (context, at, _) => context.DrawText(title, at)));
                 }
-                var inner = settings.Spacing * density * 0.5;
+                var inner = settings.Spacing * Density * 0.5;
                 blocks.Add(new(rows.Max(row => row.Width), rows.Sum(row => row.Height) + inner * (rows.Count - 1), (context, at, room) =>
                 {
                     foreach (var row in rows)
