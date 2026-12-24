@@ -85,11 +85,21 @@ internal sealed partial class EssentialInstallationService : IEssentialInstallat
         // ARP can confirm these products, but an absent ARP entry is not enough to decide they are absent.
         foreach (var id in new[] { "stirling", "artcraft", "recordly", "nextgenup", "tracedraw", "arroxy",
             "misterdownload", "kiro", "orca", "opencode", "freebuff", "commandcode", "qoder",
-            "rustyfiles", "framerust", "markdown-core", "arke" })
+            "rustyfiles", "framerust" })
         {
             var app = EssentialAppCatalog.Apps.Single(a => a.Id == id);
             var installed = inventory.Programs.Where(program => program.Name.Replace('-', ' ').Equals(app.ProductName, StringComparison.OrdinalIgnoreCase)
                 && !string.IsNullOrWhiteSpace(program.Publisher)).ToArray();
+            if (installed.Length > 0)
+                result[id] = new(EssentialState.Installed, JoinVersions(installed.Select(program => program.Version)));
+        }
+
+        // Short or generic names: only the publisher written by the official installer tells the product apart.
+        foreach (var (id, publisher) in new[] { ("markdown-core", "Markdown Core Contributors"), ("arke", "Arke contributors") })
+        {
+            var app = EssentialAppCatalog.Apps.Single(a => a.Id == id);
+            var installed = inventory.Programs.Where(program => program.Name.Equals(app.ProductName, StringComparison.OrdinalIgnoreCase)
+                && string.Equals(program.Publisher?.Trim(), publisher, StringComparison.OrdinalIgnoreCase)).ToArray();
             if (installed.Length > 0)
                 result[id] = new(EssentialState.Installed, JoinVersions(installed.Select(program => program.Version)));
         }

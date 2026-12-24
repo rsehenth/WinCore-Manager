@@ -21,7 +21,7 @@ public sealed partial class AppCenterInventoryTests
     {
         var result = EssentialInstallationService.Evaluate(new EssentialInventory(
             [new("rustyfiles", "1.3.3", "Özer Güzel"), new("frame-rust", "2.5.0", "frame-rust Contributors"),
-             new("Markdown Core", "1.0.0", "Lucas Sehnem"), new("Arke", "0.14.2", "Arke contributors"),
+             new("Markdown Core", "1.0.0", "Markdown Core Contributors"), new("Arke", "0.14.2", "Arke contributors"),
              new("Prism", "1.4.3", "Prism")],
             true, true, [], true, [], EssentialState.NotInstalled, []));
         Assert.Equal(new EssentialDetection(EssentialState.Installed, "1.3.3"), result["rustyfiles"]);
@@ -29,6 +29,13 @@ public sealed partial class AppCenterInventoryTests
         Assert.Equal(new EssentialDetection(EssentialState.Installed, "1.0.0"), result["markdown-core"]);
         Assert.Equal(new EssentialDetection(EssentialState.Installed, "0.14.2"), result["arke"]);
         Assert.Equal(EssentialState.NotVerified, result["prism"].State);
+
+        // The same name from another publisher is another product.
+        var others = EssentialInstallationService.Evaluate(new EssentialInventory(
+            [new("Markdown Core", "9.0", "Contoso"), new("Arke", "9.0", "Arke Systems LLC")],
+            true, true, [], true, [], EssentialState.NotInstalled, []));
+        Assert.Equal(EssentialState.NotVerified, others["markdown-core"].State);
+        Assert.Equal(EssentialState.NotVerified, others["arke"].State);
     }
 
     [Fact]
