@@ -32,7 +32,7 @@ internal static partial class Program
         var root = (FrameworkElement)window.Content;
         var metrics = new SortedDictionary<string, object>(StringComparer.Ordinal);
 
-        loc.Apply(LocalizationService.Portuguese);
+        loc.Apply(Args.GetValueOrDefault("language") == "en-US" ? LocalizationService.English : LocalizationService.Portuguese);
         ApplyTheme("Dark");
 
         async Task<double> TimeAsync(Action action)
