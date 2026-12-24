@@ -134,7 +134,7 @@ public class WindowsEventsTests
     }
 
     [Fact]
-    public void Language_change_relabels_items_without_rebuilding_the_bound_lists()
+    public Task Language_change_relabels_items_without_rebuilding_the_bound_lists() => WpfTestThread.Run(() =>
     {
         var previous = LocalizationService.Current.CultureName;
         LocalizationService.Current.Apply("pt-BR");
@@ -153,7 +153,8 @@ public class WindowsEventsTests
             Assert.Contains("Occurrences", vm.PeriodSummary);
         }
         finally { LocalizationService.Current.Apply(previous); }
-    }
+        return Task.CompletedTask;
+    });
 
     [Fact]
     public async Task A_view_reuses_the_collection_and_read_failures_are_reported()

@@ -98,7 +98,7 @@ public sealed class InitialLanguageTests : IDisposable
     [InlineData(false, "\"Language\":\"en-US\",", "en-US")]
     [InlineData(true, "\"Language\":\"EN-us\",", "en-US")]
     [InlineData(true, "\"Language\":\"es-ES\",", "es-ES")]
-    public void Previous_settings_keep_their_locale_and_are_not_rewritten(bool portable, string language, string expected)
+    public Task Previous_settings_keep_their_locale_and_are_not_rewritten(bool portable, string language, string expected) => WpfTestThread.Run(() =>
     {
         var path = portable ? PortableSettings : LocalSettings;
         var json = "{" + language + "\"PortableMode\":" + (portable ? "true" : "false") +
@@ -115,7 +115,8 @@ public sealed class InitialLanguageTests : IDisposable
         Assert.False(settings.Settings.AskBeforeClosing);
         Assert.Equal(17, settings.Settings.HistoryRetentionDays);
         Assert.Equal(json, File.ReadAllText(path));
-    }
+        return Task.CompletedTask;
+    });
 
     [Theory]
     [InlineData(false)]

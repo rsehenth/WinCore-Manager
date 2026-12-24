@@ -19,6 +19,10 @@ internal static class WpfTestThread
     private static string? CurrentTokens() => Application.Current.Resources.MergedDictionaries
         .FirstOrDefault(d => d.Source?.OriginalString.Contains("/Tokens.", StringComparison.Ordinal) == true)?.Source.OriginalString;
 
+    /// <summary>
+    /// Runs a test on the interface thread. Also needed by a test that shows nothing but changes the language: the change reaches every
+    /// page still in memory, and lists that earlier tests put on screen accept changes from this thread only, as in the application.
+    /// </summary>
     public static async Task Run(Func<Task> action)
     {
         var dispatcher = await ThreadDispatcher.Value.WaitAsync(TimeSpan.FromSeconds(15));

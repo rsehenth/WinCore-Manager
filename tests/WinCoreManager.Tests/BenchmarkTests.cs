@@ -759,7 +759,7 @@ public sealed class BenchmarkViewModelTests : IDisposable
     [Theory]
     [InlineData("pt-BR")]
     [InlineData("en-US")]
-    public void Every_phase_and_dynamic_text_is_translated(string language)
+    public Task Every_phase_and_dynamic_text_is_translated(string language) => WpfTestThread.Run(() =>
     {
         var previous = LocalizationService.Current.CultureName;
         LocalizationService.Current.Apply(language);
@@ -785,5 +785,6 @@ public sealed class BenchmarkViewModelTests : IDisposable
                 o => Assert.DoesNotContain("Benchmark.", o.ToString()));
         }
         finally { LocalizationService.Current.Apply(previous); }
-    }
+        return Task.CompletedTask;
+    });
 }

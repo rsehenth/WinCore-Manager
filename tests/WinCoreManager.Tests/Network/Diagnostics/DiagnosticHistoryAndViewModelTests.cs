@@ -191,7 +191,7 @@ public class DiagnosticHistoryAndViewModelTests
     }
 
     [Fact]
-    public async Task Diagnostic_history_load_export_localization_and_external_links_work_in_view_model()
+    public Task Diagnostic_history_load_export_localization_and_external_links_work_in_view_model() => WpfTestThread.Run(async () =>
     {
         var previousLanguage = LocalizationService.Current.CultureName;
         LocalizationService.Current.Apply(LocalizationService.Portuguese);
@@ -244,7 +244,7 @@ public class DiagnosticHistoryAndViewModelTests
         {
             LocalizationService.Current.Apply(previousLanguage);
         }
-    }
+    });
 
     [Fact]
     public void Connection_summary_keeps_one_primary_address_and_groups_unique_dns_addresses()
@@ -303,7 +303,7 @@ public class DiagnosticHistoryAndViewModelTests
     }
 
     [Fact]
-    public async Task View_model_shows_adapter_details_runs_connectivity_and_builds_findings()
+    public Task View_model_shows_adapter_details_runs_connectivity_and_builds_findings() => WpfTestThread.Run(async () =>
     {
         var previousLanguage = LocalizationService.Current.CultureName;
         LocalizationService.Current.Apply(LocalizationService.Portuguese);
@@ -351,7 +351,7 @@ public class DiagnosticHistoryAndViewModelTests
         {
             LocalizationService.Current.Apply(previousLanguage);
         }
-    }
+    });
 
     [Fact]
     public async Task View_model_shutdown_cancels_active_operation_safely()
