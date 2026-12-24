@@ -67,11 +67,17 @@
                 </ContentControl.ContentTemplate>
             </ContentControl>
 
-            <Expander Header="{loc:Loc GamingBoost.Diagnosis.Others}" Margin="0,0,0,12" Visibility="{Binding HasOtherFindings, Converter={StaticResource Show}}">
-                <ItemsControl ItemsSource="{Binding OtherFindings}" Focusable="False">
+            <StackPanel Visibility="{Binding HasOtherFindings, Converter={StaticResource Show}}">
+                <TextBlock Text="{loc:Loc GamingBoost.Diagnosis.Others}" FontWeight="SemiBold" Margin="0,0,0,8" AutomationProperties.HeadingLevel="Level2" />
+                <ItemsControl ItemsSource="{Binding OtherFindings}" Focusable="False" Margin="0,0,0,2">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <h:TileGrid MinItemWidth="340" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <Border Style="{StaticResource CardBorder}" Margin="0,8,0,0">
+                            <Border Style="{StaticResource CardBorder}" Margin="0,0,10,10">
                                 <DockPanel>
                                     <c:HardwareGlyph DockPanel.Dock="Left" Kind="{Binding Art}" Width="44" Height="44" Margin="0,0,14,0" VerticalAlignment="Top" />
                                     <StackPanel>
@@ -89,7 +95,7 @@
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
-            </Expander>
+            </StackPanel>
 
             <Border Style="{StaticResource CardBorder}" Visibility="{Binding HasCapture, Converter={StaticResource Show}}">
                 <StackPanel>

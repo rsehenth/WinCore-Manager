@@ -2,24 +2,25 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:loc="clr-namespace:WinCoreManager.Localization"
+             xmlns:h="clr-namespace:WinCoreManager.Helpers"
              xmlns:c="clr-namespace:WinCoreManager.Components">
     <UserControl.Resources>
         <Style TargetType="Slider">
             <Setter Property="IsSnapToTickEnabled" Value="True" />
             <Setter Property="IsMoveToPointEnabled" Value="True" />
-            <Setter Property="Height" Value="24" />
+            <Setter Property="Height" Value="22" />
             <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Slider">
                         <Grid Background="Transparent">
-                            <Border Height="4" CornerRadius="2" Margin="8,0" Background="{DynamicResource ProgressTrackBrush}" VerticalAlignment="Center" />
+                            <Border Height="4" CornerRadius="2" Margin="7,0" Background="{DynamicResource ProgressTrackBrush}" VerticalAlignment="Center" />
                             <Track x:Name="PART_Track">
                                 <Track.DecreaseRepeatButton>
                                     <RepeatButton Command="Slider.DecreaseLarge" Focusable="False">
                                         <RepeatButton.Template>
                                             <ControlTemplate TargetType="RepeatButton">
-                                                <Border Height="4" CornerRadius="2" Margin="8,0,0,0" Background="{DynamicResource AccentBrush}" />
+                                                <Border Height="4" CornerRadius="2" Margin="7,0,0,0" Background="{DynamicResource AccentBrush}" />
                                             </ControlTemplate>
                                         </RepeatButton.Template>
                                     </RepeatButton>
@@ -28,7 +29,7 @@
                                     <RepeatButton Command="Slider.IncreaseLarge" Focusable="False" Opacity="0" />
                                 </Track.IncreaseRepeatButton>
                                 <Track.Thumb>
-                                    <Thumb Width="16" Height="16">
+                                    <Thumb Width="14" Height="14">
                                         <Thumb.Template>
                                             <ControlTemplate TargetType="Thumb">
                                                 <Ellipse Fill="{DynamicResource AccentBrush}" Stroke="{DynamicResource TextPrimaryBrush}" StrokeThickness="2" />
@@ -43,21 +44,25 @@
             </Setter>
         </Style>
         <Style x:Key="SliderValue" TargetType="TextBlock" BasedOn="{StaticResource CaptionText}">
-            <Setter Property="Width" Value="44" />
-            <Setter Property="TextAlignment" Value="Right" />
-            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="DockPanel.Dock" Value="Right" />
             <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
+        </Style>
+        <Style x:Key="SmallLabel" TargetType="TextBlock" BasedOn="{StaticResource CaptionText}">
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+        <Style x:Key="Field" TargetType="StackPanel">
+            <Setter Property="Margin" Value="0,0,0,12" />
         </Style>
         <Style x:Key="PresetCard" TargetType="ListBoxItem">
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
-            <Setter Property="Margin" Value="0,0,8,8" />
+            <Setter Property="Margin" Value="0,0,10,10" />
             <Setter Property="AutomationProperties.Name" Value="{Binding Name}" />
             <Setter Property="ToolTip" Value="{Binding Purpose}" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="ListBoxItem">
-                        <Border x:Name="card" CornerRadius="10" BorderThickness="2" Padding="6" Background="{DynamicResource SubtleBgBrush}"
+                        <Border x:Name="card" CornerRadius="12" BorderThickness="2" Padding="5" Background="{DynamicResource SubtleBgBrush}"
                                 BorderBrush="{DynamicResource BorderBrush}">
                             <ContentPresenter />
                         </Border>
@@ -74,92 +79,311 @@
                 </Setter.Value>
             </Setter>
         </Style>
+        <!-- A rounded choice: a metric that is shown or not, or one option of a few. -->
+        <ControlTemplate x:Key="ChipTemplate" TargetType="ToggleButton">
+            <Border x:Name="chip" CornerRadius="13" Padding="11,4" BorderThickness="1" BorderBrush="{DynamicResource BorderBrush}" Background="Transparent">
+                <ContentPresenter HorizontalAlignment="Center" />
+            </Border>
+            <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter TargetName="chip" Property="BorderBrush" Value="{DynamicResource BorderStrongBrush}" />
+                </Trigger>
+                <Trigger Property="IsChecked" Value="True">
+                    <Setter TargetName="chip" Property="Background" Value="{DynamicResource AccentSubtleBrush}" />
+                    <Setter TargetName="chip" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                    <Setter Property="FontWeight" Value="SemiBold" />
+                </Trigger>
+            </ControlTemplate.Triggers>
+        </ControlTemplate>
+        <Style x:Key="Chip" TargetType="ToggleButton">
+            <Setter Property="Template" Value="{StaticResource ChipTemplate}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Margin" Value="0,0,6,6" />
+            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
+        </Style>
+        <Style x:Key="Choice" TargetType="RadioButton" BasedOn="{StaticResource Chip}" />
+        <Style x:Key="Anchor" TargetType="RadioButton">
+            <Setter Property="Width" Value="22" />
+            <Setter Property="Height" Value="22" />
+            <Setter Property="Margin" Value="6" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Grid Background="Transparent">
+                            <Ellipse x:Name="ring" Stroke="{StaticResource OverlaySceneRing}" StrokeThickness="1.5" Fill="{StaticResource OverlaySceneDot}" Margin="4" />
+                            <Ellipse x:Name="dot" Fill="White" Margin="8" Visibility="Collapsed" />
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="ring" Property="Margin" Value="2" />
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="dot" Property="Visibility" Value="Visible" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <!-- One colour: a swatch that opens the palette and the exact value. -->
+        <DataTemplate x:Key="ColorPick">
+            <StackPanel Margin="0,0,14,10">
+                <TextBlock Text="{Binding Name}" Style="{StaticResource SmallLabel}" Margin="0,0,0,4" />
+                <ToggleButton x:Name="open" Width="84" Height="28" HorizontalAlignment="Left" Cursor="Hand" AutomationProperties.Name="{Binding Name}"
+                              FocusVisualStyle="{StaticResource FocusRing}">
+                    <ToggleButton.Template>
+                        <ControlTemplate TargetType="ToggleButton">
+                            <Border CornerRadius="8" Padding="3" BorderThickness="1" BorderBrush="{DynamicResource BorderStrongBrush}" Background="Transparent">
+                                <Border CornerRadius="5" Background="{Binding Value}" />
+                            </Border>
+                        </ControlTemplate>
+                    </ToggleButton.Template>
+                </ToggleButton>
+                <Popup PlacementTarget="{Binding ElementName=open}" IsOpen="{Binding IsChecked, ElementName=open}" StaysOpen="False" AllowsTransparency="True">
+                    <Border Style="{StaticResource CardBorder}" Width="196" Padding="10">
+                        <StackPanel>
+                            <ItemsControl ItemsSource="{Binding Swatches}" Focusable="False">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <UniformGrid Columns="6" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Button Width="24" Height="24" Margin="2" Cursor="Hand" Click="OnSwatch" AutomationProperties.Name="{Binding}"
+                                                Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=ItemsControl}}">
+                                            <Button.Template>
+                                                <ControlTemplate TargetType="Button">
+                                                    <Ellipse Fill="{Binding}" Stroke="{DynamicResource BorderStrongBrush}" StrokeThickness="1" />
+                                                </ControlTemplate>
+                                            </Button.Template>
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBox Text="{Binding Value, UpdateSourceTrigger=LostFocus}" MaxLength="7" Margin="0,8,0,0" KeyDown="OnColorKeyDown" AutomationProperties.Name="{Binding Name}" />
+                        </StackPanel>
+                    </Border>
+                </Popup>
+            </StackPanel>
+        </DataTemplate>
     </UserControl.Resources>
 
-    <DockPanel>
-        <StackPanel DockPanel.Dock="Top">
-            <!-- What is being edited, and what to do with the changes. -->
-            <Border Style="{StaticResource CardBorder}" Margin="0,0,0,12" Padding="14,10">
-                <WrapPanel>
-                    <RadioButton Content="{loc:Loc GamingBoost.Overlay.Editor.AllGames}" IsChecked="{Binding ForAllGames}" VerticalAlignment="Center" Margin="0,4,16,4" />
-                    <RadioButton Content="{loc:Loc GamingBoost.Overlay.Editor.OneGame}" IsChecked="{Binding ForOneGame}" VerticalAlignment="Center" Margin="0,4,10,4" />
-                    <ComboBox ItemsSource="{Binding Games}" SelectedItem="{Binding Game}" DisplayMemberPath="Name" MinWidth="200" MaxWidth="300" Margin="0,0,16,4"
+    <!-- A roomy tab fills its height; a short or narrow one scrolls instead of squeezing. -->
+    <ScrollViewer x:Name="Page" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+    <DockPanel x:Name="Root">
+        <!-- The switch, what is being edited, and what to do with the changes. -->
+        <Border DockPanel.Dock="Top" Style="{StaticResource CardBorder}" Margin="0,0,0,10" Padding="14,10">
+            <StackPanel>
+                <DockPanel>
+                    <WrapPanel DockPanel.Dock="Right" HorizontalAlignment="Right" VerticalAlignment="Center">
+                        <TextBlock Text="{loc:Loc GamingBoost.Overlay.Editor.Unsaved}" VerticalAlignment="Center" FontWeight="SemiBold" Margin="0,0,10,0"
+                                   Foreground="{DynamicResource AccentTextBrush}" Visibility="{Binding HasChanges, Converter={StaticResource Show}}"
+                                   AutomationProperties.LiveSetting="Polite" />
+                        <Button Content="{loc:Loc GamingBoost.Overlay.Editor.Discard}" Command="{Binding DiscardCommand}" Margin="0,0,8,0"
+                                Visibility="{Binding HasChanges, Converter={StaticResource Show}}" />
+                        <Button Content="{loc:Loc GamingBoost.Overlay.Editor.Save}" Command="{Binding SaveCommand}" Style="{StaticResource PrimaryButton}" />
+                    </WrapPanel>
+                    <WrapPanel VerticalAlignment="Center">
+                        <CheckBox Style="{StaticResource ToggleSwitch}" Content="{loc:Loc GamingBoost.Overlay.InGames}" IsChecked="{Binding InGames}"
+                                  FontSize="15" FontWeight="SemiBold" Margin="0,0,14,0" AutomationProperties.HelpText="{loc:Loc GamingBoost.Overlay.InGames.Note}"
+                                  ToolTip="{loc:Loc GamingBoost.Overlay.InGames.Note}" />
+                        <Border Style="{StaticResource BadgeBase}" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding State}" Style="{StaticResource CaptionText}" AutomationProperties.LiveSetting="Polite" />
+                        </Border>
+                    </WrapPanel>
+                </DockPanel>
+                <WrapPanel Margin="0,8,0,0">
+                    <RadioButton Style="{StaticResource Choice}" Content="{loc:Loc GamingBoost.Overlay.Editor.AllGames}" IsChecked="{Binding ForAllGames}" GroupName="OverlayScope" Margin="0,0,6,0" VerticalAlignment="Center" />
+                    <RadioButton Style="{StaticResource Choice}" Content="{loc:Loc GamingBoost.Overlay.Editor.OneGame}" IsChecked="{Binding ForOneGame}" GroupName="OverlayScope" Margin="0,0,10,0" VerticalAlignment="Center" />
+                    <ComboBox ItemsSource="{Binding Games}" SelectedItem="{Binding Game}" DisplayMemberPath="Name" Width="220" Margin="0,0,10,0"
                               Visibility="{Binding ForOneGame, Converter={StaticResource Show}}" AutomationProperties.Name="{loc:Loc GamingBoost.Game}" />
-                    <Button Content="{loc:Loc GamingBoost.Overlay.Editor.Save}" Command="{Binding SaveCommand}" Style="{StaticResource PrimaryButton}" Margin="0,0,8,4" />
-                    <Button Content="{loc:Loc GamingBoost.Overlay.Editor.Discard}" Command="{Binding DiscardCommand}" Margin="0,0,8,4" IsEnabled="{Binding HasChanges}" />
-                    <Button Content="{loc:Loc GamingBoost.Overlay.Editor.Restore}" Command="{Binding RestorePresetCommand}" Margin="0,0,8,4" />
-                    <Button Content="{loc:Loc GamingBoost.Overlay.Editor.UseDefault}" Command="{Binding UseDefaultCommand}" Margin="0,0,8,4"
+                    <Button Content="{loc:Loc GamingBoost.Overlay.Editor.UseDefault}" Command="{Binding UseDefaultCommand}" Style="{StaticResource GhostButton}" Margin="0,0,8,0"
                             Visibility="{Binding HasOwnOverlay, Converter={StaticResource Show}}" />
-                    <TextBlock Text="{loc:Loc GamingBoost.Overlay.Editor.Unsaved}" VerticalAlignment="Center" FontWeight="SemiBold" Margin="0,0,0,4"
-                               Foreground="{DynamicResource AccentTextBrush}" Visibility="{Binding HasChanges, Converter={StaticResource Show}}"
-                               AutomationProperties.LiveSetting="Polite" />
+                    <TextBlock Text="{loc:Loc GamingBoost.Overlay.Editor.FollowsDefault}" Style="{StaticResource CaptionText}" VerticalAlignment="Center" Margin="0,0,10,0"
+                               Visibility="{Binding FollowsDefault, Converter={StaticResource Show}}" />
+                    <CheckBox Content="{loc:Loc GamingBoost.Overlay.InGames.Measure}" IsChecked="{Binding MeasureInGames}" VerticalAlignment="Center"
+                              ToolTip="{loc:Loc GamingBoost.Overlay.Editor.MeasureNote}" Visibility="{Binding InGames, Converter={StaticResource Show}}" />
                 </WrapPanel>
-            </Border>
-            <TextBlock Text="{loc:Loc GamingBoost.Overlay.Editor.FollowsDefault}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="2,0,0,8"
-                       Visibility="{Binding FollowsDefault, Converter={StaticResource Show}}" />
+                <TextBlock Text="{Binding Warning}" Style="{StaticResource OptionalCaptionText}" Foreground="{DynamicResource WarningBrush}" TextWrapping="Wrap" />
+            </StackPanel>
+        </Border>
 
-        </StackPanel>
-
-        <!-- Each side scrolls on its own, so the preview stays in sight while the settings change. -->
         <Grid x:Name="Body">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
-                <ColumnDefinition x:Name="SideColumn" Width="*" />
+                <ColumnDefinition x:Name="SideColumn" Width="330" />
             </Grid.ColumnDefinitions>
             <Grid.RowDefinitions>
                 <RowDefinition x:Name="TopRow" Height="*" />
                 <RowDefinition x:Name="BottomRow" Height="0" />
             </Grid.RowDefinitions>
-            <ScrollViewer x:Name="Looks" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
-                <StackPanel Margin="0,0,12,0">
-                    <Border x:Name="PreviewBox" CornerRadius="12" Background="{StaticResource OverlayScene}" Height="340" ClipToBounds="True" Margin="0,0,0,6"
-                            AutomationProperties.Name="{loc:Loc GamingBoost.Overlay.Editor.Preview}">
+
+            <!-- The preview stays in sight; the gallery under it scrolls on its own. -->
+            <DockPanel x:Name="Looks" Margin="0,0,12,0">
+                <Border x:Name="PreviewBox" DockPanel.Dock="Top" CornerRadius="14" Height="260" ClipToBounds="True" AutomationProperties.Name="{loc:Loc GamingBoost.Overlay.Editor.Preview}">
+                    <Border.Style>
+                        <Style TargetType="Border">
+                            <Setter Property="Background" Value="{StaticResource OverlayScene}" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding LightBackdrop}" Value="True">
+                                    <Setter Property="Background" Value="{StaticResource OverlaySceneLight}" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Border.Style>
+                    <Grid>
                         <Canvas x:Name="Stage">
                             <c:OverlayView x:Name="Preview" Settings="{Binding PreviewSettings}" Content="{Binding PreviewContent}" />
                         </Canvas>
-                    </Border>
-                    <TextBlock Text="{loc:Loc GamingBoost.Overlay.Editor.PreviewNote}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="2,0,0,12" />
+                        <RadioButton Style="{StaticResource Anchor}" HorizontalAlignment="Left" VerticalAlignment="Top" GroupName="OverlayAnchor" Tag="0" Click="OnAnchor"
+                                     AutomationProperties.Name="{loc:Loc GamingBoost.Overlay.Anchor.TopLeft}" />
+                        <RadioButton Style="{StaticResource Anchor}" HorizontalAlignment="Center" VerticalAlignment="Top" GroupName="OverlayAnchor" Tag="1" Click="OnAnchor"
+                                     AutomationProperties.Name="{loc:Loc GamingBoost.Overlay.Anchor.TopCenter}" />
+                        <RadioButton Style="{StaticResource Anchor}" HorizontalAlignment="Right" VerticalAlignment="Top" GroupName="OverlayAnchor" Tag="2" Click="OnAnchor"
+                                     AutomationProperties.Name="{loc:Loc GamingBoost.Overlay.Anchor.TopRight}" />
+                        <RadioButton Style="{StaticResource Anchor}" HorizontalAlignment="Left" VerticalAlignment="Bottom" GroupName="OverlayAnchor" Tag="3" Click="OnAnchor"
+                                     AutomationProperties.Name="{loc:Loc GamingBoost.Overlay.Anchor.BottomLeft}" />
+                        <RadioButton Style="{StaticResource Anchor}" HorizontalAlignment="Center" VerticalAlignment="Bottom" GroupName="OverlayAnchor" Tag="4" Click="OnAnchor"
+                                     AutomationProperties.Name="{loc:Loc GamingBoost.Overlay.Anchor.BottomCenter}" />
+                        <RadioButton Style="{StaticResource Anchor}" HorizontalAlignment="Right" VerticalAlignment="Bottom" GroupName="OverlayAnchor" Tag="5" Click="OnAnchor"
+                                     AutomationProperties.Name="{loc:Loc GamingBoost.Overlay.Anchor.BottomRight}" />
+                    </Grid>
+                </Border>
 
-                    <TextBlock Text="{loc:Loc GamingBoost.Overlay.Editor.Presets}" Style="{StaticResource CardTitleText}" Margin="0,0,0,8" AutomationProperties.HeadingLevel="Level2" />
-                    <ListBox ItemsSource="{Binding Presets}" SelectedValue="{Binding Preset}" SelectedValuePath="Preset" ItemContainerStyle="{StaticResource PresetCard}"
-                             Background="Transparent" BorderThickness="0" Padding="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                             ScrollViewer.VerticalScrollBarVisibility="Disabled" AutomationProperties.Name="{loc:Loc GamingBoost.Overlay.Editor.Presets}">
-                        <ListBox.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <WrapPanel />
-                            </ItemsPanelTemplate>
-                        </ListBox.ItemsPanel>
-                        <ListBox.ItemTemplate>
-                            <DataTemplate>
-                                <StackPanel Width="150">
-                                    <Border Height="96" CornerRadius="6" Background="{StaticResource OverlayScene}" Padding="6">
-                                        <Viewbox Stretch="Uniform" StretchDirection="DownOnly">
-                                            <c:OverlayView Settings="{Binding Settings}" Content="{Binding Content}" />
-                                        </Viewbox>
-                                    </Border>
-                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Margin="0,6,0,0" />
-                                    <TextBlock Text="{Binding Purpose}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Height="34" />
-                                </StackPanel>
-                            </DataTemplate>
-                        </ListBox.ItemTemplate>
-                    </ListBox>
-                </StackPanel>
-            </ScrollViewer>
+                <WrapPanel DockPanel.Dock="Top" Margin="2,6,0,0">
+                    <CheckBox Content="{loc:Loc GamingBoost.Overlay.Editor.LightBackdrop}" IsChecked="{Binding LightBackdrop}" VerticalAlignment="Center" Margin="0,0,14,0" />
+                    <TextBlock Text="{loc:Loc GamingBoost.Overlay.Illustrative}" Style="{StaticResource CaptionText}" VerticalAlignment="Center"
+                               Visibility="{Binding IsIllustrative, Converter={StaticResource Show}}" />
+                </WrapPanel>
+                <DockPanel DockPanel.Dock="Top" Margin="0,6,0,8">
+                    <TextBlock DockPanel.Dock="Left" Text="{loc:Loc GamingBoost.Overlay.Editor.Presets}" Style="{StaticResource CardTitleText}" VerticalAlignment="Center" Margin="0,0,10,0" AutomationProperties.HeadingLevel="Level2" />
+                    <WrapPanel HorizontalAlignment="Right">
+                        <Button Content="{loc:Loc GamingBoost.Overlay.Template.New}" Command="{Binding NewTemplateCommand}" Margin="0,0,6,0" />
+                        <Button Content="{loc:Loc GamingBoost.Profile.Duplicate}" Command="{Binding DuplicateTemplateCommand}" Margin="0,0,6,0" />
+                        <Button Content="{loc:Loc GamingBoost.Overlay.Editor.Restore}" Command="{Binding RestorePresetCommand}" />
+                    </WrapPanel>
+                </DockPanel>
+                <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8" Visibility="{Binding IsOwnTemplate, Converter={StaticResource Show}}">
+                    <TextBox Text="{Binding TemplateName, UpdateSourceTrigger=LostFocus}" MaxLength="80" Width="220" Margin="0,0,6,0" KeyDown="OnColorKeyDown"
+                             AutomationProperties.Name="{loc:Loc GamingBoost.Overlay.Template.Rename}" ToolTip="{loc:Loc GamingBoost.Overlay.Template.Rename}" />
+                    <Button Content="{loc:Loc GamingBoost.Overlay.Template.Update}" Command="{Binding UpdateTemplateCommand}" Margin="0,0,6,0" />
+                    <Button Content="{loc:Loc GamingBoost.Overlay.Template.Delete}" Command="{Binding DeleteTemplateCommand}" Style="{StaticResource GhostButton}" />
+                </WrapPanel>
 
-            <ScrollViewer x:Name="Options" Grid.Column="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
-                <StackPanel Margin="0,0,6,0">
-                    <Expander Header="{loc:Loc GamingBoost.Overlay.Editor.Appearance}" IsExpanded="True" Margin="0,0,0,10">
+                <ListBox x:Name="Gallery" ItemsSource="{Binding Presets}" SelectedItem="{Binding Selected}" ItemContainerStyle="{StaticResource PresetCard}"
+                         Background="Transparent" BorderThickness="0" Padding="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                         ScrollViewer.VerticalScrollBarVisibility="Auto" AutomationProperties.Name="{loc:Loc GamingBoost.Overlay.Editor.Presets}">
+                    <ListBox.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <h:TileGrid MinItemWidth="180" />
+                        </ItemsPanelTemplate>
+                    </ListBox.ItemsPanel>
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel>
+                                <Border Height="96" CornerRadius="8" Background="{StaticResource OverlayScene}" Padding="8">
+                                    <Viewbox Stretch="Uniform" StretchDirection="DownOnly">
+                                        <c:OverlayView Settings="{Binding Settings}" Content="{Binding Content}" />
+                                    </Viewbox>
+                                </Border>
+                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Margin="2,6,2,0" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Text="{Binding Purpose}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Height="34" Margin="2,0" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </DockPanel>
+
+            <!-- One subject at a time. -->
+            <Border x:Name="Options" Grid.Column="1" Style="{StaticResource CardBorder}" Padding="12">
+                <TabControl Background="Transparent" BorderThickness="0" Padding="0">
+                    <TabControl.ItemContainerStyle>
+                        <Style TargetType="TabItem" BasedOn="{StaticResource {x:Type TabItem}}">
+                            <Setter Property="Padding" Value="7,6" />
+                            <Setter Property="FontSize" Value="12" />
+                        </Style>
+                    </TabControl.ItemContainerStyle>
+                    <TabControl.Template>
+                        <ControlTemplate TargetType="TabControl">
+                            <DockPanel KeyboardNavigation.TabNavigation="Local">
+                                <Border DockPanel.Dock="Top" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
+                                    <WrapPanel IsItemsHost="True" KeyboardNavigation.TabIndex="1" />
+                                </Border>
+                                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                                    <ContentPresenter x:Name="PART_SelectedContentHost" ContentSource="SelectedContent" Margin="0,12,4,0" />
+                                </ScrollViewer>
+                            </DockPanel>
+                        </ControlTemplate>
+                    </TabControl.Template>
+
+                    <TabItem Header="{loc:Loc GamingBoost.Overlay.Editor.Appearance}">
                         <StackPanel>
-                            <ItemsControl ItemsSource="{Binding Colors}" Focusable="False">
+                            <ItemsControl ItemsSource="{Binding Colors}" ItemTemplate="{StaticResource ColorPick}" Focusable="False">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <UniformGrid Columns="2" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                            </ItemsControl>
+                            <StackPanel Style="{StaticResource Field}">
+                                <TextBlock Text="{loc:Loc GamingBoost.Overlay.Font}" Style="{StaticResource SmallLabel}" Margin="0,0,0,4" />
+                                <ComboBox ItemsSource="{Binding Fonts}" SelectedValuePath="Key" SelectedValue="{Binding Font}" AutomationProperties.Name="{loc:Loc GamingBoost.Overlay.Font}" />
+                            </StackPanel>
+                            <StackPanel Style="{StaticResource Field}">
+                                <DockPanel>
+                                    <TextBlock Style="{StaticResource SliderValue}" Text="{Binding Opacity, StringFormat={}{0:P0}}" />
+                                    <TextBlock Text="{loc:Loc GamingBoost.Overlay.Editor.Opacity}" Style="{StaticResource SmallLabel}" />
+                                </DockPanel>
+                                <Slider Minimum="0" Maximum="1" TickFrequency="0.02" Value="{Binding Opacity}" AutomationProperties.Name="{loc:Loc GamingBoost.Overlay.Editor.Opacity}" />
+                            </StackPanel>
+                            <StackPanel Style="{StaticResource Field}">
+                                <DockPanel>
+                                    <TextBlock Style="{StaticResource SliderValue}" Text="{Binding FontSize, StringFormat={}{0:0}}" />
+                                    <TextBlock Text="{loc:Loc GamingBoost.Overlay.Editor.FontSize}" Style="{StaticResource SmallLabel}" />
+                                </DockPanel>
+                                <Slider Minimum="10" Maximum="28" TickFrequency="1" Value="{Binding FontSize}" AutomationProperties.Name="{loc:Loc GamingBoost.Overlay.Editor.FontSize}" />
+                            </StackPanel>
+                            <StackPanel Style="{StaticResource Field}">
+                                <DockPanel>
+                                    <TextBlock Style="{StaticResource SliderValue}" Text="{Binding Scale, StringFormat={}{0:P0}}" />
+                                    <TextBlock Text="{loc:Loc GamingBoost.Overlay.Editor.Scale}" Style="{StaticResource SmallLabel}" />
+                                </DockPanel>
+                                <Slider Minimum="0.6" Maximum="2" TickFrequency="0.1" Value="{Binding Scale}" AutomationProperties.Name="{loc:Loc GamingBoost.Overlay.Editor.Scale}" />
+                            </StackPanel>
+                            <Expander Header="{loc:Loc GamingBoost.Overlay.Advanced}">
+                                <StackPanel Margin="0,8,0,0">
+                                    <StackPanel Style="{StaticResource Field}">
+                                        <DockPanel>
+                                            <TextBlock Style="{StaticResource SliderValue}" Text="{Binding Border, StringFormat={}{0:0.#}}" />
+                                            <TextBlock Text="{loc:Loc GamingBoost.Overlay.Editor.Border}" Style="{StaticResource SmallLabel}" />
+                                        </DockPanel>
+                                        <Slider Minimum="0" Maximum="4" TickFrequency="0.5" Value="{Binding Border}" AutomationProperties.Name="{loc:Loc GamingBoost.Overlay.Editor.Border}" />
+                                    </StackPanel>
+                                    <StackPanel Style="{StaticResource Field}">
+                                        <DockPanel>
+                                            <TextBlock Style="{StaticResource SliderValue}" Text="{Binding Corner, StringFormat={}{0:0}}" />
+                                            <TextBlock Text="{loc:Loc GamingBoost.Overlay.Editor.Corner}" Style="{StaticResource SmallLabel}" />
+                                        </DockPanel>
+                                        <Slider Minimum="0" Maximum="24" TickFrequency="1" Value="{Binding Corner}" AutomationProperties.Name="{loc:Loc GamingBoost.Overlay.Editor.Corner}" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </Expander>
+                        </StackPanel>
+                    </TabItem>
+
+                    <TabItem Header="{loc:Loc GamingBoost.Overlay.Editor.Content}">
+                        <StackPanel>
+                            <ItemsControl ItemsSource="{Binding MetricGroups}" Focusable="False">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <StackPanel Margin="0,0,0,10">
-                                            <DockPanel>
-                                                <TextBox DockPanel.Dock="Right" Width="92" Text="{Binding Value, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" MaxLength="7"
-                                                         KeyDown="OnColorKeyDown" AutomationProperties.Name="{Binding Name}" />
-                                                <TextBlock Text="{Binding Name}" Style="{StaticResource FieldLabelText}" VerticalAlignment="Center" />
-                                            </DockPanel>
-                                            <ItemsControl ItemsSource="{Binding Swatches}" Focusable="False" Margin="0,4,0,0">
+                                        <StackPanel Margin="0,0,0,6">
+                                            <TextBlock Text="{Binding Name}" Style="{StaticResource SmallLabel}" Margin="0,0,0,4" />
+                                            <ItemsControl ItemsSource="{Binding Metrics}" Focusable="False">
                                                 <ItemsControl.ItemsPanel>
                                                     <ItemsPanelTemplate>
                                                         <WrapPanel />
@@ -167,16 +391,7 @@
                                                 </ItemsControl.ItemsPanel>
                                                 <ItemsControl.ItemTemplate>
                                                     <DataTemplate>
-                                                        <Button Width="22" Height="22" MinWidth="0" MinHeight="0" Padding="0" Margin="0,0,5,5" Cursor="Hand" Click="OnSwatch" ToolTip="{Binding}"
-                                                                AutomationProperties.Name="{Binding}" Background="{Binding}"
-                                                                Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=ItemsControl}}">
-                                                            <Button.Template>
-                                                                <ControlTemplate TargetType="Button">
-                                                                    <Border CornerRadius="12" Background="{TemplateBinding Background}" BorderThickness="1"
-                                                                            BorderBrush="{DynamicResource BorderControlBrush}" />
-                                                                </ControlTemplate>
-                                                            </Button.Template>
-                                                        </Button>
+                                                        <ToggleButton Style="{StaticResource Chip}" Content="{Binding Name}" IsChecked="{Binding IsShown}" />
                                                     </DataTemplate>
                                                 </ItemsControl.ItemTemplate>
                                             </ItemsControl>
@@ -184,117 +399,125 @@
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
+                            <Expander Header="{loc:Loc GamingBoost.Overlay.Order}">
+                                <ItemsControl ItemsSource="{Binding Metrics}" Focusable="False" Margin="0,6,0,0">
+                                    <ItemsControl.ItemContainerStyle>
+                                        <Style TargetType="ContentPresenter">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsShown}" Value="False">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </ItemsControl.ItemContainerStyle>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <DockPanel Margin="0,0,0,2">
+                                                <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Content="▼" Padding="8,2" IsEnabled="{Binding CanMoveDown}"
+                                                        Command="{Binding DataContext.MoveDownCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}"
+                                                        AutomationProperties.Name="{loc:Loc GamingBoost.Overlay.Editor.MoveDown}" AutomationProperties.HelpText="{Binding Name}" />
+                                                <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Content="▲" Padding="8,2" IsEnabled="{Binding CanMoveUp}"
+                                                        Command="{Binding DataContext.MoveUpCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}"
+                                                        AutomationProperties.Name="{loc:Loc GamingBoost.Overlay.Editor.MoveUp}" AutomationProperties.HelpText="{Binding Name}" />
+                                                <TextBlock Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                            </DockPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </Expander>
+                        </StackPanel>
+                    </TabItem>
 
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
-                                    <RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
-                                </Grid.RowDefinitions>
-                                <TextBlock Text="{loc:Loc GamingBoost.Overlay.Editor.Opacity}" VerticalAlignment="Center" Margin="0,0,10,0" />
-                                <Slider Grid.Column="1" Minimum="0" Maximum="1" TickFrequency="0.02" Value="{Binding Opacity}" AutomationProperties.Name="{loc:Loc GamingBoost.Overlay.Editor.Opacity}" />
-                                <TextBlock Grid.Column="2" Text="{Binding Opacity, StringFormat={}{0:P0}}" Style="{StaticResource SliderValue}" />
-                                <TextBlock Grid.Row="1" Text="{loc:Loc GamingBoost.Overlay.Editor.FontSize}" VerticalAlignment="Center" Margin="0,0,10,0" />
-                                <Slider Grid.Row="1" Grid.Column="1" Minimum="10" Maximum="28" TickFrequency="1" Value="{Binding FontSize}" AutomationProperties.Name="{loc:Loc GamingBoost.Overlay.Editor.FontSize}" />
-                                <TextBlock Grid.Row="1" Grid.Column="2" Text="{Binding FontSize, StringFormat=N0}" Style="{StaticResource SliderValue}" />
-                                <TextBlock Grid.Row="2" Text="{loc:Loc GamingBoost.Overlay.Editor.Scale}" VerticalAlignment="Center" Margin="0,0,10,0" />
-                                <Slider Grid.Row="2" Grid.Column="1" Minimum="0.6" Maximum="2" TickFrequency="0.05" Value="{Binding Scale}" AutomationProperties.Name="{loc:Loc GamingBoost.Overlay.Editor.Scale}" />
-                                <TextBlock Grid.Row="2" Grid.Column="2" Text="{Binding Scale, StringFormat={}{0:P0}}" Style="{StaticResource SliderValue}" />
-                                <TextBlock Grid.Row="3" Text="{loc:Loc GamingBoost.Overlay.Editor.Spacing}" VerticalAlignment="Center" Margin="0,0,10,0" />
-                                <Slider Grid.Row="3" Grid.Column="1" Minimum="0" Maximum="24" TickFrequency="1" Value="{Binding Spacing}" AutomationProperties.Name="{loc:Loc GamingBoost.Overlay.Editor.Spacing}" />
-                                <TextBlock Grid.Row="3" Grid.Column="2" Text="{Binding Spacing, StringFormat=N0}" Style="{StaticResource SliderValue}" />
-                                <TextBlock Grid.Row="4" Text="{loc:Loc GamingBoost.Overlay.Editor.Border}" VerticalAlignment="Center" Margin="0,0,10,0" />
-                                <Slider Grid.Row="4" Grid.Column="1" Minimum="0" Maximum="4" TickFrequency="0.5" Value="{Binding Border}" AutomationProperties.Name="{loc:Loc GamingBoost.Overlay.Editor.Border}" />
-                                <TextBlock Grid.Row="4" Grid.Column="2" Text="{Binding Border, StringFormat=N1}" Style="{StaticResource SliderValue}" />
-                                <TextBlock Grid.Row="5" Text="{loc:Loc GamingBoost.Overlay.Editor.Corner}" VerticalAlignment="Center" Margin="0,0,10,0" />
-                                <Slider Grid.Row="5" Grid.Column="1" Minimum="0" Maximum="24" TickFrequency="1" Value="{Binding Corner}" AutomationProperties.Name="{loc:Loc GamingBoost.Overlay.Editor.Corner}" />
-                                <TextBlock Grid.Row="5" Grid.Column="2" Text="{Binding Corner, StringFormat=N0}" Style="{StaticResource SliderValue}" />
-                            </Grid>
-
-                            <WrapPanel Margin="0,10,0,0">
-                                <CheckBox Content="{loc:Loc GamingBoost.Overlay.Editor.Titles}" IsChecked="{Binding Titles}" Margin="0,0,16,8" />
-                                <CheckBox Content="{loc:Loc GamingBoost.Overlay.Editor.Units}" IsChecked="{Binding Units}" Margin="0,0,16,8" />
-                                <CheckBox Content="{loc:Loc GamingBoost.Overlay.Editor.Graphs}" IsChecked="{Binding Graphs}" Margin="0,0,16,8" />
-                                <CheckBox Content="{loc:Loc GamingBoost.Overlay.Editor.Bars}" IsChecked="{Binding Bars}" Margin="0,0,16,8" />
-                                <CheckBox Content="{loc:Loc GamingBoost.Overlay.Editor.Horizontal}" IsChecked="{Binding Horizontal}" Margin="0,0,16,8" />
+                    <TabItem Header="{loc:Loc GamingBoost.Overlay.Layout}">
+                        <StackPanel>
+                            <WrapPanel Margin="0,0,0,8">
+                                <RadioButton Style="{StaticResource Choice}" Content="{loc:Loc GamingBoost.Overlay.Vertical}" IsChecked="{Binding Vertical}" GroupName="OverlayFlow" />
+                                <RadioButton Style="{StaticResource Choice}" Content="{loc:Loc GamingBoost.Overlay.Editor.Horizontal}" IsChecked="{Binding Horizontal}" GroupName="OverlayFlow" />
                             </WrapPanel>
-                            <TextBlock Text="{loc:Loc GamingBoost.Overlay.Editor.Density}" Style="{StaticResource FieldLabelText}" />
-                            <ComboBox SelectedIndex="{Binding Density}" HorizontalAlignment="Left" MinWidth="200" AutomationProperties.Name="{loc:Loc GamingBoost.Overlay.Editor.Density}">
-                                <ComboBoxItem Content="{loc:Loc GamingBoost.Overlay.Density.Compact}" />
-                                <ComboBoxItem Content="{loc:Loc GamingBoost.Overlay.Density.Normal}" />
-                                <ComboBoxItem Content="{loc:Loc GamingBoost.Overlay.Density.Comfortable}" />
-                            </ComboBox>
+                            <StackPanel Style="{StaticResource Field}">
+                                <TextBlock Text="{loc:Loc GamingBoost.Overlay.Editor.Density}" Style="{StaticResource SmallLabel}" Margin="0,0,0,4" />
+                                <ComboBox SelectedIndex="{Binding Density}" AutomationProperties.Name="{loc:Loc GamingBoost.Overlay.Editor.Density}">
+                                    <ComboBoxItem Content="{loc:Loc GamingBoost.Overlay.Density.Compact}" />
+                                    <ComboBoxItem Content="{loc:Loc GamingBoost.Overlay.Density.Normal}" />
+                                    <ComboBoxItem Content="{loc:Loc GamingBoost.Overlay.Density.Comfortable}" />
+                                </ComboBox>
+                            </StackPanel>
+                            <StackPanel Style="{StaticResource Field}">
+                                <DockPanel>
+                                    <TextBlock Style="{StaticResource SliderValue}" Text="{Binding Spacing, StringFormat={}{0:0}}" />
+                                    <TextBlock Text="{loc:Loc GamingBoost.Overlay.Editor.Spacing}" Style="{StaticResource SmallLabel}" />
+                                </DockPanel>
+                                <Slider Minimum="0" Maximum="24" TickFrequency="1" Value="{Binding Spacing}" AutomationProperties.Name="{loc:Loc GamingBoost.Overlay.Editor.Spacing}" />
+                            </StackPanel>
+                            <CheckBox Content="{loc:Loc GamingBoost.Overlay.Editor.Titles}" IsChecked="{Binding Titles}" Margin="0,0,0,8" />
+                            <CheckBox Content="{loc:Loc GamingBoost.Overlay.Editor.Units}" IsChecked="{Binding Units}" />
                         </StackPanel>
-                    </Expander>
+                    </TabItem>
 
-                    <Expander Header="{loc:Loc GamingBoost.Overlay.Editor.Content}" IsExpanded="True" Margin="0,0,0,10">
+                    <TabItem Header="{loc:Loc GamingBoost.Overlay.Charts}">
                         <StackPanel>
-                            <TextBlock Text="{loc:Loc GamingBoost.Overlay.Editor.ContentNote}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,0,0,8" />
-                            <ItemsControl ItemsSource="{Binding Metrics}" Focusable="False">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate>
-                                        <DockPanel Margin="0,1">
-                                            <Button DockPanel.Dock="Right" Content="&#xE70D;" Style="{StaticResource IconButton}" CommandParameter="{Binding}" IsEnabled="{Binding CanMoveDown}"
-                                                    Command="{Binding DataContext.MoveDownCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                                    ToolTip="{loc:Loc GamingBoost.Overlay.Editor.MoveDown}" AutomationProperties.Name="{loc:Loc GamingBoost.Overlay.Editor.MoveDown}" />
-                                            <Button DockPanel.Dock="Right" Content="&#xE70E;" Style="{StaticResource IconButton}" CommandParameter="{Binding}" IsEnabled="{Binding CanMoveUp}"
-                                                    Command="{Binding DataContext.MoveUpCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                                    ToolTip="{loc:Loc GamingBoost.Overlay.Editor.MoveUp}" AutomationProperties.Name="{loc:Loc GamingBoost.Overlay.Editor.MoveUp}" />
-                                            <CheckBox Content="{Binding Name}" IsChecked="{Binding IsShown}" VerticalAlignment="Center" />
-                                        </DockPanel>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
+                            <CheckBox Content="{loc:Loc GamingBoost.Overlay.Editor.Graphs}" IsChecked="{Binding Graphs}" Margin="0,0,0,8" />
+                            <CheckBox Content="{loc:Loc GamingBoost.Overlay.Editor.Bars}" IsChecked="{Binding Bars}" Margin="0,0,0,8" />
+                            <TextBlock Text="{loc:Loc GamingBoost.Overlay.Charts.Note}" Style="{StaticResource SmallLabel}" />
                         </StackPanel>
-                    </Expander>
+                    </TabItem>
 
-                    <Expander Header="{loc:Loc GamingBoost.Overlay.Editor.Position}" IsExpanded="True" Margin="0,0,0,10">
+                    <TabItem Header="{loc:Loc GamingBoost.Overlay.Editor.Position}">
                         <StackPanel>
-                            <TextBlock Text="{loc:Loc GamingBoost.Overlay.Editor.Anchor}" Style="{StaticResource FieldLabelText}" />
-                            <ComboBox SelectedIndex="{Binding AnchorIndex}" AutomationProperties.Name="{loc:Loc GamingBoost.Overlay.Editor.Anchor}" Margin="0,0,0,8">
-                                <ComboBoxItem Content="{loc:Loc GamingBoost.Overlay.Anchor.TopLeft}" />
-                                <ComboBoxItem Content="{loc:Loc GamingBoost.Overlay.Anchor.TopCenter}" />
-                                <ComboBoxItem Content="{loc:Loc GamingBoost.Overlay.Anchor.TopRight}" />
-                                <ComboBoxItem Content="{loc:Loc GamingBoost.Overlay.Anchor.BottomLeft}" />
-                                <ComboBoxItem Content="{loc:Loc GamingBoost.Overlay.Anchor.BottomCenter}" />
-                                <ComboBoxItem Content="{loc:Loc GamingBoost.Overlay.Anchor.BottomRight}" />
-                                <ComboBoxItem Content="{loc:Loc GamingBoost.Overlay.Anchor.Custom}" />
-                            </ComboBox>
-                            <TextBlock Text="{loc:Loc GamingBoost.Overlay.Editor.Monitor}" Style="{StaticResource FieldLabelText}" />
-                            <ComboBox ItemsSource="{Binding Monitors}" SelectedValue="{Binding Monitor}" SelectedValuePath="Key" DisplayMemberPath="Text"
-                                      AutomationProperties.Name="{loc:Loc GamingBoost.Overlay.Editor.Monitor}" Margin="0,0,0,8" />
-                            <DockPanel Margin="0,0,0,8">
-                                <TextBlock Text="{loc:Loc GamingBoost.Overlay.Editor.Margin}" VerticalAlignment="Center" Margin="0,0,10,0" />
-                                <TextBlock DockPanel.Dock="Right" Text="{Binding Margin, StringFormat=N0}" Style="{StaticResource SliderValue}" />
-                                <Slider Minimum="0" Maximum="200" TickFrequency="2" Value="{Binding Margin}" AutomationProperties.Name="{loc:Loc GamingBoost.Overlay.Editor.Margin}" />
-                            </DockPanel>
-                            <Button Content="{loc:Loc GamingBoost.Overlay.Editor.PositionOnScreen}" Command="{Binding PositionCommand}" HorizontalAlignment="Left" />
-                            <TextBlock Text="{loc:Loc GamingBoost.Overlay.Editor.PositionNote}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,6,0,0" />
+                            <StackPanel Style="{StaticResource Field}">
+                                <TextBlock Text="{loc:Loc GamingBoost.Overlay.Editor.Anchor}" Style="{StaticResource SmallLabel}" Margin="0,0,0,4" />
+                                <ComboBox SelectedIndex="{Binding AnchorIndex}" AutomationProperties.Name="{loc:Loc GamingBoost.Overlay.Editor.Anchor}">
+                                    <ComboBoxItem Content="{loc:Loc GamingBoost.Overlay.Anchor.TopLeft}" />
+                                    <ComboBoxItem Content="{loc:Loc GamingBoost.Overlay.Anchor.TopCenter}" />
+                                    <ComboBoxItem Content="{loc:Loc GamingBoost.Overlay.Anchor.TopRight}" />
+                                    <ComboBoxItem Content="{loc:Loc GamingBoost.Overlay.Anchor.BottomLeft}" />
+                                    <ComboBoxItem Content="{loc:Loc GamingBoost.Overlay.Anchor.BottomCenter}" />
+                                    <ComboBoxItem Content="{loc:Loc GamingBoost.Overlay.Anchor.BottomRight}" />
+                                    <ComboBoxItem Content="{loc:Loc GamingBoost.Overlay.Anchor.Custom}" />
+                                </ComboBox>
+                            </StackPanel>
+                            <StackPanel Style="{StaticResource Field}">
+                                <TextBlock Text="{loc:Loc GamingBoost.Overlay.Editor.Monitor}" Style="{StaticResource SmallLabel}" Margin="0,0,0,4" />
+                                <ComboBox ItemsSource="{Binding Monitors}" SelectedValuePath="Key" SelectedValue="{Binding Monitor}" AutomationProperties.Name="{loc:Loc GamingBoost.Overlay.Editor.Monitor}" />
+                            </StackPanel>
+                            <StackPanel Style="{StaticResource Field}">
+                                <DockPanel>
+                                    <TextBlock Style="{StaticResource SliderValue}" Text="{Binding Margin, StringFormat={}{0:0}}" />
+                                    <TextBlock Text="{loc:Loc GamingBoost.Overlay.Editor.Margin}" Style="{StaticResource SmallLabel}" />
+                                </DockPanel>
+                                <Slider Minimum="0" Maximum="200" TickFrequency="4" Value="{Binding Margin}" AutomationProperties.Name="{loc:Loc GamingBoost.Overlay.Editor.Margin}" />
+                            </StackPanel>
+                            <Button Content="{loc:Loc GamingBoost.Overlay.Editor.PositionOnScreen}" Command="{Binding PositionCommand}" HorizontalAlignment="Left" Margin="0,0,0,8" />
+                            <TextBlock Text="{loc:Loc GamingBoost.Overlay.Editor.PositionNote}" Style="{StaticResource SmallLabel}" />
                         </StackPanel>
-                    </Expander>
+                    </TabItem>
 
-                    <Expander Header="{loc:Loc GamingBoost.Overlay.Editor.Session}" IsExpanded="True">
+                    <TabItem Header="{loc:Loc GamingBoost.Overlay.Behavior}">
                         <StackPanel>
-                            <CheckBox Content="{loc:Loc GamingBoost.Overlay.Editor.ShowInSession}" IsChecked="{Binding ShowInSession}" Margin="0,0,0,8" />
+                            <CheckBox Content="{loc:Loc GamingBoost.Overlay.Editor.OnlyOverGame}" IsChecked="{Binding OnlyOverGame}" Margin="0,0,0,10" />
+                            <CheckBox Content="{loc:Loc GamingBoost.Overlay.Editor.ShowInSession}" IsChecked="{Binding ShowInSession}" Margin="0,0,0,10" />
                             <CheckBox Content="{loc:Loc GamingBoost.Overlay.Editor.MeasureInSession}" IsChecked="{Binding MeasureInSession}" />
-                            <TextBlock Text="{loc:Loc GamingBoost.Overlay.Editor.MeasureNote}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="28,2,0,8" />
-                            <CheckBox Content="{loc:Loc GamingBoost.Overlay.Editor.OnlyOverGame}" IsChecked="{Binding OnlyOverGame}" Margin="0,0,0,12" />
-                            <TextBlock Text="{loc:Loc GamingBoost.Overlay.Editor.Hotkey}" Style="{StaticResource FieldLabelText}" />
+                            <TextBlock Text="{loc:Loc GamingBoost.Overlay.Editor.MeasureNote}" Style="{StaticResource SmallLabel}" Margin="0,4,0,14" />
+                            <TextBlock Text="{loc:Loc GamingBoost.Overlay.Compatibility}" FontWeight="SemiBold" Margin="0,0,0,4" />
+                            <TextBlock Text="{loc:Loc GamingBoost.Overlay.Compatibility.Body}" Style="{StaticResource SmallLabel}" />
+                        </StackPanel>
+                    </TabItem>
+
+                    <TabItem Header="{loc:Loc GamingBoost.Overlay.Shortcuts}">
+                        <StackPanel>
+                            <TextBlock Text="{loc:Loc GamingBoost.Overlay.Editor.Hotkey}" Style="{StaticResource SmallLabel}" Margin="0,0,0,4" />
+                            <TextBox Text="{Binding Hotkey, Mode=OneWay}" IsReadOnly="True" Margin="0,0,0,8" PreviewKeyDown="OnHotkeyKeyDown"
+                                     AutomationProperties.Name="{loc:Loc GamingBoost.Overlay.Editor.Hotkey}" />
                             <WrapPanel>
-                                <TextBox Text="{Binding Hotkey, Mode=OneWay}" IsReadOnly="True" Width="170" Margin="0,0,8,8" PreviewKeyDown="OnHotkeyKeyDown"
-                                         AutomationProperties.Name="{loc:Loc GamingBoost.Overlay.Editor.Hotkey}" ToolTip="{loc:Loc GamingBoost.Overlay.Editor.HotkeyNote}" />
                                 <Button Content="{loc:Loc GamingBoost.Overlay.Editor.HotkeyReset}" Command="{Binding ResetHotkeyCommand}" Margin="0,0,8,8" />
                                 <Button Content="{loc:Loc GamingBoost.Overlay.Editor.HotkeyClear}" Command="{Binding ClearHotkeyCommand}" Margin="0,0,0,8" />
                             </WrapPanel>
-                            <TextBlock Text="{loc:Loc GamingBoost.Overlay.Editor.HotkeyNote}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
+                            <TextBlock Text="{loc:Loc GamingBoost.Overlay.Editor.HotkeyNote}" Style="{StaticResource SmallLabel}" />
                         </StackPanel>
-                    </Expander>
-                </StackPanel>
-            </ScrollViewer>
+                    </TabItem>
+                </TabControl>
+            </Border>
         </Grid>
     </DockPanel>
+    </ScrollViewer>
 </UserControl>

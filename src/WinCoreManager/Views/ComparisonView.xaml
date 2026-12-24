@@ -27,6 +27,34 @@
                 <StackPanel>
                     <TextBlock Text="{loc:Loc GamingBoost.Compare.Result}" Style="{StaticResource CardTitleText}" AutomationProperties.HeadingLevel="Level2" />
                     <TextBlock Text="{Binding ComparisonSides}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,4,0,12" AutomationProperties.LiveSetting="Polite" />
+                        <!-- Verdicts at a glance, counted over the four measures below. -->
+                        <ItemsControl ItemsSource="{Binding Tallies}" Focusable="False" Margin="0,0,0,4">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <h:TileGrid MinItemWidth="150" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border x:Name="tally" CornerRadius="10" BorderThickness="3,0,0,0" BorderBrush="{DynamicResource BorderStrongBrush}" Background="{DynamicResource SubtleBgBrush}"
+                                            Padding="12,6" Margin="0,0,10,10" Focusable="True" AutomationProperties.Name="{Binding AccessibleName}">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="{Binding Count}" FontSize="24" FontWeight="Bold" Margin="0,0,10,0" VerticalAlignment="Center" />
+                                            <TextBlock Text="{Binding Glyph}" FontWeight="Bold" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                            <TextBlock Text="{Binding Name}" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </Border>
+                                    <DataTemplate.Triggers>
+                                        <DataTrigger Binding="{Binding Tone}" Value="Success">
+                                            <Setter TargetName="tally" Property="BorderBrush" Value="{DynamicResource SuccessBrush}" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding Tone}" Value="Danger">
+                                            <Setter TargetName="tally" Property="BorderBrush" Value="{DynamicResource DangerBrush}" />
+                                        </DataTrigger>
+                                    </DataTemplate.Triggers>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
                         <ItemsControl Grid.IsSharedSizeScope="True" ItemsSource="{Binding Highlights}" Focusable="False">
                             <ItemsControl.ItemsPanel>
                                 <ItemsPanelTemplate>

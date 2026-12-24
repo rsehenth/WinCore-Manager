@@ -90,7 +90,7 @@ public sealed partial class GamingBoostViewModel
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasGame))]
     [NotifyCanExecuteChangedFor(nameof(RemoveGameCommand), nameof(ChangeExecutableCommand), nameof(OpenGameFolderCommand),
-        nameof(StartSessionCommand), nameof(AttachSessionCommand), nameof(NewProfileCommand), nameof(DuplicateProfileCommand))]
+        nameof(StartSessionCommand), nameof(AttachSessionCommand), nameof(NewProfileCommand), nameof(DuplicateProfileCommand), nameof(RestoreDefaultProfileCommand))]
     private LibraryGameRow? _selectedGame;
 
     public bool HasGame => SelectedGame is not null;
@@ -104,6 +104,8 @@ public sealed partial class GamingBoostViewModel
     {
         ShowProfiles();
         OnPropertyChanged(nameof(OverlaySummary));
+        OnPropertyChanged(nameof(OverlayLookText));
+        OnPropertyChanged(nameof(OverlayMeasureText));
         RefreshOverview();
     }
 
@@ -152,7 +154,7 @@ public sealed partial class GamingBoostViewModel
         ShowLibrary();
     }
 
-    private void SaveLibrary()
+    internal void SaveLibrary()
     {
         Library.Save();
         OnPropertyChanged(nameof(LibraryProblem));

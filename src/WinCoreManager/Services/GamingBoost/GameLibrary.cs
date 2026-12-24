@@ -43,6 +43,8 @@ internal sealed class GamingBoostData
     public List<GameProfile> Profiles { get; set; } = [];
     /// <summary>Overlay of every game whose profile has none of its own.</summary>
     public OverlaySettings? Overlay { get; set; }
+    /// <summary>Looks the user saved under a name.</summary>
+    public List<OverlayTemplate> OverlayTemplates { get; set; } = [];
     /// <summary>Shortcut that shows and hides the overlay. Null is the default, empty turns it off.</summary>
     public string? OverlayHotkey { get; set; }
     [JsonExtensionData] public Dictionary<string, JsonElement>? Unknown { get; set; }
@@ -82,6 +84,8 @@ internal sealed partial class GameLibrary
             }
             data.Games.RemoveAll(game => game is null || game.Id.Length == 0 || game.Name.Length == 0 || !Path.IsPathFullyQualified(game.Root));
             data.Profiles.RemoveAll(profile => profile is null || !profile.IsValid);
+            data.OverlayTemplates = [.. (data.OverlayTemplates ?? []).Where(template => template is { IsValid: true })
+                .Take(OverlayTemplate.Maximum).Select(template => template with { Settings = template.Settings.Normalized() })];
             data.Overlay = data.Overlay?.Normalized();
             for (var index = 0; index < data.Profiles.Count; index++)
                 if (data.Profiles[index].Overlay is { } overlay) data.Profiles[index] = data.Profiles[index] with { Overlay = overlay.Normalized() };

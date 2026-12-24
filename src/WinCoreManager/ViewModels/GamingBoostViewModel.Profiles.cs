@@ -37,6 +37,11 @@ public sealed class GameProfileRow : ObservableObject
         set { if (value >= 0 && value != PriorityIndex) _page.SaveProfile(this, Profile with { Priority = (GamePriority)value }); }
     }
 
+    public string Art => Profile.Id switch { GameProfile.DefaultId => "gamepad", GameProfile.PerformanceId => "perf", _ => "sliders" };
+    public string GameText => _page.SelectedGame?.Name ?? "";
+    public bool IsAssigned => _page.AssignedProfile == this;
+    public bool CanUse => !IsAssigned;
+    public string AccessibleName => IsAssigned ? $"{Name}, {LocalizationService.Current["GamingBoost.Profile.Active"]}" : Name;
     public IReadOnlyList<string> CloseApps => Profile.CloseApps;
     public IReadOnlyList<string> Changes => _page.ChangesOf(Profile);
     public string DescriptionText => LocalizationService.Current[Profile.Id switch
@@ -129,8 +134,29 @@ public sealed partial class GamingBoostViewModel
             game.Game.ProfileId = value.Profile.Id;
             SaveLibrary();
             game.RefreshText();
+            foreach (var row in Profiles) row.RefreshText();
             OnPropertyChanged();
         }
+    }
+
+    public string OverlayLookText => SelectedGame is { } game ? OverlayOf(game.Game) is var look && _library?.Data.OverlayTemplates.FirstOrDefault(item => item.Id == look.Template) is { } own
+        ? own.Name : Text($"GamingBoost.Overlay.Preset.{OverlayOf(game.Game).Preset}") : "";
+
+    public string OverlayMeasureText => SelectedGame is { } game
+        ? Text(InGames(OverlayOf(game.Game)).MeasureInSession ? "GamingBoost.Profile.Measure.Auto" : "GamingBoost.Profile.Measure.Manual") : "";
+
+    [RelayCommand]
+    private void UseProfileRow(GameProfileRow? row)
+    {
+        if (row is null) return;
+        SelectedProfile = row;
+        AssignedProfile = row;
+    }
+
+    [RelayCommand(CanExecute = nameof(HasGame))]
+    private void RestoreDefaultProfile()
+    {
+        if (Profiles.FirstOrDefault(row => row.Profile.Id == GameProfile.DefaultId) is { } row) UseProfileRow(row);
     }
 
     public IReadOnlyList<GamingBoostOption> PlanOptions

@@ -8,15 +8,26 @@ using WinCoreManager.Services.GamingBoost;
 
 namespace WinCoreManager.ViewModels;
 
-/// <summary>A preset in the gallery, drawn by the same renderer with illustrative numbers.</summary>
-public sealed class OverlayPresetRow(OverlayPreset preset) : ObservableObject
+/// <summary>A preset or an own template in the gallery, drawn by the same renderer with illustrative numbers.</summary>
+public sealed class OverlayPresetRow(OverlayPreset preset, OverlayTemplate? template = null) : ObservableObject
 {
     public OverlayPreset Preset { get; } = preset;
-    public string Name => CaptureText.Text($"GamingBoost.Overlay.Preset.{Preset}");
-    public string Purpose => CaptureText.Text($"GamingBoost.Overlay.Preset.{Preset}.Purpose");
-    public OverlaySettings Settings { get; } = OverlaySettings.For(preset) with { FontSize = 11 };
+    public OverlayTemplate? Template { get; } = template;
+    public bool IsOwn => Template is not null;
+    public string Name => Template?.Name ?? CaptureText.Text($"GamingBoost.Overlay.Preset.{Preset}");
+    public string Purpose => Template is null ? CaptureText.Text($"GamingBoost.Overlay.Preset.{Preset}.Purpose")
+        : LocalizationService.Current.Format("GamingBoost.Overlay.Template.Based", CaptureText.Text($"GamingBoost.Overlay.Preset.{Preset}"));
+    public OverlaySettings Settings { get; } = (template?.Settings ?? OverlaySettings.For(preset)) with { FontSize = 11 };
     public OverlayContent Content => OverlayContent.Sample(Settings, "");
     internal void RefreshText() => OnPropertyChanged(string.Empty);
+}
+
+/// <summary>The metrics of one component, offered together.</summary>
+public sealed class OverlayMetricGroup(string key, IReadOnlyList<OverlayMetricRow> metrics) : ObservableObject
+{
+    public string Name => CaptureText.Text($"GamingBoost.Overlay.Group.{key}");
+    public IReadOnlyList<OverlayMetricRow> Metrics { get; } = metrics;
+    internal void RefreshText() => OnPropertyChanged(nameof(Name));
 }
 
 /// <summary>A colour of the overlay: a few swatches and a free "#RRGGBB" box.</summary>
@@ -53,7 +64,8 @@ public sealed class OverlayMetricRow(OverlayMetric metric, OverlayEditorViewMode
 public sealed partial class OverlayEditorViewModel : ObservableObject
 {
     private static readonly OverlayPreset[] Order =
-        [OverlayPreset.Performance, OverlayPreset.Minimal, OverlayPreset.Neon, OverlayPreset.Competitive, OverlayPreset.Hardware];
+        [OverlayPreset.Performance, OverlayPreset.Minimal, OverlayPreset.Neon, OverlayPreset.Competitive, OverlayPreset.Hardware,
+         OverlayPreset.Strip, OverlayPreset.Glass, OverlayPreset.Precision, OverlayPreset.Modular, OverlayPreset.Compact];
 
     private readonly GamingBoostViewModel _page;
     private readonly GameLibrary _library;
@@ -77,6 +89,13 @@ public sealed partial class OverlayEditorViewModel : ObservableObject
             ("Graph", () => Settings.Graph, value => Change(Settings with { Graph = value })),
         }) Colors.Add(new(key, read, write));
         foreach (var metric in Enum.GetValues<OverlayMetric>()) Metrics.Add(new(metric, this));
+        var rows = Metrics.ToArray();
+        MetricGroups = [.. new (string, OverlayMetric, OverlayMetric)[]
+        {
+            ("Frames", OverlayMetric.Fps, OverlayMetric.Stutters), ("Cpu", OverlayMetric.CpuUsage, OverlayMetric.CpuTemperature),
+            ("Gpu", OverlayMetric.GpuUsage, OverlayMetric.VideoMemory), ("Session", OverlayMetric.Memory, OverlayMetric.SessionTime),
+        }.Select(group => new OverlayMetricGroup(group.Item1, [.. rows.Where(row => row.Metric >= group.Item2 && row.Metric <= group.Item3)]))];
+        ShowGallery();
         Load();
     }
 
@@ -85,7 +104,110 @@ public sealed partial class OverlayEditorViewModel : ObservableObject
     public OverlayContent PreviewContent { get; private set; } = OverlayContent.Empty;
     public bool IsIllustrative { get; private set; } = true;
 
-    public IReadOnlyList<OverlayPresetRow> Presets { get; } = [.. Order.Select(preset => new OverlayPresetRow(preset))];
+    public ObservableCollection<OverlayPresetRow> Presets { get; } = [];
+    public IReadOnlyList<OverlayMetricGroup> MetricGroups { get; }
+
+    // ------------------------------------------------------------ the switch and the state
+
+    public bool InGames { get => _page.OverlayInGames; set { _page.OverlayInGames = value; RefreshPage(); } }
+    public bool MeasureInGames { get => _page.OverlayMeasuresInGames; set { _page.OverlayMeasuresInGames = value; RefreshPage(); } }
+    // With the switch off and no session, "off for this game" would be wrong while editing the default for all games.
+    public string State => ForAllGames && !InGames && _page.Overlay?.Session is null ? CaptureText.Text("GamingBoost.Overlay.State.Disabled") : _page.OverlayStateText;
+    public string Warning => _page.OverlayWarning;
+
+    private void RefreshPage()
+    {
+        foreach (var name in new[] { nameof(InGames), nameof(MeasureInGames), nameof(State), nameof(Warning) }) OnPropertyChanged(name);
+    }
+
+    /// <summary>A bright stand-in for the game behind the preview, to judge contrast.</summary>
+    [ObservableProperty] private bool _lightBackdrop;
+
+    // ------------------------------------------------------------ gallery and own templates
+
+    private void ShowGallery()
+    {
+        Presets.Clear();
+        foreach (var preset in Order) Presets.Add(new(preset));
+        foreach (var template in _library.Data.OverlayTemplates) Presets.Add(new(template.Settings.Preset, template));
+    }
+
+    public OverlayPresetRow? Selected
+    {
+        get => Presets.FirstOrDefault(row => row.Template?.Id == Settings.Template && Settings.Template.Length > 0)
+            ?? Presets.FirstOrDefault(row => !row.IsOwn && row.Preset == Settings.Preset);
+        set
+        {
+            if (value is null || value == Selected) return;
+            Change(value.Template is { } template ? Settings.WithTemplate(template) : Settings.WithPreset(value.Preset));
+        }
+    }
+
+    public bool IsOwnTemplate => Selected?.IsOwn == true;
+
+    public string TemplateName
+    {
+        get => Selected?.Template?.Name ?? "";
+        set
+        {
+            var name = value?.Trim();
+            if (Selected?.Template is { } template && GameProfile.IsName(name) && name != template.Name)
+                StoreTemplate(template with { Name = UniqueTemplateName(name!, template.Id) });
+            else OnPropertyChanged();
+        }
+    }
+
+    private string UniqueTemplateName(string name, string except = "") =>
+        GameProfile.UniqueName(name, _library.Data.OverlayTemplates.Where(item => item.Id != except).Select(item => item.Name));
+
+    private void AddTemplate(string name, OverlaySettings look)
+    {
+        if (_library.Data.OverlayTemplates.Count >= OverlayTemplate.Maximum) return;
+        var template = new OverlayTemplate(Guid.NewGuid().ToString("N"), UniqueTemplateName(name), look with { Template = "" });
+        StoreTemplate(template);
+        Change(Settings.WithTemplate(template));
+    }
+
+    private void StoreTemplate(OverlayTemplate template)
+    {
+        var index = _library.Data.OverlayTemplates.FindIndex(item => item.Id == template.Id);
+        if (index < 0) _library.Data.OverlayTemplates.Add(template);
+        else _library.Data.OverlayTemplates[index] = template;
+        _page.SaveLibrary();
+        ShowGallery();
+        Refresh();
+    }
+
+    [RelayCommand] private void NewTemplate() => AddTemplate(CaptureText.Text("GamingBoost.Overlay.Template.Name"), Settings);
+
+    [RelayCommand]
+    private void DuplicateTemplate()
+    {
+        if (Selected is { } row) AddTemplate(row.Name, row.Template?.Settings ?? OverlaySettings.For(row.Preset));
+    }
+
+    /// <summary>Writes the current look over the chosen own template.</summary>
+    [RelayCommand]
+    private void UpdateTemplate()
+    {
+        if (Selected?.Template is { } template) StoreTemplate(template with { Settings = Settings with { Template = "" } });
+    }
+
+    [RelayCommand]
+    private void DeleteTemplate()
+    {
+        if (Selected?.Template is not { } template || _page.Confirm?.Invoke(
+                LocalizationService.Current.Format("GamingBoost.Overlay.Template.DeleteTitle", template.Name),
+                CaptureText.Text("GamingBoost.Overlay.Template.DeleteBody"), "GamingBoost.Overlay.Template.Delete") != true) return;
+        _library.Data.OverlayTemplates.RemoveAll(item => item.Id == template.Id);
+        _page.SaveLibrary();
+        ShowGallery();
+        Change(Settings with { Template = "" });
+    }
+
+    public IReadOnlyList<GamingBoostOption> Fonts => [.. OverlaySettings.Fonts.Select(font =>
+        new GamingBoostOption(font, font.Length == 0 ? CaptureText.Text("GamingBoost.Overlay.Font.Windows") : font))];
+    public string Font { get => Settings.Font; set => Change(Settings with { Font = value ?? "" }); }
     public ObservableCollection<OverlayColorRow> Colors { get; } = [];
     public ObservableCollection<OverlayMetricRow> Metrics { get; } = [];
     public ObservableCollection<LibraryGameRow> Games => _page.LibraryGames;
@@ -137,6 +259,7 @@ public sealed partial class OverlayEditorViewModel : ObservableObject
     }
 
     public OverlayPreset Preset { get => Settings.Preset; set => Change(Settings.WithPreset(value)); }
+    public bool Vertical { get => !Settings.Horizontal; set { if (value) Horizontal = false; } }
     public double Opacity { get => Settings.Opacity; set => Change(Settings with { Opacity = value }); }
     public double FontSize { get => Settings.FontSize; set => Change(Settings with { FontSize = value }); }
     public double Scale { get => Settings.Scale; set => Change(Settings with { Scale = value }); }
@@ -227,7 +350,8 @@ public sealed partial class OverlayEditorViewModel : ObservableObject
     }
 
     [RelayCommand] private void Discard() => Load();
-    [RelayCommand] private void RestorePreset() => Change(Settings.WithPreset(Settings.Preset));
+    [RelayCommand]
+    private void RestorePreset() => Change(Selected?.Template is { } template ? Settings.WithTemplate(template) : Settings.WithPreset(Settings.Preset) with { Template = "" });
 
     [RelayCommand]
     private void UseDefault()
@@ -258,11 +382,16 @@ public sealed partial class OverlayEditorViewModel : ObservableObject
         Refresh();
     }
 
-    internal void RefreshSession() => RefreshPreview();
+    internal void RefreshSession()
+    {
+        RefreshPreview();
+        RefreshPage();
+    }
 
     internal void RefreshText()
     {
         foreach (var row in Presets) row.RefreshText();
+        foreach (var group in MetricGroups) group.RefreshText();
         Refresh();
     }
 

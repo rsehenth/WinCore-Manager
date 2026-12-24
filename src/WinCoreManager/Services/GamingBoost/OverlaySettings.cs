@@ -4,7 +4,7 @@ using System.Text.Json.Serialization;
 
 namespace WinCoreManager.Services.GamingBoost;
 
-public enum OverlayPreset { Performance, Minimal, Neon, Competitive, Hardware }
+public enum OverlayPreset { Performance, Minimal, Neon, Competitive, Hardware, Strip, Glass, Precision, Modular, Compact }
 
 public enum OverlayMetric
 {
@@ -17,6 +17,13 @@ public enum OverlayMetric
 public enum OverlayAnchor { TopLeft, TopCenter, TopRight, BottomLeft, BottomCenter, BottomRight, Custom }
 
 public enum OverlayDensity { Compact, Normal, Comfortable }
+
+/// <summary>A look the user saved under a name. It lives in gaming-boost.json next to the library.</summary>
+public sealed record OverlayTemplate(string Id, string Name, OverlaySettings Settings)
+{
+    internal const int Maximum = 30;
+    internal bool IsValid => Id is { Length: > 0 and <= 32 } && Id.All(char.IsAsciiLetterOrDigit) && GameProfile.IsName(Name) && Settings is not null;
+}
 
 /// <summary>
 /// How the in-game overlay looks and where it sits. It is data: the global default in gaming-boost.json, or the
@@ -40,6 +47,10 @@ public sealed record OverlaySettings
     public double Margin { get; init; } = 16;
     public double Border { get; init; } = 1;
     public double Corner { get; init; } = 12;
+    /// <summary>One of <see cref="Fonts"/>; empty is the Windows font.</summary>
+    public string Font { get; init; } = "";
+    /// <summary>Id of the own template the look came from; empty for a built-in one.</summary>
+    public string Template { get; init; } = "";
     public bool Titles { get; init; } = true;
     public bool Units { get; init; } = true;
     public bool Graphs { get; init; } = true;
@@ -67,12 +78,48 @@ public sealed record OverlaySettings
         (Preset, Background, Text, Accent, Graph, Opacity, FontSize, Scale) == (o.Preset, o.Background, o.Text, o.Accent, o.Graph, o.Opacity, o.FontSize, o.Scale) &&
         (Spacing, Margin, Border, Corner, Titles, Units, Graphs, Bars) == (o.Spacing, o.Margin, o.Border, o.Corner, o.Titles, o.Units, o.Graphs, o.Bars) &&
         (Horizontal, Density, Anchor, X, Y, Monitor, OnlyOverGame, ShowInSession) == (o.Horizontal, o.Density, o.Anchor, o.X, o.Y, o.Monitor, o.OnlyOverGame, o.ShowInSession) &&
-        MeasureInSession == o.MeasureInSession;
+        MeasureInSession == o.MeasureInSession && (Font, Template) == (o.Font, o.Template);
 
     public override int GetHashCode() => HashCode.Combine(Preset, Scale, Metrics.Count, Anchor);
 
+    public static IReadOnlyList<string> Fonts { get; } = ["", "Bahnschrift", "Consolas", "Cascadia Mono", "Segoe UI Black"];
+
     public static OverlaySettings For(OverlayPreset preset) => preset switch
     {
+        OverlayPreset.Strip => new()
+        {
+            Preset = preset, Background = "#080D18", Accent = "#3DE0A0", Opacity = 0.8, FontSize = 14, Spacing = 8, Border = 0, Corner = 4,
+            Graphs = false, Bars = false, Horizontal = true, Anchor = OverlayAnchor.TopCenter, Margin = 0,
+            Metrics = [OverlayMetric.Fps, OverlayMetric.LowOne, OverlayMetric.FrameTime, OverlayMetric.CpuUsage, OverlayMetric.CpuTemperature,
+                OverlayMetric.GpuUsage, OverlayMetric.GpuTemperature, OverlayMetric.Memory],
+        },
+        OverlayPreset.Glass => new()
+        {
+            Preset = preset, Background = "#1A2644", Text = "#F7FAFF", Accent = "#A9C6FF", Opacity = 0.42, Spacing = 8, Border = 1, Corner = 22,
+            Graphs = false, Bars = false, Anchor = OverlayAnchor.TopRight,
+            Metrics = [OverlayMetric.Fps, OverlayMetric.LowOne, OverlayMetric.FrameTime, OverlayMetric.CpuUsage, OverlayMetric.GpuUsage,
+                OverlayMetric.CpuTemperature, OverlayMetric.GpuTemperature],
+        },
+        OverlayPreset.Precision => new()
+        {
+            Preset = preset, Background = "#05080F", Accent = "#7CF6C4", Graph = "#7CF6C4", Opacity = 0.9, FontSize = 13, Spacing = 5,
+            Border = 1, Corner = 2, Bars = false, Font = "Consolas",
+            Metrics = [OverlayMetric.FrameTimeGraph, OverlayMetric.Fps, OverlayMetric.FrameTime, OverlayMetric.AverageFps, OverlayMetric.LowOne,
+                OverlayMetric.LowPointOne, OverlayMetric.Stutters],
+        },
+        OverlayPreset.Modular => new()
+        {
+            Preset = preset, Background = "#111A30", Accent = "#FFB454", Graph = "#FFB454", Opacity = 0.86, FontSize = 13, Spacing = 6,
+            Border = 0, Corner = 10, Font = "Bahnschrift",
+            Metrics = [OverlayMetric.Fps, OverlayMetric.LowOne, OverlayMetric.FrameTime, OverlayMetric.CpuUsage, OverlayMetric.CpuTemperature,
+                OverlayMetric.Memory, OverlayMetric.GpuUsage, OverlayMetric.GpuTemperature, OverlayMetric.VideoMemory],
+        },
+        OverlayPreset.Compact => new()
+        {
+            Preset = preset, Background = "#000000", Accent = "#57DCF5", Opacity = 0.55, FontSize = 12, Spacing = 2, Border = 0, Corner = 8,
+            Graphs = false, Bars = false, Anchor = OverlayAnchor.TopRight, Margin = 8, Density = OverlayDensity.Compact,
+            Metrics = [OverlayMetric.Fps, OverlayMetric.FrameTime, OverlayMetric.CpuTemperature, OverlayMetric.GpuTemperature],
+        },
         OverlayPreset.Minimal => new()
         {
             Preset = preset, Opacity = 0.5, FontSize = 13, Spacing = 4, Border = 0, Corner = 8, Graphs = false, Bars = false,
@@ -114,6 +161,13 @@ public sealed record OverlaySettings
         OnlyOverGame = OnlyOverGame, ShowInSession = ShowInSession, MeasureInSession = MeasureInSession,
     };
 
+    /// <summary>The look of an own template. Like <see cref="WithPreset"/>, position and session choices stay.</summary>
+    public OverlaySettings WithTemplate(OverlayTemplate template) => template.Settings with
+    {
+        Template = template.Id, Anchor = Anchor, X = X, Y = Y, Monitor = Monitor, Margin = Margin, Scale = Scale,
+        OnlyOverGame = OnlyOverGame, ShowInSession = ShowInSession, MeasureInSession = MeasureInSession,
+    };
+
     /// <summary>Every value inside its range. A file edited by hand or written by a later version stays usable.</summary>
     public OverlaySettings Normalized()
     {
@@ -133,6 +187,8 @@ public sealed record OverlaySettings
             Border = Within(Border, 0, 4, fallback.Border),
             Corner = Within(Corner, 0, 24, fallback.Corner),
             Metrics = metrics.Length == 0 ? fallback.Metrics : metrics,
+            Font = Fonts.Contains(Font ?? "") ? Font ?? "" : fallback.Font,
+            Template = Template is { Length: <= 32 } && Template.All(char.IsAsciiLetterOrDigit) ? Template : "",
             Density = Enum.IsDefined(Density) ? Density : OverlayDensity.Normal,
             Anchor = Enum.IsDefined(Anchor) ? Anchor : OverlayAnchor.TopLeft,
             X = Within(X, 0, 1, 0), Y = Within(Y, 0, 1, 0),

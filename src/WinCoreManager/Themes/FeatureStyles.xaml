@@ -137,6 +137,15 @@
         <Setter Property="Margin" Value="0,3,0,0" />
     </Style>
     <!-- A dim game-like backdrop: the overlay is judged against a picture, not against the theme of the app. -->
+    <!-- The stand-in game behind the overlay preview. It is a picture, not interface, so it ignores the theme. -->
+    <LinearGradientBrush x:Key="OverlaySceneLight" StartPoint="0,0" EndPoint="0.4,1">
+        <GradientStop Color="#F4F7FB" Offset="0" />
+        <GradientStop Color="#BFD3E6" Offset="0.55" />
+        <GradientStop Color="#D9CBB4" Offset="1" />
+    </LinearGradientBrush>
+    <SolidColorBrush x:Key="OverlaySceneChip" Color="#B3000000" />
+    <SolidColorBrush x:Key="OverlaySceneRing" Color="#C0FFFFFF" />
+    <SolidColorBrush x:Key="OverlaySceneDot" Color="#66000000" />
     <LinearGradientBrush x:Key="OverlayScene" StartPoint="0,0" EndPoint="0.4,1">
         <GradientStop Color="#FF2B4C6F" Offset="0" />
         <GradientStop Color="#FF6E7F95" Offset="0.45" />

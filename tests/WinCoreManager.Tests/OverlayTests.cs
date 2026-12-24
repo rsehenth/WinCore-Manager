@@ -1,6 +1,9 @@
+using System.Diagnostics;
+using System.IO;
 using WinCoreManager.Services;
 using WinCoreManager.Services.GamingBoost;
 using WinCoreManager.Services.ProcessMonitor;
+using WinCoreManager.ViewModels;
 
 namespace WinCoreManager.Tests;
 
@@ -129,6 +132,66 @@ public sealed class OverlayTests
     [InlineData("Ctrl+Hyper+O", false)]
     public void Shortcut_never_takes_a_typing_key_from_the_game(string gesture, bool accepted) =>
         Assert.Equal(accepted, OverlayController.TryParseHotkey(gesture, out _, out _));
+
+    [Fact]
+    public Task Overlay_in_games_is_off_until_authorized_and_then_shows_over_a_recognized_game_without_a_session() => WpfTestThread.Run(async () =>
+    {
+        var settings = new TestSettings();
+        var folder = Directory.CreateTempSubdirectory("WinCoreOverlayTests-").FullName;
+        var executable = Path.Combine(folder, "portal.exe");
+        File.WriteAllText(executable, "exe");
+        var system = new FakeGamingSystem();
+        var history = new FakeHistoryService();
+        var page = new GamingBoostViewModel(settings, history, new NoNavigation(),
+            new GameLocator { SteamRoots = () => [], OtherRecords = () => [new(folder, GameStore.Gog, "7", "Portal")] }, system);
+        try
+        {
+            page.Open();
+            await page.Opening!;
+            var desktop = new Desktop();
+            var windows = new List<Window>();
+            page.AttachOverlay(() => { var window = new Window(); windows.Add(window); return window; }, desktop);
+            var game = system.Run(executable);
+            desktop.Process = game.Id.Pid;
+
+            page.CheckFrontGame();
+            Assert.False(page.OverlayInGames);
+            Assert.Empty(windows);
+            page.Confirm = (_, _, _) => false;
+            page.OverlayInGames = true;
+            Assert.False(page.OverlayInGames); // declined: nothing changes
+
+            page.Confirm = (_, _, _) => true;
+            page.OverlayInGames = true;
+            Assert.True(page.OverlayMeasuresInGames);
+            var probe = new GameSession(new LibraryGame { Id = "p", Name = "P" }, GameProfile.Default, launch: false);
+            Assert.True(page.Overlay!.SettingsOf!(probe).MeasureInSession);
+            page.OverlayMeasuresInGames = false; // no capture helper in tests
+
+            page.CheckFrontGame();
+            var window = Assert.Single(windows);
+            Assert.True(window.Visible);
+            Assert.Empty(page.Sessions); // not an optimization session
+            Assert.Empty(history.Records);
+            Assert.Equal((FakeGamingSystem.Balanced, ProcessPriorityClass.Normal), (system.Plan, game.Priority!.Value));
+
+            page.OverlayInGames = false;
+            Assert.True(window.Disposed);
+            Assert.Null(page.Overlay.Session);
+        }
+        finally
+        {
+            await page.ShutdownAsync();
+            Directory.Delete(folder, recursive: true);
+            Directory.Delete(settings.DataDirectory, recursive: true);
+        }
+    });
+
+    private sealed class NoNavigation : IExternalNavigation
+    {
+        public bool OpenWeb(Uri uri) => false;
+        public bool OpenFileLocation(string path) => false;
+    }
 
     private sealed class Telemetry : IGameTelemetry
     {

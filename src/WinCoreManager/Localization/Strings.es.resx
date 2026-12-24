@@ -17462,4 +17462,193 @@ Se seleccionarán {1} elemento(s) elegible(s) con asociación no concluyente o d
   <data name="GamingBoost.Overview.Overlay" xml:space="preserve">
     <value>OVERLAY</value>
   </data>
+  <data name="GamingBoost.Dashboard.Title" xml:space="preserve">
+    <value>Rendimiento en vivo</value>
+  </data>
+  <data name="GamingBoost.Dashboard.Now" xml:space="preserve">
+    <value>ahora</value>
+  </data>
+  <data name="GamingBoost.Dashboard.Options" xml:space="preserve">
+    <value>Opciones de captura</value>
+  </data>
+  <data name="GamingBoost.Dashboard.Stability" xml:space="preserve">
+    <value>Estabilidad</value>
+  </data>
+  <data name="GamingBoost.Dashboard.Stability.Tip" xml:space="preserve">
+    <value>1% low dividido por los FPS medios. Cuanto más cerca del 100%, más regular. Es un indicador, no un diagnóstico.</value>
+  </data>
+  <data name="GamingBoost.Dashboard.State.Idle" xml:space="preserve">
+    <value>Detenido</value>
+  </data>
+  <data name="GamingBoost.Dashboard.State.Watching" xml:space="preserve">
+    <value>Monitorizando</value>
+  </data>
+  <data name="GamingBoost.Dashboard.State.Recording" xml:space="preserve">
+    <value>Capturando</value>
+  </data>
+  <data name="GamingBoost.Dashboard.Stutters" xml:space="preserve">
+    <value>Tirones: {0}</value>
+  </data>
+  <data name="GamingBoost.Dashboard.Time" xml:space="preserve">
+    <value>Tiempo monitorizado</value>
+  </data>
+  <data name="GamingBoost.Compare.Tally.Gains" xml:space="preserve">
+    <value>Mejoras</value>
+  </data>
+  <data name="GamingBoost.Compare.Tally.Regressions" xml:space="preserve">
+    <value>Retrocesos</value>
+  </data>
+  <data name="GamingBoost.Compare.Tally.Unchanged" xml:space="preserve">
+    <value>Sin cambio relevante</value>
+  </data>
+  <data name="GamingBoost.Compare.Tally.Inconclusive" xml:space="preserve">
+    <value>No concluyentes</value>
+  </data>
+  <data name="GamingBoost.Overlay.InGames" xml:space="preserve">
+    <value>Activar overlay en juegos</value>
+  </data>
+  <data name="GamingBoost.Overlay.InGames.Note" xml:space="preserve">
+    <value>El overlay aparece solo cuando un juego reconocido está en primer plano. Funciona con WinCore Manager abierto y no aplica ningún ajuste de rendimiento.</value>
+  </data>
+  <data name="GamingBoost.Overlay.InGames.Measure" xml:space="preserve">
+    <value>Medir FPS y sensores automáticamente</value>
+  </data>
+  <data name="GamingBoost.Overlay.InGames.ConfirmTitle" xml:space="preserve">
+    <value>¿Activar el overlay en juegos?</value>
+  </data>
+  <data name="GamingBoost.Overlay.InGames.ConfirmBody" xml:space="preserve">
+    <value>Cuando un juego reconocido esté en primer plano, el overlay aparece y la medición de FPS y sensores empieza sola. Windows puede pedir permiso de administrador en ese momento. No se graba nada, no se aplica ningún ajuste de rendimiento y el juego no se modifica. La medición automática se puede desactivar después.</value>
+  </data>
+  <data name="GamingBoost.Overlay.InGames.Enable" xml:space="preserve">
+    <value>Activar</value>
+  </data>
+  <data name="GamingBoost.Overlay.State.Waiting" xml:space="preserve">
+    <value>Esperando un juego</value>
+  </data>
+  <data name="GamingBoost.Overlay.Preset.Strip" xml:space="preserve">
+    <value>Performance Strip</value>
+  </data>
+  <data name="GamingBoost.Overlay.Preset.Strip.Purpose" xml:space="preserve">
+    <value>Barra horizontal con divisores</value>
+  </data>
+  <data name="GamingBoost.Overlay.Preset.Glass" xml:space="preserve">
+    <value>Glass HUD</value>
+  </data>
+  <data name="GamingBoost.Overlay.Preset.Glass.Purpose" xml:space="preserve">
+    <value>Panel translúcido con brillo</value>
+  </data>
+  <data name="GamingBoost.Overlay.Preset.Precision" xml:space="preserve">
+    <value>Precision</value>
+  </data>
+  <data name="GamingBoost.Overlay.Preset.Precision.Purpose" xml:space="preserve">
+    <value>Rejilla técnica con esquinas marcadas</value>
+  </data>
+  <data name="GamingBoost.Overlay.Preset.Modular" xml:space="preserve">
+    <value>Modular Grid</value>
+  </data>
+  <data name="GamingBoost.Overlay.Preset.Modular.Purpose" xml:space="preserve">
+    <value>Un bloque por métrica</value>
+  </data>
+  <data name="GamingBoost.Overlay.Preset.Compact" xml:space="preserve">
+    <value>Compact Corner</value>
+  </data>
+  <data name="GamingBoost.Overlay.Preset.Compact.Purpose" xml:space="preserve">
+    <value>FPS destacados en la esquina</value>
+  </data>
+  <data name="GamingBoost.Overlay.Template.Based" xml:space="preserve">
+    <value>Basado en {0}</value>
+  </data>
+  <data name="GamingBoost.Overlay.Template.Name" xml:space="preserve">
+    <value>Mi plantilla</value>
+  </data>
+  <data name="GamingBoost.Overlay.Template.New" xml:space="preserve">
+    <value>Guardar como mi plantilla</value>
+  </data>
+  <data name="GamingBoost.Overlay.Template.Rename" xml:space="preserve">
+    <value>Nombre de la plantilla</value>
+  </data>
+  <data name="GamingBoost.Overlay.Template.Update" xml:space="preserve">
+    <value>Actualizar plantilla</value>
+  </data>
+  <data name="GamingBoost.Overlay.Template.Delete" xml:space="preserve">
+    <value>Eliminar plantilla</value>
+  </data>
+  <data name="GamingBoost.Overlay.Template.DeleteTitle" xml:space="preserve">
+    <value>¿Eliminar la plantilla "{0}"?</value>
+  </data>
+  <data name="GamingBoost.Overlay.Template.DeleteBody" xml:space="preserve">
+    <value>La plantilla guardada se elimina. Las plantillas originales siguen disponibles.</value>
+  </data>
+  <data name="GamingBoost.Overlay.Font" xml:space="preserve">
+    <value>Fuente</value>
+  </data>
+  <data name="GamingBoost.Overlay.Font.Windows" xml:space="preserve">
+    <value>Predeterminada de Windows</value>
+  </data>
+  <data name="GamingBoost.Overlay.Editor.LightBackdrop" xml:space="preserve">
+    <value>Fondo claro</value>
+  </data>
+  <data name="GamingBoost.Overlay.Advanced" xml:space="preserve">
+    <value>Avanzado</value>
+  </data>
+  <data name="GamingBoost.Overlay.Order" xml:space="preserve">
+    <value>Orden de las métricas</value>
+  </data>
+  <data name="GamingBoost.Overlay.Layout" xml:space="preserve">
+    <value>Diseño</value>
+  </data>
+  <data name="GamingBoost.Overlay.Vertical" xml:space="preserve">
+    <value>Apilar en vertical</value>
+  </data>
+  <data name="GamingBoost.Overlay.Charts" xml:space="preserve">
+    <value>Gráficos</value>
+  </data>
+  <data name="GamingBoost.Overlay.Charts.Note" xml:space="preserve">
+    <value>Los gráficos muestran las últimas mediciones. Sin medición, quedan vacíos.</value>
+  </data>
+  <data name="GamingBoost.Overlay.Behavior" xml:space="preserve">
+    <value>Comportamiento</value>
+  </data>
+  <data name="GamingBoost.Overlay.Shortcuts" xml:space="preserve">
+    <value>Atajos</value>
+  </data>
+  <data name="GamingBoost.Overlay.Compatibility" xml:space="preserve">
+    <value>Compatibilidad</value>
+  </data>
+  <data name="GamingBoost.Overlay.Compatibility.Body" xml:space="preserve">
+    <value>Funciona sobre juegos en ventana o sin bordes, sin inyectar nada en el juego. En pantalla completa exclusiva el overlay puede no aparecer: usa el modo sin bordes. Los juegos protegidos o ejecutados como administrador pueden no reconocerse.</value>
+  </data>
+  <data name="GamingBoost.Profile.RestoreDefault" xml:space="preserve">
+    <value>Restaurar predeterminado</value>
+  </data>
+  <data name="GamingBoost.Profile.Active" xml:space="preserve">
+    <value>En uso</value>
+  </data>
+  <data name="GamingBoost.Profile.Summary" xml:space="preserve">
+    <value>Qué cambia en la sesión</value>
+  </data>
+  <data name="GamingBoost.Profile.Group.Power" xml:space="preserve">
+    <value>Energía</value>
+  </data>
+  <data name="GamingBoost.Profile.Group.Priority" xml:space="preserve">
+    <value>Prioridad de procesos</value>
+  </data>
+  <data name="GamingBoost.Profile.Group.Apps" xml:space="preserve">
+    <value>Aplicaciones en segundo plano</value>
+  </data>
+  <data name="GamingBoost.Profile.Group.Windows" xml:space="preserve">
+    <value>Preferencias de Windows</value>
+  </data>
+  <data name="GamingBoost.Profile.Group.Monitoring" xml:space="preserve">
+    <value>Monitorización</value>
+  </data>
+  <data name="GamingBoost.Profile.Measure.Auto" xml:space="preserve">
+    <value>FPS y sensores medidos automáticamente</value>
+  </data>
+  <data name="GamingBoost.Profile.Measure.Manual" xml:space="preserve">
+    <value>La medición empieza cuando la pidas</value>
+  </data>
+  <data name="GamingBoost.Overlay.State.Disabled" xml:space="preserve">
+    <value>Desactivado</value>
+  </data>
 </root>

@@ -23,30 +23,57 @@ public partial class OverlayEditorView : UserControl
         };
         IsVisibleChanged += (_, _) => { Editor?.SetActive(IsVisible); PlaceSoon(); };
         Stage.SizeChanged += (_, _) => PlacePreview();
-        SizeChanged += (_, _) => Arrange(ActualWidth < 760);
+        SizeChanged += (_, _) => Rearrange();
+        Looks.SizeChanged += (_, _) => SizePreview();
         Preview.SizeChanged += (_, _) => PlacePreview();
     }
 
     private OverlayEditorViewModel? Editor => DataContext as OverlayEditorViewModel;
 
-    // A narrow window stacks the preview over the settings instead of squeezing both.
-    private void Arrange(bool narrow)
+    private bool Scrolls => ActualWidth < 680 || ActualHeight < 560;
+
+    // A narrow window stacks the preview over the settings; when the height is not enough either, the whole tab scrolls.
+    private void Rearrange()
     {
+        var narrow = ActualWidth < 680;
+        Root.Height = Scrolls ? double.NaN : ActualHeight;
+        TopRow.Height = Scrolls ? GridLength.Auto : new(1, GridUnitType.Star);
+        Gallery.MaxHeight = Scrolls ? 420 : double.PositiveInfinity;
         Grid.SetColumn(Options, narrow ? 0 : 1);
         Grid.SetRow(Options, narrow ? 1 : 0);
-        SideColumn.Width = narrow ? new(0) : new(1, GridUnitType.Star);
-        TopRow.Height = narrow ? new(160) : new(1, GridUnitType.Star);
-        BottomRow.Height = narrow ? new(1, GridUnitType.Star) : new(0);
-        PreviewBox.Height = narrow ? 154 : 340;
+        SideColumn.Width = narrow ? new(0) : new(330);
+        BottomRow.Height = narrow ? GridLength.Auto : new(0);
+        SizePreview();
+    }
+
+    // A screen has the proportion of a screen; it never takes more than the room left for the gallery allows.
+    private void SizePreview()
+    {
+        // While the tab scrolls, the column has no height of its own to divide.
+        var room = Scrolls ? 280 : Math.Max(150, Looks.ActualHeight * 0.48);
+        if (Looks.ActualWidth > 0) PreviewBox.Height = Math.Clamp(Looks.ActualWidth * 9 / 16, 140, room);
+    }
+
+    private void OnAnchor(object sender, RoutedEventArgs e)
+    {
+        if (Editor is { } editor && sender is RadioButton { Tag: string index }) editor.AnchorIndex = int.Parse(index, System.Globalization.CultureInfo.InvariantCulture);
     }
 
     private void OnEditorChanged(object? sender, PropertyChangedEventArgs e) => PlaceSoon();
+
+    // The dots follow the chosen position; a dragged overlay checks none of them.
+    private void MarkAnchor()
+    {
+        if (Editor is not { } editor || Stage.Parent is not Grid scene) return;
+        foreach (var dot in scene.Children.OfType<RadioButton>()) dot.IsChecked = (string)dot.Tag == ((int)editor.Settings.Anchor).ToString(System.Globalization.CultureInfo.InvariantCulture);
+    }
 
     private void PlaceSoon() => Dispatcher.BeginInvoke(PlacePreview, DispatcherPriority.Loaded);
 
     // The preview sits where the overlay would, on a screen the size of the stage; a large one is shrunk to fit.
     private void PlacePreview()
     {
+        MarkAnchor();
         if (Editor is not { } editor || Stage.ActualWidth <= 0 || Preview.DesiredSize.Width <= 0) return;
         var settings = editor.Settings;
         var natural = Preview.RenderSize;

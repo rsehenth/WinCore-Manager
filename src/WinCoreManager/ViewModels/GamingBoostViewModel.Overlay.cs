@@ -14,7 +14,7 @@ public sealed partial class GamingBoostViewModel
 
     /// <summary>The session the overlay and the overview follow: the running one, or else one still getting ready.</summary>
     internal GameSession? CurrentSession => Sessions.Select(row => row.Session).Where(session => session.IsActive)
-        .OrderByDescending(session => session.State == SessionState.Running).FirstOrDefault();
+        .OrderByDescending(session => session.State == SessionState.Running).FirstOrDefault() ?? _inGame;
 
     /// <summary>The overlay needs windows and the interface thread, so the application attaches it; tests use fakes.</summary>
     internal void AttachOverlay(Func<IOverlayWindow> window, IOverlayDesktop desktop)
@@ -22,7 +22,7 @@ public sealed partial class GamingBoostViewModel
         _overlay?.Dispose();
         _overlay = new(Performance.Captures, window, desktop)
         {
-            SettingsOf = session => OverlayOf(session.Game),
+            SettingsOf = session => InGames(OverlayOf(session.Game)),
             Hotkey = () => Library.Data.OverlayHotkey ?? OverlayController.DefaultHotkey,
             Measure = Performance.Monitor,
             MayMeasureAgain = () => !Performance.Captures.Source.NeedsApproval,
@@ -31,6 +31,8 @@ public sealed partial class GamingBoostViewModel
         Performance.Captures.KeepsLive = session => _overlay is { Requested: true } overlay && overlay.Session == session;
         _overlay.Changed += RefreshOverlayState;
         _overlay.Follow(CurrentSession);
+        _frontProcess = () => desktop.Foreground.Process;
+        WatchGames();
     }
 
     internal OverlaySettings OverlayOf(LibraryGame game) =>
@@ -65,6 +67,8 @@ public sealed partial class GamingBoostViewModel
         foreach (var row in LibraryGames) row.RefreshText();
         _overlay?.Refresh();
         OnPropertyChanged(nameof(OverlaySummary));
+        OnPropertyChanged(nameof(OverlayLookText));
+        OnPropertyChanged(nameof(OverlayMeasureText));
         RefreshOverlayState();
     }
 
@@ -75,7 +79,7 @@ public sealed partial class GamingBoostViewModel
         get
         {
             if (_overlay?.Session is null)
-                return Text(SelectedGame is { } game && OverlayOf(game.Game).ShowInSession
+                return Text(OverlayInGames ? "GamingBoost.Overlay.State.Waiting" : SelectedGame is { } game && OverlayOf(game.Game).ShowInSession
                     ? "GamingBoost.Overlay.State.Auto" : "GamingBoost.Overlay.State.Off");
             var key = !_overlay.Requested ? "GamingBoost.Overlay.State.Hidden"
                 : _overlay.IsOnScreen ? "GamingBoost.Overlay.State.Visible" : "GamingBoost.Overlay.State.Behind";

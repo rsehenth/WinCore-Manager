@@ -138,6 +138,17 @@ internal static partial class Program
             var view = Descendant<GamingBoostPage>(window);
             var content = (FrameworkElement)window.Content;
             Shot(content, Path.Combine(directory, $"{tag}-empty.png"), scale);
+            async Task Scrolled<T>(string name) where T : FrameworkElement
+            {
+                var scroll = Descendant<ScrollViewer>(Descendant<T>(window));
+                for (var part = 2; part < 9 && scroll.VerticalOffset < scroll.ScrollableHeight - 1; part++)
+                {
+                    scroll.ScrollToVerticalOffset(scroll.VerticalOffset + Math.Max(1, scroll.ViewportHeight * 0.85)); // a list scrolls by items
+                    await Settle(250);
+                    Shot(content, Path.Combine(directory, $"{tag}-{name}-{part}.png"), scale);
+                }
+                scroll.ScrollToTop();
+            }
             async Task Tab(int index, string name)
             {
                 page.SelectedTab = index;
@@ -162,10 +173,29 @@ internal static partial class Program
             page.PickImportFile = () => shared;
             page.ExportProfileCommand.Execute(null);
             await Tab(2, "profiles");
+            await Scrolled<GamingBoostPage>("profiles");
             page.ImportProfileCommand.Execute(null);
             await Tab(2, "import");
             page.CancelImportCommand.Execute(null);
             await Tab(GamingBoostViewModel.OverlayTab, "overlay");
+            await Scrolled<OverlayEditorView>("overlay");
+            var editor = page.OverlayEditor;
+            var sections = Descendant<TabControl>(Descendant<OverlayEditorView>(window));
+            for (var section = 1; section < sections.Items.Count; section++)
+            {
+                sections.SelectedIndex = section;
+                await Settle(300);
+                Shot(content, Path.Combine(directory, $"{tag}-overlay-section{section}.png"), scale);
+            }
+            sections.SelectedIndex = 0;
+            editor.NewTemplateCommand.Execute(null);
+            editor.LightBackdrop = true;
+            page.Confirm = (_, _, _) => true;
+            page.OverlayInGames = true; // nothing is in front on the fixtures, so nothing is measured
+            await Tab(GamingBoostViewModel.OverlayTab, "overlay-on-light-own");
+            await Scrolled<OverlayEditorView>("overlay-on-light-own");
+            page.OverlayInGames = false;
+            editor.LightBackdrop = false;
             CaptureOverlayPresets(directory, tag, scale);
             page.StartSessionCommand.Execute(null);
             await Task.Delay(1500);
@@ -195,6 +225,10 @@ internal static partial class Program
             host.Arrange(new Rect(host.DesiredSize));
             host.UpdateLayout();
             Shot(host, Path.Combine(directory, $"{tag}-preset-{preset.ToString().ToLowerInvariant()}.png"), scale);
+            // Cost of one redraw, measured and laid out again as when a new reading arrives.
+            var clock = Stopwatch.StartNew();
+            for (var pass = 0; pass < 500; pass++) { view.InvalidateMeasure(); view.InvalidateVisual(); host.UpdateLayout(); }
+            File.AppendAllText(Path.Combine(directory, $"{tag}-overlay-draw.tsv"), $"{preset}\t{clock.Elapsed.TotalMilliseconds / 500:F3} ms\n");
         }
     }
 
@@ -223,6 +257,13 @@ internal static partial class Program
         page.SelectedTab = GamingBoostViewModel.PerformanceTab;
         await performance.ReloadAsync();
         performance.Delay = performance.Delays[0];
+        await Settle(700);
+        Shot(content, Path.Combine(directory, $"{tag}-dashboard-idle.png"), scale);
+        performance.ToggleMonitoringCommand.Execute(null);
+        await Task.Delay(5000);
+        await Pages<PerformanceView>(GamingBoostViewModel.MeasureSection, "dashboard-live");
+        performance.ToggleMonitoringCommand.Execute(null);
+        await Task.Delay(500);
         performance.StartCaptureCommand.Execute(null);
         await Task.Delay(6000);
         page.SelectedTab = GamingBoostViewModel.PerformanceTab;

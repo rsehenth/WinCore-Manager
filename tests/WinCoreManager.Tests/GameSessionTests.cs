@@ -56,6 +56,7 @@ internal sealed class FakeGamingSystem : IGamingSystem
         }
     }
 
+    public IGameProcess? Front(int pid) { lock (_gate) return _processes.Find(process => !process.HasExited && process.Id.Pid == pid); }
     public IGameProcess? Open(ProcessIdentity id) { lock (_gate) return _processes.Find(process => !process.HasExited && process.Id == id); }
     public IReadOnlyList<RunningApp> Apps(CancellationToken cancellation) { lock (_gate) return [.. _processes.Where(process => !process.HasExited).Select(process => new RunningApp(process.Id, process.Path))]; }
     public Task<ProcessOutcome> CloseAsync(string executable, CancellationToken cancellation)

@@ -47,6 +47,10 @@ internal interface IGamingSystem
     void SetPlan(Guid before, Guid after);
     IGameProcess? Find(string executable);
     IGameProcess? Open(ProcessIdentity id);
+    /// <summary>The process that owns a window, to see whether it is a game.</summary>
+    IGameProcess? Front(int pid) => null;
+    /// <summary>Programs Windows itself has marked as games (Game Bar list).</summary>
+    IReadOnlyCollection<string> WindowsGames() => [];
     IReadOnlyList<RunningApp> Apps(CancellationToken cancellation);
     Task<ProcessOutcome> CloseAsync(string executable, CancellationToken cancellation);
     void Launch(LibraryGame game);
@@ -84,6 +88,34 @@ internal sealed class WindowsGamingSystem : IGamingSystem
             else process.Dispose();
         }
         return oldest;
+    }
+
+    public IGameProcess? Front(int pid)
+    {
+        if (pid == 0 || pid == Environment.ProcessId || GameProcess.Open(pid) is not { } process) return null;
+        if (!ProcessKnowledge.IsWindowsPath(process.Path)) return process;
+        process.Dispose();
+        return null;
+    }
+
+    // Read only. Windows keeps here the executables it treats as games, including the ones the user marked in Game Bar.
+    public IReadOnlyCollection<string> WindowsGames()
+    {
+        var games = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        try
+        {
+            using var children = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"System\GameConfigStore\Children");
+            foreach (var name in children?.GetSubKeyNames() ?? [])
+            {
+                using var key = children!.OpenSubKey(name);
+                if (key?.GetValue("MatchedExeFullPath") is string path) games.Add(path);
+            }
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or System.Security.SecurityException)
+        {
+            DiagnosticTrace.Operation("gamingboost.windowsgames", error, "Windows game list not read");
+        }
+        return games;
     }
 
     public IGameProcess? Open(ProcessIdentity id)

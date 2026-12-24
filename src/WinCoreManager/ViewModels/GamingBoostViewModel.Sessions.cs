@@ -105,6 +105,7 @@ public sealed partial class GamingBoostViewModel
         _ui = SynchronizationContext.Current;
         ShowNotice(null);
         if (_sessions.Start(game.Game, Library.ProfileOf(game.Game), launch) is not { } session) return;
+        EndGameOverlay();
         foreach (var ended in Sessions.Where(row => !row.IsActive).ToArray()) Sessions.Remove(ended);
         Sessions.Insert(0, new(session));
         _observed.RemoveAll(task => task.IsCompleted);
@@ -238,6 +239,8 @@ public sealed partial class GamingBoostViewModel
     /// <summary>Ends every session, so closing WinCore Manager never leaves a temporary change behind. The games stay open.</summary>
     internal async Task ShutdownAsync()
     {
+        _gameWatch?.Stop();
+        EndGameOverlay();
         _overlay?.Dispose();
         await _sessions.EndAllAsync();
         await Task.WhenAll(_observed);

@@ -30,6 +30,18 @@ public sealed partial class LiveValue(string key) : ObservableObject
     internal void RefreshText() => OnPropertyChanged(nameof(Name));
 }
 
+/// <summary>One component on the dashboard. Share fills its bar; unknown values stay a dash and an empty bar.</summary>
+public sealed partial class HardwareTile(string key, string art) : ObservableObject
+{
+    public string Name => CaptureText.Text(key);
+    public string Art { get; } = art;
+    [ObservableProperty] private string _value = CaptureText.Missing;
+    [ObservableProperty] private string _detail = "";
+    [ObservableProperty] private double _share;
+    internal void Show(double? share, string value, string detail) => (Share, Value, Detail) = (share is { } part ? Math.Clamp(part, 0, 1) : 0, value, detail);
+    internal void RefreshText() => OnPropertyChanged(nameof(Name));
+}
+
 /// <summary>A stored capture on the page.</summary>
 public sealed partial class CaptureRow : ObservableObject
 {
@@ -79,6 +91,12 @@ public sealed record ComparisonHighlight(string Name, string Direction, string B
     string Change, string Verdict, string Glyph, string Tone)
 {
     public string AccessibleName => $"{Name}: {Before}, {After}, {Change}. {Verdict}";
+}
+
+/// <summary>How many headline measures ended in the same kind of verdict.</summary>
+public sealed record ComparisonTally(string Name, int Count, string Glyph, string Tone)
+{
+    public string AccessibleName => $"{Name}: {Count}";
 }
 
 /// <summary>
@@ -153,6 +171,7 @@ public sealed partial class GamePerformanceViewModel : ObservableObject
         if (RunningSession is null || !RunningSessions.Contains(RunningSession)) RunningSession = RunningSessions.FirstOrDefault();
         _sessionProgram.RefreshText();
         OnPropertyChanged(nameof(HasRunningSession));
+        OnPropertyChanged(nameof(ShowNeedsSession));
         OnPropertyChanged(nameof(HasSeveralSessions));
         StartCaptureCommand.NotifyCanExecuteChanged();
         ToggleMonitoringCommand.NotifyCanExecuteChanged();
@@ -251,14 +270,32 @@ public sealed partial class GamePerformanceViewModel : ObservableObject
         .. new[] { "Metric.Fps", "Metric.FrameTime", "Metric.AverageFps", "Metric.LowOnePercent", "Live.Gpu", "Live.GpuMemory", "Live.Cpu", "Live.BusiestCore", "Live.Memory", "Live.Disk" }
             .Select(key => new LiveValue("GamingBoost." + key)),
     ];
+    public IReadOnlyList<HardwareTile> Hardware { get; } =
+    [
+        new("GamingBoost.Live.Cpu", "cpu"), new("GamingBoost.Live.Gpu", "gpu"), new("GamingBoost.Live.Memory", "memory"),
+        new("GamingBoost.Live.GpuMemory", "gpu"), new("GamingBoost.Live.Disk", "drive"),
+    ];
+    [ObservableProperty] private string _stabilityText = CaptureText.Missing;
+    [ObservableProperty] private string _stuttersText = "";
+    /// <summary>The big number of the dashboard: the card names the unit, so only the value is shown.</summary>
+    [ObservableProperty] private string _fpsNumber = CaptureText.Missing;
+    [ObservableProperty] private string _monitorTimeText = CaptureText.Missing;
+    private DateTimeOffset? _liveSince;
+    public bool ShowNeedsSession => !HasRunningSession && !IsLive;
+    public string LiveStateText => CaptureText.Text(IsCapturing ? "GamingBoost.Dashboard.State.Recording" : IsMonitoring ? "GamingBoost.Dashboard.State.Watching" : "GamingBoost.Dashboard.State.Idle");
     [ObservableProperty] private IReadOnlyList<object?> _liveFps = [];
     [ObservableProperty] private IReadOnlyList<object?> _liveFrameTimes = [];
 
     /// <summary>The numbers on screen follow their own clock, twice per second, and only while someone can see them.</summary>
     private void ShowLive()
     {
+        if (_liveSince is { } since) MonitorTimeText = (DateTimeOffset.Now - since).ToString(@"h\:mm\:ss", CultureInfo.InvariantCulture);
         if (_captures.Latest is not { } now) return;
         var system = now.System;
+        ShowHardware(system, now.GpuMemoryTotal);
+        FpsNumber = now.Fps is { } rate ? rate.ToString("N0", LocalizationService.Current.Culture) : CaptureText.Missing;
+        StabilityText = now.LowOnePercent is { } low && now.AverageFps is > 0 and var mean ? (low / mean).ToString("P0", LocalizationService.Current.Culture) : CaptureText.Missing;
+        StuttersText = now.Frames > 0 ? LocalizationService.Current.Format("GamingBoost.Dashboard.Stutters", now.Stutters) : "";
         string[] values =
         [
             CaptureText.Fps(now.Fps), CaptureText.Ms(now.FrameTime), CaptureText.Fps(now.AverageFps), now.LowOnePercent is null && now.Frames > 0 ? CaptureText.Text("GamingBoost.Metric.TooFew") : CaptureText.Fps(now.LowOnePercent),
@@ -281,6 +318,29 @@ public sealed partial class GamePerformanceViewModel : ObservableObject
         static string Join(params string[] parts) => string.Join(" · ", parts.Where(part => part != CaptureText.Missing)) is { Length: > 0 } text ? text : CaptureText.Missing;
     }
 
+    private void ShowHardware(SystemReading system, double? videoTotal)
+    {
+        static string Join(params string[] parts) => string.Join(" · ", parts.Where(part => part != CaptureText.Missing));
+        Hardware[0].Show(system.CpuLoad / 100, CaptureText.Percent(system.CpuLoad),
+            Join(CaptureText.Unit(system.CpuTemperature, "°C"), CaptureText.Unit(system.CpuClock, "MHz"),
+                system.BusiestCore is { } core ? $"{CaptureText.Text("GamingBoost.Live.BusiestCore")} {CaptureText.Percent(core)}" : CaptureText.Missing));
+        Hardware[1].Show(system.GpuLoad / 100, CaptureText.Percent(system.GpuLoad),
+            Join(CaptureText.Unit(system.GpuTemperature, "°C"), CaptureText.Unit(system.GpuClock, "MHz"), CaptureText.Unit(system.GpuPower, "W")));
+        Hardware[2].Show(system.MemoryLoad / 100, CaptureText.Percent(system.MemoryLoad), "");
+        Hardware[3].Show(videoTotal is > 0 ? system.GpuMemoryUsed / videoTotal : null, CaptureText.Memory(system.GpuMemoryUsed),
+            videoTotal is > 0 ? $"/ {CaptureText.Memory(videoTotal)}" : "");
+        Hardware[4].Show(system.DiskActive / 100, CaptureText.Percent(system.DiskActive), system.DiskRate is null ? "" : CaptureText.Bytes(system.DiskRate) + "/s");
+    }
+
+    // Nothing measured means dashes: the dashboard never keeps the last numbers of a game that is gone.
+    private void ClearLive()
+    {
+        foreach (var value in Live) value.Value = CaptureText.Missing;
+        foreach (var tile in Hardware) tile.Show(null, CaptureText.Missing, "");
+        (FpsNumber, StabilityText, StuttersText, MonitorTimeText, _shown) = (CaptureText.Missing, CaptureText.Missing, "", CaptureText.Missing, null);
+        (LiveFps, LiveFrameTimes) = ([], []);
+    }
+
     internal void SetActive(bool visible)
     {
         _visible = visible;
@@ -291,6 +351,13 @@ public sealed partial class GamePerformanceViewModel : ObservableObject
 
     private void UpdateClock()
     {
+        if (IsLive) _liveSince ??= DateTimeOffset.Now;
+        else
+        {
+            _liveSince = null;
+            ClearLive();
+        }
+        OnPropertyChanged(nameof(ShowNeedsSession));
         if (!_visible || !IsLive) { _refresh?.Stop(); return; }
         if (_refresh is null)
         {
@@ -316,7 +383,7 @@ public sealed partial class GamePerformanceViewModel : ObservableObject
     private void RefreshCapture()
     {
         foreach (var name in new[] { nameof(IsCapturing), nameof(CaptureStateText), nameof(CaptureTone), nameof(CaptureReason), nameof(StreamOptions), nameof(HasStreams),
-                     nameof(IsMonitoring), nameof(IsLive), nameof(MonitorButtonText), nameof(MonitorStateText) }) OnPropertyChanged(name);
+                     nameof(IsMonitoring), nameof(IsLive), nameof(MonitorButtonText), nameof(MonitorStateText), nameof(LiveStateText) }) OnPropertyChanged(name);
         if (_captures.Current is { NotSaved: true, IsActive: false }) ShowNotice("GamingBoost.Capture.NotSaved");
         StartCaptureCommand.NotifyCanExecuteChanged();
         StopCaptureCommand.NotifyCanExecuteChanged();
@@ -485,6 +552,7 @@ public sealed partial class GamePerformanceViewModel : ObservableObject
 
     [ObservableProperty] private IReadOnlyList<ComparisonLine> _comparison = [];
     [ObservableProperty] private IReadOnlyList<ComparisonHighlight> _highlights = [];
+    [ObservableProperty] private IReadOnlyList<ComparisonTally> _tallies = [];
     [ObservableProperty] private IReadOnlyList<string> _comparisonDifferences = [];
     [ObservableProperty] private IReadOnlyList<string> _comparisonWarnings = [];
     [ObservableProperty] private string _comparisonMissing = "";
@@ -505,7 +573,7 @@ public sealed partial class GamePerformanceViewModel : ObservableObject
         if (!HasComparison)
         {
             (Comparison, ComparisonDifferences, ComparisonWarnings, ComparisonMissing, ComparisonSides) = ([], [], [], "", "");
-            Highlights = [];
+            (Highlights, Tallies) = ([], []);
             return;
         }
         var result = CaptureComparison.Compare(before, after);
@@ -523,7 +591,15 @@ public sealed partial class GamePerformanceViewModel : ObservableObject
         ComparisonSides = SidesText(before, after);
         Highlights = [.. new[] { ComparedMetric.AverageFps, ComparedMetric.LowOnePercent, ComparedMetric.MedianFrameTime, ComparedMetric.Pacing }
             .Select(metric => Highlight(result.Rows.First(row => row.Metric == metric)))];
+        Tallies =
+        [
+            Tally("Gains", "▲", "Success", "▲", "↗"), Tally("Regressions", "▼", "Danger", "▼", "↘"),
+            Tally("Unchanged", "=", "Neutral", "="), Tally("Inconclusive", "?", "Neutral", "?"),
+        ];
     }
+
+    private ComparisonTally Tally(string key, string glyph, string tone, params string[] counted) =>
+        new(CaptureText.Text("GamingBoost.Compare.Tally." + key), Highlights.Count(line => counted.Contains(line.Glyph)), glyph, tone);
 
     // The bars only draw the two values the table already shows; the verdict comes from the comparison, unchanged.
     private static ComparisonHighlight Highlight(ComparedRow row)
@@ -624,8 +700,8 @@ public sealed partial class GamePerformanceViewModel : ObservableObject
             [.. finding.Evidence.Select(CaptureText.EvidenceOf)], CaptureText.Text(key + ".Body"), CaptureText.Text(key + ".Tip"), CaptureText.Text(key + ".Limit"),
             finding.Kind switch
             {
-                FindingKind.CpuLimit => "cpu", FindingKind.GpuLimit or FindingKind.VideoMemoryPressure => "gpu", FindingKind.MemoryPressure => "ram",
-                FindingKind.StorageStutter => "disk", FindingKind.FrameRateCap or FindingKind.ThermalLimit => "perf", _ => "diagnosis",
+                FindingKind.CpuLimit => "cpu", FindingKind.GpuLimit or FindingKind.VideoMemoryPressure => "gpu", FindingKind.MemoryPressure => "memory",
+                FindingKind.StorageStutter => "drive", FindingKind.FrameRateCap or FindingKind.ThermalLimit => "perf", _ => "diagnosis",
             },
             finding.Grade switch { FindingGrade.Consistent => 3, FindingGrade.Indications => 2, _ => 1 });
     }).OrderByDescending(finding => finding.Confidence).ToArray() ?? [];

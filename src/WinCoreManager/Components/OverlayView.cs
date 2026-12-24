@@ -18,7 +18,6 @@ public sealed class OverlayView : FrameworkElement
     public static readonly DependencyProperty ContentProperty = DependencyProperty.Register(nameof(Content), typeof(OverlayContent), typeof(OverlayView),
         new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsMeasure | FrameworkPropertyMetadataOptions.AffectsRender));
 
-    private static readonly FontFamily Font = new("Segoe UI Variable Display, Segoe UI");
     private static readonly OverlayMetric[] FrameStats = [OverlayMetric.AverageFps, OverlayMetric.LowOne, OverlayMetric.LowPointOne, OverlayMetric.FrameTime, OverlayMetric.Stutters];
 
     public OverlaySettings? Settings { get => (OverlaySettings?)GetValue(SettingsProperty); set => SetValue(SettingsProperty, value); }
@@ -46,6 +45,7 @@ public sealed class OverlayView : FrameworkElement
     private sealed class Layout
     {
         private readonly Painter _painter;
+        private readonly OverlayPreset _preset;
         private readonly List<Block> _blocks;
         private readonly double _between, _padding, _width, _height;
         private readonly bool _horizontal;
@@ -54,12 +54,17 @@ public sealed class OverlayView : FrameworkElement
 
         internal Layout(Painter painter, OverlaySettings settings, OverlayContent content)
         {
-            (_painter, Content, _horizontal) = (painter, content, settings.Horizontal);
+            (_painter, Content, _horizontal, _preset) = (painter, content, settings.Horizontal, settings.Preset);
             _blocks = settings.Preset switch
             {
                 OverlayPreset.Minimal => content.Items.Select(painter.Inline).ToList(),
                 OverlayPreset.Competitive => content.Items.Select(painter.Stacked).ToList(),
                 OverlayPreset.Hardware => painter.Grouped(content.Items),
+                OverlayPreset.Strip => content.Items.Select(painter.Cell).ToList(),
+                OverlayPreset.Glass => painter.Glass(content.Items),
+                OverlayPreset.Precision => painter.Precision(content.Items),
+                OverlayPreset.Modular => painter.Modules(content.Items),
+                OverlayPreset.Compact => painter.Corner(content.Items),
                 _ => painter.Panel(content.Items),
             };
             if (content.Note.Length > 0) _blocks.Add(painter.Note(content.Note));
@@ -81,6 +86,8 @@ public sealed class OverlayView : FrameworkElement
                 // Blocks in a row are centred on each other; blocks in a column share the width.
                 var at = _horizontal ? new Point(corner.X, _padding + (_height - block.Height) / 2) : corner;
                 block.Draw(context, at, _horizontal ? block.Width : _width);
+                // The strip separates its cells with hairlines.
+                if (_preset == OverlayPreset.Strip && _horizontal && corner.X > _padding) _painter.Separator(context, corner.X - _between / 2, _padding, _height);
                 corner = _horizontal ? new(corner.X + block.Width + _between, corner.Y) : new(corner.X, corner.Y + block.Height + _between);
             }
         }
@@ -89,6 +96,7 @@ public sealed class OverlayView : FrameworkElement
     private sealed class Painter(OverlaySettings settings, double pixelsPerDip, CultureInfo culture)
     {
         private readonly Dictionary<(string, double, Brush, FontWeight), FormattedText> _fixed = [];
+        private readonly FontFamily _font = new(settings.Font.Length == 0 ? "Segoe UI Variable Display, Segoe UI" : settings.Font + ", Segoe UI");
         internal double Density { get; } = settings.Density switch { OverlayDensity.Compact => 0.75, OverlayDensity.Comfortable => 1.3, _ => 1.0 };
         private readonly double _em = settings.FontSize;
         private readonly Brush _text = Solid(settings.Text, 1);
@@ -124,7 +132,7 @@ public sealed class OverlayView : FrameworkElement
         }
 
         private FormattedText Text(string text, double size, Brush brush, FontWeight? weight = null) => new(text, culture,
-            FlowDirection.LeftToRight, new Typeface(Font, FontStyles.Normal, weight ?? FontWeights.Normal, FontStretches.Normal), size, brush, pixelsPerDip);
+            FlowDirection.LeftToRight, new Typeface(_font, FontStyles.Normal, weight ?? FontWeights.Normal, FontStretches.Normal), size, brush, pixelsPerDip);
 
         private static string Label(OverlayMetric metric) => LocalizationService.Current[$"GamingBoost.Overlay.Label.{metric}"];
         private string Unit(OverlayItem item) => settings.Units ? item.Unit : "";
@@ -139,11 +147,44 @@ public sealed class OverlayView : FrameworkElement
             _ => "888",
         };
 
+        private static readonly Brush Sheen = Frozen(new LinearGradientBrush(Color.FromArgb(46, 255, 255, 255), Color.FromArgb(0, 255, 255, 255), 90));
+
+        private static Brush Frozen(Brush brush)
+        {
+            brush.Freeze();
+            return brush;
+        }
+
+        internal void Separator(DrawingContext context, double x, double top, double height) =>
+            context.DrawLine(_baseline, new(x, top), new(x, top + height));
+
         internal void Background(DrawingContext context, Size size)
         {
             var area = new Rect(size);
             var corner = settings.Corner;
+            // Each module of the grid has its own background.
+            if (settings.Preset == OverlayPreset.Modular) return;
             context.DrawRoundedRectangle(_background, null, area, corner, corner);
+            switch (settings.Preset)
+            {
+                case OverlayPreset.Glass:
+                    context.DrawRoundedRectangle(Sheen, settings.Border > 0 ? new Pen(Solid(settings.Text, 0.28), settings.Border) : null,
+                        Rect.Inflate(area, -settings.Border / 2, -settings.Border / 2), corner, corner);
+                    return;
+                case OverlayPreset.Strip:
+                    context.DrawRectangle(_accent, null, new Rect(corner, size.Height - 2, Math.Max(0, size.Width - corner * 2), 2));
+                    break;
+                case OverlayPreset.Precision:
+                    if (settings.Border <= 0) return;
+                    context.DrawRoundedRectangle(null, _baseline, area, corner, corner);
+                    var (pen, length) = (new Pen(_accent, settings.Border * 2), _em * 0.9);
+                    foreach (var (x, y, dx, dy) in new[] { (1.0, 1.0, 1, 1), (size.Width - 1, 1.0, -1, 1), (1.0, size.Height - 1, 1, -1), (size.Width - 1, size.Height - 1, -1, -1) })
+                    {
+                        context.DrawLine(pen, new(x, y), new(x + dx * length, y));
+                        context.DrawLine(pen, new(x, y), new(x, y + dy * length));
+                    }
+                    return;
+            }
             if (settings.Border <= 0) return;
             // The neon glow is three still strokes: no effect, no animation.
             if (Neon)
@@ -176,6 +217,141 @@ public sealed class OverlayView : FrameworkElement
             });
         }
 
+        /// <summary>A label beside a large value: one cell of the horizontal strip.</summary>
+        internal Block Cell(OverlayItem item)
+        {
+            if (item.Series is not null) return Graph(item);
+            var first = item.Metric == OverlayMetric.Fps;
+            var label = first || !settings.Titles ? null : Fixed(Label(item.Metric).ToUpper(culture), _em * 0.68, _dim, FontWeights.SemiBold);
+            var value = Text(item.Value, _em * 1.15, first ? _accent : _text, FontWeights.Bold);
+            var unit = Fixed(Unit(item), _em * 0.7, _dim);
+            var reserve = Fixed(Widest(item.Metric), _em * 1.15, _text, FontWeights.Bold).Width;
+            var lead = label is null ? 0 : label.Width + _em * 0.45;
+            var trail = unit.Width > 0 ? unit.Width + _em * 0.2 : 0;
+            return new(lead + reserve + trail, value.Height, (context, at, _) =>
+            {
+                if (label is not null) context.DrawText(label, new(at.X, at.Y + value.Baseline - label.Baseline));
+                context.DrawText(value, new(at.X + lead, at.Y));
+                context.DrawText(unit, new(at.X + lead + value.Width + _em * 0.2, at.Y + value.Baseline - unit.Baseline));
+            });
+        }
+
+        /// <summary>Cells of the same size in rows.</summary>
+        private static Block Matrix(IReadOnlyList<Block> cells, int columns, double gap)
+        {
+            if (cells.Count == 0) return new(0, 0, (_, _, _) => { });
+            var (width, height) = (cells.Max(cell => cell.Width), cells.Max(cell => cell.Height));
+            columns = Math.Clamp(columns, 1, cells.Count);
+            var rows = (cells.Count + columns - 1) / columns;
+            return new(width * columns + gap * (columns - 1), height * rows + gap * (rows - 1), (context, at, room) =>
+            {
+                var each = (room - gap * (columns - 1)) / columns;
+                for (var index = 0; index < cells.Count; index++)
+                    cells[index].Draw(context, new(at.X + (each + gap) * (index % columns), at.Y + (height + gap) * (index / columns)), each);
+            });
+        }
+
+        /// <summary>One large number in the middle and the rest in two quiet columns, for the glass preset.</summary>
+        internal List<Block> Glass(IReadOnlyList<OverlayItem> items)
+        {
+            var blocks = new List<Block>();
+            var hero = items.FirstOrDefault(item => item.Metric == OverlayMetric.Fps);
+            if (hero is not null)
+            {
+                var value = Text(hero.Value, _em * 3.4, _text, FontWeights.Light);
+                var unit = Fixed(Unit(hero), _em * 0.85, _accent, FontWeights.SemiBold);
+                var width = Math.Max(Fixed("888", _em * 3.4, _text, FontWeights.Light).Width, unit.Width) + _em;
+                blocks.Add(new(width, value.Height + unit.Height * 0.8, (context, at, room) =>
+                {
+                    context.DrawText(value, new(at.X + (room - value.Width) / 2, at.Y - _em * 0.3));
+                    context.DrawText(unit, new(at.X + (room - unit.Width) / 2, at.Y + value.Height - _em * 0.55));
+                }));
+            }
+            blocks.AddRange(items.Where(item => item.Series is not null).Select(Graph));
+            var cells = items.Where(item => item != hero && item.Series is null).Select(item => Number(item, _em * 1.15, _text, settings.Titles)).ToList();
+            if (cells.Count > 0) blocks.Add(Matrix(cells, settings.Horizontal ? cells.Count : 2, _em * 1.4));
+            return blocks;
+        }
+
+        /// <summary>The frame time first and the statistics as a ruled table, for the precision preset.</summary>
+        internal List<Block> Precision(IReadOnlyList<OverlayItem> items)
+        {
+            var blocks = items.Where(item => item.Series is not null).Select(Graph).ToList();
+            var rows = items.Where(item => item.Series is null).Select(item =>
+            {
+                var row = Row(item, Label(item.Metric), _em * 10);
+                return new Block(row.Width, row.Height + _em * 0.3, (context, at, room) =>
+                {
+                    row.Draw(context, at, room);
+                    var y = at.Y + row.Height + _em * 0.2;
+                    context.DrawLine(_baseline, new(at.X, y), new(at.X + room, y));
+                });
+            }).ToList();
+            if (rows.Count > 0) blocks.Add(Matrix(rows, settings.Horizontal ? rows.Count : 2, _em));
+            return blocks;
+        }
+
+        /// <summary>One small tile per metric, for the modular preset.</summary>
+        internal List<Block> Modules(IReadOnlyList<OverlayItem> items)
+        {
+            var pad = _em * 0.55 * Density;
+            var gap = settings.Spacing * Density;
+            var edge = settings.Border > 0 ? new Pen(Solid(settings.Accent, 0.55), settings.Border) : null;
+            Block Tile(Block inner, double? fill, double minimum) => new(Math.Max(minimum, inner.Width) + pad * 2,
+                inner.Height + pad * 2 + (settings.Bars && fill is not null ? _em * 0.4 : 0), (context, at, room) =>
+            {
+                var height = inner.Height + pad * 2 + (settings.Bars && fill is not null ? _em * 0.4 : 0);
+                context.DrawRoundedRectangle(_background, edge, new Rect(at.X, at.Y, room, height), settings.Corner, settings.Corner);
+                inner.Draw(context, new(at.X + pad, at.Y + pad), room - pad * 2);
+                if (!settings.Bars || fill is not { } share) return;
+                var track = new Rect(at.X + pad, at.Y + height - pad * 0.8, room - pad * 2, _em * 0.22);
+                context.DrawRoundedRectangle(_track, null, track, 1.5, 1.5);
+                context.DrawRoundedRectangle(_accent, null, new Rect(track.X, track.Y, track.Width * Math.Clamp(share, 0, 1), track.Height), 1.5, 1.5);
+            });
+
+            var tiles = items.Where(item => item.Series is null)
+                .Select(item => Tile(Number(item, _em * 1.45, item.Metric == OverlayMetric.Fps ? _accent : _text, settings.Titles), item.Fill, _em * 5)).ToList();
+            var blocks = new List<Block>();
+            if (tiles.Count > 0) blocks.Add(Matrix(tiles, settings.Horizontal ? tiles.Count : 3, gap));
+            blocks.AddRange(items.Where(item => item.Series is not null).Select(item => Tile(Graph(item), null, 0)));
+            return blocks;
+        }
+
+        /// <summary>A large FPS with the essentials beside it, for the compact corner preset.</summary>
+        internal List<Block> Corner(IReadOnlyList<OverlayItem> items)
+        {
+            var hero = items.FirstOrDefault(item => item.Metric == OverlayMetric.Fps);
+            var others = items.Where(item => item != hero).Select(Inline).ToList();
+            var blocks = new List<Block>();
+            if (hero is not null)
+            {
+                var value = Text(hero.Value, _em * 2.4, _accent, FontWeights.Bold);
+                var unit = Fixed(Unit(hero), _em * 0.7, _dim);
+                var width = Math.Max(Fixed("888", _em * 2.4, _accent, FontWeights.Bold).Width, unit.Width) + _em * 0.7;
+                blocks.Add(new(width, value.Height + unit.Height * 0.6, (context, at, _) =>
+                {
+                    context.DrawRoundedRectangle(_accent, null, new Rect(at.X, at.Y + _em * 0.3, _em * 0.2, value.Height + unit.Height * 0.6 - _em * 0.6), 1, 1);
+                    context.DrawText(value, new(at.X + _em * 0.6, at.Y));
+                    context.DrawText(unit, new(at.X + _em * 0.6, at.Y + value.Height - _em * 0.4));
+                }));
+            }
+            if (others.Count > 0)
+            {
+                var column = Matrix(others, settings.Horizontal ? others.Count : 1, settings.Spacing * Density);
+                if (hero is null || settings.Horizontal) blocks.Add(column);
+                else
+                {
+                    var head = blocks[0];
+                    blocks[0] = new(head.Width + column.Width + _em * 0.8, Math.Max(head.Height, column.Height), (context, at, room) =>
+                    {
+                        head.Draw(context, at, head.Width);
+                        column.Draw(context, new(at.X + head.Width + _em * 0.8, at.Y + Math.Max(0, (head.Height - column.Height) / 2)), column.Width);
+                    });
+                }
+            }
+            return blocks;
+        }
+
         /// <summary>A small caption over a big number, for the competitive preset.</summary>
         internal Block Stacked(OverlayItem item)
         {
@@ -201,13 +377,13 @@ public sealed class OverlayView : FrameworkElement
         }
 
         /// <summary>Name on the left, value on the right and, when the metric has a ceiling, a bar under them.</summary>
-        private Block Row(OverlayItem item, string label)
+        private Block Row(OverlayItem item, string label, double? minimum = null)
         {
             var name = Fixed(label, _em * 0.9, _dim);
             var value = Text(item.Value, _em, _text, FontWeights.SemiBold);
             var unit = Fixed(Unit(item), _em * 0.75, _dim);
             var bar = settings.Bars && item.Fill is not null ? _em * 0.28 : 0;
-            var width = Math.Max(ColumnWidth, name.Width + Fixed(Widest(item.Metric), _em, _text).Width + _em * 2.5);
+            var width = Math.Max(minimum ?? ColumnWidth, name.Width + Fixed(Widest(item.Metric), _em, _text).Width + _em * 2.5);
             return new(width, value.Height + (bar > 0 ? bar + _em * 0.15 : 0), (context, at, room) =>
             {
                 context.DrawText(name, new(at.X, at.Y + value.Baseline - name.Baseline));
@@ -238,6 +414,11 @@ public sealed class OverlayView : FrameworkElement
                 }
                 var area = new Rect(at.X, at.Y + top, room, height);
                 context.DrawLine(_baseline, area.BottomLeft, area.BottomRight);
+                if (settings.Preset == OverlayPreset.Precision)
+                {
+                    context.DrawLine(_baseline, area.TopLeft, area.TopRight);
+                    context.DrawLine(_baseline, new(area.Left, area.Top + height / 2), new(area.Right, area.Top + height / 2));
+                }
                 var line = Line(values, area, item.Metric == OverlayMetric.FrameTimeGraph ? 20 : 30);
                 if (line is null) return;
                 if (Neon) context.DrawGeometry(null, _glow, line);
