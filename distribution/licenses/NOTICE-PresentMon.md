@@ -2,7 +2,7 @@
 
 [PresentMon](https://github.com/GameTechDev/PresentMon), version `2.6.1`, commit `95d0312ab564d89f4b98278a3501ba347259f6cb`. Copyright (C) 2017-2024 Intel Corporation. MIT. See `PresentMon-LICENSE.txt`.
 
-WinCore Manager redistributes one file of the official release, without changes: the console application, published here as `Components/PresentMon/PresentMon.exe`.
+WinCore Manager redistributes one file of the official release, without changes: the console application, published here as `PresentMon.dll` (the content is unchanged; only the file name differs).
 
 | Item | Value |
 | --- | --- |

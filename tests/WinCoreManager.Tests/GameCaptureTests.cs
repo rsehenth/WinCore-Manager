@@ -8,6 +8,7 @@ using WinCoreManager.Models;
 using WinCoreManager.Services;
 using WinCoreManager.Services.GamingBoost;
 using WinCoreManager.Services.ProcessMonitor;
+using WinCoreManager.Services.SelfUpdate;
 using WinCoreManager.ViewModels;
 
 namespace WinCoreManager.Tests;
@@ -73,6 +74,8 @@ public sealed class GameCaptureTests : IDisposable
     [Fact]
     public void Distributed_presentmon_is_the_audited_release_and_a_changed_one_is_refused()
     {
+        // The 1.1.7 updater installs only the paths this rule accepts; anything else blocks its update to this version.
+        Assert.True(PortablePackage.IsPayloadPath(Path.GetRelativePath(AppContext.BaseDirectory, PresentMonComponent.DefaultPath).Replace('\\', '/')));
         using (var component = PresentMonComponent.Open(PresentMonComponent.DefaultPath, PresentMonComponent.Sha256)) Assert.Equal(980_320, component.Length);
         var changed = Path.Combine(_root, "PresentMon.exe");
         File.WriteAllText(changed, "changed");

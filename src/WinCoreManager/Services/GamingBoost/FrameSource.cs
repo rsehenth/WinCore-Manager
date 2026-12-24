@@ -20,7 +20,8 @@ internal static class PresentMonComponent
     internal const string Sha256 = "809C339627136CB618B1C702A330045614D90BED42A9A4C74F0D817D8142845A";
     /// <summary>One fixed name, so a trace left by a helper that was killed is taken over by the next capture instead of piling up.</summary>
     internal const string SessionName = "WinCoreManager-FrameCapture";
-    internal static string DefaultPath => Path.Combine(AppContext.BaseDirectory, "Components", "PresentMon", "PresentMon.exe");
+    /// <summary>The .exe under a .dll name: the only place for it that the 1.1.7 updater accepts.</summary>
+    internal static string DefaultPath => Path.Combine(AppContext.BaseDirectory, "PresentMon.dll");
 
     /// <summary>Opens the program so that nobody can change it until the returned stream is closed, and checks that it is the audited one.</summary>
     internal static FileStream Open(string path, string sha256)

@@ -69,8 +69,9 @@
     <EmbeddedResource Include="Assets\Sounds\bootstart.mp3" LogicalName="WinCoreManager.Sounds.bootstart.mp3" />
     <EmbeddedResource Include="Assets\Sounds\success.mp3" LogicalName="WinCoreManager.Sounds.success.mp3" />
     <EmbeddedResource Include="Assets\Benchmark\blender-4.5.0-windows.tsv" LogicalName="WinCoreManager.Benchmark.blender-4.5.0-windows.tsv" />
-    <!-- Official PresentMon 2.6.1 console application, unmodified. Started only for a capture, after a SHA-256 check. -->
-    <None Update="ThirdParty\PresentMon\PresentMon.exe" TargetPath="Components\PresentMon\PresentMon.exe" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <!-- Official PresentMon 2.6.1 console application, unmodified. Started only for a capture, after a SHA-256 check.
+         Shipped as a root .dll: the 1.1.7 updater rejects a package with any other folder or extension for it. -->
+    <None Update="ThirdParty\PresentMon\PresentMon.exe" TargetPath="PresentMon.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <None Update="ThirdParty\YamlDotNet.LICENSE.txt" TargetPath="Licencas\YamlDotNet.LICENSE.txt" CopyToPublishDirectory="PreserveNewest" />
     <!-- Keep the published Licencas\ directory and the two BCUninstaller files at the application root. -->
     <None Include="..\..\LICENSE" TargetPath="Licencas\WinCoreManager-LICENSE.txt" CopyToPublishDirectory="PreserveNewest" />
