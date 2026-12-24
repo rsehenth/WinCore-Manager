@@ -171,7 +171,7 @@ A medição de quadros usa o [PresentMon](https://github.com/GameTechDev/Present
 </table>
 </details>
 
-<sub>Capturas em português (Brasil) do branch de desenvolvimento atual, em modo de usuário padrão. A barra lateral mostra a versão 1.1.7, a versão definida atualmente no projeto. Hardware, aplicativos, processos, endereços de rede (faixas de documentação) e dados de disco são dados demonstrativos sintéticos, e as barras de título do Windows foram omitidas. Selecione uma imagem para vê-la em tamanho real.</sub>
+<sub>Capturas em português (Brasil) da versão 1.1.8, em modo de usuário padrão. Hardware, aplicativos, processos, endereços de rede (faixas de documentação) e dados de disco são dados demonstrativos sintéticos, e as barras de título do Windows foram omitidas. Selecione uma imagem para vê-la em tamanho real.</sub>
 
 ## Funcionalidades
 

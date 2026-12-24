@@ -171,7 +171,7 @@ Frame measurement uses [PresentMon](https://github.com/GameTechDev/PresentMon) 2
 </table>
 </details>
 
-<sub>Captured in English (United States) from the current development branch, in standard user mode. The sidebar shows version 1.1.7, the version currently set in the project. Hardware, apps, processes, network addresses (documentation ranges) and disk figures are synthetic demonstration data, and Windows title bars are omitted. Select an image to see it at full size.</sub>
+<sub>Captured in English (United States) from version 1.1.8, in standard user mode. Hardware, apps, processes, network addresses (documentation ranges) and disk figures are synthetic demonstration data, and Windows title bars are omitted. Select an image to see it at full size.</sub>
 
 ## Features
 
