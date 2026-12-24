@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.IO;
+using System.Windows.Data;
 using WinCoreManager.Localization;
 using WinCoreManager.Models;
 using WinCoreManager.Services;
@@ -365,7 +366,8 @@ public sealed class GameSessionTests : IDisposable
             using var game = system.Find(executable);
             Assert.Equal(helper.Id, game!.Id.Pid);
             Assert.Null(system.Open(game.Id with { Created = game.Id.Created + 1 }));
-            Assert.Equal(ProcessPriorityClass.Normal, game.Priority);
+            // The helper inherits the priority of the test process, which CI runs below normal.
+            Assert.Equal(helper.PriorityClass, game.Priority);
             Assert.False(game.TrySetPriority(ProcessPriorityClass.RealTime));
             Assert.True(game.TrySetPriority(ProcessPriorityClass.AboveNormal));
             helper.Refresh();
@@ -491,6 +493,14 @@ public sealed class GameSessionTests : IDisposable
         await page.AddFolderCommand.ExecuteAsync(null);
         Assert.Equal("", page.Notice);
         Assert.Equal(program, Assert.Single(new GameLibrary(settings.DataDirectory).Data.Games).Executable);
+
+        // A language change from another thread must reach the bound lists on the page's own thread.
+        CollectionViewSource.GetDefaultView(page.Performance.SavedComparisons);
+        var thread = Environment.CurrentManagedThreadId;
+        var refreshedOn = 0;
+        page.PropertyChanged += (_, e) => { if (e.PropertyName == "") refreshedOn = Environment.CurrentManagedThreadId; };
+        await Task.Run(() => LocalizationService.Current.Apply(LocalizationService.English));
+        Assert.Equal(thread, refreshedOn);
         Directory.Delete(settings.DataDirectory, recursive: true);
     });
 

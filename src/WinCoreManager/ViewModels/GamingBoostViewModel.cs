@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using WinCoreManager.Localization;
@@ -17,6 +18,7 @@ namespace WinCoreManager.ViewModels;
 /// </summary>
 public sealed partial class GamingBoostViewModel : ViewModelBase, IModuleActivitySource
 {
+    private readonly Dispatcher _dispatcher = Dispatcher.CurrentDispatcher;
     private readonly ModuleActivityRun _activity = new(ModuleIcon.Gaming);
     private readonly ISettingsService _settings;
     private readonly IHistoryService _history;
@@ -108,6 +110,13 @@ public sealed partial class GamingBoostViewModel : ViewModelBase, IModuleActivit
 
     private void OnLanguageChanged(object? sender, PropertyChangedEventArgs e)
     {
+        // The language can change on any thread; the bound lists belong to this model's one.
+        if (!_dispatcher.CheckAccess())
+        {
+            if (!_dispatcher.HasShutdownStarted) _dispatcher.BeginInvoke(() => OnLanguageChanged(sender, e));
+            return;
+        }
+
         foreach (var row in LibraryGames) row.RefreshText();
         foreach (var row in Sessions) row.RefreshText();
         Import?.RefreshText();
