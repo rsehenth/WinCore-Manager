@@ -106,6 +106,16 @@ def build_inventory(portable, setup, commit, inno_version, file_hashes=False):
                 "externalReferences": [{"type": "vcs", "url": origin}],
                 **license_fields("GPL-3.0-only"),
             })
+        capture = root + "PresentMon.dll"
+        if capture in names:
+            with archive.open(capture) as stream:
+                hashes = [{"alg": "SHA-256", "content": file_digest(stream, "sha256").hexdigest()}]
+            components.append({
+                "type": "application", "bom-ref": "portable:PresentMon.dll", "name": "PresentMon",
+                "version": "2.6.1", "description": "Official x64 console application, redistributed without changes.", "hashes": hashes,
+                "externalReferences": [{"type": "vcs", "url": "https://github.com/GameTechDev/PresentMon/tree/95d0312ab564d89f4b98278a3501ba347259f6cb"}],
+                **license_fields("MIT"),
+            })
         if file_hashes:
             for info in sorted(archive.infolist(), key=lambda item: item.filename):
                 if info.is_dir():

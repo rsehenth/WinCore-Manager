@@ -119,6 +119,24 @@ public sealed class StableEtapa03ProcessMonitorTests
     }
 
     [Fact]
+    public async Task Disk_card_waits_in_the_current_language_before_the_first_sensor_reading()
+    {
+        await WpfTestThread.Run(async () =>
+        {
+            LocalizationService.Current.Apply("pt-BR");
+            var monitor = CreateMonitor();
+            try
+            {
+                LocalizationService.Current.Apply("en-US");
+                var at = DateTimeOffset.UtcNow;
+                monitor.Apply(new(at, at.ToUnixTimeMilliseconds(), [ProcessMonitorTests.Sample(10, 10)], true));
+                Assert.Equal(ProcessMonitorViewModel.L("Metric.Waiting"), monitor.Metrics[3].Value);
+            }
+            finally { await monitor.CloseAsync(); }
+        });
+    }
+
+    [Fact]
     public async Task Total_ram_usage_refreshes_label_and_number_when_language_changes()
     {
         await WpfTestThread.Run(async () =>

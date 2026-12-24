@@ -194,7 +194,7 @@ public sealed class ThermalAlertsTests
     }
 
     [Fact]
-    public async Task RecreatedPageKeepsTheAlertThroughPauseLanguageAndThemeIndependentState()
+    public Task RecreatedPageKeepsTheAlertThroughPauseLanguageAndThemeIndependentState() => WpfTestThread.Run(async () =>
     {
         var session = new ThermalSession();
         var scheduler = new HotThenCoolScheduler();
@@ -223,7 +223,7 @@ public sealed class ThermalAlertsTests
             await second.CloseAsync();
         }
         finally { LocalizationService.Current.Apply(culture); }
-    }
+    });
 
     [Fact]
     public void ProvidersDeclareSensorsWithoutChangingValues()

@@ -8,6 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 using WinCoreManager.Helpers;
 using WinCoreManager.Localization;
 using WinCoreManager.Services;
+using WinCoreManager.Services.GamingBoost;
 using WinCoreManager.Services.Benchmark;
 using WinCoreManager.Services.Hardware;
 using WinCoreManager.Models.Network;
@@ -85,6 +86,11 @@ public partial class App : Application
         if (e.Args.FirstOrDefault() == ElevatedStartupRunner.WorkerOption)
         {
             ShutdownApplication(ElevatedStartupRunner.ServeWorkerAsync(e.Args).GetAwaiter().GetResult());
+            return;
+        }
+        if (e.Args.FirstOrDefault() == PresentMonSource.WorkerOption)
+        {
+            ShutdownApplication(PresentMonSource.ServeWorkerAsync(e.Args).GetAwaiter().GetResult());
             return;
         }
         DiagnosticTrace.EnableFromEnvironment();
@@ -608,6 +614,8 @@ public partial class App : Application
             sp.GetRequiredService<NetworkScannerViewModel>(),
             sp.GetRequiredService<DnsBenchmarkViewModel>(),
             sp.GetRequiredService<NetworkDiagnosticViewModel>()));
+        services.AddSingleton(sp => new GamingBoostViewModel(sp.GetRequiredService<ISettingsService>(),
+            sp.GetRequiredService<IHistoryService>(), sp.GetRequiredService<IExternalNavigation>()));
         services.AddSingleton<MainViewModel>();
 
         services.AddSingleton<MainWindow>();
@@ -960,8 +968,10 @@ public partial class App : Application
     protected override void OnSessionEnding(SessionEndingCancelEventArgs e)
     {
         base.OnSessionEnding(e);
-        if (!e.Cancel)
-            (MainWindow as MainWindow)?.PrepareApplicationShutdown(WindowCloseReason.WindowsSession);
+        if (e.Cancel) return;
+        // Windows allows about five seconds here. What does not fit stays in the session file and is offered on the next start.
+        Services?.GetService<GamingBoostViewModel>()?.RestoreBeforeWindowsEnds(TimeSpan.FromSeconds(3));
+        (MainWindow as MainWindow)?.PrepareApplicationShutdown(WindowCloseReason.WindowsSession);
     }
 
     protected override void OnExit(ExitEventArgs e)

@@ -145,6 +145,15 @@ public sealed partial class NetworkDiagnosticViewModel : ViewModelBase
     [ObservableProperty] private string _connectivityElapsedText = "—";
     [ObservableProperty] private bool _hasConnectivityResult;
 
+    [ObservableProperty] private string _summaryTone = "Neutral";
+    [ObservableProperty] private string _summaryTitle = string.Empty;
+    [ObservableProperty] private bool _hasFindings;
+    [ObservableProperty] private int _passedCount;
+    [ObservableProperty] private int _attentionCount;
+    [ObservableProperty] private int _failedCount;
+    [ObservableProperty] private int _notEvaluatedCount;
+    public ObservableCollection<DiagnosticFindingRow> Findings { get; } = [];
+
     [ObservableProperty] private MonitoringMode _selectedMonitoringMode = MonitoringMode.Quick;
     [ObservableProperty] private string _monitorModeDescriptionText = string.Empty;
     [ObservableProperty] private string _monitorStatusText = string.Empty;
@@ -210,6 +219,47 @@ public sealed partial class NetworkDiagnosticViewModel : ViewModelBase
     partial void OnTracerouteTargetChanged(string value)
     {
         OnPropertyChanged(nameof(CanStartTraceroute));
+    }
+
+    partial void OnIsConnectivityRunningChanged(bool value) => RefreshSummary();
+
+    private void UpdateCheckCounts()
+    {
+        PassedCount = ConnectivityChecks.Count(row => row.State == DiagnosticCheckState.Passed);
+        AttentionCount = ConnectivityChecks.Count(row => row.State == DiagnosticCheckState.Warning);
+        FailedCount = ConnectivityChecks.Count(row => row.State == DiagnosticCheckState.Failed);
+        NotEvaluatedCount = ConnectivityChecks.Count - PassedCount - AttentionCount - FailedCount;
+    }
+
+    // Overall state and findings come only from checks already made; nothing is measured here.
+    private void RefreshSummary()
+    {
+        UpdateCheckCounts();
+        var (tone, key) =
+            IsConnectivityRunning ? ("Info", "Running") :
+            _connectivityResult is null
+                ? ConnectivityStatusTone is "Warning" or "Danger" ? ("Warning", "Incomplete") : ("Neutral", "NotRun") :
+            _connectivityResult.State != DiagnosticRunState.Completed || _connectivityResult.Reason == "TimeLimit" ? ("Warning", "Incomplete") :
+            FailedCount > 0 ? ("Danger", "Failures") :
+            AttentionCount > 0 ? ("Warning", "Attention") :
+            PassedCount > 0 ? ("Success", "Healthy") : ("Neutral", "Inconclusive");
+        SummaryTone = tone;
+        var loc = LocalizationService.Current;
+        SummaryTitle = loc["Network.Diagnostics.Summary." + key];
+
+        var findings = !HasAnyResults ? [] : DiagnosticSummaryBuilder
+            .Build(_adapterDetail, _connectivityResult, _monitorResult, _tracerouteResult, loc.Culture)
+            .Select(finding => new DiagnosticFindingRow(
+                finding.Severity == DiagnosticFindingSeverity.Info ? "Neutral" : finding.Severity.ToString(),
+                NetworkReportExporter.SeverityText(finding.Severity, loc.Culture),
+                loc.Format(finding.MessageKey, finding.Arguments.Cast<object>().ToArray())))
+            .ToArray();
+        if (!findings.SequenceEqual(Findings))
+        {
+            Findings.Clear();
+            foreach (var finding in findings) Findings.Add(finding);
+        }
+        HasFindings = Findings.Count > 0;
     }
 
     partial void OnIsRunningChanged(bool value)
@@ -504,13 +554,20 @@ public sealed partial class NetworkDiagnosticViewModel : ViewModelBase
 
     private void UpdateChecks(IReadOnlyList<DiagnosticCheck> checks)
     {
-        ConnectivityChecks.Clear();
-        foreach (var check in checks) ConnectivityChecks.Add(new DiagnosticCheckRow(check));
+        // Progress repeats most checks unchanged: only replace what differs.
+        for (var i = 0; i < checks.Count; i++)
+        {
+            if (i == ConnectivityChecks.Count) ConnectivityChecks.Add(new DiagnosticCheckRow(checks[i]));
+            else if (ConnectivityChecks[i].Check != checks[i]) ConnectivityChecks[i] = new DiagnosticCheckRow(checks[i]);
+        }
+        while (ConnectivityChecks.Count > checks.Count) ConnectivityChecks.RemoveAt(ConnectivityChecks.Count - 1);
         HasConnectivityResult = checks.Count > 0;
+        UpdateCheckCounts();
     }
 
     private void UpdateConnectivityResultPresentation()
     {
+        RefreshSummary();
         var loc = LocalizationService.Current;
         var culture = loc.Culture;
         var result = _connectivityResult;
@@ -657,6 +714,7 @@ public sealed partial class NetworkDiagnosticViewModel : ViewModelBase
 
     private void UpdateMonitorResultPresentation()
     {
+        RefreshSummary();
         var loc = LocalizationService.Current;
         var culture = loc.Culture;
         var result = _monitorResult;
@@ -793,6 +851,7 @@ public sealed partial class NetworkDiagnosticViewModel : ViewModelBase
 
     private void UpdateTracerouteResultPresentation()
     {
+        RefreshSummary();
         var loc = LocalizationService.Current;
         var culture = loc.Culture;
         var result = _tracerouteResult;
@@ -1026,6 +1085,7 @@ public sealed partial class NetworkDiagnosticViewModel : ViewModelBase
         SetConnectivityStatus(IdleStatusKey, "Neutral", null);
         SetMonitorStatus(IdleStatusKey, "Neutral", null);
         SetTracerouteStatus(IdleStatusKey, "Neutral", null);
+        RefreshSummary();
         OnPropertyChanged(nameof(HasAnyResults));
         OnPropertyChanged(nameof(CanSaveOrExport));
     }

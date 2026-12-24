@@ -78,6 +78,7 @@
     <SolidColorBrush x:Key="WidgetGpuBrush" Color="{DynamicResource {x:Static SystemColors.WindowTextColorKey}}" />
     <SolidColorBrush x:Key="WidgetRamBrush" Color="{DynamicResource {x:Static SystemColors.WindowTextColorKey}}" />
     <SolidColorBrush x:Key="WidgetDiskBrush" Color="{DynamicResource {x:Static SystemColors.WindowTextColorKey}}" />
+    <SolidColorBrush x:Key="WidgetNetBrush" Color="{DynamicResource {x:Static SystemColors.WindowTextColorKey}}" />
     <SolidColorBrush x:Key="GlowBorderBrush" Color="{DynamicResource {x:Static SystemColors.HighlightColorKey}}" />
 
     <!-- painéis de arte: azul-marinho nas duas skins para os recortes comporem sem moldura -->
@@ -147,6 +148,12 @@
     <DrawingImage x:Key="ModuleArt.disk.body" />
     <DrawingImage x:Key="ModuleArt.disk.platter" />
     <DrawingImage x:Key="ModuleArt.disk.led" />
+    <DrawingImage x:Key="ModuleArt.gaming.pad" />
+    <DrawingImage x:Key="ModuleArt.gaming.sticks" />
+    <DrawingImage x:Key="ModuleArt.gaming.buttons" />
+    <DrawingImage x:Key="NetworkArt.scan" />
+    <DrawingImage x:Key="NetworkArt.dns" />
+    <DrawingImage x:Key="NetworkArt.diagnostics" />
 
     <!-- barra de resultado do Benchmark -->
     <DrawingImage x:Key="ScoreBarFrameImage" />
@@ -167,6 +174,13 @@
     <TranslateTransform x:Key="PrimaryButtonPressTransform" />
 
     <!-- Sensores: modelos e células do Sculta (Claro/Escuro); arte estática nos demais temas. -->
+    <!-- Sem arte 3D neste tema: os cartões de hardware usam o símbolo vetorial. -->
+    <x:Null x:Key="HardwareArt.cpu" />
+    <x:Null x:Key="HardwareArt.memory" />
+    <x:Null x:Key="HardwareArt.gpu" />
+    <x:Null x:Key="HardwareArt.drive" />
+    <x:Null x:Key="HardwareArt.traffic" />
+    <x:Null x:Key="HardwareArt.io" />
     <BitmapImage x:Key="SensorArt.cpu" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/sensor_cpu.png" />
     <BitmapImage x:Key="SensorArt.gpu" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/sensor_gpu.png" />
     <BitmapImage x:Key="SensorArt.ram" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/sensor_memory.png" />
@@ -179,4 +193,16 @@
     <x:Null x:Key="SensorSegment.off" />
     <x:Null x:Key="SensorSegment.warn" />
     <x:Null x:Key="SensorSegment.crit" />
+
+    <!-- Gaming Boost identity and its 3D art (vector symbols of the same name in the static skins). -->
+    <SolidColorBrush x:Key="GamingHeroBrush" Color="{DynamicResource {x:Static SystemColors.WindowColorKey}}" />
+    <SolidColorBrush x:Key="GamingAccentBrush" Color="{DynamicResource {x:Static SystemColors.HighlightColorKey}}" />
+    <x:Null x:Key="HardwareArt.gamepad" />
+    <x:Null x:Key="HardwareArt.perf" />
+    <x:Null x:Key="HardwareArt.sliders" />
+    <x:Null x:Key="HardwareArt.compare" />
+    <x:Null x:Key="HardwareArt.diagnosis" />
+    <x:Null x:Key="HardwareArt.session" />
+    <x:Null x:Key="HardwareArt.overlay" />
+    <x:Null x:Key="HardwareArt.beforeafter" />
 </ResourceDictionary>

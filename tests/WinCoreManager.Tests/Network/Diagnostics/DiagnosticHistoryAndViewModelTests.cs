@@ -191,7 +191,7 @@ public class DiagnosticHistoryAndViewModelTests
     }
 
     [Fact]
-    public async Task Diagnostic_history_load_export_localization_and_external_links_work_in_view_model()
+    public Task Diagnostic_history_load_export_localization_and_external_links_work_in_view_model() => WpfTestThread.Run(async () =>
     {
         var previousLanguage = LocalizationService.Current.CultureName;
         LocalizationService.Current.Apply(LocalizationService.Portuguese);
@@ -244,7 +244,7 @@ public class DiagnosticHistoryAndViewModelTests
         {
             LocalizationService.Current.Apply(previousLanguage);
         }
-    }
+    });
 
     [Fact]
     public void Connection_summary_keeps_one_primary_address_and_groups_unique_dns_addresses()
@@ -303,7 +303,7 @@ public class DiagnosticHistoryAndViewModelTests
     }
 
     [Fact]
-    public async Task View_model_shows_adapter_details_runs_connectivity_and_builds_findings()
+    public Task View_model_shows_adapter_details_runs_connectivity_and_builds_findings() => WpfTestThread.Run(async () =>
     {
         var previousLanguage = LocalizationService.Current.CultureName;
         LocalizationService.Current.Apply(LocalizationService.Portuguese);
@@ -340,13 +340,18 @@ public class DiagnosticHistoryAndViewModelTests
             Assert.True(vm.HasConnectivityResult);
             Assert.Equal(7, vm.ConnectivityChecks.Count);
             Assert.Equal(LocalizationService.Current["Network.Diagnostics.Status.Completed"], vm.ConnectivityStatusText);
+            // Unanswered ICMP is a warning, not a confirmed failure, and the tallies cover every check.
+            Assert.NotEqual("Success", vm.SummaryTone);
+            Assert.Equal(7, vm.PassedCount + vm.AttentionCount + vm.FailedCount + vm.NotEvaluatedCount);
+            Assert.Equal(vm.FailedCount > 0 ? "Danger" : "Warning", vm.SummaryTone);
+            Assert.True(vm.HasFindings);
             await vm.ShutdownAsync();
         }
         finally
         {
             LocalizationService.Current.Apply(previousLanguage);
         }
-    }
+    });
 
     [Fact]
     public async Task View_model_shutdown_cancels_active_operation_safely()
@@ -369,6 +374,9 @@ public class DiagnosticHistoryAndViewModelTests
         Assert.False(fixture.ViewModel.IsRunning);
         Assert.StartsWith(LocalizationService.Current["Network.Diagnostics.Status.Cancelled"],
             fixture.ViewModel.ConnectivityStatusText);
+        // A cancelled run never reads as healthy or as a confirmed problem.
+        Assert.Equal(LocalizationService.Current["Network.Diagnostics.Summary.Incomplete"], fixture.ViewModel.SummaryTitle);
+        Assert.Equal("Warning", fixture.ViewModel.SummaryTone);
     }
 
     private static void AssertIoError(Action action)

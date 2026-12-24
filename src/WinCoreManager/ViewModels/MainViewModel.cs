@@ -34,6 +34,7 @@ public partial class MainViewModel : ObservableObject
     public HistoryViewModel History { get; }
     public BenchmarkViewModel? Benchmark { get; }
     public NetworkViewModel? Network { get; }
+    public GamingBoostViewModel? GamingBoost { get; }
     public SettingsViewModel Settings { get; }
     public IOperationNotificationService? Notifications { get; }
     public NotificationCenterViewModel NotificationCenter => Dashboard.NotificationCenter;
@@ -87,7 +88,8 @@ public partial class MainViewModel : ObservableObject
         WindowsAppsViewModel? windowsApps = null,
         BenchmarkViewModel? benchmark = null,
         NetworkViewModel? network = null,
-        IOperationNotificationService? notifications = null)
+        IOperationNotificationService? notifications = null,
+        GamingBoostViewModel? gamingBoost = null)
     {
         Dashboard = dashboard;
         Updates = updates;
@@ -103,11 +105,16 @@ public partial class MainViewModel : ObservableObject
         WindowsApps = windowsApps;
         History = history;
         ProcessMonitor = new(Sensors, history.Storage);
+        // Same cached inventory name the widget uses; nothing is queried for it.
+        ProcessMonitor.InventoryCpuName = () => hardware.SummaryCards.SelectMany(section => section.Devices)
+            .FirstOrDefault(device => device.Kind == HardwareKind.Cpu)?.Name;
         Settings = settings;
         Notifications = notifications;
         Sensors.Advanced = settings.Advanced;
         About = about;
         Network = network;
+        GamingBoost = gamingBoost;
+        if (gamingBoost is not null) gamingBoost.Performance.Captures.Sensors = new SensorPanelTelemetry(Sensors, System.Windows.Threading.Dispatcher.CurrentDispatcher);
 
         if (notifications is not null)
         {
@@ -123,6 +130,7 @@ public partial class MainViewModel : ObservableObject
                 if (network.Diagnostics is not null) network.Diagnostics.Notifications = notifications;
             }
             Essentials.Notifications = notifications;
+            if (gamingBoost is not null) gamingBoost.Notifications = notifications;
             notifications.OpenNotificationRequested += NavigateToNotification;
             notifications.OpenPanelRequested += OpenNotificationPanel;
         }
@@ -146,13 +154,16 @@ public partial class MainViewModel : ObservableObject
         if (benchmark is not null)
         {
             Benchmark = benchmark;
-            benchmark.Telemetry = new SensorPanelTelemetry(Sensors, System.Windows.Threading.Dispatcher.CurrentDispatcher);
+            benchmark.Telemetry = gamingBoost?.Performance.Captures.Sensors ?? new SensorPanelTelemetry(Sensors, System.Windows.Threading.Dispatcher.CurrentDispatcher);
             navigation.Insert(navigation.FindIndex(item => item.ViewModel == ProcessMonitor) + 1,
                 new(LocalizationService.Source("Benchmark.Title"), "Art.performance_settings", benchmark, false, OnNavSelected));
         }
         if (privacy is not null)
             navigation.Insert(navigation.FindIndex(item => item.ViewModel == Tweaks) + 1,
                 new(LocalizationService.Source("Functional.Privacy"), "Art.privacy_security", privacy, false, OnNavSelected));
+        if (gamingBoost is not null)
+            navigation.Insert(navigation.FindIndex(item => item.ViewModel == Essentials),
+                new(LocalizationService.Source("GamingBoost.Title"), "Art.gaming", gamingBoost, false, OnNavSelected));
         if (network is not null)
             navigation.Insert(navigation.FindIndex(item => item.ViewModel == Essentials),
                 new(LocalizationService.Source("Navigation.NetworkInternet"), "Art.network", network, false, OnNavSelected));
@@ -283,7 +294,8 @@ public partial class MainViewModel : ObservableObject
         Maintenance.NativeCriticalBusy = () => Startup.ApplyCommand.IsRunning || Cleanup.EmptyCommand.IsRunning ||
             Cleanup.EmptyNativeCommand.IsRunning || Tweaks.IsChanging ||
             Essentials.InstallSelectedAppsCommand.IsRunning || Privacy?.IsChanging == true || WindowsApps?.IsRemoving == true ||
-            Settings.Advanced?.IsBusy == true || Settings.ClearHistoryCommand.IsRunning || Benchmark?.IsBusy == true;
+            Settings.Advanced?.IsBusy == true || Settings.ClearHistoryCommand.IsRunning || Benchmark?.IsBusy == true ||
+            GamingBoost?.IsChanging == true;
         ServicingGate.Changed += () =>
         {
             Maintenance.NotifyPackageChangeState();
@@ -307,6 +319,7 @@ public partial class MainViewModel : ObservableObject
             "sensors" => Sensors,
             _ => Dashboard,
         });
+        Maintenance.OpenHistoryRequested = () => OpenHistoryFiltered(Models.HistoryType.Maintenance);
         Maintenance.PropertyChanged += (_, args) =>
         {
             if (args.PropertyName == nameof(MaintenanceViewModel.PackageConflictRunning))
@@ -457,7 +470,6 @@ public partial class MainViewModel : ObservableObject
                     break;
 
                 case NotificationModule.Maintenance:
-                    Maintenance.ResultTabIndex = 0;
                     OnNavigateRequested(Maintenance);
                     resultAvailable = Maintenance.Summary.Diagnostic.Finding != Models.MaintenanceFinding.Empty;
                     if (!resultAvailable && target.FallbackHistoryType is { } maintenanceHistory)
@@ -516,6 +528,10 @@ public partial class MainViewModel : ObservableObject
                     {
                         OpenHistoryFiltered(appHistory);
                     }
+                    break;
+
+                case NotificationModule.GamingBoost when GamingBoost is not null:
+                    OnNavigateRequested(GamingBoost);
                     break;
 
                 default:
@@ -592,6 +608,10 @@ public partial class MainViewModel : ObservableObject
         else if (item.ViewModel is PrivacyViewModel privacy)
         {
             privacy.Open();
+        }
+        else if (item.ViewModel is GamingBoostViewModel gamingBoost)
+        {
+            gamingBoost.Open();
         }
         else if (item.ViewModel is TweaksViewModel tweaks)
         {

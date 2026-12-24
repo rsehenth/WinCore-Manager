@@ -3,7 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 namespace WinCoreManager.ViewModels;
 
 /// <summary>Peça 3D que representa um módulo no cabeçalho e na sidebar.</summary>
-public enum ModuleIcon { Cleanup, Uninstaller, Maintenance, Benchmark, Network, AppCenter, Disk }
+public enum ModuleIcon { Cleanup, Uninstaller, Maintenance, Benchmark, Network, AppCenter, Disk, Gaming }
 
 /// <summary>Estado visível de um módulo. Só <see cref="Working"/> anima; os demais usam indicação estática ou um movimento curto.</summary>
 public enum ModuleActivity

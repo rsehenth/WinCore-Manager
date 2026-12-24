@@ -418,7 +418,7 @@ public partial class NetworkViewModelTests
     }
 
     [Fact]
-    public void Localization_switch_updates_adapter_status_and_range_text()
+    public Task Localization_switch_updates_adapter_status_and_range_text() => WpfTestThread.Run(() =>
     {
         var loc = LocalizationService.Current;
         var previous = loc.CultureName;
@@ -438,5 +438,6 @@ public partial class NetworkViewModelTests
         {
             loc.Apply(previous);
         }
-    }
+        return Task.CompletedTask;
+    });
 }

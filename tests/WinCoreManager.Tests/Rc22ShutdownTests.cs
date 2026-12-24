@@ -334,7 +334,7 @@ public sealed partial class StartupPresentationTests
     }
 
     [Fact]
-    public void Rc22_close_texts_exist_in_both_languages_with_correct_plurals()
+    public Task Rc22_close_texts_exist_in_both_languages_with_correct_plurals() => WpfTestThread.Run(() =>
     {
         var previous = LocalizationService.Current.CultureName;
         try
@@ -360,5 +360,6 @@ public sealed partial class StartupPresentationTests
         {
             LocalizationService.Current.Apply(previous);
         }
-    }
+        return Task.CompletedTask;
+    });
 }

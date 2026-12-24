@@ -362,13 +362,14 @@ public sealed partial class StartupPresentationTests
             ThemeResources.Install(Application.Current.Resources, theme);
             var screens = new ScreenFixture();
             var vm = screens.CreateMain(benchmark: new BenchmarkViewModel(new Services.Benchmark.BenchmarkHistory(
-                Path.Combine(screens.Settings.DataDirectory, "benchmarks.json"))));
+                Path.Combine(screens.Settings.DataDirectory, "benchmarks.json"))), gamingBoost: new GamingBoostViewModel(screens.Settings, new FakeHistoryService(), screens.External,
+                new() { SteamRoots = () => [], OtherRecords = () => [] }, new FakeGamingSystem()));
             var window = new MainWindow(vm) { ShowActivated = false, ShowInTaskbar = false, Opacity = 0, Width = 840, Height = 420 };
             try
             {
                 window.Show();
                 var layout = new[] { typeof(DashboardPage), typeof(HardwarePage), typeof(UpdatesPage), typeof(MaintenancePage),
-                    typeof(UninstallersPage), typeof(StartupPage), typeof(CleanupPage), typeof(TweaksPage), typeof(SensorPanel), typeof(ProcessMonitorPage), typeof(BenchmarkPage), typeof(EssentialsPage),
+                    typeof(UninstallersPage), typeof(StartupPage), typeof(CleanupPage), typeof(TweaksPage), typeof(SensorPanel), typeof(ProcessMonitorPage), typeof(BenchmarkPage), typeof(GamingBoostPage), typeof(EssentialsPage),
                     typeof(HistoryPage), typeof(SettingsPage), typeof(AboutPage) };
                 var items = vm.NavItems.Append(vm.AboutNavItem).ToArray();
                 Assert.Equal(layout.Length, items.Length);
@@ -400,7 +401,7 @@ public sealed partial class StartupPresentationTests
                 await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
                 var page = Assert.Single(Descendants<EssentialsPage>(window));
                 var cards = Assert.IsType<ItemsControl>(page.FindName("AppCards"));
-                Assert.Equal(88, cards.Items.Count);
+                Assert.Equal(93, cards.Items.Count);
                 var search = Assert.IsType<TextBox>(page.FindName("EssentialsSearch"));
                 var filter = Assert.IsType<ComboBox>(page.FindName("CategoryFilter"));
                 Assert.Same(filter, search.PredictFocus(FocusNavigationDirection.Right));
@@ -807,7 +808,7 @@ public sealed partial class StartupPresentationTests
             Func<UninstallersViewModel, WindowsAppsViewModel>? windowsApps = null, IUninstallExecutor? executor = null,
             SettingsViewModel? viewSettings = null, BenchmarkViewModel? benchmark = null, MaintenanceService? maintenanceService = null,
             TweaksViewModel? tweaks = null, CleanupViewModel? cleanup = null,
-            Services.Sounds.ISoundService? sounds = null, NetworkViewModel? network = null)
+            Services.Sounds.ISoundService? sounds = null, NetworkViewModel? network = null, GamingBoostViewModel? gamingBoost = null)
         {
             history ??= new FakeHistoryService();
             var winGet = service ?? new OfflineWinGet();
@@ -829,7 +830,7 @@ public sealed partial class StartupPresentationTests
             viewSettings ??= new SettingsViewModel(Settings, history, winGet, null, null,
                 new SelfUpdateViewModel(Settings, NoReleaseChecks, GitHubReleases.InstalledVersion, Settings.DataDirectory));
             return new(dashboard, updates, maintenance, uninstallers, Startup, cleanup ?? features.CleanupPage, tweaks ?? features.TweaksPage, hardware, essentials ?? new(essentialNavigation), historyPage,
-                viewSettings, About, privacy, windowsApps?.Invoke(uninstallers), benchmark, network);
+                viewSettings, About, privacy, windowsApps?.Invoke(uninstallers), benchmark, network, gamingBoost: gamingBoost);
         }
     }
 

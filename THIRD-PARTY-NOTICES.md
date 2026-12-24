@@ -100,6 +100,10 @@ project scanner and the .NET SHA-256 API. WinDirStat served as a workflow refere
 - [dnsbench d0e98eb](https://github.com/handsomefox/dnsbench/tree/d0e98eb) and [VeloDNS 19d7b3c](https://github.com/karan-vk/velodns/tree/19d7b3c) informed interleaving, fail-fast, loopback test architecture and statistics. Their code and assets are absent from the WinCore Manager distribution.
 - The embedded DNS catalog lists public service configuration and links to the providers' documentation. Provider marks identify the listed services.
 
+## Gaming Boost
+
+[PresentMon](https://github.com/GameTechDev/PresentMon) 2.6.1, commit [95d0312ab564d89f4b98278a3501ba347259f6cb](https://github.com/GameTechDev/PresentMon/tree/95d0312ab564d89f4b98278a3501ba347259f6cb), Copyright (C) 2017-2024 Intel Corporation, MIT. The official console application is redistributed without changes and runs only while the user records a performance capture. No PresentMon service, driver or graphical application is included. See `NOTICE-PresentMon.md`, `PresentMon-LICENSE.txt` and `PresentMon-THIRD-PARTY.txt` in `distribution/licenses/`.
+
 ## Network diagnostics and speed measurement
 
 The Network Diagnostics tab uses original WinCore Manager code informed by NETworkManager and WirePeep, listed in the table above. No third-party UI, runtime, WebView or binary from those projects is redistributed. Notices and license texts ship in `distribution/licenses/` (`NOTICE-NETworkManager.md`, `NOTICE-WirePeep.md`, `WirePeep-LICENSE.txt`). The historical notices and license texts for Cloudflare Speedtest and LibreSpeed (`NOTICE-CloudflareSpeedtest.md`, `NOTICE-LibreSpeed.md`, `CloudflareSpeedtest-LICENSE.txt`, `LibreSpeed-LICENSE.txt`) remain in the repository and package for traceability; no native speed-test engine code from those projects is present after Stage 06D.

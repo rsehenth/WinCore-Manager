@@ -436,7 +436,7 @@ public sealed partial class CleanupTests
     }
 
     [Fact]
-    public void Cleanup_text_is_localized_and_the_about_card_points_to_the_repository_notices()
+    public Task Cleanup_text_is_localized_and_the_about_card_points_to_the_repository_notices() => WpfTestThread.Run(() =>
     {
         var loc = LocalizationService.Current;
         var original = loc.CultureName;
@@ -454,7 +454,8 @@ public sealed partial class CleanupTests
             Assert.Contains("THIRD-PARTY-NOTICES.md", loc["About.ThirdPartyNoticesOnGitHub"]);
         }
         finally { loc.Apply(original); }
-    }
+        return Task.CompletedTask;
+    });
 
     private static async Task<(CleanupSnapshot Snapshot, CleanupCategory Category)> Analyzed(CleanupService service)
     {

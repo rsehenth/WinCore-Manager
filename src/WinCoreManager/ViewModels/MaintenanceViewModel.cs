@@ -16,7 +16,9 @@ public partial class MaintenanceViewModel : ViewModelBase, IModuleActivitySource
 
     internal bool DiskHealthRequested { get; set; }
 
-    private const int MaxLogLines = 600;
+    // Só as linhas visíveis são criadas na tela (lista virtualizada); o limite apenas contém a memória da sessão.
+    internal const int MaxLogLines = 20_000;
+    private static readonly TimeSpan QuietAfter = TimeSpan.FromSeconds(20);
     private static readonly TimeSpan UiDrainInterval = TimeSpan.FromMilliseconds(150);
 
     private readonly MaintenanceService _maintenance;
@@ -48,14 +50,10 @@ public partial class MaintenanceViewModel : ViewModelBase, IModuleActivitySource
 
         _selectedDrive = FixedDrives.Contains("C") ? "C" : FixedDrives.FirstOrDefault();
         WmiCheckTool = MaintenanceService.Tools.Single(tool => tool.Key == MaintenanceService.WmiVerifyRepositoryKey);
-        ToolCards = MaintenanceService.Tools
+        Cards = MaintenanceService.Tools
             .Where(tool => tool.Key != MaintenanceService.WmiVerifyRepositoryKey)
-            .Cast<object>()
-            .Append(ReliabilityCardMarker)
-            .ToArray();
+            .ToDictionary(tool => tool.Key, tool => new MaintenanceCard(tool));
     }
-
-    private static readonly object ReliabilityCardMarker = new();
 
     public Func<MaintenanceConfirmationRequest, Task<bool>>? ConfirmHandler { get; set; }
 
@@ -69,7 +67,8 @@ public partial class MaintenanceViewModel : ViewModelBase, IModuleActivitySource
 
     public MaintenanceToolDef WmiCheckTool { get; }
 
-    public IReadOnlyList<object> ToolCards { get; }
+    /// <summary>One card per tool, keyed by tool key; each keeps the state of its last run in this session.</summary>
+    public IReadOnlyDictionary<string, MaintenanceCard> Cards { get; }
 
     public ObservableCollection<string> FixedDrives { get; } = new();
 
@@ -161,6 +160,27 @@ public partial class MaintenanceViewModel : ViewModelBase, IModuleActivitySource
 
     [ObservableProperty]
     private string _lastActivityText = string.Empty;
+
+    /// <summary>When the last finished run ended and how long it took; empty when nothing actually ran.</summary>
+    [ObservableProperty]
+    private string _lastRunTiming = string.Empty;
+
+    [ObservableProperty]
+    private bool _isLogExpanded;
+
+    [ObservableProperty]
+    private string _logTrimmedNotice = string.Empty;
+
+    [ObservableProperty]
+    private string _dismStepSymbol = "queued";
+
+    [ObservableProperty]
+    private string _sfcStepSymbol = "queued";
+
+    private long _runStartedAt;
+    private long _lastOutputAt;
+    private int _droppedLines;
+    private int _droppedPending;
 
     private readonly Stopwatch _clock = new();
     private readonly object _pendingLock = new();
@@ -361,6 +381,7 @@ public partial class MaintenanceViewModel : ViewModelBase, IModuleActivitySource
                     LastActivityText = LocalizationService.Source("Maintenance.WaitingForOutput");
                     StatusText = LocalizationService.Source("Message.Running0", tool.DisplayName);
                     _clock.Restart();
+                    _runStartedAt = _lastOutputAt = Stopwatch.GetTimestamp();
                     UpdateOperationDetail();
                 }
                 StartCbsMonitor();
@@ -555,6 +576,7 @@ public partial class MaintenanceViewModel : ViewModelBase, IModuleActivitySource
                     StatusText = LocalizationService.Source("Message.RunningFullRepairDISMRestoreHealthSFCScannow");
                     AppendLogLine(new(LocalizationService.Source("Message.FullRepairStarted0HHMmSs", DateTime.Now), false));
                     _clock.Restart();
+                    _runStartedAt = _lastOutputAt = Stopwatch.GetTimestamp();
                     UpdateOperationDetail();
                 }
                 OperationStateText = LocalizationService.Source("Maintenance.State.Running");
@@ -681,12 +703,16 @@ public partial class MaintenanceViewModel : ViewModelBase, IModuleActivitySource
             ? LocalizationService.Source("Maintenance.Phase.AwaitingAuthorization")
             : LocalizationService.Source("Maintenance.WaitingForOutput");
         _clock.Restart();
+        _runStartedAt = awaitingAuthorization ? 0 : Stopwatch.GetTimestamp();
+        _lastOutputAt = Stopwatch.GetTimestamp();
+        LastRunTiming = string.Empty;
         UpdateOperationDetail();
         _ticker ??= new DispatcherTimer(TimeSpan.FromMilliseconds(250), DispatcherPriority.Normal,
             (_, _) =>
             {
                 DrainPendingUpdates();
                 UpdateOperationDetail();
+                UpdateQuietHint();
             }, _dispatcher);
         _ticker.Start();
     }
@@ -708,11 +734,24 @@ public partial class MaintenanceViewModel : ViewModelBase, IModuleActivitySource
         RemainingTimeText = string.Empty;
     }
 
+    // Silence is not a freeze: the run is still awaited, so say so instead of leaving an old timestamp alone.
+    private void UpdateQuietHint()
+    {
+        if (!IsRunning || IsAwaitingAuthorization || IsCancelRequested || ObservingNativeTool || _runStartedAt == 0) return;
+        var quiet = Stopwatch.GetElapsedTime(_lastOutputAt);
+        if (quiet >= QuietAfter)
+            LastActivityText = LocalizationService.Source("Maintenance.Quiet", UpdatesViewModel.FormatClock(Math.Floor(quiet.TotalSeconds)));
+    }
+
     private void EndOperation()
     {
         StopCbsMonitor();
         DrainPendingUpdates();
         _ticker?.Stop();
+        // Native tools run in their own window and a declined authorization runs nothing: neither has a duration.
+        if (_runningTool is not null && _runStartedAt != 0)
+            LastRunTiming = LocalizationService.Source("Maintenance.Result.Timing", DateTime.Now,
+                UpdatesViewModel.FormatClock(Math.Floor(Stopwatch.GetElapsedTime(_runStartedAt).TotalSeconds)));
         _cts = null;
         _runningTool = null;
         IsRunning = false;
@@ -882,6 +921,7 @@ public partial class MaintenanceViewModel : ViewModelBase, IModuleActivitySource
         while (_pendingLogs.Count >= MaxLogLines)
         {
             _pendingLogs.Dequeue();
+            _droppedPending++;
         }
         _pendingLogs.Enqueue(entry);
     }
@@ -915,6 +955,8 @@ public partial class MaintenanceViewModel : ViewModelBase, IModuleActivitySource
                 lines = [.. _pendingLogs];
                 _pendingLogs.Clear();
             }
+            _droppedLines += _droppedPending;
+            _droppedPending = 0;
             percent = _pendingPercent;
             _pendingPercent = null;
             phase = _pendingPhaseText;
@@ -967,6 +1009,7 @@ public partial class MaintenanceViewModel : ViewModelBase, IModuleActivitySource
 
         if (activityTime is { } received)
         {
+            _lastOutputAt = Stopwatch.GetTimestamp();
             LastActivityText = LocalizationService.Source("Maintenance.LastActivity", received);
         }
 
@@ -985,7 +1028,10 @@ public partial class MaintenanceViewModel : ViewModelBase, IModuleActivitySource
         while (LogLines.Count > MaxLogLines)
         {
             LogLines.RemoveAt(0);
+            _droppedLines++;
         }
+        if (_droppedLines > 0)
+            LogTrimmedNotice = LocalizationService.Source("Maintenance.Log.Trimmed", _droppedLines);
     }
 
     private void RunOnUi(Action action)
@@ -1012,6 +1058,9 @@ public partial class MaintenanceViewModel : ViewModelBase, IModuleActivitySource
             ? "Maintenance.Progress.Step1"
             : "Maintenance.Progress.Step2");
         CompoundStepToolName = tool.DisplayName;
+        // DISM finishing only means SFC may start; the verdict of each phase comes with the consolidated result.
+        DismStepSymbol = step <= 1 ? "running" : "info";
+        SfcStepSymbol = step <= 1 ? "queued" : "running";
         CompoundCompletedCountText = step <= 1
             ? string.Empty
             : LocalizationService.Source("Maintenance.Progress.Step1Completed");

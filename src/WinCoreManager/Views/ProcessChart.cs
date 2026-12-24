@@ -10,17 +10,22 @@ using WinCoreManager.Services;
 namespace WinCoreManager.Views;
 
 /// <summary>
-/// Fixed 0–100 % line chart for the Process Monitor. The newest sample is on the right. A missing sample breaks the line
-/// (nothing is interpolated across a gap) and a lone sample is drawn as a dot. Colours come from theme resources by key,
-/// so a theme switch repaints it; it never animates and only redraws when its values change.
+/// Line chart for the Process Monitor: fixed 0–100 %, or byte rates when <see cref="Maximum"/> is NaN, with a rounded
+/// ceiling over the visible samples and an optional dashed second series. The newest sample is on the right. A missing sample
+/// breaks the line (nothing is interpolated across a gap) and a lone sample is drawn as a dot. Colours come from theme
+/// resources by key, so a theme switch repaints it; it never animates and only redraws when its values change.
 /// </summary>
 public sealed class ProcessChart : FrameworkElement
 {
-    private const double Pad = 4, ScaleWidth = 34;
+    private const double Pad = 4, ScaleWidth = 34, CeilingHeight = 12;
     private static readonly Typeface ScaleTypeface = new("Segoe UI");
 
     public static readonly DependencyProperty ValuesProperty = DependencyProperty.Register(nameof(Values), typeof(IReadOnlyList<double?>),
         typeof(ProcessChart), new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender, (d, _) => ((ProcessChart)d).Hover = -1));
+    public static readonly DependencyProperty SecondProperty = DependencyProperty.Register(nameof(Second), typeof(IReadOnlyList<double?>),
+        typeof(ProcessChart), new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
+    public static readonly DependencyProperty MaximumProperty = DependencyProperty.Register(nameof(Maximum), typeof(double),
+        typeof(ProcessChart), new FrameworkPropertyMetadata(100d, FrameworkPropertyMetadataOptions.AffectsRender));
     public static readonly DependencyProperty CapacityProperty = DependencyProperty.Register(nameof(Capacity), typeof(int),
         typeof(ProcessChart), new FrameworkPropertyMetadata(60, FrameworkPropertyMetadataOptions.AffectsRender));
     public static readonly DependencyProperty ShowScaleProperty = DependencyProperty.Register(nameof(ShowScale), typeof(bool),
@@ -35,7 +40,9 @@ public sealed class ProcessChart : FrameworkElement
     private static readonly DependencyProperty LabelBrushProperty = DependencyProperty.Register("LabelBrush", typeof(Brush),
         typeof(ProcessChart), new FrameworkPropertyMetadata(Brushes.Gray, FrameworkPropertyMetadataOptions.AffectsRender, (d, _) => ((ProcessChart)d).ResetCache()));
 
-    private Pen? _line, _grid;
+    private Pen? _line, _grid, _dashed;
+    private FormattedText? _ceiling;
+    private (string Text, Brush Brush, double Dpi)? _ceilingKey;
     private Brush? _fill, _halo;
     private Brush? _cachedLabelBrush;
     private CultureInfo? _cachedCulture;
@@ -49,6 +56,20 @@ public sealed class ProcessChart : FrameworkElement
         get => (IReadOnlyList<double?>?)GetValue(ValuesProperty);
         set => SetValue(ValuesProperty, value);
     }
+
+    public IReadOnlyList<double?>? Second
+    {
+        get => (IReadOnlyList<double?>?)GetValue(SecondProperty);
+        set => SetValue(SecondProperty, value);
+    }
+
+    public double Maximum
+    {
+        get => (double)GetValue(MaximumProperty);
+        set => SetValue(MaximumProperty, value);
+    }
+
+    private bool IsRate => double.IsNaN(Maximum);
 
     public int Capacity
     {
@@ -82,7 +103,7 @@ public sealed class ProcessChart : FrameworkElement
 
     private void ResetCache()
     {
-        _line = _grid = null;
+        _line = _grid = _dashed = null;
         _cachedLabelBrush = null;
         _label100 = _label50 = _label0 = null;
     }
@@ -90,13 +111,13 @@ public sealed class ProcessChart : FrameworkElement
     protected override AutomationPeer OnCreateAutomationPeer() => new FrameworkElementAutomationPeer(this);
 
     /// <summary>Points that can be joined by a line: runs of consecutive measured samples. A gap always ends the run.</summary>
-    internal static List<(int Start, int Length)> Runs(IReadOnlyList<double?> values)
+    internal static List<(int Start, int Length)> Runs(IReadOnlyList<double?> values, double maximum = 100)
     {
         var runs = new List<(int, int)>();
         int? start = null;
         for (var i = 0; i <= values.Count; i++)
         {
-            var present = i < values.Count && values[i] is >= 0 and <= 100;
+            var present = i < values.Count && values[i] is >= 0 && values[i] <= maximum;
             if (present && start is null) start = i;
             else if (!present && start is { } begin)
             {
@@ -108,7 +129,19 @@ public sealed class ProcessChart : FrameworkElement
     }
 
     private (double Left, double Right, double Top, double Bottom) Plot() =>
-        (ShowScale ? ScaleWidth : Pad, ActualWidth - Pad, Pad, ActualHeight - Pad);
+        (ShowScale ? ScaleWidth : Pad, ActualWidth - Pad, ShowScale ? Pad : CeilingHeight, ActualHeight - Pad);
+
+    /// <summary>Rounded top of a rate scale (1, 2, 3, 5, 10 … 500, 1000 × KB, MB or GB, as the rates are written),
+    /// never below 10 KB/s.</summary>
+    internal static double Ceiling(double peak)
+    {
+        peak = Math.Max(peak, 10_000);
+        double unit = 1000;
+        while (peak > unit * 1000) unit *= 1000;
+        foreach (var step in (ReadOnlySpan<int>)[1, 2, 3, 5, 10, 20, 30, 50, 100, 200, 300, 500])
+            if (peak <= step * unit) return step * unit;
+        return 1000 * unit;
+    }
 
     private double XOf(int index, int count, double left, double right)
     {
@@ -122,6 +155,8 @@ public sealed class ProcessChart : FrameworkElement
         var stroke = (Brush)GetValue(LineBrushProperty);
         _line = new Pen(stroke, 1.5) { LineJoin = PenLineJoin.Round, StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round };
         if (_line.CanFreeze) _line.Freeze();
+        _dashed = new Pen(stroke, 1.25) { DashStyle = new DashStyle([3, 2], 0), LineJoin = PenLineJoin.Round };
+        if (_dashed.CanFreeze) _dashed.Freeze();
         var gridBrush = ((Brush)GetValue(GridBrushProperty)).CloneCurrentValue();
         gridBrush.Opacity = SystemParameters.HighContrast ? 1 : 0.3;
         if (gridBrush.CanFreeze) gridBrush.Freeze();
@@ -154,11 +189,28 @@ public sealed class ProcessChart : FrameworkElement
             DrawScaleLabel(context, _label50!, mid);
             DrawScaleLabel(context, _label0!, bottom);
         }
-        if (Values is not { Count: > 0 } values || !values.Any(value => value is >= 0 and <= 100))
+        if (Values is not { Count: > 0 } values || !values.Any(value => value is >= 0))
         {
-            if (ShowScale) Label(context, LocalizationService.Current["ProcessMonitor.NoData"], mid, right - Pad, true);
+            Label(context, LocalizationService.Current["ProcessMonitor.NoData"], mid, right - Pad, true);
             return;
         }
+        var maximum = IsRate ? Ceiling(Math.Max(values.Max() ?? 0, Second?.Max() ?? 0)) : Maximum;
+        if (!ShowScale) DrawCeiling(context, maximum, left);
+        if (Second is { Count: > 0 } second) DrawSeries(context, second, maximum, _dashed!, null, (left, right, top, bottom));
+        DrawSeries(context, values, maximum, _line!, _fill, (left, right, top, bottom));
+        var marker = Hover >= 0 && Hover < values.Count && values[Hover] is not null ? Hover : values.Count - 1;
+        if (values[marker] is >= 0 and { } current && current <= maximum)
+        {
+            var point = new Point(XOf(marker, values.Count, left, right), bottom - current / maximum * (bottom - top));
+            context.DrawEllipse(_halo, null, point, 4.5, 4.5);
+            context.DrawEllipse((Brush)GetValue(LineBrushProperty), null, point, 2.25, 2.25);
+        }
+    }
+
+    private void DrawSeries(DrawingContext context, IReadOnlyList<double?> values, double maximum, Pen pen, Brush? fill,
+        (double Left, double Right, double Top, double Bottom) plot)
+    {
+        var (left, right, top, bottom) = plot;
         var line = new StreamGeometry();
         var area = new StreamGeometry();
         var lineBrush = (Brush)GetValue(LineBrushProperty);
@@ -166,48 +218,46 @@ public sealed class ProcessChart : FrameworkElement
         using (var lineContext = line.Open())
         using (var areaContext = area.Open())
         {
-            int? start = null;
-            for (var i = 0; i <= values.Count; i++)
+            foreach (var (begin, length) in Runs(values, maximum))
             {
-                var present = i < values.Count && values[i] is >= 0 and <= 100;
-                if (present && start is null) start = i;
-                else if (!present && start is { } begin)
+                var firstPoint = new Point(XOf(begin, values.Count, left, right), bottom - values[begin]!.Value / maximum * span);
+                if (length == 1)
                 {
-                    var length = i - begin;
-                    var firstPoint = new Point(XOf(begin, values.Count, left, right), bottom - values[begin]!.Value / 100 * span);
-                    if (length == 1)
-                    {
-                        context.DrawEllipse(lineBrush, null, firstPoint, 1.75, 1.75);
-                    }
-                    else
-                    {
-                        lineContext.BeginFigure(firstPoint, false, false);
-                        areaContext.BeginFigure(new(firstPoint.X, bottom), true, true);
-                        areaContext.LineTo(firstPoint, false, false);
-                        Point lastPoint = firstPoint;
-                        for (var j = begin + 1; j < i; j++)
-                        {
-                            lastPoint = new Point(XOf(j, values.Count, left, right), bottom - values[j]!.Value / 100 * span);
-                            lineContext.LineTo(lastPoint, true, true);
-                            areaContext.LineTo(lastPoint, false, false);
-                        }
-                        areaContext.LineTo(new(lastPoint.X, bottom), false, false);
-                    }
-                    start = null;
+                    context.DrawEllipse(lineBrush, null, firstPoint, 1.75, 1.75);
+                    continue;
                 }
+                lineContext.BeginFigure(firstPoint, false, false);
+                areaContext.BeginFigure(new(firstPoint.X, bottom), true, true);
+                areaContext.LineTo(firstPoint, false, false);
+                var lastPoint = firstPoint;
+                for (var j = begin + 1; j < begin + length; j++)
+                {
+                    lastPoint = new Point(XOf(j, values.Count, left, right), bottom - values[j]!.Value / maximum * span);
+                    lineContext.LineTo(lastPoint, true, true);
+                    areaContext.LineTo(lastPoint, false, false);
+                }
+                areaContext.LineTo(new(lastPoint.X, bottom), false, false);
             }
         }
         if (line.CanFreeze) line.Freeze();
         if (area.CanFreeze) area.Freeze();
-        context.DrawGeometry(_fill, null, area);
-        context.DrawGeometry(null, _line, line);
-        var marker = Hover >= 0 && Hover < values.Count && values[Hover] is not null ? Hover : values.Count - 1;
-        if (values[marker] is >= 0 and <= 100 and { } current)
+        if (fill is not null) context.DrawGeometry(fill, null, area);
+        context.DrawGeometry(null, pen, line);
+    }
+
+    /// <summary>Compact scale indicator of the card charts: the value of the top line.</summary>
+    private void DrawCeiling(DrawingContext context, double maximum, double left)
+    {
+        var loc = LocalizationService.Current;
+        var text = IsRate ? loc.Format("ProcessMonitor.Card.Max", ViewModels.ProcessMonitorViewModel.Bytes(maximum, true)) : "100%";
+        var brush = (Brush)GetValue(LabelBrushProperty);
+        var dpi = VisualTreeHelper.GetDpi(this).PixelsPerDip;
+        if (_ceilingKey is not { } key || key != (text, brush, dpi))
         {
-            var point = new Point(XOf(marker, values.Count, left, right), bottom - current / 100 * span);
-            context.DrawEllipse(_halo, null, point, 4.5, 4.5);
-            context.DrawEllipse(lineBrush, null, point, 2.25, 2.25);
+            _ceilingKey = (text, brush, dpi);
+            _ceiling = new FormattedText(text, loc.Culture, FlowDirection.LeftToRight, ScaleTypeface, 9, brush, dpi);
         }
+        context.DrawText(_ceiling!, new(left, 0));
     }
 
     private void EnsureScaleLabels()
@@ -255,12 +305,13 @@ public sealed class ProcessChart : FrameworkElement
         if (best == _hover) return;
         Hover = best;
         var age = values.Count - 1 - best;
-        var value = values[best];
-        ToolTip = value is >= 0 and <= 100 and { } number
-            ? number.ToString("0.0", LocalizationService.Current.Culture) + "% · " + (age == 0
-                ? LocalizationService.Current["ProcessMonitor.LatestSample"]
-                : LocalizationService.Current.Format("ProcessMonitor.SamplesAgo", age))
-            : LocalizationService.Current["ProcessMonitor.NoSample"];
+        var loc = LocalizationService.Current;
+        var reading = values[best] is not (>= 0 and { } number) ? null
+            : !IsRate ? number.ToString("0.0", loc.Culture) + "%"
+            : loc.Format("ProcessMonitor.Card.Rates", ViewModels.ProcessMonitorViewModel.Bytes(number, true),
+                ViewModels.ProcessMonitorViewModel.Bytes(Second is { } sent && best < sent.Count ? sent[best] : null, true));
+        ToolTip = reading is null ? loc["ProcessMonitor.NoSample"]
+            : reading + " · " + (age == 0 ? loc["ProcessMonitor.LatestSample"] : loc.Format("ProcessMonitor.SamplesAgo", age));
         InvalidateVisual();
     }
 

@@ -117,12 +117,14 @@ internal static partial class Program
         bench.IsBusy = true;
         bench.RunningLabel = BenchmarkViewModel.KindName(BenchmarkKind.Full);
         bench.PhaseText = BenchmarkViewModel.PhaseName("disk.rnd_q32.read");
+        bench.RunningComponent = "disk";
         bench.Progress = 0.58;
         bench.LiveText = "312 MB/s";
         bench.LiveTelemetry = bench.TelemetryLine(FixtureSample(71, 54));
         await Tab(0, "andamento", full: false);
         await Tab(4, "andamento", full: false);
         bench.IsBusy = false;
+        bench.RunningComponent = "";
 
         // falha e cancelamento
         bench.Error = BenchmarkViewModel.L("Benchmark.Gpu.NoWebGl");

@@ -249,8 +249,6 @@ public sealed partial class Etapa04BReliabilityAndWmiTests
                 window.Show();
                 await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
                 model.ConfirmHandler = _ => Task.FromResult(true);
-                model.ResultTabIndex = 1;
-                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
                 var tool = model.WmiCheckTool;
                 var scroll = Assert.IsType<ScrollViewer>(page.FindName("PageScroll"));
                 bool InView(string name) => page.FindName(name) is FrameworkElement { IsVisible: true } element &&
@@ -454,7 +452,7 @@ public sealed partial class Etapa04BReliabilityAndWmiTests
                 Assert.Equal("Lucas Sehnem", Assert.IsType<TextBlock>(page.FindName("AboutAuthor")).Text);
                 Assert.NotEmpty(Assert.IsType<TextBlock>(page.FindName("AboutLicense")).Text);
                 var features = Assert.IsType<Helpers.TileGrid>(page.FindName("FeatureGrid"));
-                Assert.Equal(19, features.Children.Count);
+                Assert.Equal(20, features.Children.Count);
                 Assert.DoesNotContain(Descendants<Button>(page), candidate => Equals(candidate.Content, "Experimente o FixMyPC"));
 
                 var failing = new RecordingNavigation { Result = false };

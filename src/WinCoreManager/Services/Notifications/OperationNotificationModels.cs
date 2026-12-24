@@ -14,6 +14,7 @@ public enum NotificationModule
     Benchmark,
     Network,
     AppCenter,
+    GamingBoost,
 }
 
 public enum NotificationOperationKind
@@ -45,6 +46,7 @@ public enum NotificationOperationKind
     StabilityMonitor,
     AppCenterCheck,
     AppInstall,
+    GamingBoostChange,
 }
 
 public enum NotificationOutcome
@@ -193,6 +195,7 @@ public sealed partial class OperationNotification : ObservableObject
         NotificationModule.Benchmark => "Art.performance_settings",
         NotificationModule.Network => "Art.network",
         NotificationModule.AppCenter => "Art.central_apps",
+        NotificationModule.GamingBoost => "Art.gaming",
         _ => "Art.dashboard",
     };
 
@@ -205,6 +208,7 @@ public sealed partial class OperationNotification : ObservableObject
         NotificationModule.Benchmark => "Benchmark.Title",
         NotificationModule.Network => "Navigation.NetworkInternet",
         NotificationModule.AppCenter => "Message.Essentials",
+        NotificationModule.GamingBoost => "GamingBoost.Title",
         _ => "Message.Dashboard",
     });
 

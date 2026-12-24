@@ -133,7 +133,7 @@ public class LocalizationTests
     [InlineData("""{"Language":"fr-FR"}""", "pt-BR")]
     [InlineData("""{"Language":{"invalid":true}}""", "pt-BR")]
     [InlineData("""{"Language":"EN-us"}""", "en-US")]
-    public void Settings_legacy_or_invalid_language_preserves_other_preferences(string input, string expected)
+    public Task Settings_legacy_or_invalid_language_preserves_other_preferences(string input, string expected) => WpfTestThread.Run(() =>
     {
         var root = new TestSettings().DataDirectory;
         Directory.CreateDirectory(root);
@@ -151,7 +151,8 @@ public class LocalizationTests
         Assert.Equal("en-US", reopened.Settings.Language);
         Assert.Equal("Light", reopened.Settings.Theme);
         Assert.Equal(17, reopened.Settings.HistoryRetentionDays);
-    }
+        return Task.CompletedTask;
+    });
 
     [Fact]
     public void Resources_have_unique_keys_matching_placeholders_and_valid_references()
@@ -274,7 +275,7 @@ public class LocalizationTests
     }
 
     [Fact]
-    public void Fallback_messages_and_plural_counts_are_observable()
+    public Task Fallback_messages_and_plural_counts_are_observable() => WpfTestThread.Run(() =>
     {
         var loc = new LocalizationService();
         var changes = new List<string?>();
@@ -291,7 +292,8 @@ public class LocalizationTests
         Assert.Equal("32 GiB installed", PresentationText.Translate("32 GiB instalados", English));
         Assert.Equal("Review recommended", PresentationText.Translate("Atenção revisar", English));
         Assert.Equal("Size: 20.97 MB", StorageSize.ConvertLegacyHistory("Size: 20 MiB", English));
-    }
+        return Task.CompletedTask;
+    });
 
     [Theory]
     [InlineData("pt-BR", AppTheme.Dark)]

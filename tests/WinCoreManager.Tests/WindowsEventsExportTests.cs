@@ -195,7 +195,7 @@ public class WindowsEventsExportTests
     }
 
     [Fact]
-    public void Event_interpretation_uses_the_report_language()
+    public Task Event_interpretation_uses_the_report_language() => WpfTestThread.Run(() =>
     {
         var loc = LocalizationService.Current;
         var previous = loc.CultureName;
@@ -215,7 +215,8 @@ public class WindowsEventsExportTests
         {
             loc.Apply(previous);
         }
-    }
+        return Task.CompletedTask;
+    });
 
     [Fact]
     public void Report_keeps_the_visible_selection_when_filters_change_during_the_save()

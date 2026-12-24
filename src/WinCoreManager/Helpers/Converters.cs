@@ -91,3 +91,13 @@ public sealed class NullToCollapsedConverter : IValueConverter
         throw new NotSupportedException();
     }
 }
+
+/// <summary>True when both bound values are the same non-empty text (marks the card of the running component).</summary>
+public sealed class SameTextConverter : IMultiValueConverter
+{
+    public object Convert(object[] values, Type targetType, object parameter, CultureInfo culture) =>
+        values is [string { Length: > 0 } a, string b] && a == b;
+
+    public object[] ConvertBack(object value, Type[] targetTypes, object parameter, CultureInfo culture) =>
+        throw new NotSupportedException();
+}

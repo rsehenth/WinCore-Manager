@@ -126,6 +126,14 @@ public sealed class ModuleActivityIcon : Grid
                 _stage.Children.Add(Layer("ModuleArt.disk.platter", _spin = new RotateTransform()));
                 _stage.Children.Add(_glint = Layer("ModuleArt.disk.led"));
                 break;
+            case ModuleIcon.Gaming:
+                // The whole controller rocks while the sticks move and the face buttons blink.
+                var pad = new Grid { IsHitTestVisible = false, RenderTransformOrigin = new Point(.5, .5), RenderTransform = _spin = new RotateTransform() };
+                pad.Children.Add(Layer("ModuleArt.gaming.pad"));
+                pad.Children.Add(Layer("ModuleArt.gaming.sticks", _slide = _tiles = new TranslateTransform())); // X and Y of one transform
+                pad.Children.Add(_glint = Layer("ModuleArt.gaming.buttons"));
+                _stage.Children.Add(pad);
+                break;
         }
     }
 
@@ -139,6 +147,7 @@ public sealed class ModuleActivityIcon : Grid
         ModuleIcon.Benchmark => (.500, .500, .960),
         ModuleIcon.Network => (.500, .393, .719),
         ModuleIcon.Disk => (.500, .581, .896),
+        ModuleIcon.Gaming => (.500, .500, .938),
         _ => (.500, .521, .865),
     };
 
@@ -176,6 +185,7 @@ public sealed class ModuleActivityIcon : Grid
         ModuleIcon.Benchmark => "Art.performance_settings",
         ModuleIcon.Network => "Art.network",
         ModuleIcon.Disk => "Art.storage",
+        ModuleIcon.Gaming => "Art.gaming",
         _ => "Art.central_apps",
     };
 
@@ -279,6 +289,13 @@ public sealed class ModuleActivityIcon : Grid
                     RepeatBehavior = RepeatBehavior.Forever, // 120° = uma volta do padrão de três setores: o ciclo fecha sem salto
                 }),
                 (_glint!, OpacityProperty, Pendulum(.35, 1, .7, ease)),
+            ],
+            // Different X and Y periods make the sticks trace curves, as in play.
+            ModuleIcon.Gaming => [
+                (_spin!, RotateTransform.AngleProperty, Pendulum(-7, 7, 1.1, ease)),
+                (_slide!, TranslateTransform.XProperty, Pendulum(-1.2, 1.2, .45, ease)),
+                (_tiles!, TranslateTransform.YProperty, Pendulum(-1.2, 1.2, .7, ease)),
+                (_glint!, OpacityProperty, Pendulum(.3, 1, .5, ease)),
             ],
             _ => [(_tiles!, TranslateTransform.YProperty, Pendulum(-2.5, 2.5, 1.2, ease))],
         };

@@ -24,7 +24,7 @@ public sealed partial class BenchmarkPresentationTests
     [Theory]
     [InlineData("pt-BR", "Pontuação estimada", "Intermediário", "Confiança moderada")]
     [InlineData("en-US", "Estimated score", "Intermediate", "Moderate confidence")]
-    public async Task First_open_uses_embedded_references_offline_and_never_creates_history(string culture, string title, string rating, string confidence)
+    public Task First_open_uses_embedded_references_offline_and_never_creates_history(string culture, string title, string rating, string confidence) => WpfTestThread.Run(async () =>
     {
         var loc = LocalizationService.Current;
         var originalCulture = loc.CultureName;
@@ -49,7 +49,7 @@ public sealed partial class BenchmarkPresentationTests
             Assert.False(File.Exists(history.Path));
         }
         finally { loc.Apply(originalCulture); }
-    }
+    });
 
     [Fact]
     public async Task First_load_shows_a_loader_instead_of_placeholder_scores_and_a_failure_never_keeps_it()

@@ -22,6 +22,10 @@ public sealed class AppSettings
     public bool AskBeforeClosing { get; set; } = true;
     public bool StartWithWindows { get; set; }
 
+    // Gaming Boost: both off until the user turns the overlay on; measuring may ask for administrator permission.
+    public bool GamingOverlayInGames { get; set; }
+    public bool GamingOverlayMeasure { get; set; }
+
     // Efeitos sonoros; ausentes em configurações antigas, onde valem como habilitados.
     public bool StartupSoundEnabled { get; set; } = true;
     public bool TaskCompletionSoundEnabled { get; set; } = true;

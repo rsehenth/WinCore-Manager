@@ -36,6 +36,8 @@ public sealed partial class MemoryOptimizationTests
     [Fact]
     public void Icons_resource_dictionary_bounds_bitmap_decode_width()
     {
+        // Uri knows the pack scheme only after this class was used; without it the test depends on another one having started WPF.
+        Assert.Equal("pack", System.IO.Packaging.PackUriHelper.UriSchemePack);
         var uri = new Uri("pack://application:,,,/WinCoreManager;component/Themes/Icons.xaml", UriKind.Absolute);
         var dictionary = new ResourceDictionary { Source = uri };
         var bitmaps = dictionary.Values.OfType<BitmapImage>().ToArray();

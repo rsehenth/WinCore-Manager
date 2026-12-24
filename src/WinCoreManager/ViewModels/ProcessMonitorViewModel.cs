@@ -134,12 +134,33 @@ public sealed partial class ProcessMetric(string label, string accent = "AccentB
     public string Symbol { get; } = symbol;
     public bool HasPercentScale { get; } = hasPercentScale;
     [ObservableProperty] private bool _shown = shown;
-    [ObservableProperty] private string _value = ProcessMonitorViewModel.L("Unavailable");
-    [ObservableProperty] private bool _available;
-    [ObservableProperty] private string? _context;
-    [ObservableProperty] private string? _summary;
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(Number), nameof(Unit), nameof(Details))]
+    private string _value = ProcessMonitorViewModel.L("Unavailable");
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(Number), nameof(Unit))] private bool _available;
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(Details))] private string? _context;
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(Details))] private string? _summary;
     [ObservableProperty] private double?[] _samples = [];
+    /// <summary>Second series of the card chart (bytes sent); empty for percent metrics.</summary>
+    [ObservableProperty] private double?[] _sentSamples = [];
+    /// <summary>Big value of the card when it differs from <see cref="Value"/> (memory in GB, receive rate).</summary>
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(Number), nameof(Unit))] private string? _headline;
+    [ObservableProperty] private string? _caption;
+    [ObservableProperty] private string? _aside1;
+    [ObservableProperty] private string? _aside2;
+    [ObservableProperty] private string? _footer;
     internal SampleHistory History { get; } = new();
+    internal SampleHistory SentHistory { get; } = new();
+    internal string? PeakText { get; private set; }
+    public double ChartMaximum => HasPercentScale ? 100 : double.NaN;
+    public string Number => Split().Number;
+    public string Unit => Split().Unit;
+    public string Details => string.Join(Environment.NewLine,
+        new[] { Label, Value, Context, Summary, SeriesNote }.Where(line => !string.IsNullOrEmpty(line)));
+    private (string Number, string Unit) Split()
+    {
+        var text = Available && Headline is { } headline ? headline : Value;
+        return text.EndsWith('%') ? (text[..^1], "%") : Helpers.ReadingValue.Split(text);
+    }
     private string? _deviceId;
     private string _missing = "Metric.Waiting";
     private bool _deviceChanged;
@@ -157,7 +178,7 @@ public sealed partial class ProcessMetric(string label, string accent = "AccentB
         _deviceId = id;
         History.Reset();
         Samples = [];
-        Summary = null;
+        Summary = PeakText = null;
         FirstSampleAt = LastSampleAt = null;
         OnPropertyChanged(nameof(FirstSampleAt));
         OnPropertyChanged(nameof(LastSampleAt));
@@ -173,6 +194,7 @@ public sealed partial class ProcessMetric(string label, string accent = "AccentB
         OnPropertyChanged(nameof(Label));
         OnPropertyChanged(nameof(ExpandName));
         OnPropertyChanged(nameof(SeriesNote));
+        OnPropertyChanged(nameof(Details));
         if (!HasPercentScale) return;
         Value = History.Current is { } current ? ProcessMonitorViewModel.Percent(current) : ProcessMonitorViewModel.L(_missing);
         var count = 0;
@@ -184,8 +206,31 @@ public sealed partial class ProcessMetric(string label, string accent = "AccentB
             sum += value;
             max = Math.Max(max, value);
         }
+        Summarize(count, sum, max);
+    }
+
+    private void Summarize(int count, double sum, double max)
+    {
         Summary = count == 0 ? null : LocalizationService.Current.Format("ProcessMonitor.SampleSummary",
             count, ProcessMonitorViewModel.Percent(sum / count), ProcessMonitorViewModel.Percent(max));
+        PeakText = count == 0 ? null : LocalizationService.Current.Format("ProcessMonitor.Card.AvgPeak",
+            ProcessMonitorViewModel.Percent(sum / count), ProcessMonitorViewModel.Percent(max));
+    }
+
+    /// <summary>Network history: both series advance together, and a missing rate breaks the lines instead of becoming zero.</summary>
+    internal void ApplyTraffic((double Received, double Sent)? rate, DateTimeOffset? at)
+    {
+        var changed = History.Record(rate?.Received, at);
+        if (!SentHistory.Record(rate?.Sent, at) && !changed) return;
+        Samples = Series(History);
+        SentSamples = Series(SentHistory);
+
+        static double?[] Series(SampleHistory history)
+        {
+            var samples = new double?[history.Count];
+            for (var i = 0; i < samples.Length; i++) samples[i] = history[i];
+            return samples;
+        }
     }
 
     internal void Apply(double? number, DateTimeOffset? at, string missing = "Metric.Waiting")
@@ -193,6 +238,8 @@ public sealed partial class ProcessMetric(string label, string accent = "AccentB
         _missing = missing;
         Value = number.HasValue ? ProcessMonitorViewModel.Percent(number) : ProcessMonitorViewModel.L(missing);
         Available = number.HasValue;
+        // A stale card shows no side readings: they belong to the reading that is gone.
+        if (!number.HasValue) Headline = Aside1 = Aside2 = null;
         if (History.Record(number, at))
         {
             var count = History.Count;
@@ -219,8 +266,7 @@ public sealed partial class ProcessMetric(string label, string accent = "AccentB
             LastSampleAt = History.LastSampleAt?.ToLocalTime();
             OnPropertyChanged(nameof(FirstSampleAt));
             OnPropertyChanged(nameof(LastSampleAt));
-            Summary = known == 0 ? null : LocalizationService.Current.Format("ProcessMonitor.SampleSummary",
-                known, ProcessMonitorViewModel.Percent(sum / known), ProcessMonitorViewModel.Percent(max));
+            Summarize(known, sum, max);
         }
     }
 }
@@ -232,14 +278,14 @@ public sealed partial class ProcessMetric(string label, string accent = "AccentB
 public sealed partial class ProcessHighlight(string label, string value, ProcessRow? row) : ObservableObject
 {
     [ObservableProperty] private string _label = label;
-    [ObservableProperty] private string _value = value;
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(Help))] private string _value = value;
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasRow), nameof(Icon))] private ProcessRow? _row = row;
     [ObservableProperty] private string? _name;
     [ObservableProperty] private string? _amount;
-    [ObservableProperty] private string? _explanation;
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(Help))] private string? _explanation;
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasFraction))] private double? _fraction;
     [ObservableProperty] private string? _denominator;
-    [ObservableProperty] private string? _badge;
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(Help))] private string? _badge;
     [ObservableProperty] private string _accent = "AccentBrush";
     [ObservableProperty] private string _glyph = "\uE9D9";
     /// <summary>Hardware symbol of a highlight card; when null the card shows <see cref="Glyph"/>.</summary>
@@ -250,6 +296,8 @@ public sealed partial class ProcessHighlight(string label, string value, Process
     [ObservableProperty] private string? _todo;
     [ObservableProperty] private string? _consequence;
     public bool HasRow => Row is not null;
+    /// <summary>What the compact card leaves out of its face: value, why it leads and what the badge means.</summary>
+    public string Help => string.Join(" ", new[] { Value, Explanation, Badge }.Where(text => !string.IsNullOrEmpty(text)));
     public bool HasFraction => Fraction.HasValue;
     public ImageSource? Icon => Row?.Icon;
 
@@ -323,6 +371,8 @@ public sealed partial class ProcessMonitorViewModel : ViewModelBase
     private DateTimeOffset? _gpuAt;
     private DateTimeOffset? _diskAt;
     private string? _diskName;
+    private double? _diskRead, _diskWrite, _vramUsed;
+    private DateTimeOffset? _networkAt;
     private DateTimeOffset? _previousFrame;
     private bool _hasFrame, _initialInventoryComplete, _failed, _manualReading;
     private bool _windowsRead, _hasOpenedProcessList, _showGpuHighlight;
@@ -341,10 +391,12 @@ public sealed partial class ProcessMonitorViewModel : ViewModelBase
 
     internal Func<bool> OperationsIdle { get; set; } = () => false;
     internal Action? OpenSensors { get; set; }
+    /// <summary>Processor name already known to the hardware inventory, for readings without a temperature package.</summary>
+    internal Func<string?> InventoryCpuName { get; set; } = () => null;
 
     public ICollectionView Rows { get; }
     public ProcessMetric[] Metrics { get; } = [new("Cpu", "WidgetCpuBrush", "cpu"), new("Memory", "WidgetRamBrush", "memory"),
-        new("Gpu", "WidgetGpuBrush", "gpu"), new("Disk", "WidgetDiskBrush", "drive"), new("GlobalNetwork", "AccentTextBrush", "traffic", hasPercentScale: false)];
+        new("Gpu", "WidgetGpuBrush", "gpu"), new("Disk", "WidgetDiskBrush", "drive"), new("GlobalNetwork", "WidgetNetBrush", "traffic", hasPercentScale: false)];
     public ProcessChoice[] Filters { get; } = [new("All", 0), new("Apps", 1), new("Background", 2),
         new("Windows", 3), new("Protected", 4), new("Unknown", 5)];
     public ProcessChoice[] Layouts { get; } = [new("Flat", 0), new("ByApp", 1), new("TreeView", 2)];
@@ -416,6 +468,7 @@ public sealed partial class ProcessMonitorViewModel : ViewModelBase
         if (Selected is { } selected) UpdateDetails(selected);
         UpdateGroupSummaries();
         if (!_hasFrame && _initialInventoryComplete && !_failed) Status = L("PreviousInventory");
+        ApplyCards();
         ApplyNetwork();
         OnPropertyChanged(nameof(TotalRamUsageText));
         if (Tab == 3) _ = ReloadHistoryAsync();
@@ -627,6 +680,7 @@ public sealed partial class ProcessMonitorViewModel : ViewModelBase
                 {
                     _networkRate = network.RateFrom(_networkCounters);
                     _networkCounters = network;
+                    _networkAt = frame.At;
                 }
                 if (frame.Complete) Apply(frame);
                 else
@@ -825,6 +879,7 @@ public sealed partial class ProcessMonitorViewModel : ViewModelBase
     {
         _networkCounters = null;
         _networkRate = null;
+        _networkAt = null;
         ApplyNetwork();
     }
 
@@ -843,6 +898,40 @@ public sealed partial class ProcessMonitorViewModel : ViewModelBase
             });
         network.Summary = _networkRate is { } traffic
             ? LocalizationService.Current.Format("ProcessMonitor.NetworkSend", Bytes(traffic.Sent, true)) : null;
+        network.Caption = L("Card.Received");
+        network.Footer = L("Card.NetworkLegend");
+        network.Headline = _networkRate is { } received ? Bytes(received.Received, true) : null;
+        network.Aside1 = _networkRate is { } sent ? CardText("Sent", Bytes(sent.Sent, true)) : null;
+        network.Aside2 = _networkRate is { } total ? CardText("Total", Bytes(total.Received + total.Sent, true)) : null;
+        network.ApplyTraffic(_networkRate, _networkAt);
+    }
+
+    private static string CardText(string key, string value) => LocalizationService.Current.Format("ProcessMonitor.Card." + key, value);
+
+    /// <summary>Compact secondary readings of the cards, only from data the shared engine already delivers.</summary>
+    private void ApplyCards()
+    {
+        var (cpu, memory, gpu, disk) = (Metrics[0], Metrics[1], Metrics[2], Metrics[3]);
+        cpu.Caption = _global.CpuName;
+        cpu.Aside1 = cpu.Available ? Temperature(_global.CpuTemperature.Current) : null;
+        cpu.Footer = cpu.PeakText;
+        var ram = memory.Available ? _global.Memory : null;
+        memory.Caption = L("Card.MemoryUsed");
+        memory.Headline = ram is null ? null : Bytes(ram.Total - ram.Available);
+        memory.Aside1 = ram is null ? null : Percent(ram.Load);
+        memory.Aside2 = ram is null ? null : CardText("MemoryOf", Bytes(ram.Total));
+        memory.Footer = ram is null ? memory.PeakText : CardText("MemoryFree", Bytes(ram.Available));
+        gpu.Caption = _global.GpuName;
+        gpu.Aside1 = gpu.Available ? Temperature(_global.GpuTemperature.Current) : null;
+        gpu.Aside2 = _vramUsed is { } vram ? CardText("Vram", Bytes(vram)) : null;
+        gpu.Footer = gpu.PeakText;
+        disk.Caption = _diskName;
+        disk.Aside1 = disk.Available && _diskRead is { } read ? CardText("Read", Bytes(read, true)) : null;
+        disk.Aside2 = disk.Available && _diskWrite is { } write ? CardText("Write", Bytes(write, true)) : null;
+        disk.Footer = disk.PeakText;
+
+        static string? Temperature(double? celsius) =>
+            celsius is { } value ? value.ToString("0", LocalizationService.Current.Culture) + " °C" : null;
     }
 
     private void ApplyGlobal(DateTimeOffset now)
@@ -850,7 +939,7 @@ public sealed partial class ProcessMonitorViewModel : ViewModelBase
         if (Paused && _lastSensor is null) return;
         if (_lastSensor is { } sensor)
         {
-            _global.Apply(sensor, null);
+            _global.Apply(sensor, InventoryCpuName());
             _global.Expire(now);
             var storage = FreshReadings(sensor, "Sensors.DiskActive", now, "%", 55)
                 .Where(reading => reading.Value is double value && value is >= 0 and <= 100)
@@ -859,6 +948,11 @@ public sealed partial class ProcessMonitorViewModel : ViewModelBase
             Metrics[3].SetDevice(storage?.ComponentId);
             if (storage is not null)
                 _diskName = sensor.Groups.FirstOrDefault(group => group.Id == storage.ComponentId)?.Name ?? storage.ComponentId;
+            // Rates only of the same device and the same sample as the activity shown.
+            _diskRead = Rate("Sensors.DiskRead");
+            _diskWrite = Rate("Sensors.DiskWrite");
+            double? Rate(string key) => storage is null ? null : FreshReadings(sensor, key, now, "B/s", 55)
+                .FirstOrDefault(reading => reading.ComponentId == storage.ComponentId && reading.Timestamp == storage.Timestamp)?.Value as double?;
             Metrics[3].Apply(storage?.Value as double?, _diskAt);
             var vram = FreshReadings(sensor, "Message.ReportedVRAMUsage", now, "B", 20)
                 .FirstOrDefault(reading => reading.ComponentId == _global.GpuId);
@@ -866,10 +960,12 @@ public sealed partial class ProcessMonitorViewModel : ViewModelBase
             if (used is null && _global.GpuId is { } id && sensor.ProcessGpu is { } sample && sample.At <= now &&
                 now - sample.At < TimeSpan.FromSeconds(20) && sample.AdapterDedicated.TryGetValue(id, out var bytes))
                 used = bytes;
+            _vramUsed = used;
             Metrics[2].Context = used is { } vramBytes
                 ? LocalizationService.Current.Format("ProcessMonitor.DedicatedGpuUsed", _global.GpuName, Bytes(vramBytes))
                 : _global.GpuName;
         }
+        else Metrics[3].Apply(null, null); // waits like the others, in the language of now and not of the start
         Metrics[0].Apply(_global.CpuLoad.Current, _global.CpuLoad.LastSampleAt);
         Metrics[0].Context = _global.CpuName;
         Metrics[1].Apply(_global.RamLoad.Current, _global.RamLoad.LastSampleAt);
@@ -880,6 +976,7 @@ public sealed partial class ProcessMonitorViewModel : ViewModelBase
         Metrics[1].Context = _global.Memory is { } ram
             ? LocalizationService.Current.Format("ProcessMonitor.MemoryTotals", Bytes(ram.Total - ram.Available), Bytes(ram.Available), Bytes(ram.Total)) : null;
         Metrics[3].Context = _diskName is { } name ? $"{name} · {L("DiskNote")}" : L("DiskNote");
+        ApplyCards();
         ApplyNetwork();
         OnPropertyChanged(nameof(TotalRamUsageText));
 

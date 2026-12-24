@@ -1,5 +1,5 @@
 """Multi-part OBJ (exported by Sculta) -> RGBA PNG in a fixed three-quarter view, with a z-buffer.
-usage: python shade_iso.py manifest-117.json <obj dir> <output dir>
+usage: python shade_iso.py <manifest>.json <obj dir> <output dir>
 Writes <name>-dark.png and <name>-light.png for every model of the manifest (see models_117.py)."""
 import json
 import sys
@@ -40,7 +40,8 @@ def render(parts, px, rotation, half, offset):
     depth = np.full((size, size), -1e9, np.float32)
     normal = np.zeros((size, size, 3), np.float32)
     colour = np.zeros((size, size, 3), np.float32)
-    for vertices, faces, tint in parts:
+    metal = np.zeros((size, size), bool)
+    for vertices, faces, tint, is_metal in parts:
         v = vertices @ rotation.T - offset
         normals = [newell(v[f]) for f in faces]
         shared = {}
@@ -85,6 +86,7 @@ def render(parts, px, rotation, half, offset):
             depth[ys, xs] = z
             normal[ys, xs] = nn
             colour[ys, xs] = tint
+            metal[ys, xs] = is_metal
     solid = depth > -1e8
     normal /= np.linalg.norm(normal, axis=2, keepdims=True) + 1e-9
     light = np.array([-0.45, 0.62, 0.64])
@@ -98,7 +100,11 @@ def render(parts, px, rotation, half, offset):
     occlusion = np.clip((cv2.GaussianBlur(filled, (0, 0), size*0.018) - filled)*2.6, 0, 0.42)
     height = np.linspace(1.06, 0.90, size, dtype=np.float32)[:, None]  # studio ambient falls off downwards
     lum = (0.34 + 0.72*diffuse)*(1 - occlusion)*height
-    rgb = np.clip(colour*lum[..., None] + (spec*(1 - occlusion))[..., None], 0, 1)
+    rgb = colour*lum[..., None] + (spec*(1 - occlusion))[..., None]
+    # Metal parts ("metal" in the manifest) get a diagonal brushed sheen on top of the studio light.
+    ramp = np.linspace(0, 1, size, dtype=np.float32)
+    sheen = 1 + 0.16*np.sin((ramp[None, :] + ramp[:, None])*np.pi*2.6)
+    rgb = np.clip(np.where(metal[..., None], rgb*sheen[..., None], rgb), 0, 1)
     alpha = solid.astype(np.float32)
     small = cv2.resize(np.dstack([rgb*alpha[..., None], alpha]).astype(np.float32), (px, px), interpolation=cv2.INTER_AREA)
     a = small[..., 3:]
@@ -122,9 +128,9 @@ for name, parts in manifest.items():
     low, high = everything.min(0), everything.max(0)
     offset = np.array([(low[0]+high[0])/2, (low[1]+high[1])/2, 0])
     half = max(high[0]-low[0], high[1]-low[1])/2*(1.0 if segment else 1.04)
-    px = 64 if segment else 96 if name in ("thermo", "power", "fan") else 160
+    px = 64 if segment else 96 if name in ("thermo", "power", "fan") else 360 if name.startswith("gbhero-") else 240 if name.startswith("net-") else 160
     for theme in ("dark", "light"):
-        image = render([(v, f, np.array(part[theme])) for (v, f), part in zip(meshes, parts)], px, rotation, half, offset)
+        image = render([(v, f, np.array(part[theme]), part.get("metal", False)) for (v, f), part in zip(meshes, parts)], px, rotation, half, offset)
         if segment:  # crop to the cell so WPF can stretch it edge to edge
             ys, xs = np.nonzero(image[..., 3] > 8)
             image = cv2.resize(image[ys.min():ys.max()+1, xs.min():xs.max()+1], (20, 32), interpolation=cv2.INTER_AREA)

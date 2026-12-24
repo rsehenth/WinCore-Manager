@@ -13,6 +13,7 @@ public enum HistoryType
     Privacy = 8,
     BackgroundApps = 9,
     ProcessMonitor = 10,
+    GamingBoost = 11,
 }
 
 public enum HistoryStatus

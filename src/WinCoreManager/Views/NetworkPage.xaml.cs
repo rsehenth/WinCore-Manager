@@ -39,6 +39,8 @@ public partial class NetworkPage : UserControl
             scanner.CopyText = CopyText;
             scanner.Confirm = ConfirmAction;
             scanner.LaunchUri = LaunchUri;
+            PropertyChangedEventManager.AddHandler(scanner, OnScannerPropertyChanged, nameof(NetworkScannerViewModel.CheckCommonPorts));
+            UpdateScannerColumns(scanner.CheckCommonPorts);
         }
         if (_dns is { } dns)
         {
@@ -72,6 +74,7 @@ public partial class NetworkPage : UserControl
             if (scanner.CopyText == CopyText) scanner.CopyText = null;
             if (scanner.Confirm == ConfirmAction) scanner.Confirm = null;
             if (scanner.LaunchUri == LaunchUri) scanner.LaunchUri = null;
+            PropertyChangedEventManager.RemoveHandler(scanner, OnScannerPropertyChanged, nameof(NetworkScannerViewModel.CheckCommonPorts));
         }
         if (_dns is { } dns)
         {
@@ -95,6 +98,21 @@ public partial class NetworkPage : UserControl
         _scanner = null;
         _dns = null;
         _diagnostics = null;
+    }
+
+    private void OnScannerPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (Scanner is { } scanner) UpdateScannerColumns(scanner.CheckCommonPorts);
+    }
+
+    // Services stay in the row details; the column only appears when ports are checked.
+    private void UpdateScannerColumns(bool commonPorts) =>
+        ColServices.Visibility = commonPorts ? Visibility.Visible : Visibility.Collapsed;
+
+    // In a narrow window the MAC moves out of the way; it stays in the row details, the menu and the exports.
+    private void OnDeviceGridSizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (e.WidthChanged) ColMac.Visibility = e.NewSize.Width >= 960 ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void OnDnsPropertyChanged(object? sender, PropertyChangedEventArgs e)

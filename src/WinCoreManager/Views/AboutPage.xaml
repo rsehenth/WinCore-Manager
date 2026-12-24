@@ -117,6 +117,9 @@
                         <HeaderedContentControl Style="{StaticResource Module}" Tag="{StaticResource Icon.Chart}" Header="{loc:Loc ProcessMonitor.Title}">
                             <TextBlock Text="{loc:Loc About.FeatureProcessMonitorDetails}" Style="{StaticResource ModuleText}" />
                         </HeaderedContentControl>
+                        <HeaderedContentControl Style="{StaticResource Module}" Tag="{StaticResource Icon.Gpu}" Header="{loc:Loc GamingBoost.Title}">
+                            <TextBlock Text="{loc:Loc About.FeatureGamingBoostDetails}" Style="{StaticResource ModuleText}" />
+                        </HeaderedContentControl>
                         <HeaderedContentControl Style="{StaticResource Module}" Tag="{StaticResource Icon.Sensor}" Header="{loc:Loc Widget.Title}">
                             <TextBlock Text="{loc:Loc About.FeatureWidgetDetails}" Style="{StaticResource ModuleText}" />
                         </HeaderedContentControl>

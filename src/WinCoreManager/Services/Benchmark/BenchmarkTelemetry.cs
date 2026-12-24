@@ -7,6 +7,9 @@ namespace WinCoreManager.Services.Benchmark;
 public sealed record TelemetrySample(DateTimeOffset At, double? CpuLoad, double? CpuClock, double? CpuTemp,
     double? GpuLoad, double? GpuClock, double? GpuTemp, double? GpuPower, double? GpuMemoryUsed)
 {
+    public double? MemoryLoad { get; init; }
+    public double? MemoryAvailable { get; init; }
+
     public static TelemetrySample Empty(DateTimeOffset at) => new(at, null, null, null, null, null, null, null, null);
 }
 
@@ -26,6 +29,7 @@ public static class BenchmarkTelemetry
     public static TelemetrySample FromGroups(DateTimeOffset at, IReadOnlyList<SensorGroup> groups)
     {
         var cpu = groups.FirstOrDefault(g => g.Id == "cpu/system");
+        var memory = groups.FirstOrDefault(g => g.Id == "ram");
         var cpuTemp = groups.Where(g => g.Id.StartsWith("cpu/temperature", StringComparison.Ordinal))
             .SelectMany(g => g.Readings)
             .Where(r => r.State == ReadingState.Available && r.Unit == "°C" &&
@@ -49,7 +53,11 @@ public static class BenchmarkTelemetry
             Number(gpuReadings.FirstOrDefault(r => r.Unit == "MHz" && r.Label == coreClock)),
             gpuTemp,
             Number(gpuReadings.FirstOrDefault(r => r.Unit == "W")),
-            gpuReadings.FirstOrDefault(r => r.Unit == "B")?.Value is ulong used ? used : null);
+            gpuReadings.FirstOrDefault(r => r.Unit == "B")?.Value is ulong used ? used : null)
+        {
+            MemoryLoad = Number(memory?.Readings.FirstOrDefault(r => r.Unit == "%")),
+            MemoryAvailable = Number(memory?.Readings.FirstOrDefault(r => r.Unit == "B")),
+        };
     }
 
     private static double? Number(HardwareReading? reading)

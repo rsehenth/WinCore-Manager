@@ -5,6 +5,8 @@ using System.Windows.Interop;
 namespace WinCoreManager.Services;
 
 internal readonly record struct ScreenPosition(int X, int Y);
+/// <summary>A monitor: its whole area in physical pixels, its device name and whether it is the primary one.</summary>
+internal sealed record ScreenDescription(string Name, ScreenArea Area, bool Primary);
 internal readonly record struct ScreenArea(int Left, int Top, int Right, int Bottom)
 {
     internal int Width => Right - Left;
@@ -98,6 +100,32 @@ internal static partial class WindowPlacement
             rectangle.Right >= bounds.Right && rectangle.Bottom >= bounds.Bottom;
     }
 
+    internal static unsafe IReadOnlyList<ScreenDescription> Monitors()
+    {
+        var found = new List<ScreenDescription>();
+        _ = EnumDisplayMonitors(0, 0, (monitor, _, _, _) =>
+        {
+            if (Describe(monitor) is { } screen) found.Add(screen);
+            return true;
+        }, 0);
+        return found;
+    }
+
+    /// <summary>The monitor of a window, or the primary one.</summary>
+    internal static ScreenDescription MonitorOf(nint window) =>
+        Describe(window == 0 ? MonitorFromPoint(default, 1) : MonitorFromWindow(window, Nearest)) ??
+        new("", new(0, 0, (int)SystemParameters.PrimaryScreenWidth, (int)SystemParameters.PrimaryScreenHeight), true);
+
+    internal static ScreenArea? Bounds(nint window) => GetWindowRect(window, out var rectangle) ? rectangle : null;
+
+    internal static void KeepOnTop(nint window) => _ = SetWindowPos(window, -1, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010);
+
+    private static unsafe ScreenDescription? Describe(nint monitor)
+    {
+        var info = new MonitorInfoEx { Size = (uint)sizeof(MonitorInfoEx) };
+        return monitor != 0 && GetMonitorInfoEx(monitor, ref info) ? new(new string(info.Device), info.Monitor, (info.Flags & 1) != 0) : null;
+    }
+
     private static nint Handle(Window window) => new WindowInteropHelper(window).Handle;
 
     private static bool TryGetMonitor(nint monitor, out MonitorInfo info)
@@ -106,11 +134,30 @@ internal static partial class WindowPlacement
         return monitor != 0 && GetMonitorInfo(monitor, ref info);
     }
 
-    private static void Move(nint window, ScreenPosition position) =>
+    internal static void Move(nint window, ScreenPosition position) =>
         _ = SetWindowPos(window, 0, position.X, position.Y, 0, 0, MoveWithoutActivation);
 
     [StructLayout(LayoutKind.Sequential)]
     private struct MonitorInfo { internal uint Size; internal ScreenArea Monitor, Work; internal uint Flags; }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private unsafe struct MonitorInfoEx
+    {
+        internal uint Size;
+        internal ScreenArea Monitor, Work;
+        internal uint Flags;
+        internal fixed char Device[32];
+    }
+
+    private delegate bool MonitorFound(nint monitor, nint context, nint area, nint data);
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool EnumDisplayMonitors(nint context, nint clip, MonitorFound found, nint data);
+
+    [LibraryImport("user32.dll", EntryPoint = "GetMonitorInfoW")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool GetMonitorInfoEx(nint monitor, ref MonitorInfoEx info);
 
     [StructLayout(LayoutKind.Sequential)]
     private struct FlashInfo

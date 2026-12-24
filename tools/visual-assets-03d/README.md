@@ -106,3 +106,34 @@ intermediates are not versioned.
 | `seg-lit`, `seg-off`, `seg-warn`, `seg-crit` | cells of the segmented meter |
 
 Full White, Full Black and High Contrast keep the static flat icons and brush-drawn meters.
+
+## Step 01 (1.1.8) Network and Internet empty states
+
+`models_118.py` writes the `.sculta` parts and `manifest-118.json` of three illustrations (`net-scan`, `net-dns`, `net-diag`).
+Evaluate every part with `sculta eval --strict --scene --out <part>.obj < <part>.sculta`, then run `shade_iso.py` as above (240 px)
+and copy the PNGs to `src/WinCoreManager/Assets/Visual/`. Theme keys: `NetworkArt.scan`, `.dns` and `.diagnostics`
+(empty in Full White, Full Black and High Contrast).
+
+## Step 03 (1.1.8) Process Monitor and Benchmark hardware
+
+`models_119.py` redraws `cpu`, `gpu`, `ram` and `disk` with fewer, bigger features (they are shown at 28-52 px) and adds
+`network` (RJ45 plug) and `io` (two-way transfer). It writes the `.sculta` parts and `manifest-119.json`. Render every
+part with `node render.mjs <part>.sculta <obj>/<part> 256`, then run `python shade_iso.py manifest-119.json <obj> <png>`
+(a part with `"metal": true` gets the brushed sheen). Copy the outputs to `src/WinCoreManager/Assets/Visual/` with the
+`sensor-` prefix; they replace the Step 04 files of the same name, so the Sensors cards use them too. `board` and the
+reading icons still come from `models_117.py`: do not copy its `cpu`, `gpu`, `ram` and `disk` over these.
+
+Theme keys: `HardwareArt.cpu`, `.memory`, `.gpu`, `.drive`, `.traffic` and `.io`, drawn by `HardwareGlyph`. Full White,
+Full Black and High Contrast leave them empty, and the vector symbol is drawn instead.
+
+## Step 04D (1.1.8) Gaming Boost
+
+`models_120.py` draws the original Gaming Boost art: an asymmetric game controller without logo, letters or brand
+colors, and the hero illustrations. Copy it and `models_119.py` to a work folder, run it, render each `.sculta`
+piece with `render.mjs`, then:
+
+- `python shade_iso.py manifest-120.json <obj folder> <png folder>` for the tilted page art
+  (`gb-*` and `gbhero-*`, copied to `Assets/Visual/gaming-*`);
+- `python compose_gaming.py <work folder> <obj folder> ../../src/WinCoreManager/Assets/Visual ../../src/WinCoreManager/Assets/Icons/gaming_boost.png`
+  for the animated menu icon: top view shaded by `shade.py`, three layers (`gaming-pad`, `gaming-sticks`,
+  `gaming-buttons`) in one frame, plus the static rest pose.

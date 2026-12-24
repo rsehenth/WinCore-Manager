@@ -8,6 +8,8 @@ public sealed class TileGrid : Panel
 {
     public double MinItemWidth { get; set; } = 240;
     public bool FillLastRow { get; set; }
+    /// <summary>Com uma coluna a menos quando sobraria um único item na última linha (5 itens: 3 + 2 em vez de 4 + 1).</summary>
+    public bool NoOrphan { get; set; }
     /// <summary>Cada item entra na coluna mais baixa, sem o vão das linhas de alturas diferentes.</summary>
     public bool Masonry { get; set; }
 
@@ -43,6 +45,7 @@ public sealed class TileGrid : Panel
         var visible = InternalChildren.Cast<UIElement>().Count(child => child.Visibility != Visibility.Collapsed);
         var columns = Math.Clamp((int)(width / MinItemWidth), 1, Math.Max(1, visible));
         // 4 itens em 3 colunas deixariam um sozinho: prefira 2 x 2.
+        if (NoOrphan && columns > 2 && visible % columns == 1) return columns - 1;
         return visible == 4 && columns == 3 ? 2 : columns;
     }
 

@@ -326,6 +326,10 @@ internal static class ProcessNative
     [DllImport("kernel32.dll", SetLastError = true)]
     internal static extern bool IsProcessInJob(SafeProcessHandle process, nint job, [MarshalAs(UnmanagedType.Bool)] out bool inJob);
     [DllImport("kernel32.dll", SetLastError = true)]
+    internal static extern uint GetPriorityClass(SafeProcessHandle process);
+    [DllImport("kernel32.dll", SetLastError = true)]
+    internal static extern bool SetPriorityClass(SafeProcessHandle process, uint priority);
+    [DllImport("kernel32.dll", SetLastError = true)]
     internal static extern bool TerminateProcess(SafeProcessHandle process, uint code);
     [DllImport("advapi32.dll", SetLastError = true)]
     private static extern bool OpenProcessToken(SafeProcessHandle process, uint rights, out SafeAccessTokenHandle token);

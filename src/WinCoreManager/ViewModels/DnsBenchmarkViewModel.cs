@@ -179,6 +179,8 @@ public sealed partial class DnsBenchmarkViewModel : ViewModelBase
     [ObservableProperty] private bool _hasRecommendedServers;
     [ObservableProperty] private int _testedProviderCount;
     [ObservableProperty] private int _evaluatedCandidateCount;
+    [ObservableProperty] private int _respondedCount;
+    [ObservableProperty] private int _unresponsiveCount;
     [ObservableProperty] private int _eligibleProviderCount;
     [ObservableProperty] private string _recommendedListNoteText = string.Empty;
 
@@ -948,8 +950,9 @@ public sealed partial class DnsBenchmarkViewModel : ViewModelBase
         var eligible = DnsOfficialPairs.SelectRecommendations(result, RecommendedFamily, int.MaxValue);
         EligibleProviderCount = eligible.Select(pair => pair.ProfileName).Distinct(StringComparer.OrdinalIgnoreCase).Count();
         var shown = DnsOfficialPairs.SelectRecommendations(result, RecommendedFamily, 5);
+        var slowestMs = shown.Select(pair => pair.Preferred.Overall.MedianMs ?? 0).DefaultIfEmpty().Max();
         foreach (var pair in shown)
-            RecommendedServers.Add(new DnsRecommendedServerOption(pair));
+            RecommendedServers.Add(new DnsRecommendedServerOption(pair, slowestMs));
         HasRecommendedServers = RecommendedServers.Count > 0;
 
         var interrupted = result.State is not (DnsBenchmarkState.Completed or DnsBenchmarkState.Partial);
@@ -1246,8 +1249,17 @@ public sealed partial class DnsBenchmarkViewModel : ViewModelBase
         ApplyRowView();
     }
 
+    // Live tally of the run: a candidate counts only after it left Pending.
+    private void UpdateResponseCounts()
+    {
+        var measured = _allRows.Where(row => row.State != DnsCandidateState.Pending && row.Result.Overall.Executed > 0).ToArray();
+        RespondedCount = measured.Count(row => row.Result.Overall.Successful > 0);
+        UnresponsiveCount = measured.Length - RespondedCount;
+    }
+
     internal void ApplyRowView()
     {
+        UpdateResponseCounts();
         var group = ShowAllCandidates ? null : SelectedRankGroup?.Group;
         var members = group?.Ordered.Select(item => item.Candidate.Key).ToHashSet(StringComparer.Ordinal);
         var comparable = group is not null && _activePlan is { } plan
@@ -1303,7 +1315,9 @@ public sealed partial class DnsBenchmarkViewModel : ViewModelBase
             _ => Order(query, r => r.SortRank, Comparer<int>.Default).ThenBy(r => r.SortMedian),
         };
 
-        Rows.ReplaceAll(ordered.ToArray());
+        // Same rows in the same order: each row notifies its own values, so a reset would only rebuild the table.
+        var next = ordered.ToArray();
+        if (!next.SequenceEqual(Rows)) Rows.ReplaceAll(next);
     }
 
     private IOrderedEnumerable<DnsCandidateRow> Order<TKey>(IEnumerable<DnsCandidateRow> source,

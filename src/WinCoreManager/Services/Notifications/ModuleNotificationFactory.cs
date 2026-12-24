@@ -1191,4 +1191,21 @@ internal static class ModuleNotificationFactory
             AlreadyPlayedSound: alreadyPlayedSound,
             SuppressNative: suppressNative);
     }
+
+    // ------------------------------------------------------------------ Gaming Boost
+    /// <summary>The end of a game session, or a session of an earlier run that still has to be recovered.</summary>
+    internal static OperationNotificationRequest ForGamingSession(string operationId, GamingBoost.SessionState state)
+    {
+        var (name, outcome) = state switch
+        {
+            GamingBoost.SessionState.Finished => ("Finished", NotificationOutcome.Success),
+            GamingBoost.SessionState.Failed => ("Failed", NotificationOutcome.Failure),
+            GamingBoost.SessionState.RecoveryNeeded => ("Recovery", NotificationOutcome.Failure),
+            _ => ("Warnings", NotificationOutcome.Partial),
+        };
+        var title = new NotificationText($"Notification.GamingSession.Title{name}");
+        var summary = new NotificationText($"Notification.GamingSession.Summary{name}");
+        return new OperationNotificationRequest(operationId, NotificationModule.GamingBoost, NotificationOperationKind.GamingBoostChange, outcome,
+            title, summary, title, summary, new NotificationTarget(NotificationModule.GamingBoost, FallbackHistoryType: HistoryType.GamingBoost));
+    }
 }

@@ -98,6 +98,8 @@ internal static class DiagnosticText
     }
 }
 
+public sealed record DiagnosticFindingRow(string Tone, string SeverityText, string Text);
+
 public sealed class DiagnosticCheckRow : ObservableObject
 {
     private readonly LocalizationService _localization = LocalizationService.Current;

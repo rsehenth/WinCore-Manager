@@ -199,8 +199,9 @@ public sealed partial class DnsRankGroupOption : ObservableObject
 
 public sealed class DnsRecommendedServerOption
 {
-    internal DnsRecommendedServerOption(DnsOfficialPairs.RecommendedPair pair)
+    internal DnsRecommendedServerOption(DnsOfficialPairs.RecommendedPair pair, double slowestMs = 0)
     {
+        LatencyFraction = slowestMs > 0 && pair.Preferred.Overall.MedianMs is { } median ? median / slowestMs : 0;
         var loc = LocalizationService.Current;
         var culture = loc.Culture;
         ProviderName = pair.ProfileName;
@@ -224,6 +225,8 @@ public sealed class DnsRecommendedServerOption
     public string PreferredCopyName { get; }
     public string AlternateCopyName { get; }
     public string LatencyText { get; }
+    /// <summary>Median latency relative to the slowest option listed (0..1).</summary>
+    public double LatencyFraction { get; }
     public string ReliabilityText { get; }
     public string FilteringText { get; }
     public bool IsBestInCategory { get; }

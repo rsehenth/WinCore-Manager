@@ -664,11 +664,13 @@ public sealed class BenchmarkViewModelTests : IDisposable
         var first = vm.Run(BenchmarkKind.Cpu);
         await Task.Delay(100);
         Assert.True(vm.IsBusy);
+        Assert.Equal("cpu", vm.RunningComponent); // the card marked as running
         await vm.Run(BenchmarkKind.Memory);
         Assert.Equal(BenchmarkViewModel.L("Benchmark.Busy"), vm.Message);
         vm.CancelCommand.Execute(null);
         await first;
         Assert.False(vm.IsBusy);
+        Assert.Equal("", vm.RunningComponent);
         Assert.Equal(BenchmarkOutcome.Cancelled, Assert.Single(vm.Runs).Outcome);
     }
 
@@ -757,7 +759,7 @@ public sealed class BenchmarkViewModelTests : IDisposable
     [Theory]
     [InlineData("pt-BR")]
     [InlineData("en-US")]
-    public void Every_phase_and_dynamic_text_is_translated(string language)
+    public Task Every_phase_and_dynamic_text_is_translated(string language) => WpfTestThread.Run(() =>
     {
         var previous = LocalizationService.Current.CultureName;
         LocalizationService.Current.Apply(language);
@@ -783,5 +785,6 @@ public sealed class BenchmarkViewModelTests : IDisposable
                 o => Assert.DoesNotContain("Benchmark.", o.ToString()));
         }
         finally { LocalizationService.Current.Apply(previous); }
-    }
+        return Task.CompletedTask;
+    });
 }

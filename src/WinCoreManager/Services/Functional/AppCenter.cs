@@ -72,7 +72,7 @@ internal static class AppCenterCatalog
         ["docker"] = "Docker.DockerDesktop",
         ["openbot"] = "SynthetifyLabs.OpenBot",
         ["windirstat"] = "WinDirStat.WinDirStat",
-        ["marktext"] = "MarkText.MarkText",
+        ["argus"] = "Ray-lea.Argus",
         ["nodejs"] = "OpenJS.NodeJS.LTS",
         ["git"] = "Git.Git",
         ["vscode"] = "Microsoft.VisualStudioCode",
@@ -92,6 +92,7 @@ internal static class AppCenterCatalog
         ["libreoffice"] = "TheDocumentFoundation.LibreOffice",
         ["cpuz"] = "CPUID.CPU-Z",
         ["appflowy"] = "AppFlowy.AppFlowy",
+        ["affine"] = "ToEverything.AFFiNE",
     };
 
     private const string LegacyVcId = "Microsoft.VCRedist.2015+.x64";

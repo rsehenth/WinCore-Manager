@@ -701,7 +701,9 @@ public sealed partial class NetworkScannerViewModel : ViewModelBase
                 "Tags" => Order(query, row => row.TagsText, comparer),
                 _ => OrderByIp(query),
             };
-            Rows.ReplaceAll(ordered.ToArray());
+            // Same rows in the same order: each row notifies its own values, so a reset would only rebuild the table.
+            var next = ordered.ToArray();
+            if (!next.SequenceEqual(Rows)) Rows.ReplaceAll(next);
         }
         OnPropertyChanged(nameof(ShowEmpty));
     }
