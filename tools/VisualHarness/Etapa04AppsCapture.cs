@@ -21,10 +21,10 @@ internal static partial class Program
         if (!view.IsVisible) throw new InvalidOperationException("App Center is not visible.");
 
         var catalog = (ListBox)view.FindName("CatalogApps")!;
-        var targetIds = new[] { "markdown-core", "argus", "arke", "prism" };
+        var targetIds = new[] { "markdown-core", "argus", "arke", "prism", "rustyrar", "affine" };
         var allCount = hub.CatalogCards.Count;
         var hasMarkText = hub.CatalogCards.Any(c => c.Key == "marktext");
-        if (allCount != 91) throw new InvalidOperationException($"Expected 91 apps, got {allCount}.");
+        if (allCount != 93) throw new InvalidOperationException($"Expected 93 apps, got {allCount}.");
         if (hasMarkText) throw new InvalidOperationException("MarkText is still present in the catalog.");
 
         var iconRows = new List<string>();
@@ -34,6 +34,8 @@ internal static partial class Program
             (AppCategory.Productivity, "markdown-core", "productivity-markdown-core"),
             (AppCategory.Utilities, "argus", "utilities-argus-arke"),
             (AppCategory.Media, "prism", "media-prism"),
+            (AppCategory.Productivity, "affine", "productivity-affine"),
+            (AppCategory.Utilities, "rustyrar", "utilities-rustyrar"),
         };
 
         foreach (var (category, appId, slug) in targets)
@@ -52,7 +54,7 @@ internal static partial class Program
             sv.ScrollToBottom();
             await Settle(250);
 
-            if (category == AppCategory.Productivity)
+            if (appId is "markdown-core" or "affine" or "rustyrar")
             {
                 catalog.ScrollIntoView(item);
                 await Settle(250);
@@ -64,7 +66,7 @@ internal static partial class Program
             }
         }
 
-        // Capture a clean search result check for each of the four new apps on dark/light when requested
+        // Capture a clean search result check for each new app on dark/light when requested
         hub.SelectedCategory = AppCategory.All;
         hub.SelectedFilter = AppHubFilter.All;
         await Settle(300);
@@ -83,7 +85,7 @@ internal static partial class Program
 
         if (Args.ContainsKey("search-check"))
         {
-            foreach (var (query, slug) in new[] { ("Markdown Core", "search-markdown-core"), ("Argus", "search-argus"), ("Arke", "search-arke"), ("Prism Download Manager", "search-prism") })
+            foreach (var (query, slug) in new[] { ("Markdown Core", "search-markdown-core"), ("Argus", "search-argus"), ("Arke", "search-arke"), ("Prism Download Manager", "search-prism"), ("RustyRAR", "search-rustyrar"), ("AFFiNE", "search-affine") })
             {
                 hub.SearchText = query;
                 await hub.SearchTask;
