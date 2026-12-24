@@ -56,7 +56,8 @@ public sealed class FrameMetricsTests
         Assert.Equal((1, 7, 90), (stream.Invalid, stream.Live.Count, Math.Round(stream.Live.Milliseconds, 3)));
         Assert.Equal(1, FrameMetrics.From(stream.Frames, stream.Invalid)!.Gaps);
         Assert.Equal(90 / 7d, stream.RecentFrameTime(1)!.Value, 3);
-        Assert.Null(stream.RecentFrameTime(3));
+        Assert.NotNull(stream.RecentFrameTime(3)); // the real helper delivers frames more than two seconds late
+        Assert.Null(stream.RecentFrameTime(5));
 
         parser = new(42, 0, 1000);
         Read("Application,ProcessID,Something");

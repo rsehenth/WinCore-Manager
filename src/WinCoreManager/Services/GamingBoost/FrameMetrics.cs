@@ -52,10 +52,16 @@ internal sealed class FrameStream(ulong swapChain, string runtime)
         _judged -= old;
     }
 
-    /// <summary>Mean frame time of the latest second of frames, or null when none arrived in the last two seconds.</summary>
+    /// <summary>
+    /// Seconds without a new frame after which an image counts as no longer drawn. Windows and PresentMon hand frames over about once per
+    /// second and more than two seconds late, so a shorter limit makes the numbers of a running game blink.
+    /// </summary>
+    internal const double Stale = 4;
+
+    /// <summary>Mean frame time of the latest second of frames, or null when the image is no longer drawn.</summary>
     internal double? RecentFrameTime(double now)
     {
-        if (Frames.Count == 0 || Frames[^1].Time < now - 2) return null;
+        if (Frames.Count == 0 || Frames[^1].Time < now - Stale) return null;
         double sum = 0;
         var count = 0;
         for (var index = Frames.Count - 1; index >= 0 && Frames[index].Time >= Frames[^1].Time - 1; index--, count++) sum += Frames[index].FrameTime;
@@ -90,7 +96,7 @@ internal sealed class FrameParser(int pid, long begin, long frequency)
         var fresh = false;
         foreach (var stream in Streams.Values)
         {
-            var drawn = stream.Frames.Count > 0 && stream.Frames[^1].Time >= now - 2;
+            var drawn = stream.Frames.Count > 0 && stream.Frames[^1].Time >= now - FrameStream.Stale;
             if (shown is null || (drawn, stream.Live.Count).CompareTo((fresh, shown.Live.Count)) > 0) (shown, fresh) = (stream, drawn);
         }
         return shown;
