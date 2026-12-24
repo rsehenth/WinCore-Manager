@@ -205,6 +205,8 @@ public sealed class GameLibraryTests : IDisposable
 
     [Theory]
     [InlineData("{", "NotJson")]
+    [InlineData("""{"format":"wincore-game-profile","version":1,"name":"\ud800","game":{"name":"G","store":"steam"},"options":{}}""", "NotJson")]
+    [InlineData("""{"format":"wincore-game-profile","version":1,"name":"P","\ud800":1,"game":{"name":"G","store":"steam"},"options":{}}""", "NotJson")]
     [InlineData("[]", "NotProfile")]
     [InlineData("""{"format":"other","version":1}""", "NotProfile")]
     [InlineData("""{"format":"wincore-game-profile","version":3}""", "Newer")]

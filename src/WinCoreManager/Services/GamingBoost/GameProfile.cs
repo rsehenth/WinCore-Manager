@@ -142,6 +142,13 @@ internal static class ProfileFile
     /// <summary>Accepts only known fields with allowed values. Anything else is refused or, for unknown fields, reported and dropped.</summary>
     internal static ImportedProfile Parse(string text)
     {
+        // Valid JSON can still hold escapes that are no text, such as half of a surrogate pair; .NET reports them only when they are read.
+        try { return ParseFields(text); }
+        catch (InvalidOperationException) { throw new ProfileFormatException("GamingBoost.Import.Error.NotJson"); }
+    }
+
+    private static ImportedProfile ParseFields(string text)
+    {
         JsonDocument document;
         try { document = JsonDocument.Parse(text, new() { MaxDepth = 8, AllowDuplicateProperties = false }); }
         catch (JsonException) { throw new ProfileFormatException("GamingBoost.Import.Error.NotJson"); }
