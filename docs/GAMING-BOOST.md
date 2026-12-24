@@ -31,7 +31,7 @@ Game Mode, the graphics card per game and the Windows power mode have no documen
 
 A capture measures the frames the game of a running session presents. The user starts and stops it; apart from [live monitoring](#live-monitoring), nothing is measured at any other time. WinCore Manager runs the console application of [PresentMon](https://github.com/GameTechDev/PresentMon) 2.6.1 (Intel, MIT), which reads the frame events that Windows itself publishes (ETW). It loads nothing into the game, installs no driver or service, and records no image, sound or input. PresentMon ends with the measurement.
 
-Windows lets only administrators and members of *Performance Log Users* read those events. For anyone else, Windows asks for approval when a capture or live monitoring starts. The approved process measures the one process it was asked for, talks only to the WinCore Manager that started it, and ends with the measurement, at the latest after 12 hours. The file `Components\PresentMon\PresentMon.exe` is checked against its known SHA-256 every time, and is refused when it differs.
+Windows lets only administrators and members of *Performance Log Users* read those events. For anyone else, Windows asks for approval when a capture or live monitoring starts. In both cases a second WinCore Manager process runs PresentMon. It measures the one process it was asked for, talks only to the WinCore Manager that started it, and ends with the measurement, at the latest after 12 hours. When WinCore Manager closes, crashes or is killed, that process ends PresentMon and its trace. Only the process WinCore Manager started and the trace with its own name are touched, so PresentMon used by other programs goes on. The file `Components\PresentMon\PresentMon.exe` is checked against its known SHA-256 every time, and is refused when it differs.
 
 Frames are matched by process number and creation time, so a program that later gets the same number is never mixed in. When the game draws in another process than the one the session follows, the user can choose the program. When a process draws several images (swap chains), each one is kept apart, the one with the most frames is used, and the user can choose another one right after the capture.
 
@@ -133,7 +133,7 @@ A profile can be exported to a JSON file and imported on another PC. The file ha
 | Field | Rule |
 | --- | --- |
 | `format`, `version` | `wincore-game-profile`; `1`, or `2` when the file carries overlay settings. A higher version is refused with a request to update |
-| `overlay` | Optional, version 2 only: the overlay of the profile. The monitor and "measure in every session" stay on the PC that exported it. Unknown or out of range values fall back to the preset |
+| `overlay` | Optional, version 2 only: the overlay of the profile. The monitor and "Monitor performance during the session" stay on the PC that exported it. Unknown or out of range values fall back to the preset |
 | `name` | Required, up to 80 characters |
 | `game.name`, `game.store` | Required. `store` is `steam`, `gog`, `epic`, `manual` or `unknown` |
 | `game.storeId`, `game.executable` | Optional. The identifier must have the format of its store; the executable is a file name without a folder |

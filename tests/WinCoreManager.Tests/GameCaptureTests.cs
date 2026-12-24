@@ -138,6 +138,29 @@ public sealed class GameCaptureTests : IDisposable
         Assert.Equal(0, await worker);
     }
 
+    [Fact]
+    public async Task Worker_ends_the_helper_when_wincore_disappears()
+    {
+        using var self = Process.GetCurrentProcess();
+        var created = $"{self.StartTime.ToFileTimeUtc()}";
+        var name = $"WinCoreManager-{Guid.NewGuid():N}";
+        Task<int> worker;
+        // Closing both pipes is what Windows does when WinCore is killed. The stand-in would run for a minute and writes nothing.
+        await using (var pipe = new NamedPipeServerStream(name, PipeDirection.In, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous))
+        await using (var control = new NamedPipeServerStream(name + "-ctl", PipeDirection.Out, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous))
+        {
+            worker = PresentMonSource.ServeWorkerCoreAsync(["--capture-worker", $"{self.Id}", created, name, $"{self.Id}", created, "30"],
+                () => new(Path.Combine(Environment.SystemDirectory, "waitfor.exe"), "/t 60 WinCoreWorkerTest" + Environment.ProcessId));
+            await pipe.WaitForConnectionAsync().WaitAsync(TimeSpan.FromSeconds(10));
+            await control.WaitForConnectionAsync().WaitAsync(TimeSpan.FromSeconds(10));
+            await control.WriteAsync(new byte[] { 1 });
+            using var reader = new StreamReader(pipe, leaveOpen: true);
+            Assert.Equal("#started", await reader.ReadLineAsync().WaitAsync(TimeSpan.FromSeconds(10)));
+        }
+        // It returns only after the output of the stand-in ended, so the process is gone.
+        Assert.Equal(1, await worker.WaitAsync(TimeSpan.FromSeconds(20)));
+    }
+
     // ------------------------------------------------------------------ capture
 
     [Fact]

@@ -126,7 +126,12 @@ public partial class MainWindow : Window
                 var picker = new Microsoft.Win32.SaveFileDialog { Title = loc["GamingBoost.Export"], Filter = $"{extension[1..].ToUpperInvariant()} (*{extension})|*{extension}", FileName = name, AddExtension = true, DefaultExt = extension };
                 return picker.ShowDialog(this) == true ? picker.FileName : null;
             };
-            Loaded += (_, _) => gamingBoost.AnnounceInterruptedSession();
+            Loaded += (_, _) =>
+            {
+                gamingBoost.AnnounceInterruptedSession();
+                // Nothing is measured yet: a capture trace can only be a leftover of a WinCore that was killed together with its helper.
+                _ = Task.Run(Services.GamingBoost.PresentMonSource.StopTrace);
+            };
         }
         if (viewModel.Privacy is { } privacy)
         {

@@ -67,8 +67,9 @@ internal interface IFrameSource
 
 /// <summary>
 /// Runs the PresentMon console for one capture or one spell of live monitoring and nothing longer. Windows lets administrators and members of
-/// "Performance Log Users" read frame events; for anyone else a WinCore process with administrator rights lives as long
-/// as the measurement and relays the output through a pipe only the two processes can use.
+/// "Performance Log Users" read frame events; anyone else is asked for approval. Either way a second WinCore process lives as long as the
+/// measurement and relays the output through a pipe only the two processes can use. PresentMon does not end when WinCore Manager is
+/// killed; that second process notices the closed pipe and ends PresentMon and its trace.
 /// </summary>
 internal sealed class PresentMonSource : IFrameSource
 {
@@ -79,19 +80,21 @@ internal sealed class PresentMonSource : IFrameSource
     internal string Sha256 { get; init; } = PresentMonComponent.Sha256;
     /// <summary>Replaces the program and its arguments, after the component was checked.</summary>
     internal Func<ProcessStartInfo>? Program { get; init; }
-    internal Func<bool> MayTrace { get; init; } = () =>
+    internal Func<bool> MayTrace { get; init; } = MayTraceEvents;
+    public bool NeedsApproval => !MayTrace();
+
+    private static bool MayTraceEvents()
     {
         if (Environment.IsPrivilegedProcess) return true;
         using var identity = WindowsIdentity.GetCurrent();
         return new WindowsPrincipal(identity).IsInRole(new SecurityIdentifier(WellKnownSidType.BuiltinPerformanceLoggingUsersSid, null));
-    };
-
-    public bool NeedsApproval => !MayTrace();
+    }
 
     public async Task<FrameSourceResult> RunAsync(ProcessIdentity target, TimeSpan limit, FrameBytes receive, Action started, CancellationToken stop)
     {
         var seconds = (int)Math.Ceiling(limit.TotalSeconds);
-        if (NeedsApproval) return await RunElevatedAsync(target, seconds, receive, started, stop).ConfigureAwait(false);
+        if (NeedsApproval || (Program is null && ElevatedMaintenanceRunner.CanUseWinCoreWorker()))
+            return await RunWorkerAsync(target, seconds, receive, started, stop).ConfigureAwait(false);
         using var component = PresentMonComponent.Open(Component, Sha256);
         var (code, messages) = await ExecuteAsync(Program?.Invoke() ?? Start(Component, target.Pid, seconds),
             (bytes, _) => { receive(bytes.Span); return ValueTask.CompletedTask; }, started, stop).ConfigureAwait(false);
@@ -181,9 +184,9 @@ internal sealed class PresentMonSource : IFrameSource
         StopTrace();
     }
 
-    // ------------------------------------------------------------------ with approval
+    // ------------------------------------------------------------------ through the second process
 
-    private static async Task<FrameSourceResult> RunElevatedAsync(ProcessIdentity target, int seconds, FrameBytes receive, Action started, CancellationToken stop)
+    private async Task<FrameSourceResult> RunWorkerAsync(ProcessIdentity target, int seconds, FrameBytes receive, Action started, CancellationToken stop)
     {
         if (!ElevatedMaintenanceRunner.CanUseWinCoreWorker()) throw new GamingBoostException("GamingBoost.Capture.Reason.NoWorker");
         var name = $"{PipePrefix}{Guid.NewGuid():N}";
@@ -193,7 +196,8 @@ internal sealed class PresentMonSource : IFrameSource
         var info = new ProcessStartInfo(Environment.ProcessPath!,
         [
             WorkerOption, Text(self.Id), Text(self.StartTime.ToFileTimeUtc()), name, Text(target.Pid), Text(target.Created), Text(seconds),
-        ]) { Verb = "runas", UseShellExecute = true, WindowStyle = ProcessWindowStyle.Hidden, WorkingDirectory = Environment.SystemDirectory };
+        ]) { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = Environment.SystemDirectory };
+        if (NeedsApproval) (info.UseShellExecute, info.Verb, info.WindowStyle) = (true, "runas", ProcessWindowStyle.Hidden);
         Process? launched;
         var launch = Task.Run(() => Process.Start(info), CancellationToken.None);
         try { launched = await launch.WaitAsync(TimeSpan.FromMinutes(2), stop).ConfigureAwait(false); }
@@ -233,7 +237,7 @@ internal sealed class PresentMonSource : IFrameSource
         }
         catch (Exception error) when (error is IOException or OperationCanceledException)
         {
-            DiagnosticTrace.Operation("gamingboost.capture.relay", error, "the elevated helper stopped answering");
+            DiagnosticTrace.Operation("gamingboost.capture.relay", error, "the helper stopped answering");
         }
         finally
         {
@@ -242,7 +246,9 @@ internal sealed class PresentMonSource : IFrameSource
             await watch.ConfigureAwait(false);
         }
         if (messages.Contains("GamingBoost.Capture.Reason.Component")) throw new GamingBoostException("GamingBoost.Capture.Reason.Component");
-        return code is { } final ? Result(final, messages) : new(FrameSourceOutcome.Failed, Detail: "the elevated helper ended without a result");
+        if (code is { } final) return Result(final, messages);
+        StopTrace(); // the second process was killed; ends PresentMon too when this process may do it
+        return new(FrameSourceOutcome.Failed, Detail: "the helper ended without a result");
 
         // What is still in the pipe when the helper ends gets a moment to arrive.
         async Task WatchExitAsync()
@@ -259,8 +265,8 @@ internal sealed class PresentMonSource : IFrameSource
 
     private static string Text(long value) => value.ToString(CultureInfo.InvariantCulture);
 
-    /// <summary>The elevated side. It accepts one process to measure from the WinCore process that started it, and nothing else.</summary>
-    internal static Task<int> ServeWorkerAsync(string[] args) => Environment.IsPrivilegedProcess ? ServeWorkerCoreAsync(args, null) : Task.FromResult(1);
+    /// <summary>The side of the second process. It accepts one process to measure from the WinCore process that started it, and nothing else.</summary>
+    internal static Task<int> ServeWorkerAsync(string[] args) => MayTraceEvents() ? ServeWorkerCoreAsync(args, null) : Task.FromResult(1);
 
     internal static async Task<int> ServeWorkerCoreAsync(string[] args, Func<ProcessStartInfo>? program)
     {
