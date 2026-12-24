@@ -41,7 +41,7 @@ internal static class PresentMonComponent
     [
         "--process_id", pid.ToString(CultureInfo.InvariantCulture), "--output_stdout", "--qpc_time", "--no_track_input",
         "--terminate_on_proc_exit", "--timed", seconds.ToString(CultureInfo.InvariantCulture), "--terminate_after_timed",
-        "--session_name", SessionName, "--stop_existing_session",
+        "--session_name", SessionName, "--stop_existing_session", "--track_etw_status",
     ];
 }
 
@@ -63,9 +63,9 @@ internal interface IFrameSource
 }
 
 /// <summary>
-/// Runs the PresentMon console for one capture and nothing longer. Windows lets administrators and members of
+/// Runs the PresentMon console for one capture or one spell of live monitoring and nothing longer. Windows lets administrators and members of
 /// "Performance Log Users" read frame events; for anyone else a WinCore process with administrator rights lives as long
-/// as the capture and relays the output through a pipe only the two processes can use.
+/// as the measurement and relays the output through a pipe only the two processes can use.
 /// </summary>
 internal sealed class PresentMonSource : IFrameSource
 {
@@ -263,7 +263,7 @@ internal sealed class PresentMonSource : IFrameSource
     {
         if (args is not [WorkerOption, var parentText, var parentCreatedText, var name, var pidText, var createdText, var secondsText] ||
             !Number(parentText, out var parentPid) || !Number(parentCreatedText, out var parentCreated) || !Number(pidText, out var pid) ||
-            !Number(createdText, out var created) || !Number(secondsText, out var seconds) || seconds > CaptureLimits.Longest.TotalSeconds + 120 ||
+            !Number(createdText, out var created) || !Number(secondsText, out var seconds) || seconds > CaptureLimits.LongestHelper.TotalSeconds ||
             parentPid > int.MaxValue || pid > int.MaxValue || !ElevatedMaintenanceRunner.IsValidPipeToken(name, PipePrefix)) return 1;
         await using var pipe = new NamedPipeClientStream(".", name, PipeDirection.Out, PipeOptions.Asynchronous, TokenImpersonationLevel.Anonymous);
         await using var control = new NamedPipeClientStream(".", name + "-ctl", PipeDirection.In, PipeOptions.Asynchronous, TokenImpersonationLevel.Anonymous);

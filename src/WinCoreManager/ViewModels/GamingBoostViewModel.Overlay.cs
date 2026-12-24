@@ -24,9 +24,11 @@ public sealed partial class GamingBoostViewModel
         {
             SettingsOf = session => OverlayOf(session.Game),
             Hotkey = () => Library.Data.OverlayHotkey ?? OverlayController.DefaultHotkey,
-            Measure = Performance.Measure,
+            Measure = Performance.Monitor,
+            MayMeasureAgain = () => !Performance.Captures.Source.NeedsApproval,
             Text = Text,
         };
+        Performance.Captures.KeepsLive = session => _overlay is { Requested: true } overlay && overlay.Session == session;
         _overlay.Changed += RefreshOverlayState;
         _overlay.Follow(CurrentSession);
     }

@@ -29,13 +29,21 @@ Game Mode, the graphics card per game and the Windows power mode have no documen
 
 ## Performance captures
 
-A capture measures the frames the game of a running session presents. The user starts and stops it; nothing is measured at any other time. WinCore Manager runs the console application of [PresentMon](https://github.com/GameTechDev/PresentMon) 2.6.1 (Intel, MIT), which reads the frame events that Windows itself publishes (ETW). It loads nothing into the game, installs no driver or service, and records no image, sound or input. PresentMon ends with the capture.
+A capture measures the frames the game of a running session presents. The user starts and stops it; apart from [live monitoring](#live-monitoring), nothing is measured at any other time. WinCore Manager runs the console application of [PresentMon](https://github.com/GameTechDev/PresentMon) 2.6.1 (Intel, MIT), which reads the frame events that Windows itself publishes (ETW). It loads nothing into the game, installs no driver or service, and records no image, sound or input. PresentMon ends with the measurement.
 
-Windows lets only administrators and members of *Performance Log Users* read those events. For anyone else, Windows asks for approval at each capture. The approved process measures the one process it was asked for, talks only to the WinCore Manager that started it, and ends with the capture. The file `Components\PresentMon\PresentMon.exe` is checked against its known SHA-256 every time, and is refused when it differs.
+Windows lets only administrators and members of *Performance Log Users* read those events. For anyone else, Windows asks for approval when a capture or live monitoring starts. The approved process measures the one process it was asked for, talks only to the WinCore Manager that started it, and ends with the measurement, at the latest after 12 hours. The file `Components\PresentMon\PresentMon.exe` is checked against its known SHA-256 every time, and is refused when it differs.
 
 Frames are matched by process number and creation time, so a program that later gets the same number is never mixed in. When the game draws in another process than the one the session follows, the user can choose the program. When a process draws several images (swap chains), each one is kept apart, the one with the most frames is used, and the user can choose another one right after the capture.
 
 A game that presents its frames in a way Windows does not report shows *Unavailable* with the reason. No number is ever estimated from the load of the graphics card or the processor.
+
+### Live monitoring
+
+Live monitoring supplies FPS and sensors to the overlay and to the *Performance* tab until the session ends or the user stops it. The user turns it on there, or in the overlay editor for every session of a game; it is off by default. It has no 15-minute limit, stores nothing, and keeps only the latest seconds of frames in memory; averages and lows cover the time since it started.
+
+It and a capture share one run of PresentMon. A capture can start and end while monitoring is on, with its own duration, conditions and samples, and Windows does not ask again. When a capture ends while the overlay is shown, monitoring stays on, so the overlay does not lose its numbers; it can be stopped at any time. A capture of another program ends it first, because only one program is measured at a time. When a game restarts within its session, monitoring resumes by itself only if Windows does not need to ask for approval.
+
+PresentMon reports lost frame events once per second (`--track_etw_status`), so a capture that shares the run is judged by the events lost during that capture.
 
 ### Metrics
 
@@ -95,7 +103,7 @@ Exports are a text report, a CSV with the metrics of all captures of the game, a
 
 The overlay shows live numbers over the game during a session. It is an ordinary transparent window of WinCore Manager that stays on top, never takes focus, has no taskbar button and lets clicks through. Nothing is injected into the game, no driver is installed, no game file is changed and no anti-cheat is worked around.
 
-- **Data.** It draws the numbers of the running capture and nothing else. Showing or hiding it starts, restarts and stops nothing. Without a capture it shows the session time and says so; a value that is not known is a dash, never zero. A capture lasts at most 15 minutes, and Windows may ask for approval at each one. A profile can ask for one capture to start with each session; that is off by default.
+- **Data.** It draws the numbers of live monitoring or of the running capture and nothing else. Showing or hiding it starts, restarts and stops nothing. Without either it shows the session time and says so; a value that is not known is a dash, never zero.
 - **Editor.** Five presets (WinCore Performance, Minimal, Neon, Competitive, Hardware), colours, opacity, sizes, the metrics and their order, position and monitor, with a live preview. The preview numbers are illustrative, labelled as such and never stored. Settings are one default for every game or one per game, kept with its profile.
 - **Position.** Six anchors or a custom place set by dragging or with the arrow keys. It stays inside the monitor when the resolution changes or the monitor is removed.
 - **Shortcut.** One global shortcut shows and hides it (`Ctrl+Shift+O` by default), registered with `RegisterHotKey` only while a session runs. It needs `Ctrl`, `Alt`, `Win` or a function key, can be changed or turned off, and a shortcut owned by another program is reported.

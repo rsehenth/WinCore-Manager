@@ -102,6 +102,7 @@ public sealed partial class GamePerformanceViewModel : ObservableObject
     {
         (_page, _captures, _history) = (page, captures, history);
         captures.Changed += OnCaptureChanged;
+        captures.MonitoringChanged += OnMonitoringChanged;
         Durations = [.. new int?[] { 30, 60, 120, 300, null }.Select(seconds => new CaptureChoice(() => seconds is { } value ? CaptureText.Seconds(value) : CaptureText.Text("GamingBoost.Capture.Manual"))
             { Time = seconds is { } time ? TimeSpan.FromSeconds(time) : null })];
         Delays = [.. new[] { 0, 5, 10, 20 }.Select(seconds => new CaptureChoice(() => CaptureText.Seconds(seconds)) { Time = TimeSpan.FromSeconds(seconds) })];
@@ -154,6 +155,7 @@ public sealed partial class GamePerformanceViewModel : ObservableObject
         OnPropertyChanged(nameof(HasRunningSession));
         OnPropertyChanged(nameof(HasSeveralSessions));
         StartCaptureCommand.NotifyCanExecuteChanged();
+        ToggleMonitoringCommand.NotifyCanExecuteChanged();
     }
 
     /// <summary>Lists the open programs, for a game that draws in another process than the one the session follows.</summary>
@@ -182,12 +184,35 @@ public sealed partial class GamePerformanceViewModel : ObservableObject
         if (capture is not null) RefreshCapture();
     }
 
-    /// <summary>The capture the user chose to start with every session: the same measurement, with the defaults.</summary>
-    internal void Measure(GameSession session)
+    // ------------------------------------------------------------------ live monitoring
+
+    /// <summary>Live numbers for the overlay and this page until the session ends. Nothing is stored.</summary>
+    internal void Monitor(GameSession session)
     {
-        if (session.Process is not { } process) return;
         _ui ??= SynchronizationContext.Current;
-        if (_captures.Start(session, new(process.Id, process.Path, null, TimeSpan.Zero, new())) is not null) RefreshCapture();
+        _captures.Monitor(session);
+    }
+
+    public bool IsMonitoring => _captures.Monitored is not null;
+    public bool IsLive => IsCapturing || IsMonitoring;
+    public string MonitorButtonText => CaptureText.Text(IsMonitoring ? "GamingBoost.Monitor.Stop" : "GamingBoost.Monitor.Start");
+    public string MonitorStateText => _captures.Monitored is { } session ? LocalizationService.Current.Format("GamingBoost.Monitor.On", session.Game.Name)
+        : _monitorEnd is { } reason ? $"{CaptureText.Text("GamingBoost.Monitor.Ended")} {CaptureText.Text(reason)}" : CaptureText.Text("GamingBoost.Monitor.Off");
+    private string? _monitorEnd;
+    private bool CanMonitor => IsMonitoring || RunningSession?.Session.Process is not null;
+
+    [RelayCommand(CanExecute = nameof(CanMonitor))]
+    private void ToggleMonitoring()
+    {
+        if (IsMonitoring) _captures.StopMonitoring();
+        else if (RunningSession is { } row) Monitor(row.Session);
+    }
+
+    private void OnMonitoringChanged(string? reason)
+    {
+        _monitorEnd = reason;
+        if (_ui is { } ui) ui.Post(_ => RefreshCapture(), null);
+        else RefreshCapture();
     }
 
     private bool CanStop => _captures.Current is { State: CaptureState.WaitingForFrames or CaptureState.Capturing, Stopping.IsCancellationRequested: false };
@@ -245,8 +270,8 @@ public sealed partial class GamePerformanceViewModel : ObservableObject
             Join(CaptureText.Percent(system.DiskActive), system.DiskRate is null ? CaptureText.Missing : CaptureText.Bytes(system.DiskRate) + "/s"),
         ];
         for (var index = 0; index < values.Length; index++) Live[index].Value = values[index];
-        ProgressText = now.State != CaptureState.Capturing ? "" : LocalizationService.Current.Format("GamingBoost.Capture.Progress", CaptureText.Seconds(now.Elapsed.TotalSeconds),
-            _captures.Current?.Request.Duration is { } duration ? CaptureText.Seconds(duration.TotalSeconds) : CaptureText.Seconds(CaptureLimits.Longest.TotalSeconds), now.Frames.ToString("N0", LocalizationService.Current.Culture));
+        ProgressText = _captures.Current is not { State: CaptureState.Capturing } capture ? "" : LocalizationService.Current.Format("GamingBoost.Capture.Progress", CaptureText.Seconds(now.Elapsed.TotalSeconds),
+            capture.Request.Duration is { } duration ? CaptureText.Seconds(duration.TotalSeconds) : CaptureText.Seconds(CaptureLimits.Longest.TotalSeconds), now.Frames.ToString("N0", LocalizationService.Current.Culture));
         if (!ReferenceEquals(_shown, now.FpsHistory))
         {
             _shown = now.FpsHistory;
@@ -266,7 +291,7 @@ public sealed partial class GamePerformanceViewModel : ObservableObject
 
     private void UpdateClock()
     {
-        if (!_visible || !IsCapturing) { _refresh?.Stop(); return; }
+        if (!_visible || !IsLive) { _refresh?.Stop(); return; }
         if (_refresh is null)
         {
             _refresh = new(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(500) };
@@ -290,11 +315,13 @@ public sealed partial class GamePerformanceViewModel : ObservableObject
 
     private void RefreshCapture()
     {
-        foreach (var name in new[] { nameof(IsCapturing), nameof(CaptureStateText), nameof(CaptureTone), nameof(CaptureReason), nameof(StreamOptions), nameof(HasStreams) }) OnPropertyChanged(name);
+        foreach (var name in new[] { nameof(IsCapturing), nameof(CaptureStateText), nameof(CaptureTone), nameof(CaptureReason), nameof(StreamOptions), nameof(HasStreams),
+                     nameof(IsMonitoring), nameof(IsLive), nameof(MonitorButtonText), nameof(MonitorStateText) }) OnPropertyChanged(name);
         if (_captures.Current is { NotSaved: true, IsActive: false }) ShowNotice("GamingBoost.Capture.NotSaved");
         StartCaptureCommand.NotifyCanExecuteChanged();
         StopCaptureCommand.NotifyCanExecuteChanged();
         CancelCaptureCommand.NotifyCanExecuteChanged();
+        ToggleMonitoringCommand.NotifyCanExecuteChanged();
         UpdateClock();
     }
 
@@ -584,7 +611,10 @@ public sealed partial class GamePerformanceViewModel : ObservableObject
 
     // ------------------------------------------------------------------ findings
 
-    private Diagnosis? Diagnosed => Selected is { } capture ? BottleneckAnalysis.Analyze(capture) : null;
+    // The page reads it through six properties at every choice; one analysis serves them all.
+    private (CaptureRecord Capture, Diagnosis Result)? _diagnosed;
+    private Diagnosis? Diagnosed => Selected is not { } capture ? null
+        : (_diagnosed is { } last && ReferenceEquals(last.Capture, capture) ? last : (_diagnosed = (capture, BottleneckAnalysis.Analyze(capture))).Value).Result;
 
     public IReadOnlyList<FindingRow> Findings => Diagnosed?.Findings.Select(finding =>
     {

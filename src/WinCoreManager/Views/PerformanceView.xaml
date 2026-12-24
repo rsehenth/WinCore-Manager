@@ -106,7 +106,18 @@
                 </StackPanel>
             </Border>
 
-            <Border Style="{StaticResource CardBorder}" Margin="0,0,0,12" Visibility="{Binding IsCapturing, Converter={StaticResource Show}}">
+            <Border Style="{StaticResource CardBorder}" Margin="0,0,0,12">
+                <StackPanel>
+                    <TextBlock Text="{loc:Loc GamingBoost.Monitor.Title}" Style="{StaticResource CardTitleText}" AutomationProperties.HeadingLevel="Level2" />
+                    <TextBlock Text="{loc:Loc GamingBoost.Monitor.Body}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,4,0,10" />
+                    <WrapPanel>
+                        <Button Content="{Binding MonitorButtonText}" Command="{Binding ToggleMonitoringCommand}" Style="{StaticResource RowButton}" />
+                        <TextBlock Text="{Binding MonitorStateText}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,0,8" AutomationProperties.LiveSetting="Polite" />
+                    </WrapPanel>
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource CardBorder}" Margin="0,0,0,12" Visibility="{Binding IsLive, Converter={StaticResource Show}}">
                 <StackPanel>
                     <TextBlock Text="{loc:Loc GamingBoost.Live.Title}" Style="{StaticResource CardTitleText}" AutomationProperties.HeadingLevel="Level2" Margin="0,0,0,10" />
                     <ItemsControl ItemsSource="{Binding Live}" ItemsPanel="{StaticResource Tiles}" Focusable="False">

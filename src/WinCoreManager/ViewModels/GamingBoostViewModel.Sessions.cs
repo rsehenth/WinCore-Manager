@@ -243,6 +243,7 @@ public sealed partial class GamingBoostViewModel
         _overlay?.Dispose();
         await _sessions.EndAllAsync();
         await Task.WhenAll(_observed);
+        await Performance.Captures.IdleAsync();
     }
 
     /// <summary>Windows is shutting down: no time for history, only for the settings. Safe to wait for on the interface thread.</summary>

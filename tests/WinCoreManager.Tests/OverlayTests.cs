@@ -69,6 +69,36 @@ public sealed class OverlayTests
     }
 
     [Fact]
+    public void Session_that_ends_while_the_overlay_is_being_positioned_leaves_no_shortcut_behind()
+    {
+        var desktop = new Desktop();
+        using var controller = new OverlayController(new Telemetry(), () => new Window { AnswersOnDispose = true }, desktop);
+        var session = new GameSession(new LibraryGame { Id = "g", Name = "G" }, GameProfile.Default, launch: false) { State = SessionState.Running };
+        controller.Follow(session);
+        controller.Position(OverlaySettings.For(OverlayPreset.Minimal), _ => { });
+        controller.Follow(null);
+        Assert.Null(desktop.Pressed);
+        Assert.Equal((false, false), (controller.Requested, controller.IsOnScreen));
+    }
+
+    [Theory]
+    [InlineData(true, 2)]
+    [InlineData(false, 1)] // Windows would ask for approval in the middle of the game
+    public void Restarted_game_is_monitored_again_only_without_a_new_approval(bool free, int expected)
+    {
+        var measured = 0;
+        using var controller = new OverlayController(new Telemetry(), () => new Window(), new Desktop())
+        {
+            SettingsOf = _ => OverlaySettings.For(OverlayPreset.Minimal) with { MeasureInSession = true }, Measure = _ => measured++, MayMeasureAgain = () => free,
+        };
+        var session = new GameSession(new LibraryGame { Id = "g", Name = "G" }, GameProfile.Default, launch: false) { State = SessionState.Running, Process = new(new ProcessIdentity(1, 1), "game.exe") };
+        controller.Follow(session);
+        session.Process = new(new ProcessIdentity(2, 2), "game.exe");
+        controller.Follow(session);
+        Assert.Equal(expected, measured);
+    }
+
+    [Fact]
     public void An_unchanged_preview_compares_equal_so_it_is_not_redrawn()
     {
         var settings = OverlaySettings.For(OverlayPreset.Neon);
@@ -118,10 +148,16 @@ public sealed class OverlayTests
     private sealed class Window : IOverlayWindow
     {
         internal bool Visible, Disposed;
+        internal bool AnswersOnDispose { get; init; }
+        private Action<OverlaySettings?>? _done;
         internal OverlayContent? Content;
         public void Show(OverlaySettings settings, OverlayContent content, nint game) => (Visible, Content) = (true, content);
         public void Hide() => Visible = false;
-        public void Edit(OverlaySettings settings, OverlayContent content, Action<OverlaySettings?> done) => done(null);
-        public void Dispose() => Disposed = true;
+        public void Edit(OverlaySettings settings, OverlayContent content, Action<OverlaySettings?> done) { if (AnswersOnDispose) _done = done; else done(null); }
+        public void Dispose()
+        {
+            Disposed = true;
+            _done?.Invoke(null); // the real window gives the edit up when it closes
+        }
     }
 }

@@ -1,5 +1,6 @@
 using System.Windows.Input;
 using System.Windows.Threading;
+using WinCoreManager.Services.ProcessMonitor;
 
 namespace WinCoreManager.Services.GamingBoost;
 
@@ -23,7 +24,7 @@ internal interface IOverlayDesktop
 }
 
 /// <summary>
-/// Shows the overlay of the running session from the telemetry of the capture. It starts no measurement and keeps no
+/// Shows the overlay of the running session from the live telemetry. It measures nothing itself and keeps no
 /// history. Without a session there is no window, timer or shortcut.
 /// </summary>
 internal sealed class OverlayController(IGameTelemetry telemetry, Func<IOverlayWindow> createWindow, IOverlayDesktop desktop) : IDisposable
@@ -33,13 +34,16 @@ internal sealed class OverlayController(IGameTelemetry telemetry, Func<IOverlayW
     private IOverlayWindow? _window;
     private DispatcherTimer? _timer;
     private OverlaySettings _settings = OverlaySettings.For(OverlayPreset.Performance);
-    private bool _measured, _editing;
+    private ProcessIdentity? _measured;
+    private bool _editing;
 
     internal Func<GameSession, OverlaySettings> SettingsOf { get; init; } = _ => OverlaySettings.For(OverlayPreset.Performance);
     /// <summary>The shortcut; empty registers none.</summary>
     internal Func<string> Hotkey { get; init; } = () => DefaultHotkey;
-    /// <summary>Asks for the one capture of the session, for users who chose to measure every session.</summary>
+    /// <summary>Asks for live monitoring, for users who chose it for every session.</summary>
     internal Action<GameSession> Measure { get; init; } = _ => { };
+    /// <summary>Whether a game that restarted may be measured again without Windows asking for approval in the middle of it.</summary>
+    internal Func<bool> MayMeasureAgain { get; init; } = () => false;
     internal Func<string, string> Text { get; init; } = key => key;
     internal event Action? Changed;
 
@@ -59,12 +63,13 @@ internal sealed class OverlayController(IGameTelemetry telemetry, Func<IOverlayW
             if (session is null) return;
             _settings = SettingsOf(session);
             Requested = _settings.ShowInSession;
-            _measured = false;
+            _measured = null;
             Listen();
         }
-        if (Session is { State: SessionState.Running, Process: not null } running && _settings.MeasureInSession && !_measured)
+        if (Session is { State: SessionState.Running, Process: { } game } running && _settings.MeasureInSession &&
+            _measured != game.Id && (_measured is null || MayMeasureAgain()))
         {
-            _measured = true;
+            _measured = game.Id;
             Measure(running);
         }
         Tick();
@@ -167,13 +172,14 @@ internal sealed class OverlayController(IGameTelemetry telemetry, Func<IOverlayW
     {
         StopTimer();
         if (Session is not null) desktop.Unregister();
+        // Before the window goes: closing it while the user positions it answers the edit, which must find no session to go on with.
+        Session = null;
+        (var window, _window) = (_window, null);
+        window?.Dispose();
         _editing = false;
-        _window?.Dispose();
-        _window = null;
         IsOnScreen = false;
         Requested = false;
         HotkeyTaken = false;
-        Session = null;
         Changed?.Invoke();
     }
 

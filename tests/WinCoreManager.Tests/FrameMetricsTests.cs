@@ -65,6 +65,51 @@ public sealed class FrameMetricsTests
     }
 
     [Fact]
+    public void Live_numbers_follow_the_new_image_and_forget_old_frames()
+    {
+        var parser = new FrameParser(42, begin: 0, frequency: 1000);
+        void Read(string line) => parser.Read(Encoding.UTF8.GetBytes(line));
+        Read(Header + ",EtwEventsLost,EtwBuffersLost,OverflowedPresents");
+        double now = 0;
+        for (var time = 1; time <= 120_000; time += 10)
+        {
+            Read(Line(42, time, 10) + (time < 60_000 ? ",7,0,0" : ",9,1,0"));
+            if (time % 1000 != 1) continue;
+            now = parser.Streams[0x10].Frames[^1].Time;
+            parser.Forget(5);
+        }
+        // Minutes of frames, seconds in memory, and the totals still count every frame.
+        var stream = parser.Streams[0x10];
+        Assert.InRange(stream.Frames.Count, 500, 1200);
+        Assert.Equal((12_000, 100d, 0), (stream.Live.Count, Math.Round(stream.Live.AverageFps!.Value, 6), stream.Stutters));
+        Assert.Equal(3, parser.LostEvents); // only what was lost after the first row
+
+        // Alt+Tab or a new resolution: the game goes on in a new swap chain, which has far fewer frames than the old one.
+        for (var time = 123_000; time <= 124_000; time += 10) Read(Line(42, time, 10, swap: 0x20) + ",9,1,0");
+        Assert.Equal(0x20ul, parser.Shown(124)!.SwapChain);
+        Assert.Equal(0x10ul, parser.Shown(now)!.SwapChain); // while both are drawn, the main image is the one with more frames
+        for (var time = 124_010; time <= 131_000; time += 10) Read(Line(42, time, 10, swap: 0x20) + ",9,1,0");
+        parser.Forget(5);
+        Assert.Equal([0x20ul], parser.Streams.Keys);
+    }
+
+    [Fact]
+    public void Stutters_counted_while_frames_are_forgotten_match_the_final_rule()
+    {
+        var frames = Frames([.. Enumerable.Range(0, 40).SelectMany(index => new[] { (97, 10f), (1, index % 2 == 0 ? 45f : 12f) })]);
+        var stream = new FrameStream(1, "DXGI");
+        foreach (var part in frames.Chunk(250))
+        {
+            stream.Frames.AddRange(part);
+            stream.Forget(part[^1].Time - 2);
+        }
+        stream.Frames.AddRange(Enumerable.Repeat(frames[0], FrameMetrics.StutterReach));
+        stream.CountStutters();
+        Assert.True(stream.Frames.Count < 1000);
+        Assert.Equal((20, 20), (FrameMetrics.Stutter(frames).Frames.Count(item => item), stream.Stutters));
+    }
+
+    [Fact]
     public void Lines_survive_any_split_of_the_stream()
     {
         var text = Encoding.UTF8.GetBytes("one\r\n#started\ntwo, ção\r\n" + new string('x', 70_000) + "\nthree\n");

@@ -193,6 +193,81 @@ public sealed class GameCaptureTests : IDisposable
     }
 
     [Fact]
+    public async Task Live_monitoring_and_captures_share_one_helper_and_the_overlay_keeps_its_numbers()
+    {
+        var (session, _) = await SessionAsync();
+        var watched = true;
+        var captures = new CaptureManager(_source, new(_root), Integration())
+        {
+            ReadEnvironment = (_, _) => new() { Executable = "game.exe" }, IsGone = _ => _gameEnded, Settling = TimeSpan.Zero, KeepsLive = _ => watched,
+        };
+        // The capture ends while the overlay is shown, so the numbers go on without a second approval.
+        var capture = captures.Start(session, Request(session))!;
+        await Until(() => _source.Listening);
+        _source.Push(3000, 5);
+        await Until(() => capture.State == CaptureState.Capturing);
+        await CaptureManager.StopAsync(capture, discard: false);
+        Assert.Equal((CaptureState.Incomplete, false, session), (capture.State, _source.Stopped, captures.Monitored)); // stopped by the user after a moment
+        _source.Push(3000, 5);
+        await Until(() => captures.Latest is { State: CaptureState.Capturing, Frames: 3000 });
+
+        // A capture that joins has its own clock, duration, conditions and samples.
+        var second = captures.Start(session, Request(session) with { Duration = TimeSpan.FromSeconds(0.5) })!;
+        await Until(() => second.State == CaptureState.WaitingForFrames);
+        Assert.Equal(3000, captures.Latest!.Frames); // until its first frame the live numbers stay
+        _source.Push(3000, 5, swap: 0x20);
+        await second.Completion.WaitAsync(TimeSpan.FromSeconds(10));
+        Assert.InRange(second.Record!.Metrics!.Frames, 99, 102);
+        Assert.Equal("game.exe", second.Record.Environment.Executable);
+        Assert.Empty(second.Streams); // a single image leaves no samples in memory
+        Assert.Equal((1, false, session), (_source.Runs, _source.Stopped, captures.Monitored));
+
+        // Cancelling a capture never takes the live numbers away, and stopping them never takes the capture away.
+        var third = captures.Start(session, Request(session))!;
+        await CaptureManager.StopAsync(third, discard: true);
+        Assert.Equal((CaptureState.Inactive, session), (third.State, captures.Monitored));
+        var fourth = captures.Start(session, Request(session))!;
+        captures.StopMonitoring();
+        Assert.False(_source.Stopped);
+        await Until(() => fourth.State == CaptureState.WaitingForFrames);
+        _source.Push(3000, 5, swap: 0x30);
+        await Until(() => fourth.State == CaptureState.Capturing);
+        await CaptureManager.StopAsync(fourth, discard: false); // the user stopped the monitoring, so it does not come back
+        await captures.IdleAsync();
+        Assert.Equal((1, true, null, null), (_source.Runs, _source.Stopped, captures.Monitored, captures.Latest));
+        await EndAsync(session);
+    }
+
+    [Fact]
+    public async Task Live_monitoring_stores_nothing_and_ends_with_the_session()
+    {
+        var (session, _) = await SessionAsync();
+        var captures = Captures();
+        var ended = new List<string?>();
+        captures.MonitoringChanged += reason => { lock (ended) ended.Add(reason); };
+        Assert.True(captures.Monitor(session));
+        Assert.True(captures.Monitor(session)); // already on
+        await Until(() => _source.Listening);
+        _source.Push(3000, 5);
+        await Until(() => captures.Latest is { State: CaptureState.Capturing, Frames: 3000 });
+        await EndAsync(session);
+        await captures.IdleAsync().WaitAsync(TimeSpan.FromSeconds(10));
+        Assert.Equal((1, true, null, null, false), (_source.Runs, _source.Stopped, captures.Monitored, captures.Latest, Directory.Exists(captures.Store.Folder)));
+        Assert.All(ended, Assert.Null);
+        Assert.False(captures.Monitor(session));
+
+        // A refused approval is not hidden.
+        (session, _) = await SessionAsync();
+        captures = Captures(new FakeSource { Refusal = new(FrameSourceOutcome.Declined) });
+        string? reason = null;
+        captures.MonitoringChanged += why => reason ??= why;
+        captures.Monitor(session);
+        await Until(() => reason is not null);
+        Assert.Equal(("GamingBoost.Capture.Reason.Declined", null), (reason, captures.Monitored));
+        await EndAsync(session);
+    }
+
+    [Fact]
     public async Task Cancelled_capture_leaves_nothing_behind()
     {
         var (session, _) = await SessionAsync();

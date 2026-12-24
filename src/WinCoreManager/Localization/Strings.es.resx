@@ -16844,7 +16844,28 @@ Las copias instaladas por otros programas no se tocan.</value></data>
   <data name="GamingBoost.Capture.Title" xml:space="preserve"><value>Nueva captura</value></data>
   <data name="GamingBoost.Capture.Body" xml:space="preserve"><value>Mide los fotogramas que el juego presenta durante la sesión. No se graba vídeo, audio ni imagen, y el juego no se modifica.</value></data>
   <data name="GamingBoost.Capture.NeedsSession" xml:space="preserve"><value>Abra el juego con una sesión en Resumen. La captura mide el juego de esa sesión. El perfil Predeterminado no cambia nada.</value></data>
-  <data name="GamingBoost.Capture.Approval" xml:space="preserve"><value>Windows pedirá autorización de administrador en cada captura, porque solo los administradores y los miembros del grupo "Usuarios del registro de rendimiento" pueden leer eventos de fotogramas. La autorización dura solo lo que dura la captura.</value></data>
+  <data name="GamingBoost.Capture.Approval" xml:space="preserve"><value>Windows pedirá autorización de administrador al iniciar una captura o la supervisión, porque solo los administradores y los miembros del grupo "Usuarios del registro de rendimiento" pueden leer eventos de fotogramas. La autorización dura solo lo que dura la medición. Con la supervisión activa, las capturas del mismo juego no piden otra.</value></data>
+  <data name="GamingBoost.Monitor.Title" xml:space="preserve">
+    <value>Supervisión en vivo</value>
+  </data>
+  <data name="GamingBoost.Monitor.Body" xml:space="preserve">
+    <value>Muestra FPS y sensores en esta página y en el overlay hasta que termine la sesión. No tiene límite de 15 minutos y no guarda nada. Una captura puede hacerse al mismo tiempo, con la misma medición.</value>
+  </data>
+  <data name="GamingBoost.Monitor.Start" xml:space="preserve">
+    <value>Iniciar supervisión</value>
+  </data>
+  <data name="GamingBoost.Monitor.Stop" xml:space="preserve">
+    <value>Detener supervisión</value>
+  </data>
+  <data name="GamingBoost.Monitor.On" xml:space="preserve">
+    <value>Supervisando {0}</value>
+  </data>
+  <data name="GamingBoost.Monitor.Off" xml:space="preserve">
+    <value>Desactivada</value>
+  </data>
+  <data name="GamingBoost.Monitor.Ended" xml:space="preserve">
+    <value>La supervisión se detuvo.</value>
+  </data>
   <data name="GamingBoost.Capture.Program" xml:space="preserve"><value>Programa medido</value></data>
   <data name="GamingBoost.Capture.ProgramTip" xml:space="preserve"><value>Elija otro programa abierto si el juego dibuja la imagen en un proceso distinto.</value></data>
   <data name="GamingBoost.Capture.SessionProgram" xml:space="preserve"><value>Juego de la sesión ({0})</value></data>
@@ -17322,7 +17343,7 @@ Las copias instaladas por otros programas no se tocan.</value></data>
     <value>Vista previa del overlay</value>
   </data>
   <data name="GamingBoost.Overlay.Editor.PreviewNote" xml:space="preserve">
-    <value>Los números son reales solo durante una captura. Fuera de ella son ilustrativos y no se guardan.</value>
+    <value>Los números son reales solo durante la supervisión o una captura. Fuera de eso son ilustrativos y no se guardan.</value>
   </data>
   <data name="GamingBoost.Overlay.Editor.Presets" xml:space="preserve">
     <value>Ajustes predefinidos</value>
@@ -17331,7 +17352,7 @@ Las copias instaladas por otros programas no se tocan.</value></data>
     <value>Métricas y orden</value>
   </data>
   <data name="GamingBoost.Overlay.Editor.ContentNote" xml:space="preserve">
-    <value>Lo que el equipo o la captura no informa aparece como “–”.</value>
+    <value>Lo que el equipo o la medición no informa aparece como “–”.</value>
   </data>
   <data name="GamingBoost.Overlay.Editor.MoveUp" xml:space="preserve">
     <value>Subir</value>
@@ -17403,10 +17424,10 @@ Las copias instaladas por otros programas no se tocan.</value></data>
     <value>Mostrar el overlay al empezar la sesión</value>
   </data>
   <data name="GamingBoost.Overlay.Editor.MeasureInSession" xml:space="preserve">
-    <value>Medir el rendimiento automáticamente</value>
+    <value>Supervisar el rendimiento durante toda la sesión</value>
   </data>
   <data name="GamingBoost.Overlay.Editor.MeasureNote" xml:space="preserve">
-    <value>FPS y sensores vienen de la captura. Puede pedir permiso de administrador, dura como máximo 15 minutos y se guarda con sus capturas.</value>
+    <value>Proporciona FPS y sensores al overlay hasta que termine la sesión, sin guardar nada. Windows puede pedir permiso de administrador una vez por sesión. Para guardar y comparar resultados, haga una captura en la pestaña Rendimiento.</value>
   </data>
   <data name="GamingBoost.Overlay.Editor.OnlyOverGame" xml:space="preserve">
     <value>Mostrar solo sobre el juego</value>
@@ -17427,7 +17448,7 @@ Las copias instaladas por otros programas no se tocan.</value></data>
     <value>Esperando los primeros fotogramas…</value>
   </data>
   <data name="GamingBoost.Overlay.NoCapture" xml:space="preserve">
-    <value>Sin captura: FPS y sensores no disponibles</value>
+    <value>Sin supervisión: FPS y sensores no disponibles</value>
   </data>
   <data name="GamingBoost.Overlay.EditHint" xml:space="preserve">
     <value>Datos ilustrativos · arrastre · Enter guarda · Esc cancela</value>
@@ -17511,7 +17532,7 @@ Las copias instaladas por otros programas no se tocan.</value></data>
     <value>se muestra con el botón o el atajo</value>
   </data>
   <data name="GamingBoost.Overlay.Summary.Measure" xml:space="preserve">
-    <value>mide automáticamente</value>
+    <value>supervisa la sesión</value>
   </data>
   <data name="GamingBoost.Library.Play" xml:space="preserve">
     <value>Jugar</value>

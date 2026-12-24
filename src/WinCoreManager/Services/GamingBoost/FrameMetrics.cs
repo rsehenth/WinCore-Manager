@@ -27,6 +27,30 @@ internal sealed class FrameStream(ulong swapChain, string runtime)
     /// <summary>Rows without a usable frame time. They are counted, never estimated.</summary>
     internal int Invalid { get; set; }
     internal LiveFrames Live { get; } = new();
+    /// <summary>Stutters found so far, with the rule of the final result.</summary>
+    internal int Stutters { get; private set; }
+    private int _judged;
+
+    // The rule looks 30 frames both ways, so only new frames with all their neighbours are judged: constant work per call.
+    internal void CountStutters()
+    {
+        var until = Frames.Count - FrameMetrics.StutterReach;
+        if (until <= _judged) return;
+        var from = Math.Max(0, _judged - FrameMetrics.StutterReach);
+        var stutters = FrameMetrics.Stutter(Frames.GetRange(from, Frames.Count - from)).Frames;
+        for (var index = _judged - from; index < until - from; index++) if (stutters[index]) Stutters++;
+        _judged = until;
+    }
+
+    /// <summary>Drops frames from before the given moment, except those the stutter rule still needs. In larger steps, so each frame moves rarely.</summary>
+    internal void Forget(double before)
+    {
+        CountStutters();
+        var old = Math.Min(Frames.FindIndex(frame => frame.Time >= before) is >= 0 and var index ? index : Frames.Count, _judged - FrameMetrics.StutterReach);
+        if (old < 500) return;
+        Frames.RemoveRange(0, old);
+        _judged -= old;
+    }
 
     /// <summary>Mean frame time of the latest second of frames, or null when none arrived in the last two seconds.</summary>
     internal double? RecentFrameTime(double now)
@@ -58,6 +82,36 @@ internal sealed class FrameParser(int pid, long begin, long frequency)
     /// <summary>Frames of another process. The helper is asked for one process only, so this stays at zero.</summary>
     internal int Foreign { get; private set; }
     internal long? FirstFrame { get; private set; }
+    /// <summary>Frame events Windows or PresentMon lost since the first row this parser saw. PresentMon refreshes the numbers once per second.</summary>
+    internal long LostEvents { get; private set; }
+    private static readonly string[] LossNames = ["EtwEventsLost", "EtwBuffersLost", "OverflowedPresents"];
+    private int[] _losses = [];
+    private long? _lostBefore;
+
+    /// <summary>The image to show: the one with the most frames among those still drawn. A swap chain the game replaced does not hide the new one.</summary>
+    internal FrameStream? Shown(double now)
+    {
+        FrameStream? shown = null;
+        var fresh = false;
+        foreach (var stream in Streams.Values)
+        {
+            var drawn = stream.Frames.Count > 0 && stream.Frames[^1].Time >= now - 2;
+            if (shown is null || (drawn, stream.Live.Count).CompareTo((fresh, shown.Live.Count)) > 0) (shown, fresh) = (stream, drawn);
+        }
+        return shown;
+    }
+
+    /// <summary>For live numbers that go on for hours: keeps the latest seconds of each image and drops images that are no longer drawn.</summary>
+    internal void Forget(double seconds)
+    {
+        if (Streams.Count == 0) return;
+        var latest = Streams.Values.Max(stream => stream.Frames.Count > 0 ? stream.Frames[^1].Time : double.NegativeInfinity);
+        foreach (var (swap, stream) in Streams)
+        {
+            if (stream.Frames.Count == 0 || stream.Frames[^1].Time < latest - 2 * seconds) Streams.Remove(swap);
+            else stream.Forget(latest - seconds);
+        }
+    }
 
     /// <summary>The frame that was added, or null when the row was a header, unusable or from before the capture began.</summary>
     internal (FrameStream Stream, FrameSample Frame)? Read(ReadOnlySpan<byte> line)
@@ -75,6 +129,12 @@ internal sealed class FrameParser(int pid, long begin, long frequency)
         }
         if (_fromEnd[0] >= count || !Whole(line, 0, out var owner) || !Swap(line, 1, out var swap) || !Whole(line, 6, out var time)) { Unreadable++; return null; }
         if (owner != pid) { Foreign++; return null; }
+        if (_losses.Length > 0)
+        {
+            long lost = 0;
+            foreach (var column in _losses) if (Utf8Parser.TryParse(line[_fields[column]], out long value, out _)) lost += value;
+            LostEvents = lost - (_lostBefore ??= lost);
+        }
         if (time < begin) return null;
         if (!Streams.TryGetValue(swap, out var stream))
         {
@@ -116,6 +176,7 @@ internal sealed class FrameParser(int pid, long begin, long frequency)
         var positions = Names.Select(name => Array.IndexOf(columns, name)).ToArray();
         if (positions.Contains(-1) || columns.Length > _fields.Length) UnknownFormat = true;
         else _fromEnd = positions.Select(position => columns.Length - 1 - position).ToArray();
+        _losses = [.. LossNames.Select(name => Array.IndexOf(columns, name)).Where(position => position >= 0).Select(position => columns.Length - 1 - position)];
     }
 
     private ReadOnlySpan<byte> Field(ReadOnlySpan<byte> line, int name) => line[_fields[_fromEnd![name]]];
