@@ -57,6 +57,15 @@ public sealed class OverlayTests
         Assert.True(overlay.Disposed);
         Assert.Null(desktop.Pressed);
         Assert.Null(controller.Session);
+
+        // The next session gets its own window, shortcut and capture request.
+        var next = new GameSession(session.Game, GameProfile.Default, launch: false) { State = SessionState.Running, Process = session.Process };
+        controller.Follow(next);
+        Assert.Equal((2, 2, true), (windows.Count, measured, windows[1].Visible));
+        Assert.NotNull(desktop.Pressed);
+        controller.Dispose();
+        Assert.True(windows[1].Disposed);
+        Assert.Null(desktop.Pressed);
     }
 
     [Fact]
