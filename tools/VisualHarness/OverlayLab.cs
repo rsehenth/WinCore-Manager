@@ -49,6 +49,17 @@ internal static partial class OverlayLab
         return exit;
     }
 
+    /// <summary>Sets the default overlay of a test data folder: --overlay-seed preset|full --out data-folder.</summary>
+    internal static int Seed(string preset, string data)
+    {
+        var library = new GameLibrary(Path.GetFullPath(data));
+        var settings = preset == "full"
+            ? OverlaySettings.For(OverlayPreset.Performance) with { Metrics = Enum.GetValues<OverlayMetric>(), Graphs = true, Bars = true }
+            : OverlaySettings.For(Enum.Parse<OverlayPreset>(preset, ignoreCase: true));
+        library.Data.Overlay = settings with { ShowInSession = true };
+        return library.Save() ? 0 : 1;
+    }
+
     private static void Note(string line) => Log.AppendLine(line);
     private static void Check(string name, bool passed, string detail = "") =>
         Note($"{(passed ? "PASS" : "FAIL")} {name} {detail}".TrimEnd() + (passed ? "" : $" (in front: {FrontName()})"));
