@@ -29,7 +29,6 @@ internal static class CaptureText
 
     /// <summary>Template profiles are kept by key and follow the language; own profiles keep the name the user gave.</summary>
     internal static string ProfileOf(CaptureRecord capture) => Text(capture.Profile);
-    internal static string? UnhobbleXOf(CaptureRecord capture) => capture.UnhobbleX is { } state && Enum.TryParse<GameState>(state, out var known) ? Text($"GamingBoost.State.{known}") : null;
     internal static string VSyncOf(VSyncSetting setting) => Text($"GamingBoost.VSync.{setting}");
     internal static string StateOf(CaptureRecord capture) => Text($"GamingBoost.Capture.State.{capture.State}");
 
@@ -71,7 +70,7 @@ internal static class CaptureText
         var (environment, conditions) = (capture.Environment, capture.Conditions);
         (string Name, string? Value)[] lines =
         [
-            ("Profile", ProfileOf(capture)), ("UnhobbleX", UnhobbleXOf(capture)), ("Scenario", conditions.Scenario), ("Resolution", conditions.Resolution),
+            ("Profile", ProfileOf(capture)), ("Scenario", conditions.Scenario), ("Resolution", conditions.Resolution),
             ("Graphics", conditions.GraphicsSettings), ("FpsLimit", conditions.FpsLimit is { } limit ? Fps(limit) : null),
             ("VSync", conditions.VSync == VSyncSetting.NotInformed ? null : VSyncOf(conditions.VSync)), ("Executable", environment.Executable), ("GameVersion", environment.GameVersion),
             ("Runtime", RuntimeOf(capture.Runtime)), ("PresentMode", capture.PresentMode), ("SyncInterval", capture.Runtime.Length > 0 ? capture.SyncInterval.ToString(Culture) : null),

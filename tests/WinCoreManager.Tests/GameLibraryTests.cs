@@ -26,6 +26,13 @@ public sealed class GameLibraryTests : IDisposable
             Write(Path.Combine(steam, $"appmanifest_{id}.acf"), $"\"AppState\" {{ \"appid\" \"{id}\" \"name\" \"{name}\" \"installdir\" \"{folder}\" }}");
             Directory.CreateDirectory(Path.Combine(steam, "common", folder));
         }
+        // A second Steam library on another drive, with one record that points outside of it and is not followed.
+        var second = Path.Combine(_root, "Library");
+        Write(Path.Combine(steam, "libraryfolders.vdf"), $"\"libraryfolders\" {{ \"1\" {{ \"path\" \"{second.Replace(@"\", @"\\")}\" }} }}");
+        Write(Path.Combine(second, "steamapps", "appmanifest_70.acf"), "\"AppState\" { \"name\" \"Half-Life\" \"installdir\" \"Half-Life\" }");
+        Directory.CreateDirectory(Path.Combine(second, "steamapps", "common", "Half-Life"));
+        Write(Path.Combine(second, "steamapps", "appmanifest_80.acf"), "\"AppState\" { \"name\" \"Elsewhere\" \"installdir\" \"..\\..\\Elsewhere\" }");
+        Folder("Elsewhere");
         var gog = Folder("GOG game");
         string? Gog(string value) => value switch { "path" => gog, "exe" => @"bin\game.exe", "gameName" => "A GOG game", _ => null };
         var epic = Folder("EpicGame");
@@ -40,13 +47,12 @@ public sealed class GameLibraryTests : IDisposable
             GameLocator.GogRecord("1", value => value == "dependsOn" ? "1207658924" : Gog(value)),
             GameLocator.EpicRecord(Epic("App", "App", "games")), GameLocator.EpicRecord(Epic("Extra", "App", "games")), GameLocator.EpicRecord(Epic("Engine", "", "engines")),
             GameLocator.EpicRecord("{ not json"),
-            new(Folder("Some office program"), GameStore.Unknown, IsGame: false),
         ];
         var locator = new GameLocator { SteamRoots = () => [Path.Combine(_root, "Steam")], OtherRecords = () => records.OfType<StoreRecord>() };
 
-        var found = locator.FindInstalled(locator.ReadOthers(), CancellationToken.None);
+        var found = locator.FindInstalled(CancellationToken.None);
 
-        Assert.Equal(["epic:ns:item:App", "gog:1207658924", "steam:33900", "steam:620"], found.Select(GameLibrary.IdOf).Order(StringComparer.Ordinal));
+        Assert.Equal(["epic:ns:item:App", "gog:1207658924", "steam:33900", "steam:620", "steam:70"], found.Select(GameLibrary.IdOf).Order(StringComparer.Ordinal));
         Assert.Equal(Path.Combine(epic, "Bin", "Game.exe"), found.Single(record => record.Store == GameStore.Epic).Executable);
         Assert.Equal(Path.Combine(gog, "bin", "game.exe"), found.Single(record => record.Store == GameStore.Gog).Executable);
     }
@@ -139,13 +145,13 @@ public sealed class GameLibraryTests : IDisposable
         Assert.Equal("GamingBoost.Library.Unreadable", library.ProblemKey);
         Assert.Equal("{ broken", File.ReadAllText(Assert.Single(Directory.GetFiles(_root, "*.unreadable"))));
 
-        // Data a later stage adds to the same format is carried along.
+        // Data another version of the same format has, such as the removed UnhobbleX options, is carried along and changes nothing.
         File.WriteAllText(path, """
-            {"Schema":1,"Future":{"a":1},"Games":[{"Id":"steam:1","Name":"G","Store":"Steam","Root":"C:\\G","Fps":60}],
-             "Profiles":[{"Id":"p","Name":"P","GameId":"steam:1","Haptics":true},{"Id":"bad","Name":"P","GameId":"steam:1","CloseApps":["..\\x.exe"]}]}
+            {"Schema":1,"Future":{"a":1},"UnhobbleXFolders":["C:\\G"],"Games":[{"Id":"steam:1","Name":"G","Store":"Steam","Root":"C:\\G","Fps":60}],
+             "Profiles":[{"Id":"p","Name":"P","GameId":"steam:1","UnhobbleX":true,"Haptics":true},{"Id":"bad","Name":"P","GameId":"steam:1","CloseApps":["..\\x.exe"]}]}
             """);
         library = new GameLibrary(_root);
-        Assert.Equal("p", Assert.Single(library.Data.Profiles).Id);
+        Assert.True(Assert.Single(library.Data.Profiles) is { Id: "p", ChangesNothing: true });
         library.Save();
         var saved = File.ReadAllText(path);
         Assert.All(["\"Future\"", "\"Fps\"", "\"Haptics\""], name => Assert.Contains(name, saved));
@@ -166,7 +172,7 @@ public sealed class GameLibraryTests : IDisposable
     public void Shared_profile_has_no_local_information_and_finds_the_game_on_another_pc()
     {
         var game = new LibraryGame { Id = "steam:620", Name = "Portal 2", Store = GameStore.Steam, StoreId = "620", Root = @"D:\Private\Me\Portal 2", Executable = @"D:\Private\Me\Portal 2\portal2.exe" };
-        var profile = GameProfile.Performance with { Id = "secret-id", GameId = game.Id, UnhobbleX = true, CloseApps = ["app.exe"] };
+        var profile = GameProfile.Performance with { Id = "secret-id", GameId = game.Id, CloseApps = ["app.exe"] };
 
         var text = ProfileFile.Export(profile, "Loud", game);
         Assert.All(["Private", "secret-id", Environment.UserName, Environment.MachineName], secret => Assert.DoesNotContain(secret, text));
@@ -174,7 +180,7 @@ public sealed class GameLibraryTests : IDisposable
         var imported = ProfileFile.Parse(text);
         Assert.Empty(imported.Ignored);
         Assert.Equal(("", "Loud", null), (imported.Profile.Id, imported.Profile.Name, imported.Profile.GameId));
-        Assert.Equal((profile.PowerPlan, profile.Priority, true), (imported.Profile.PowerPlan, imported.Profile.Priority, imported.Profile.UnhobbleX));
+        Assert.Equal((profile.PowerPlan, profile.Priority), (imported.Profile.PowerPlan, imported.Profile.Priority));
         Assert.Equal(["app.exe"], imported.Profile.CloseApps);
 
         LibraryGame[] elsewhere = [new() { Id = "x", Name = "Portal 2" }, new() { Id = "steam:620", Name = "Renamed", Store = GameStore.Steam, StoreId = "620" }];
@@ -218,7 +224,6 @@ public sealed class GameLibraryTests : IDisposable
     [InlineData("""{"format":"wincore-game-profile","version":1,"name":"P","game":{"name":"G","store":"steam"}}""", "Field:options")]
     [InlineData("""{"format":"wincore-game-profile","version":1,"name":"P","game":{"name":"G","store":"steam"},"options":{"priority":"realtime"}}""", "Field:options.priority")]
     [InlineData("""{"format":"wincore-game-profile","version":1,"name":"P","game":{"name":"G","store":"steam"},"options":{"powerPlan":"cmd"}}""", "Field:options.powerPlan")]
-    [InlineData("""{"format":"wincore-game-profile","version":1,"name":"P","game":{"name":"G","store":"steam"},"options":{"unhobbleX":"yes"}}""", "Field:options.unhobbleX")]
     [InlineData("""{"format":"wincore-game-profile","version":1,"name":"P","game":{"name":"G","store":"steam"},"options":{"closeApps":["C:\\x.exe"]}}""", "Field:options.closeApps")]
     [InlineData("""{"format":"wincore-game-profile","version":1,"name":"P","game":{"name":"G","store":"steam"},"options":{"closeApps":["x.exe /all"]}}""", "Field:options.closeApps")]
     public void Invalid_profile_is_refused_with_its_reason(string text, string reason)
@@ -231,9 +236,9 @@ public sealed class GameLibraryTests : IDisposable
     public void Unknown_fields_are_reported_and_never_become_part_of_the_profile()
     {
         var imported = ProfileFile.Parse("""
-            {"format":"wincore-game-profile","version":1,"name":"P","command":"calc.exe","game":{"name":"G","store":"manual"},"options":{"registry":[1],"priority":"normal"}}
+            {"format":"wincore-game-profile","version":1,"name":"P","command":"calc.exe","game":{"name":"G","store":"manual"},"options":{"registry":[1],"priority":"normal","unhobbleX":true}}
             """);
-        Assert.Equal(["command", "options.registry"], imported.Ignored);
+        Assert.Equal(["command", "options.registry", "options.unhobbleX"], imported.Ignored);
         Assert.Null(imported.Profile.Unknown);
         Assert.Equal(GamePriority.Normal, imported.Profile.Priority);
     }

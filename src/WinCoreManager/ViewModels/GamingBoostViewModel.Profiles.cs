@@ -37,12 +37,6 @@ public sealed class GameProfileRow : ObservableObject
         set { if (value >= 0 && value != PriorityIndex) _page.SaveProfile(this, Profile with { Priority = (GamePriority)value }); }
     }
 
-    public bool UnhobbleX
-    {
-        get => Profile.UnhobbleX;
-        set { if (value != UnhobbleX) _page.SaveProfile(this, Profile with { UnhobbleX = value }); }
-    }
-
     public IReadOnlyList<string> CloseApps => Profile.CloseApps;
     public IReadOnlyList<string> Changes => _page.ChangesOf(Profile);
     public string DescriptionText => LocalizationService.Current[Profile.Id switch
@@ -76,7 +70,7 @@ public sealed class ProfileImportPreview : ObservableObject
 
     internal ImportedProfile Imported { get; }
     public string Name => Imported.Profile.Name;
-    public string GameText => LocalizationService.Current.Format("GamingBoost.Import.MadeFor", Imported.Game.Name, GamingBoostGameRow.TextOf(Imported.Game.Store));
+    public string GameText => LocalizationService.Current.Format("GamingBoost.Import.MadeFor", Imported.Game.Name, LibraryGameRow.TextOf(Imported.Game.Store));
     public IReadOnlyList<string> Changes => _page.ChangesOf(Imported.Profile);
     public string IgnoredText => Imported.Ignored.Count == 0 ? "" : LocalizationService.Current.Format("GamingBoost.Import.Ignored", string.Join(", ", Imported.Ignored));
 
@@ -94,8 +88,6 @@ public sealed class ProfileImportPreview : ObservableObject
 
     public string TargetText => Target is null ? LocalizationService.Current["GamingBoost.Import.ChooseGame"]
         : LocalizationService.Current.Format("GamingBoost.Import.SavedAs", _page.UniqueProfileName(Target.Game, Name));
-    public string WarningText => Imported.Profile.UnhobbleX && Target is not null && _page.UnhobbleXOf(Target.Game)?.State is not (GameState.Compatible or GameState.Active)
-        ? LocalizationService.Current["GamingBoost.Import.UnhobbleXWarning"] : "";
 
     internal void RefreshText() => OnPropertyChanged(string.Empty);
 }
@@ -169,7 +161,6 @@ public sealed partial class GamingBoostViewModel
         if (profile.PowerPlan is { } plan) lines.Add(LocalizationService.Current.Format("GamingBoost.Change.PowerPlan", PlanName(plan)));
         if (profile.Priority != GamePriority.Unchanged)
             lines.Add(LocalizationService.Current.Format("GamingBoost.Change.Priority", Text($"GamingBoost.Priority.{profile.Priority}")));
-        if (profile.UnhobbleX) lines.Add(Text("GamingBoost.Change.UnhobbleX"));
         if (profile.CloseApps.Count > 0) lines.Add(LocalizationService.Current.Format("GamingBoost.Change.CloseApps", string.Join(", ", profile.CloseApps)));
         return lines;
     }

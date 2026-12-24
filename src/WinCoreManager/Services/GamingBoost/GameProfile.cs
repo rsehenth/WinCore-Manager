@@ -31,13 +31,12 @@ internal sealed record GameProfile
     public GamePriority Priority { get; init; }
     /// <summary>File names of programs the user chose to close before playing.</summary>
     public IReadOnlyList<string> CloseApps { get; init; } = [];
-    public bool UnhobbleX { get; init; }
     /// <summary>The overlay of this game; null follows the default of the library. It changes nothing in Windows.</summary>
     public OverlaySettings? Overlay { get; init; }
     [JsonExtensionData] public Dictionary<string, JsonElement>? Unknown { get; init; }
 
     [JsonIgnore] internal bool IsTemplate => Id is DefaultId or PerformanceId;
-    [JsonIgnore] internal bool ChangesNothing => PowerPlan is null && Priority == GamePriority.Unchanged && CloseApps.Count == 0 && !UnhobbleX;
+    [JsonIgnore] internal bool ChangesNothing => PowerPlan is null && Priority == GamePriority.Unchanged && CloseApps.Count == 0;
     [JsonIgnore] internal bool IsValid => Id.Length > 0 && !IsTemplate && IsName(Name) && GameId is { Length: > 0 } && Enum.IsDefined(Priority) &&
         PowerPlan != Guid.Empty && CloseApps is not null && CloseApps.Count <= MaximumApps && CloseApps.All(IsAppName);
 
@@ -103,7 +102,6 @@ internal static class ProfileFile
             json.WriteStartArray("closeApps");
             foreach (var app in profile.CloseApps) json.WriteStringValue(app);
             json.WriteEndArray();
-            json.WriteBoolean("unhobbleX", profile.UnhobbleX);
             json.WriteEndObject();
             if (profile.Overlay is { } overlay) WriteOverlay(json, overlay);
             json.WriteEndObject();
@@ -177,7 +175,7 @@ internal static class ProfileFile
             if (executable is not null && !GameProfile.IsAppName(executable)) throw Invalid("game.executable");
 
             var options = Section(root, "options");
-            Note(options, "options.", ["powerPlan", "priority", "closeApps", "unhobbleX"]);
+            Note(options, "options.", ["powerPlan", "priority", "closeApps"]);
             Guid? plan = null;
             if (Text(options, "powerPlan", 40) is { } planText)
                 plan = Guid.TryParseExact(planText, "D", out var parsed) && parsed != Guid.Empty ? parsed : throw Invalid("options.powerPlan");
@@ -198,11 +196,8 @@ internal static class ProfileFile
                     if (!apps.Contains(app, StringComparer.OrdinalIgnoreCase)) apps.Add(app);
                 }
             }
-            var unhobbleX = false;
-            if (options.TryGetProperty("unhobbleX", out var flag))
-                unhobbleX = flag.ValueKind is JsonValueKind.True or JsonValueKind.False ? flag.GetBoolean() : throw Invalid("options.unhobbleX");
 
-            return new(new() { Name = name!.Trim(), PowerPlan = plan, Priority = priority, CloseApps = apps, UnhobbleX = unhobbleX, Overlay = overlay },
+            return new(new() { Name = name!.Trim(), PowerPlan = plan, Priority = priority, CloseApps = apps, Overlay = overlay },
                 new(gameName.Trim(), store, storeId, executable), ignored);
 
             void Note(JsonElement element, string prefix, string[] known) => ignored.AddRange(element.EnumerateObject()

@@ -222,7 +222,7 @@ public sealed class GameCaptureTests : IDisposable
     {
         var (session, _) = await SessionAsync();
         var watched = true;
-        var captures = new CaptureManager(_source, new(_root), Integration())
+        var captures = new CaptureManager(_source, new(_root))
         {
             ReadEnvironment = (_, _) => new() { Executable = "game.exe" }, IsGone = _ => _gameEnded, Settling = TimeSpan.Zero, KeepsLive = _ => watched,
         };
@@ -346,7 +346,7 @@ public sealed class GameCaptureTests : IDisposable
         Assert.Equal((CaptureState.Incomplete, key + "LostEvents"), await EndedByHelper(new(FrameSourceOutcome.Completed, LostEvents: true), frames: 3000));
 
         var (session, _) = await SessionAsync();
-        var captures = new CaptureManager(new FakeSource(), new(Path.Combine(_root, "none")), Integration())
+        var captures = new CaptureManager(new FakeSource(), new(Path.Combine(_root, "none")))
         {
             ReadEnvironment = (_, _) => new(), IsGone = _ => false, NoFramesHint = TimeSpan.Zero, NoFramesLimit = TimeSpan.FromMilliseconds(600),
         };
@@ -394,9 +394,9 @@ public sealed class GameCaptureTests : IDisposable
         var source = new FakeSource();
         var second = new FakeSource();
         var sources = new Queue<FakeSource>([source, second]);
-        var captures = new CaptureManager(new Relay(sources.Dequeue), new(settings.DataDirectory), Integration()) { ReadEnvironment = (_, path) => new() { Executable = Path.GetFileName(path) }, IsGone = _ => false };
-        var page = new GamingBoostViewModel(settings, history, new NoNavigation(), locator, Runtime(), Integration(), _system,
-            new GameSessionManager(_system, Integration(), settings.DataDirectory) { PollInterval = TimeSpan.FromMilliseconds(10), RestartGrace = TimeSpan.FromMilliseconds(30) }, captures);
+        var captures = new CaptureManager(new Relay(sources.Dequeue), new(settings.DataDirectory)) { ReadEnvironment = (_, path) => new() { Executable = Path.GetFileName(path) }, IsGone = _ => false };
+        var page = new GamingBoostViewModel(settings, history, new NoNavigation(), locator, _system,
+            new GameSessionManager(_system, settings.DataDirectory) { PollInterval = TimeSpan.FromMilliseconds(10), RestartGrace = TimeSpan.FromMilliseconds(30) }, captures);
         var performance = page.Performance;
         page.Open();
         await page.Opening!;
@@ -489,9 +489,7 @@ public sealed class GameCaptureTests : IDisposable
         public bool OpenFileLocation(string path) => false;
     }
 
-    private static PhysXRuntime Runtime() => new() { InstalledCore = _ => null, IsGpuSelected = () => false, Publisher = _ => null };
-    private static UnhobbleXIntegration Integration() => new(Runtime()) { IsRunning = _ => false };
-    private CaptureManager Captures(IFrameSource? source = null) => new(source ?? _source, new(_root), Integration()) { ReadEnvironment = (_, _) => new(), IsGone = _ => _gameEnded };
+    private CaptureManager Captures(IFrameSource? source = null) => new(source ?? _source, new(_root)) { ReadEnvironment = (_, _) => new(), IsGone = _ => _gameEnded };
     private static CaptureRequest Request(GameSession session) => new(session.Process!.Id, session.Process.Path, null, TimeSpan.Zero, new());
 
     private async Task<(GameSession Session, FakeGamingSystem.FakeProcess Process)> SessionAsync()
@@ -499,7 +497,7 @@ public sealed class GameCaptureTests : IDisposable
         var name = Guid.NewGuid().ToString("N");
         var game = new LibraryGame { Id = "manual:" + name, Name = "Game", Store = GameStore.Manual, Root = Path.Combine(_root, name), Executable = Path.Combine(_root, name, "game.exe") };
         var process = _system.Run(game.Executable);
-        var session = new GameSessionManager(_system, Integration(), _root) { PollInterval = TimeSpan.FromMilliseconds(10), RestartGrace = TimeSpan.FromMilliseconds(30) }.Start(game, GameProfile.Default, launch: false)!;
+        var session = new GameSessionManager(_system, _root) { PollInterval = TimeSpan.FromMilliseconds(10), RestartGrace = TimeSpan.FromMilliseconds(30) }.Start(game, GameProfile.Default, launch: false)!;
         await Until(() => session.State == SessionState.Running && session.Process is not null);
         return (session, process);
     }

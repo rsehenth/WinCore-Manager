@@ -77,7 +77,7 @@ internal sealed class GameCapture(GameSession session, CaptureRequest request)
 /// Measures one program at a time inside a game session. One run of the helper serves live monitoring, which keeps only the latest
 /// seconds, one recorded capture, or both. Without them there is no helper, timer or counter.
 /// </summary>
-internal sealed class CaptureManager(IFrameSource source, CaptureStore store, UnhobbleXIntegration unhobbleX) : IGameTelemetry
+internal sealed class CaptureManager(IFrameSource source, CaptureStore store) : IGameTelemetry
 {
     private static readonly TimeSpan Tick = TimeSpan.FromMilliseconds(250);
     /// <summary>Two minutes of publications: the only history of the live numbers, shared by the page and the overlay.</summary>
@@ -155,7 +155,6 @@ internal sealed class CaptureManager(IFrameSource source, CaptureStore store, Un
         internal int Frames { get; set; }
         internal List<(long At, SystemReading Reading)> Readings { get; } = [];
         internal CaptureEnvironment? Environment { get; set; }
-        internal string? Unhobbled { get; set; }
         internal bool ReachedEnd { get; set; }
         internal bool TimedOut { get; set; }
         internal long? EndedAt { get; set; }
@@ -255,7 +254,7 @@ internal sealed class CaptureManager(IFrameSource source, CaptureStore store, Un
             await previous.ConfigureAwait(false);
             _history.Clear();
             var environment = ReadEnvironment(feed.Process, feed.Path);
-            if (feed.Recording is { } fresh) (fresh.Environment, fresh.Unhobbled) = (environment, UnhobbleXState(feed.Session));
+            if (feed.Recording is { } fresh) fresh.Environment = environment;
             var lines = new FrameLines(feed.Read);
             using var sensors = Sensors?.Hold();
             using var load = new SystemLoad(feed.Process, feed.Path);
@@ -279,7 +278,7 @@ internal sealed class CaptureManager(IFrameSource source, CaptureStore store, Un
                     continue;
                 }
                 if (recording is { Environment: null })
-                    (recording.Environment, recording.Unhobbled) = (ReadEnvironment(feed.Process, feed.Path), UnhobbleXState(feed.Session));
+                    recording.Environment = ReadEnvironment(feed.Process, feed.Path);
                 if (recording is { Parser: null }) Begin(feed, recording);
                 var now = Stopwatch.GetTimestamp();
                 if (tick % 4 == 0)
@@ -385,7 +384,7 @@ internal sealed class CaptureManager(IFrameSource source, CaptureStore store, Un
                 Keep(capture, capture.Streams[0], new()
                 {
                     Id = capture.Id, Session = capture.Session.Id, GameId = capture.Session.Game.Id, Game = capture.Session.Game.Name, Profile = capture.Session.Profile.Name,
-                    UnhobbleX = recording.Unhobbled, Started = capture.Started, State = state, ReasonKey = reason, RequestedSeconds = request.Duration?.TotalSeconds,
+                    Started = capture.Started, State = state, ReasonKey = reason, RequestedSeconds = request.Duration?.TotalSeconds,
                     Conditions = request.Conditions, Environment = recording.Environment ?? new(),
                 });
                 (state, reason) = (capture.Record!.State, capture.Record.ReasonKey);
@@ -490,13 +489,6 @@ internal sealed class CaptureManager(IFrameSource source, CaptureStore store, Un
     {
         var index = frames.FindIndex(frame => frame.Time > seconds);
         return index < 0 ? frames.Count : index;
-    }
-
-    private string? UnhobbleXState(GameSession session)
-    {
-        var install = GameLocator.Identify(session.Game.Root) ??
-            (session.Game.Executable is { } executable && Path.GetDirectoryName(executable) is { } folder ? GameLocator.Identify(folder) : null);
-        return install?.Game is null ? null : unhobbleX.Inspect(install).State.ToString();
     }
 
     private static bool Ended(ProcessIdentity id)

@@ -24,15 +24,11 @@ internal static partial class Program
 {
     private static string? _gamingBoostSteam;
 
-    private static UnhobbleXIntegration GamingBoostFixtureIntegration() =>
-        new(new PhysXRuntime { InstalledCore = _ => null, IsGpuSelected = () => true, Publisher = _ => null }) { IsRunning = _ => false };
-
     private static void ConfigureGamingBoost(IServiceCollection services) => services.AddSingleton(sp => new GamingBoostViewModel(
         sp.GetRequiredService<ISettingsService>(), sp.GetRequiredService<IHistoryService>(), sp.GetRequiredService<IExternalNavigation>(),
-        new GameLocator { SteamRoots = () => _gamingBoostSteam is { } steam ? [steam] : [], OtherRecords = () => [] }, new PhysXRuntime { InstalledCore = _ => null, IsGpuSelected = () => true },
-        GamingBoostFixtureIntegration(), new FixtureGamingSystem(), new GameSessionManager(new FixtureGamingSystem(), GamingBoostFixtureIntegration(),
-            sp.GetRequiredService<ISettingsService>().DataDirectory),
-        new CaptureManager(new FixtureFrames(), new(sp.GetRequiredService<ISettingsService>().DataDirectory), GamingBoostFixtureIntegration()) { ReadEnvironment = (_, path) => FixtureEnvironment(path), IsGone = _ => false }));
+        new GameLocator { SteamRoots = () => _gamingBoostSteam is { } steam ? [steam] : [], OtherRecords = () => [] },
+        new FixtureGamingSystem(), new GameSessionManager(new FixtureGamingSystem(), sp.GetRequiredService<ISettingsService>().DataDirectory),
+        new CaptureManager(new FixtureFrames(), new(sp.GetRequiredService<ISettingsService>().DataDirectory)) { ReadEnvironment = (_, path) => FixtureEnvironment(path), IsGone = _ => false }));
 
     private static CaptureEnvironment FixtureEnvironment(string path) => new()
     {
@@ -130,19 +126,6 @@ internal static partial class Program
         return root;
     }
 
-    private static GameInstall GamingBoostFixture(string root, string id, GameStore store)
-    {
-        var game = UnhobbleXCatalog.Games.Single(item => item.Id == id);
-        var directory = Path.Combine(root, game.SteamFolder.Length > 0 ? game.SteamFolder : game.Name, game.BinaryFolder);
-        Directory.CreateDirectory(directory);
-        File.Copy(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.SystemX86), "find.exe"), Path.Combine(directory, game.Executable), true);
-        var core = Path.Combine(directory, "PhysXCore.dll");
-        File.WriteAllBytes(core, Encoding.ASCII.GetBytes("fixture core"));
-        File.WriteAllText(Path.Combine(directory, "PhysXLoader.dll"), "fixture loader");
-        if (game.RequiredFile is { } required) File.WriteAllText(Path.Combine(directory, required), "fixture");
-        return new(directory, store, game with { Bundled = null, Cores = [game.Cores[0] with { Size = 12, Crc32 = GameFiles.Crc32(core) }] });
-    }
-
     private static async Task CaptureGamingBoostAsync(MainWindow window, MainViewModel main, string directory, string tag, double scale)
     {
         var page = main.GamingBoost!;
@@ -192,51 +175,6 @@ internal static partial class Program
             while (page.HasActiveSession) await Task.Delay(50);
             await Tab(0, "session-ended");
             await Tab(GamingBoostViewModel.HistoryTab, "history");
-            await Tab(GamingBoostViewModel.UnhobbleXTab, "unhobblex");
-            var scroll = Descendant<ScrollViewer>(Descendant<UnhobbleXView>(view));
-
-            var integration = GamingBoostFixtureIntegration();
-            var active = GamingBoostFixture(root, "metrolastlight", GameStore.Steam);
-            await integration.ApplyAsync(active);
-            var interrupted = GamingBoostFixture(root, "arkhamcity", GameStore.Steam);
-            await integration.ApplyAsync(interrupted);
-            File.WriteAllText(Path.Combine(interrupted.Directory, "PhysXLoader.dll"), "updated by the store");
-            var unread = GamingBoostFixture(root, "arkhamasylum", GameStore.Gog);
-            File.Delete(Path.Combine(unread.Directory, "PhysXCore.dll"));
-            foreach (var install in new[]
-            {
-                active, GamingBoostFixture(root, "borderlands2", GameStore.Steam), interrupted, unread,
-                new GameInstall(Path.Combine(root, "Metro 2033 Redux"), GameStore.Epic, null, UnhobbleXCatalog.IncompatibleEditions[0]),
-            })
-            {
-                var row = new GamingBoostGameRow(install);
-                row.Show(integration.Inspect(install));
-                page.Games.Add(row);
-                if (page.Catalog.FirstOrDefault(entry => entry.Id == install.Game?.Id) is { } entry) entry.IsFound = true;
-            }
-            page.Games[1].Finish(new GamingBoostException("GamingBoost.Error.NeedsAdministrator") { NeedsAdministrator = true }, []);
-            await Settle(700);
-            Shot(content, Path.Combine(directory, $"{tag}-games.png"), scale);
-            for (var part = 2; scroll.VerticalOffset < scroll.ScrollableHeight - 1; part++)
-            {
-                scroll.ScrollToVerticalOffset(scroll.VerticalOffset + scroll.ViewportHeight * 0.85);
-                await Settle(250);
-                Shot(content, Path.Combine(directory, $"{tag}-games-{part}.png"), scale);
-            }
-
-            // The real confirmation text and dialog, declined.
-            page.Confirm = (title, message, accept) =>
-            {
-                var dialog = LocalizedDialog.CreateConfirmation(window, title, message, accept);
-                dialog.Loaded += async (_, _) =>
-                {
-                    await Settle(500);
-                    Shot((FrameworkElement)System.Windows.Media.VisualTreeHelper.GetChild(dialog, 0), Path.Combine(directory, $"{tag}-confirm.png"), scale);
-                    dialog.Close();
-                };
-                return dialog.ShowDialog() == true;
-            };
-            await page.RunActionCommand.ExecuteAsync(page.Games[1]);
         }
         finally { Directory.Delete(root, recursive: true); }
     }
@@ -342,8 +280,6 @@ internal static partial class Program
         await page.Opening!;
         lines.Add($"first-open-with-detection-ms\t{detection.Elapsed.TotalMilliseconds:F1}");
         lines.Add($"library-games\t{page.LibraryGames.Count}\twith-program={page.LibraryGames.Count(row => row.HasExecutable)}");
-        lines.Add($"games-found\t{page.Games.Count}\t{string.Join(", ", page.Games.Select(row => row.Name + "=" + row.State))}");
-        lines.Add($"physx-on-gpu\t{page.IsPhysXOnGpu}");
         await Task.Delay(2000);
         lines.Add($"memory-page-open-mb\t{Memory():F1}");
         lines.Add($"idle-cpu-page-open-percent\t{await Cpu(10):F3}");
@@ -354,7 +290,7 @@ internal static partial class Program
         var refresh = Stopwatch.StartNew();
         await page.RefreshCommand.ExecuteAsync(null);
         lines.Add($"manual-refresh-ms\t{refresh.Elapsed.TotalMilliseconds:F1}");
-        for (var tab = 1; tab < 7; tab++)
+        for (var tab = 1; tab <= GamingBoostViewModel.HistoryTab; tab++)
         {
             var clock = Stopwatch.StartNew();
             page.SelectedTab = tab;
@@ -382,7 +318,7 @@ internal static partial class Program
                 var others = new GameLocator { SteamRoots = () => [steam], OtherRecords = () => [] };
                 var data = Path.Combine(root, "data" + count);
                 GamingBoostViewModel Create() => new(new FixtureSettings(data), App.Services!.GetRequiredService<IHistoryService>(), App.Services!.GetRequiredService<IExternalNavigation>(),
-                    others, new PhysXRuntime { InstalledCore = _ => null, IsGpuSelected = () => false }, GamingBoostFixtureIntegration(), new FixtureGamingSystem());
+                    others, new FixtureGamingSystem());
                 foreach (var pass in new[] { "first", "saved" })
                 {
                     var page = Create();
@@ -400,7 +336,7 @@ internal static partial class Program
             using var game = Process.Start(new ProcessStartInfo(helper, "/t 90 WinCoreProfile" + Environment.ProcessId) { CreateNoWindow = true, UseShellExecute = false })!;
             try
             {
-                var sessions = new GameSessionManager(new WindowsGamingSystem(), GamingBoostFixtureIntegration(), root);
+                var sessions = new GameSessionManager(new WindowsGamingSystem(), root);
                 var entry = new LibraryGame { Id = "manual:helper", Name = "Helper", Store = GameStore.Manual, Root = root, Executable = Path.Combine(root, "not-yet.exe") };
                 var windows = new WindowsGamingSystem();
                 windows.Find(entry.Executable);

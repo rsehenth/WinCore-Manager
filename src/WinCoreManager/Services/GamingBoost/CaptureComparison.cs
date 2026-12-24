@@ -144,7 +144,6 @@ internal static class CaptureComparison
         }
         const string key = "GamingBoost.Condition.";
         Check(key + "Profile", CaptureText.ProfileOf);
-        Check(key + "UnhobbleX", CaptureText.UnhobbleXOf);
         Check(key + "Executable", record => record.Environment.Executable);
         Check(key + "GameVersion", record => record.Environment.GameVersion);
         Check(key + "Scenario", record => record.Conditions.Scenario, true);

@@ -8,6 +8,12 @@ using WinCoreManager.Services.WindowsFeatures;
 
 namespace WinCoreManager.Services.GamingBoost;
 
+/// <summary>A failure explained by a localization key.</summary>
+internal sealed class GamingBoostException(string reasonKey, Exception? inner = null) : Exception(reasonKey, inner)
+{
+    internal string ReasonKey { get; } = reasonKey;
+}
+
 internal sealed record PowerPlanChoice(Guid Id, string Name);
 
 /// <summary>A program with a window, offered when the user picks a process or an app to close.</summary>

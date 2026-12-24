@@ -7,33 +7,27 @@ namespace WinCoreManager.Services.GamingBoost;
 
 internal enum GameStore { Unknown, Steam, Gog, Epic, Manual }
 
-/// <summary>Directory is the folder of the executable. Exactly one of Game and Incompatible is set.</summary>
-internal sealed record GameInstall(string Directory, GameStore Store, GameDefinition? Game, IncompatibleEdition? Incompatible = null);
-
 /// <summary>
 /// One installation as its store describes it. StoreId is the store's own identifier and Name its title; both are null when
-/// the source has none. IsGame is false for records that may be any program, which only count when the catalog knows them.
+/// the source has none. IsGame is false for a record of something else, such as an engine or downloadable content.
 /// </summary>
 internal sealed record StoreRecord(string Folder, GameStore Store, string? StoreId = null, string? Name = null,
     string? Executable = null, bool IsGame = true);
 
 /// <summary>
-/// Finds games from store records, the Windows uninstall list and the usual library folders. Reads only
-/// known locations, one level deep; it never walks a disk, signs in to a store or runs a program.
+/// Finds games from store records and the usual library folders. Reads only known locations, one level deep; it never
+/// walks a disk, signs in to a store or runs a program.
 /// </summary>
 internal sealed partial class GameLocator
 {
     internal Func<IEnumerable<string>> SteamRoots { get; init; } = ReadSteamRoots;
     internal Func<IEnumerable<StoreRecord>> OtherRecords { get; init; } = ReadOtherRecords;
 
-    /// <summary>The records outside Steam. Read once per refresh and handed to both searches below.</summary>
-    internal IReadOnlyList<StoreRecord> ReadOthers() => Quiet(OtherRecords);
-
     /// <summary>Every game the stores report, one entry per installation folder. No folder content is read here.</summary>
-    internal IReadOnlyList<StoreRecord> FindInstalled(IReadOnlyList<StoreRecord> others, CancellationToken cancellation)
+    internal IReadOnlyList<StoreRecord> FindInstalled(CancellationToken cancellation)
     {
         var found = new Dictionary<string, StoreRecord>(StringComparer.OrdinalIgnoreCase);
-        foreach (var record in Quiet(SteamLibraries).SelectMany(library => Quiet(() => SteamRecords(library))).Concat(others))
+        foreach (var record in Quiet(SteamLibraries).SelectMany(library => Quiet(() => SteamRecords(library))).Concat(Quiet(OtherRecords)))
         {
             cancellation.ThrowIfCancellationRequested();
             if (!record.IsGame || !TryFolder(record.Folder, out var folder)) continue;
@@ -62,9 +56,9 @@ internal sealed partial class GameLocator
         foreach (var manifest in Directory.EnumerateFiles(apps, "appmanifest_*.acf"))
         {
             if (!int.TryParse(Path.GetFileNameWithoutExtension(manifest)["appmanifest_".Length..], out var id)) continue;
-            var text = Quiet<string>(() => [File.ReadAllText(manifest)]).FirstOrDefault();
-            var name = text is null ? "" : SteamName().Match(text).Groups[1].Value;
-            if (IsSteamTool(id, name) || SteamFolder(apps, id, null) is not { } folder) continue;
+            if (Quiet<string>(() => [File.ReadAllText(manifest)]).FirstOrDefault() is not { } text) continue;
+            var name = SteamName().Match(text).Groups[1].Value;
+            if (IsSteamTool(id, name) || SteamFolder(apps, text) is not { } folder) continue;
             yield return new(folder, GameStore.Steam, id.ToString(System.Globalization.CultureInfo.InvariantCulture), name.Length == 0 ? null : name);
         }
     }
@@ -73,76 +67,13 @@ internal sealed partial class GameLocator
     private static bool IsSteamTool(int id, string name) => id is 228980 or 250820 ||
         name.StartsWith("Proton ", StringComparison.Ordinal) || name.StartsWith("Steam Linux Runtime", StringComparison.Ordinal);
 
-    /// <summary>Yields each installation as soon as it is known, so the page can fill in while detection continues.</summary>
-    internal IEnumerable<GameInstall> Find(IEnumerable<string> manualFolders, IReadOnlyList<StoreRecord> others, CancellationToken cancellation)
+    private static string? SteamFolder(string steamApps, string manifest)
     {
-        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var install in Candidates(manualFolders, others, cancellation))
-        {
-            cancellation.ThrowIfCancellationRequested();
-            if (seen.Add(install.Directory)) yield return install;
-        }
-    }
-
-    private IEnumerable<GameInstall> Candidates(IEnumerable<string> manualFolders, IReadOnlyList<StoreRecord> others, CancellationToken cancellation)
-    {
-        foreach (var library in Quiet(SteamLibraries))
-        {
-            var apps = Path.Combine(library, "steamapps");
-            foreach (var edition in UnhobbleXCatalog.IncompatibleEditions)
-                if (SteamFolder(apps, edition.SteamAppId, null) is { } folder)
-                    yield return new(folder, GameStore.Steam, null, edition);
-            foreach (var game in UnhobbleXCatalog.Games)
-                if (game.SteamAppId != 0 && SteamFolder(apps, game.SteamAppId, game.SteamFolder) is { } folder &&
-                    Match(game, folder) is { } directory)
-                    yield return new(directory, GameStore.Steam, game);
-        }
-        cancellation.ThrowIfCancellationRequested();
-        foreach (var record in others)
-        {
-            cancellation.ThrowIfCancellationRequested();
-            if (Identify(record.Folder) is { } install) yield return install with { Store = record.Store };
-        }
-        foreach (var folder in manualFolders)
-            if (Identify(folder) is { } install) yield return install;
-    }
-
-    /// <summary>A folder the user picked: the game folder itself or the one that holds the executable.</summary>
-    internal static GameInstall? Identify(string folder)
-    {
-        foreach (var game in UnhobbleXCatalog.Games)
-            if (Match(game, folder) is { } directory) return new(directory, GameStore.Manual, game);
-        return null;
-    }
-
-    private static string? Match(GameDefinition game, string folder)
-    {
-        try
-        {
-            if (!Path.IsPathFullyQualified(folder)) return null;
-            foreach (var candidate in new[] { folder, Path.Combine(folder, game.BinaryFolder) })
-            {
-                var executable = Path.Combine(candidate, game.Executable);
-                if (File.Exists(executable) && game.IsThisEdition?.Invoke(executable) != false)
-                    return Path.TrimEndingDirectorySeparator(Path.GetFullPath(candidate));
-            }
-        }
-        catch (Exception error) when (IsReadFailure(error)) { }
-        return null;
-    }
-
-    private static string? SteamFolder(string steamApps, int appId, string? defaultFolder)
-    {
-        try
-        {
-            var manifest = Path.Combine(steamApps, $"appmanifest_{appId}.acf");
-            var name = File.Exists(manifest) ? InstallDirectory().Match(File.ReadAllText(manifest)).Groups[1].Value : defaultFolder;
-            // installdir is one folder name; anything else is not a Steam record.
-            if (string.IsNullOrEmpty(name) || name != Path.GetFileName(name) || name is "." or "..") return null;
-            var folder = Path.Combine(steamApps, "common", name);
-            return Directory.Exists(folder) ? folder : null;
-        }
-        catch (Exception error) when (IsReadFailure(error)) { return null; }
+        var name = InstallDirectory().Match(manifest).Groups[1].Value;
+        // installdir is one folder name; anything else is not a Steam record.
+        if (name.Length == 0 || name != Path.GetFileName(name) || name is "." or "..") return null;
+        var folder = Path.Combine(steamApps, "common", name);
+        return Directory.Exists(folder) ? folder : null;
     }
 
     private IEnumerable<string> SteamLibraries()
@@ -172,13 +103,8 @@ internal sealed partial class GameLocator
 
     private static IEnumerable<StoreRecord> ReadOtherRecords()
     {
-        const string uninstall = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall";
         foreach (var view in new[] { RegistryView.Registry32, RegistryView.Registry64 })
-        {
-            foreach (var record in RegistryRecords(RegistryHive.LocalMachine, view, @"SOFTWARE\GOG.com\Games", GogRecord)) yield return record;
-            foreach (var record in RegistryRecords(RegistryHive.LocalMachine, view, uninstall, WindowsRecord)) yield return record;
-        }
-        foreach (var record in RegistryRecords(RegistryHive.CurrentUser, RegistryView.Default, uninstall, WindowsRecord)) yield return record;
+            foreach (var record in GogRecords(view)) yield return record;
 
         var epic = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
             @"Epic\EpicGamesLauncher\Data\Manifests");
@@ -198,15 +124,15 @@ internal sealed partial class GameLocator
             }
     }
 
-    private static List<StoreRecord> RegistryRecords(RegistryHive hive, RegistryView view, string path, Func<string, Func<string, string?>, StoreRecord?> read) => Quiet(() =>
+    private static List<StoreRecord> GogRecords(RegistryView view) => Quiet(() =>
     {
         var records = new List<StoreRecord>();
-        using var root = RegistryKey.OpenBaseKey(hive, view);
-        using var parent = root.OpenSubKey(path);
+        using var root = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, view);
+        using var parent = root.OpenSubKey(@"SOFTWARE\GOG.com\Games");
         foreach (var name in parent?.GetSubKeyNames() ?? [])
         {
             using var key = parent!.OpenSubKey(name);
-            if (key is not null && read(name, value => (key.GetValue(value) as string)?.Trim(' ', '"')) is { Folder.Length: > 3 } record) records.Add(record);
+            if (key is not null && GogRecord(name, value => (key.GetValue(value) as string)?.Trim(' ', '"')) is { Folder.Length: > 3 } record) records.Add(record);
         }
         return records;
     });
@@ -219,10 +145,6 @@ internal sealed partial class GameLocator
         if (executable is { Length: > 0 } && !Path.IsPathFullyQualified(executable)) executable = Path.Combine(folder, executable);
         return new(folder, GameStore.Gog, id, value("gameName"), string.IsNullOrEmpty(executable) ? null : executable);
     }
-
-    // The Windows list does not say which programs are games.
-    private static StoreRecord? WindowsRecord(string id, Func<string, string?> value) =>
-        value("InstallLocation") is { } folder ? new(folder, GameStore.Unknown, IsGame: false) : null;
 
     /// <summary>StoreId joins namespace, catalog item and application, the three parts of the address Epic writes in its own shortcuts.</summary>
     internal static StoreRecord? EpicRecord(string manifest)

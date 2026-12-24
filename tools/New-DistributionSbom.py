@@ -106,16 +106,6 @@ def build_inventory(portable, setup, commit, inno_version, file_hashes=False):
                 "externalReferences": [{"type": "vcs", "url": origin}],
                 **license_fields("GPL-3.0-only"),
             })
-        loader = root + "Components/UnhobbleX/PhysXLoader.dll"
-        if loader in names:
-            with archive.open(loader) as stream:
-                hashes = [{"alg": "SHA-256", "content": file_digest(stream, "sha256").hexdigest()}]
-            components.append({
-                "type": "library", "bom-ref": "portable:Components/UnhobbleX/PhysXLoader.dll", "name": "UnhobbleX",
-                "version": "0.0.1", "description": "Official x86 PhysXLoader.dll, redistributed without changes.", "hashes": hashes,
-                "externalReferences": [{"type": "vcs", "url": "https://github.com/villevu/UnhobbleX/tree/a94d24443fe70670b5e4f76e961624e5a92862e6"}],
-                **license_fields("MIT"),
-            })
         capture = root + "Components/PresentMon/PresentMon.exe"
         if capture in names:
             with archive.open(capture) as stream:

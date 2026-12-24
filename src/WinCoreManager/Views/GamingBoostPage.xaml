@@ -88,7 +88,7 @@
                     <Setter Property="Padding" Value="10,9" />
                 </Style>
             </TabControl.ItemContainerStyle>
-            <!-- Seven tabs wrap in a narrow window; the default TabPanel would also swap the rows on selection. -->
+            <!-- The tabs wrap in a narrow window; the default TabPanel would also swap the rows on selection. -->
             <TabControl.Template>
                 <ControlTemplate TargetType="TabControl">
                     <DockPanel KeyboardNavigation.TabNavigation="Local">
@@ -197,8 +197,6 @@
                                     <TextBlock Text="{Binding ExecutableText}" TextWrapping="Wrap" ToolTip="{Binding ExecutablePath}" />
                                     <TextBlock Text="{loc:Loc GamingBoost.Library.Folder}" Style="{StaticResource FieldLabelText}" Margin="0,10,0,2" />
                                     <TextBlock Text="{Binding Folder}" TextWrapping="Wrap" />
-                                    <TextBlock Text="{loc:Loc GamingBoost.UnhobbleX}" Style="{StaticResource FieldLabelText}" Margin="0,10,0,2" />
-                                    <TextBlock Text="{Binding UnhobbleXText}" TextWrapping="Wrap" />
                                     <TextBlock Text="{loc:Loc GamingBoost.Library.LastSession}" Style="{StaticResource FieldLabelText}" Margin="0,10,0,2" />
                                     <TextBlock Text="{Binding LastSessionText}" TextWrapping="Wrap" />
                                     <TextBlock Text="{loc:Loc GamingBoost.Library.Played}" Style="{StaticResource FieldLabelText}" Margin="0,10,0,2" />
@@ -231,7 +229,6 @@
                                 <TextBlock Text="{Binding GameText}" TextWrapping="Wrap" Margin="0,2,0,0" />
                                 <ItemsControl ItemsSource="{Binding Changes}" ItemTemplate="{StaticResource Line}" Focusable="False" Margin="0,4,0,0" />
                                 <TextBlock Text="{Binding IgnoredText}" Style="{StaticResource GameLine}" />
-                                <TextBlock Text="{Binding WarningText}" Style="{StaticResource GameLine}" />
                                 <TextBlock Text="{loc:Loc GamingBoost.Import.Target}" Style="{StaticResource FieldLabelText}" Margin="0,10,0,4" />
                                 <ComboBox ItemsSource="{Binding DataContext.LibraryGames, RelativeSource={RelativeSource AncestorType=UserControl}}" SelectedItem="{Binding Target}"
                                           HorizontalAlignment="Left" MinWidth="280" AutomationProperties.Name="{loc:Loc GamingBoost.Import.Target}" />
@@ -314,12 +311,6 @@
                                                   AutomationProperties.Name="{loc:Loc GamingBoost.Option.ChooseApp}" ToolTip="{loc:Loc GamingBoost.Option.ChooseApp}" />
                                         <Button Content="{loc:Loc GamingBoost.Option.AddApp}" Command="{Binding AddCloseAppCommand}" />
                                     </WrapPanel>
-
-                                    <TextBlock Text="{loc:Loc GamingBoost.Profile.GameFiles}" Style="{StaticResource CardTitleText}" Margin="0,22,0,0"
-                                               AutomationProperties.HeadingLevel="Level3" TextWrapping="Wrap" />
-                                    <CheckBox Content="{loc:Loc GamingBoost.Option.UnhobbleX}" IsChecked="{Binding SelectedProfile.UnhobbleX}" Margin="0,10,0,0" />
-                                    <TextBlock Text="{loc:Loc GamingBoost.Option.UnhobbleXBody}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,4,0,0" />
-
                                 </StackPanel>
                             </StackPanel>
                         </Border>
@@ -383,10 +374,6 @@
                         <views:DiagnosisView Visibility="{Binding DataContext.IsDiagnoseSection, RelativeSource={RelativeSource AncestorType=TabControl}, Converter={StaticResource Show}}" />
                     </Grid>
                 </DockPanel>
-            </TabItem>
-
-            <TabItem Header="{loc:Loc GamingBoost.UnhobbleX}">
-                <views:UnhobbleXView />
             </TabItem>
 
             <TabItem Header="{loc:Loc GamingBoost.Tab.History}">

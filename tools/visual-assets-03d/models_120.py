@@ -1,5 +1,5 @@
 """1.1.8 Step 04D: original Gaming Boost models (controller, session, performance, profiles, comparison, diagnosis,
-UnhobbleX, overlay editor, before and after). Writes one .sculta source per colour part plus manifest-120.json
+overlay editor, before and after). Writes one .sculta source per colour part plus manifest-120.json
 for shade_iso.py. Unit: 1.0 = half width of the render frame. Z is up; shade_iso.py tilts every model the same way."""
 import json
 import math
@@ -129,28 +129,6 @@ def diagnosis():
     return [(SHELL_HI, False, board), (METAL_TINT, True, pins), (BLUE, False, die), (WHITE, True, ring), (SHELL, False, handle), (CYAN, False, pulse)]
 
 
-def cpu(cx, k, lit):
-    """Processor seen from above with eight cores; `lit` of them work."""
-    s = lambda x, y: (cx + x*k, y*k)
-    pins = []
-    for i in range(6):
-        t = -0.55 + i*0.22
-        pins += [box(*s(t, 0.90), 0.09*k, 0.16*k, 0.0, 0.07*k), box(*s(t, -0.90), 0.09*k, 0.16*k, 0.0, 0.07*k)]
-    board = [slab(rrect(1.50*k, 1.66*k, 0.13*k, cx, 0.0), 0.0, 0.14*k, 0.04*k)]
-    on, off = [], []
-    for index, (x, y) in enumerate((x, y) for x in (-0.30, 0.30) for y in (0.54, 0.18, -0.18, -0.54)):
-        (on if index < lit else off).append(slab(rrect(0.48*k, 0.28*k, 0.06*k, *s(x, y)), 0.14*k, (0.30 if index < lit else 0.19)*k, 0.03*k))
-    return pins, board, on, off
-
-
-def unhobblex():
-    pins_a, board_a, on_a, off_a = cpu(-1.04, 0.74, 1)
-    pins_b, board_b, on_b, off_b = cpu(1.04, 0.92, 8)
-    arrow = [slab([(-0.34, 0.11), (-0.02, 0.11), (-0.02, 0.28), (0.28, 0.0), (-0.02, -0.28), (-0.02, -0.11), (-0.34, -0.11)], 0.06, 0.20, 0.03)]
-    return [(METAL_TINT, True, pins_a + pins_b), (SHELL, False, board_a), (SHELL_HI, False, board_b), (DIM, False, on_a),
-            (SCREEN, False, off_a), (CYAN, False, on_b[:4]), (BLUE, False, on_b[4:]), (VIOLET, False, arrow)]
-
-
 def overlay():
     scene = [slab([(-0.72, -0.30), (-0.26, 0.16), (0.02, -0.08), (0.34, 0.30), (0.78, -0.30)], 0.07, 0.11, 0.0)]
     sun = [rod(0.52, 0.48, 0.12, 0.07, 0.11, 0.0, 32)]
@@ -169,7 +147,7 @@ def beforeafter():
 
 MODELS = {
     "gb-gamepad": pad(), "gb-performance": performance(), "gb-profiles": profiles(), "gb-compare": compare(),
-    "gb-diagnosis": diagnosis(), "gbhero-session": session(), "gbhero-unhobblex": unhobblex(), "gbhero-overlay": overlay(),
+    "gb-diagnosis": diagnosis(), "gbhero-session": session(), "gbhero-overlay": overlay(),
     "gbhero-beforeafter": beforeafter(),
 }
 

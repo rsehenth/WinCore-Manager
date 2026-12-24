@@ -280,6 +280,5 @@
     <BitmapImage x:Key="HardwareArt.diagnosis" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/gaming-diagnosis-light.png" />
     <BitmapImage x:Key="HardwareArt.session" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/gaming-session-light.png" />
     <BitmapImage x:Key="HardwareArt.overlay" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/gaming-overlay-light.png" />
-    <BitmapImage x:Key="HardwareArt.unhobblex" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/gaming-unhobblex-light.png" />
     <BitmapImage x:Key="HardwareArt.beforeafter" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/gaming-beforeafter-light.png" />
 </ResourceDictionary>

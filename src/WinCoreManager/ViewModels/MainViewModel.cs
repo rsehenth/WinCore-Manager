@@ -388,7 +388,6 @@ public partial class MainViewModel : ObservableObject
         TweaksViewModel => AdministratorPage.Tweaks,
         MaintenanceViewModel => AdministratorPage.Maintenance,
         UninstallersViewModel => AdministratorPage.Uninstaller,
-        GamingBoostViewModel => AdministratorPage.GamingBoost,
         _ => AdministratorPage.Settings,
     };
 
@@ -402,7 +401,6 @@ public partial class MainViewModel : ObservableObject
         AdministratorPage.Maintenance => Maintenance,
         AdministratorPage.Uninstaller => Uninstallers,
         AdministratorPage.ResidueCleanup => Uninstallers,
-        AdministratorPage.GamingBoost => GamingBoost,
         _ => Settings,
     }) ?? Settings);
 

@@ -102,7 +102,6 @@ public partial class MainWindow : Window
         viewModel.Essentials.AppHub?.UpdateAvailability();
         if (viewModel.GamingBoost is { } gamingBoost)
         {
-            gamingBoost.RequestAdministratorRestart = viewModel.Settings.RequestAdministratorRestart;
             gamingBoost.Confirm = (title, message, accept) => LocalizedDialog.Confirm(this, title, message, accept);
             gamingBoost.PickFolder = () =>
             {

@@ -10,8 +10,8 @@ using WinCoreManager.Services.WindowsFeatures;
 namespace WinCoreManager.Services.GamingBoost;
 
 internal enum SessionState { Preparing, Applying, Waiting, Running, Restoring, Finished, FinishedWithWarnings, RecoveryNeeded, Failed }
-internal enum AdjustmentKind { PowerPlan, Priority, UnhobbleX, CloseApp }
-internal enum AdjustmentScope { Machine, Process, GameFolder, UserApp }
+internal enum AdjustmentKind { PowerPlan, Priority, CloseApp }
+internal enum AdjustmentScope { Machine, Process, UserApp }
 internal enum AdjustmentState
 {
     /// <summary>Written down before the change; after a crash it may or may not have happened.</summary>
@@ -70,21 +70,20 @@ internal sealed class GameSession(LibraryGame game, GameProfile profile, bool la
 ///
 /// The journal can be edited by the user it belongs to, so it never decides anything by itself: a value is restored only while
 /// the setting still has the value WinCore applied, and every change it can cause is one that user may make without
-/// administrator rights (choosing an existing power plan, the priority of an own process, the files of an own game).
+/// administrator rights (choosing an existing power plan, the priority of an own process).
 /// </summary>
 internal sealed class GameSessionManager
 {
     internal const string FileName = "gaming-session.json";
     private readonly IGamingSystem _system;
-    private readonly UnhobbleXIntegration _unhobbleX;
     private readonly string _path;
     private readonly Lock _gate = new();
     private readonly List<GameSession> _active = [];
     private List<SessionRecord> _interrupted = [];
 
-    internal GameSessionManager(IGamingSystem system, UnhobbleXIntegration unhobbleX, string dataDirectory)
+    internal GameSessionManager(IGamingSystem system, string dataDirectory)
     {
-        (_system, _unhobbleX) = (system, unhobbleX);
+        _system = system;
         _path = Path.Combine(dataDirectory, FileName);
         ReadJournal();
     }
@@ -252,7 +251,6 @@ internal sealed class GameSessionManager
         }
         stop.ThrowIfCancellationRequested();
         if (session.Profile.PowerPlan is { } plan) ApplyPlan(session, plan);
-        if (session.Profile.UnhobbleX) await ApplyUnhobbleXAsync(session);
     }
 
     private void ApplyPlan(GameSession session, Guid plan)
@@ -286,32 +284,6 @@ internal sealed class GameSessionManager
                 session.Adjustments = [.. session.Adjustments.Where(item => item.Kind != AdjustmentKind.PowerPlan)];
                 Add(session, adjustment with { State = AdjustmentState.Unavailable });
             }
-        }
-    }
-
-    private async Task ApplyUnhobbleXAsync(GameSession session)
-    {
-        var install = GameLocator.Identify(session.Game.Root) ??
-            (session.Game.Executable is { } executable ? GameLocator.Identify(Path.GetDirectoryName(executable)!) : null);
-        var adjustment = new Adjustment(AdjustmentKind.UnhobbleX, AdjustmentScope.GameFolder, install?.Directory ?? session.Game.Root, null, null, AdjustmentState.Unavailable);
-        var state = install is null ? GameState.Incompatible : _unhobbleX.Inspect(install).State;
-        if (state != GameState.Compatible)
-        {
-            Add(session, adjustment with { State = state == GameState.Active ? AdjustmentState.AlreadySet : AdjustmentState.Unavailable });
-            return;
-        }
-        if (!AddDurably(session, adjustment with { State = AdjustmentState.Pending })) return;
-        try
-        {
-            await _unhobbleX.ApplyAsync(install!);
-            Replace(session, AdjustmentKind.UnhobbleX, item => item with { State = AdjustmentState.Applied });
-        }
-        catch (GamingBoostException error)
-        {
-            DiagnosticTrace.Operation("gamingboost.session.unhobblex", error.InnerException ?? error, error.ReasonKey);
-            // A failed activation undoes itself. Only an unfinished rollback stays pending.
-            if (error.ReasonKey != "GamingBoost.Error.RollbackPending")
-                Replace(session, AdjustmentKind.UnhobbleX, item => item with { State = AdjustmentState.Unavailable });
         }
     }
 
@@ -351,11 +323,10 @@ internal sealed class GameSessionManager
                 {
                     AdjustmentKind.PowerPlan => RestorePlan(session, item),
                     AdjustmentKind.Priority => RestorePriority(item, process),
-                    AdjustmentKind.UnhobbleX => RestoreUnhobbleX(item),
                     _ => AdjustmentState.Restored,
                 };
             }
-            catch (Exception error) when (error is Win32Exception or TweakConflictException or GamingBoostException or IOException or UnauthorizedAccessException)
+            catch (Exception error) when (error is Win32Exception or TweakConflictException or IOException or UnauthorizedAccessException)
             {
                 DiagnosticTrace.Operation("gamingboost.session.restore", error, item.Kind.ToString());
                 state = AdjustmentState.RestoreFailed;
@@ -396,12 +367,6 @@ internal sealed class GameSessionManager
                 return process.Priority?.ToString() == item.Before ? AdjustmentState.Restored : AdjustmentState.ChangedByUser;
             return process.TrySetPriority(before) || process.HasExited ? AdjustmentState.Restored : AdjustmentState.RestoreFailed;
         }
-    }
-
-    private AdjustmentState RestoreUnhobbleX(Adjustment item)
-    {
-        if (UnhobbleXIntegration.FindManaged(item.Subject) is not { } install) return AdjustmentState.Restored;
-        return _unhobbleX.Restore(install).Count == 0 ? AdjustmentState.Restored : AdjustmentState.ChangedByUser;
     }
 
     /// <summary>Finishes what an interrupted session left behind. Returns the final records; what failed stays for another try.</summary>

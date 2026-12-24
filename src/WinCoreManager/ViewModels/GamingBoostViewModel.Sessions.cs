@@ -46,7 +46,7 @@ public sealed record GamingBoostHistoryRow(string Target, string Details, string
 
 public sealed partial class GamingBoostViewModel
 {
-    internal const int ProfilesTab = 2, OverlayTab = 3, PerformanceTab = 4, UnhobbleXTab = 5, HistoryTab = 6;
+    internal const int ProfilesTab = 2, OverlayTab = 3, PerformanceTab = 4, HistoryTab = 5;
     internal const int MeasureSection = 0, ComparisonSection = 1, DiagnosisSection = 2;
     private readonly IGamingSystem _system;
     private readonly GameSessionManager _sessions;
@@ -72,7 +72,7 @@ public sealed partial class GamingBoostViewModel
     partial void OnSelectedTabChanged(int value)
     {
         if (value == HistoryTab) _ = LoadHistoryAsync();
-        if (value is PerformanceTab or UnhobbleXTab) _ = Performance.OpenAsync();
+        if (value == PerformanceTab) _ = Performance.OpenAsync();
     }
 
     internal static string DurationText(TimeSpan time) => time.TotalSeconds < 1 ? "–"
@@ -168,7 +168,6 @@ public sealed partial class GamingBoostViewModel
         await RecordAsync("GamingBoost.History.Session", session.Record, session.State, session.Played, cancelled,
             session.FailureKey ?? (session.GameSeen ? null : "GamingBoost.Result.NotSeen"), await Performance.HistoryLinesAsync(session));
         Notifications?.Publish(ModuleNotificationFactory.ForGamingSession($"gamingsession:{session.Id:N}", session.State));
-        if (session.Profile.UnhobbleX && UnhobbleXOf(session.Game) is { } row) await InspectAsync(row);
     }
 
     // The entry carries the start of the session as its time. A later measurement can be matched to it by game and start.
@@ -220,7 +219,6 @@ public sealed partial class GamingBoostViewModel
                     : record.Adjustments.Any(item => item.IsWarning) ? SessionState.FinishedWithWarnings : SessionState.Finished, null, false, null);
             }
             ShowNotice(NeedsRecovery ? "GamingBoost.Recovery.Pending" : "GamingBoost.Recovery.Done");
-            foreach (var row in Games.ToArray()) await InspectAsync(row);
         }
         finally
         {

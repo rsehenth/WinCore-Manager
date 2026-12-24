@@ -29,7 +29,7 @@ internal static class CaptureExporter
         (string Name, Func<CaptureRecord, object?> Read)[] columns =
         [
             ("Game", item => item.Game), ("StartedUtc", item => item.Started.UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture)), ("State", item => item.State),
-            ("Profile", CaptureText.ProfileOf), ("UnhobbleX", item => item.UnhobbleX), ("Scenario", item => item.Conditions.Scenario), ("Resolution", item => item.Conditions.Resolution),
+            ("Profile", CaptureText.ProfileOf), ("Scenario", item => item.Conditions.Scenario), ("Resolution", item => item.Conditions.Resolution),
             ("GraphicsSettings", item => item.Conditions.GraphicsSettings), ("FpsLimit", item => item.Conditions.FpsLimit), ("VSync", item => item.Conditions.VSync),
             ("Runtime", item => item.Runtime), ("PresentMode", item => item.PresentMode), ("SyncInterval", item => item.SyncInterval),
             ("Frames", item => item.Metrics?.Frames), ("DurationSeconds", item => item.Metrics?.Seconds), ("AverageFps", item => item.Metrics?.AverageFps),

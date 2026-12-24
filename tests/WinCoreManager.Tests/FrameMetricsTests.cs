@@ -206,9 +206,9 @@ public sealed class FrameMetricsTests
     public void Comparison_lists_what_changed_and_what_nobody_informed()
     {
         var before = Capture(60);
-        var after = Capture(30) with { Profile = "Quiet", UnhobbleX = nameof(GameState.Active), Conditions = new() { Scenario = "Benchmark" }, State = CaptureState.Interrupted };
+        var after = Capture(30) with { Profile = "Quiet", Conditions = new() { Scenario = "Benchmark" }, State = CaptureState.Interrupted };
         var result = CaptureComparison.Compare([before], [after]);
-        Assert.Equal(["GamingBoost.Condition.Profile", "GamingBoost.Condition.UnhobbleX", "GamingBoost.Condition.Scenario"], result.Differences.Select(item => item.NameKey));
+        Assert.Equal(["GamingBoost.Condition.Profile", "GamingBoost.Condition.Scenario"], result.Differences.Select(item => item.NameKey));
         Assert.Contains("GamingBoost.Condition.Resolution", result.MissingKeys);
         foreach (var warning in new[] { "Single", "Incomplete", "Duration" }) Assert.Contains("GamingBoost.Compare.Warning." + warning, result.WarningKeys);
         Assert.False(CaptureComparison.CanCompare([before], [before]));

@@ -26,14 +26,21 @@ public sealed class LibraryGameRow : ObservableObject
         set => _page.Rename(this, value);
     }
 
-    public string StoreText => GamingBoostGameRow.TextOf(Game.Store);
+    public string StoreText => TextOf(Game.Store);
+    internal static string TextOf(GameStore store) => store switch
+    {
+        GameStore.Steam => "Steam",
+        GameStore.Gog => "GOG",
+        GameStore.Epic => "Epic Games",
+        GameStore.Manual => Text("GamingBoost.Store.Manual"),
+        _ => Text("GamingBoost.Store.Windows"),
+    };
     public string Folder => Game.Root;
     public string? ExecutablePath => Game.Executable;
     public string ExecutableText => Game.Executable is not { } path ? Text("GamingBoost.Library.NoExecutable")
         : GameLibrary.IsInside(Game.Root, path) ? Path.GetRelativePath(Game.Root, path) : path;
     public bool HasExecutable => Game.Executable is not null;
     public string ProfileText => _page.ProfileNameOf(Game);
-    public string UnhobbleXText => _page.UnhobbleXOf(Game) is { } row ? row.StateText : Text("GamingBoost.Library.UnhobbleXUnknown");
     public string LastSessionText => Game.LastSession is { } last
         ? last.LocalDateTime.ToString("g", LocalizationService.Current.Culture) : Text("GamingBoost.Library.NeverPlayed");
     public string PlayedText => GamingBoostViewModel.DurationText(TimeSpan.FromSeconds(Game.PlayedSeconds));
@@ -78,7 +85,7 @@ public sealed partial class GamingBoostViewModel
     private static readonly GameStore[] Stores = [GameStore.Steam, GameStore.Gog, GameStore.Epic, GameStore.Manual, GameStore.Unknown];
     /// <summary>0 shows everything; the others follow the order of Stores.</summary>
     [ObservableProperty] private int _storeFilter;
-    public IReadOnlyList<string> StoreOptions => [Text("GamingBoost.Library.All"), .. Stores.Select(GamingBoostGameRow.TextOf)];
+    public IReadOnlyList<string> StoreOptions => [Text("GamingBoost.Library.All"), .. Stores.Select(LibraryGameRow.TextOf)];
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasGame))]
@@ -119,12 +126,12 @@ public sealed partial class GamingBoostViewModel
         OnPropertyChanged(nameof(LibraryCountText));
     }
 
-    private async Task FindGamesAsync(IReadOnlyList<StoreRecord> others, CancellationToken cancellation)
+    private async Task FindGamesAsync(CancellationToken cancellation)
     {
         var known = Library.Data.Games.Where(game => game.Executable is not null).ToLookup(game => game.Id, game => game.Executable!);
         var (found, unread) = await Task.Run(() =>
         {
-            var records = _locator.FindInstalled(others, cancellation);
+            var records = _locator.FindInstalled(cancellation);
             return (records, records.Where(record => !known[GameLibrary.IdOf(record)].Any(File.Exists)).ToArray());
         }, cancellation);
         // The games appear first. Reading their folders for the program can take seconds on a hard disk and is needed once per game.
@@ -158,22 +165,15 @@ public sealed partial class GamingBoostViewModel
         foreach (var row in LibraryGames) row.IsOpen = row.ExecutablePath is { } path && open.Contains(path);
     }
 
-    /// <summary>Every folder where UnhobbleX could have been turned on: remembered ones first, then those of the library.</summary>
-    private string[] UnhobbleXFolders() => Library.Data.UnhobbleXFolders.Concat(Library.Data.Games.SelectMany(game =>
-        game.Executable is { } path ? new[] { Path.GetDirectoryName(path)!, game.Root } : [game.Root])).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
-
-    internal GamingBoostGameRow? UnhobbleXOf(LibraryGame game) => Games.FirstOrDefault(row =>
-        GameLibrary.SamePath(row.Folder, game.Root) || GameLibrary.IsInside(game.Root, row.Folder));
-
     // ------------------------------------------------------------------ actions
 
     /// <summary>The user points at the program of a game no store reports, or of one that was hidden.</summary>
     [RelayCommand(CanExecute = nameof(CanChange))]
-    private async Task AddGameAsync()
+    private void AddGame()
     {
         if (PickExecutable?.Invoke() is not { } executable) return;
         ShowNotice(null);
-        await AddToLibraryAsync(Path.GetDirectoryName(executable)!, executable);
+        AddToLibrary(Path.GetDirectoryName(executable)!, executable);
     }
 
     [RelayCommand(CanExecute = nameof(CanChange))]
@@ -181,21 +181,17 @@ public sealed partial class GamingBoostViewModel
     {
         if (PickFolder?.Invoke() is not { } folder) return;
         ShowNotice(null);
-        var install = await Task.Run(() => GameLocator.Identify(folder));
-        var executable = install is not null ? Path.Combine(install.Directory, install.Game!.Executable)
-            // The root of a drive is not a game folder.
-            : Path.GetDirectoryName(folder) is null ? null : await Task.Run(() => GameExecutable.Find(folder, Path.GetFileName(folder)));
+        // The root of a drive is not a game folder.
+        var executable = Path.GetDirectoryName(folder) is null ? null : await Task.Run(() => GameExecutable.Find(folder, Path.GetFileName(folder)));
         if (executable is null) ShowNotice("GamingBoost.FolderUnknown", folder);
-        else await AddToLibraryAsync(folder, executable, install);
+        else AddToLibrary(folder, executable);
     }
 
-    private async Task AddToLibraryAsync(string root, string executable, GameInstall? install = null)
+    private void AddToLibrary(string root, string executable)
     {
         var game = Library.Add(root, executable);
         SaveLibrary();
         ShowLibrary(game);
-        install ??= await Task.Run(() => GameLocator.Identify(Path.GetDirectoryName(executable)!));
-        if (install is not null && Games.All(row => !GameLibrary.SamePath(row.Folder, install.Directory))) await AddAsync(install);
     }
 
     internal void Rename(LibraryGameRow row, string? name)

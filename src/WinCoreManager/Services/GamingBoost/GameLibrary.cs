@@ -41,8 +41,6 @@ internal sealed class GamingBoostData
     public int Schema { get; set; } = CurrentSchema;
     public List<LibraryGame> Games { get; set; } = [];
     public List<GameProfile> Profiles { get; set; } = [];
-    /// <summary>Folders where UnhobbleX was turned on by WinCore Manager, so every one can be found and restored.</summary>
-    public List<string> UnhobbleXFolders { get; set; } = [];
     /// <summary>Overlay of every game whose profile has none of its own.</summary>
     public OverlaySettings? Overlay { get; set; }
     /// <summary>Shortcut that shows and hides the overlay. Null is the default, empty turns it off.</summary>
@@ -87,7 +85,6 @@ internal sealed partial class GameLibrary
             data.Overlay = data.Overlay?.Normalized();
             for (var index = 0; index < data.Profiles.Count; index++)
                 if (data.Profiles[index].Overlay is { } overlay) data.Profiles[index] = data.Profiles[index] with { Overlay = overlay.Normalized() };
-            data.UnhobbleXFolders.RemoveAll(folder => folder is null || !Path.IsPathFullyQualified(folder));
             return data;
         }
         catch (Exception error) when (error is JsonException or ArgumentException or NullReferenceException)

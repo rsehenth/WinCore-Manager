@@ -204,6 +204,5 @@
     <x:Null x:Key="HardwareArt.diagnosis" />
     <x:Null x:Key="HardwareArt.session" />
     <x:Null x:Key="HardwareArt.overlay" />
-    <x:Null x:Key="HardwareArt.unhobblex" />
     <x:Null x:Key="HardwareArt.beforeafter" />
 </ResourceDictionary>

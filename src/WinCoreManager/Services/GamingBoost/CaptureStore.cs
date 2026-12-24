@@ -44,8 +44,6 @@ internal sealed record CaptureRecord
     public string GameId { get; init; } = "";
     public string Game { get; init; } = "";
     public string Profile { get; init; } = "";
-    /// <summary>State of UnhobbleX in the game folder when the capture began, or null for a game it does not support.</summary>
-    public string? UnhobbleX { get; init; }
     public DateTimeOffset Started { get; init; }
     [JsonConverter(typeof(JsonStringEnumConverter<CaptureState>))] public CaptureState State { get; init; }
     public string? ReasonKey { get; init; }

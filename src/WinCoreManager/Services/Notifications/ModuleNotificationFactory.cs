@@ -1193,25 +1193,6 @@ internal static class ModuleNotificationFactory
     }
 
     // ------------------------------------------------------------------ Gaming Boost
-    internal static OperationNotificationRequest ForGamingBoost(string operationId, bool activating, bool failed, bool filesKept)
-    {
-        var title = new NotificationText(failed ? "Notification.GamingBoost.TitleFailed"
-            : activating ? "Notification.GamingBoost.TitleActivated" : "Notification.GamingBoost.TitleRestored");
-        var summary = new NotificationText(failed ? "Notification.GamingBoost.SummaryFailed"
-            : activating ? "Notification.GamingBoost.SummaryActivated"
-            : filesKept ? "Notification.GamingBoost.SummaryRestoredKept" : "Notification.GamingBoost.SummaryRestored");
-        return new OperationNotificationRequest(
-            operationId,
-            NotificationModule.GamingBoost,
-            NotificationOperationKind.GamingBoostChange,
-            failed ? NotificationOutcome.Failure : filesKept ? NotificationOutcome.Partial : NotificationOutcome.Success,
-            title,
-            summary,
-            title,
-            summary,
-            new NotificationTarget(NotificationModule.GamingBoost, FallbackHistoryType: HistoryType.GamingBoost));
-    }
-
     /// <summary>The end of a game session, or a session of an earlier run that still has to be recovered.</summary>
     internal static OperationNotificationRequest ForGamingSession(string operationId, GamingBoost.SessionState state)
     {

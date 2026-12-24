@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using System.IO;
-using System.Text;
 using WinCoreManager.Localization;
 using WinCoreManager.Models;
 using WinCoreManager.Services;
@@ -287,7 +286,7 @@ public sealed class GameSessionTests : IDisposable
         // The next run of WinCore sees only the file the first one left.
         var next = Directory.CreateDirectory(Path.Combine(_root, "next")).FullName;
         File.Copy(Journal, Path.Combine(next, GameSessionManager.FileName));
-        var manager = new GameSessionManager(_system, Integration(), next);
+        var manager = new GameSessionManager(_system, next);
         Assert.Equal("crash", Assert.Single(manager.Interrupted).Game);
         Assert.Null(manager.Start(Game("another"), GameProfile.Performance, launch: false));
 
@@ -314,31 +313,13 @@ public sealed class GameSessionTests : IDisposable
         var process = _system.Run(Path.Combine(_root, "x.exe"));
         var (before, after) = field == "before" ? (value, GameProfile.HighPerformancePlan.ToString("D")) : (FakeGamingSystem.Balanced.ToString("D"), value);
         WriteJournal(new(AdjustmentKind.PowerPlan, AdjustmentScope.Machine, "", before, after, AdjustmentState.Applied),
-            new(AdjustmentKind.Priority, AdjustmentScope.Process, $"{process.Id.Pid}:{process.Id.Created}", "RealTime", "Idle", AdjustmentState.Applied),
-            new(AdjustmentKind.UnhobbleX, AdjustmentScope.GameFolder, Environment.SystemDirectory, null, null, AdjustmentState.Applied));
+            new(AdjustmentKind.Priority, AdjustmentScope.Process, $"{process.Id.Pid}:{process.Id.Created}", "RealTime", "Idle", AdjustmentState.Applied));
         var manager = Manager();
 
         manager.Recover();
 
         Assert.Equal((GameProfile.HighPerformancePlan, ProcessPriorityClass.Normal), (_system.Plan, process.Priority));
         Assert.Empty(manager.Interrupted);
-    }
-
-    [Fact]
-    public async Task Unhobblex_of_an_interrupted_session_waits_for_the_game_to_close()
-    {
-        var install = Fixture();
-        await Integration().ApplyAsync(install);
-        WriteJournal(new Adjustment(AdjustmentKind.UnhobbleX, AdjustmentScope.GameFolder, install.Directory, null, null, AdjustmentState.Pending));
-
-        var manager = new GameSessionManager(_system, Integration(running: true), _root);
-        Assert.Equal(AdjustmentState.RestoreFailed, Assert.Single(Assert.Single(manager.Recover()).Adjustments).State);
-        Assert.Single(manager.Interrupted);
-        Assert.True(File.Exists(Journal));
-
-        manager = Manager();
-        Assert.Equal(AdjustmentState.Restored, Assert.Single(Assert.Single(manager.Recover()).Adjustments).State);
-        Assert.Equal("original loader", File.ReadAllText(Path.Combine(install.Directory, "PhysXLoader.dll")));
     }
 
     [Fact]
@@ -414,8 +395,8 @@ public sealed class GameSessionTests : IDisposable
         Directory.CreateDirectory(folder);
         File.WriteAllText(Path.Combine(folder, "portal.exe"), "exe");
         var locator = new GameLocator { SteamRoots = () => [], OtherRecords = () => [new(folder, GameStore.Gog, "7", "Portal")] };
-        GamingBoostViewModel Page() => new(settings, history, new NoNavigation(), locator, Runtime(), Integration(), _system,
-            new GameSessionManager(_system, Integration(), settings.DataDirectory) { PollInterval = TimeSpan.FromMilliseconds(10), RestartGrace = TimeSpan.FromMilliseconds(30) });
+        GamingBoostViewModel Page() => new(settings, history, new NoNavigation(), locator, _system,
+            new GameSessionManager(_system, settings.DataDirectory) { PollInterval = TimeSpan.FromMilliseconds(10), RestartGrace = TimeSpan.FromMilliseconds(30) });
         var page = Page();
         // Before the first visit there is no file, search, timer or process.
         Assert.False(Directory.Exists(settings.DataDirectory));
@@ -482,6 +463,36 @@ public sealed class GameSessionTests : IDisposable
         Directory.Delete(settings.DataDirectory, recursive: true);
     });
 
+    [Fact]
+    public Task Page_detects_once_and_remembers_an_added_folder() => WpfTestThread.Run(async () =>
+    {
+        var settings = new TestSettings();
+        var searches = 0;
+        var page = new GamingBoostViewModel(settings, new FakeHistoryService(), new NoNavigation(),
+            new GameLocator { SteamRoots = () => { searches++; return []; }, OtherRecords = () => [] }, _system);
+        page.Open();
+        await page.Opening!;
+        page.Open();
+        await page.Opening!;
+        Assert.Equal(1, searches);
+        Assert.True(page.ShowEmptyLibrary);
+
+        var empty = Directory.CreateDirectory(Path.Combine(_root, "empty")).FullName;
+        page.PickFolder = () => empty;
+        await page.AddFolderCommand.ExecuteAsync(null);
+        Assert.Contains(empty, page.Notice);
+        Assert.Empty(page.LibraryGames);
+
+        var program = Path.Combine(_root, "Added", "Binaries", "Win32", "Added.exe");
+        Directory.CreateDirectory(Path.GetDirectoryName(program)!);
+        File.WriteAllText(program, "exe");
+        page.PickFolder = () => Path.Combine(_root, "Added");
+        await page.AddFolderCommand.ExecuteAsync(null);
+        Assert.Equal("", page.Notice);
+        Assert.Equal(program, Assert.Single(new GameLibrary(settings.DataDirectory).Data.Games).Executable);
+        Directory.Delete(settings.DataDirectory, recursive: true);
+    });
+
     // ------------------------------------------------------------------ fixtures
 
     private LibraryGame Game(string name) => new()
@@ -489,34 +500,13 @@ public sealed class GameSessionTests : IDisposable
         Id = "manual:" + name, Name = name, Store = GameStore.Manual, Root = Path.Combine(_root, name), Executable = Path.Combine(_root, name, "game.exe"),
     };
 
-    private GameSessionManager Manager(int limit = 20_000, int grace = 30) => new(_system, Integration(), _root)
+    private GameSessionManager Manager(int limit = 20_000, int grace = 30) => new(_system, _root)
     {
         PollInterval = TimeSpan.FromMilliseconds(10), StartLimit = TimeSpan.FromMilliseconds(limit), RestartGrace = TimeSpan.FromMilliseconds(grace),
     };
 
     private void WriteJournal(params Adjustment[] adjustments) =>
         GameFiles.WriteJson(Journal, new SessionJournal(1, [new(Guid.NewGuid(), "id", "Game", "Profile", DateTimeOffset.Now, adjustments)]));
-
-    private static PhysXRuntime Runtime() => new() { InstalledCore = _ => null, IsGpuSelected = () => false, Publisher = _ => null };
-
-    private UnhobbleXIntegration Integration(bool running = false)
-    {
-        var loader = Path.Combine(_root, "component.dll");
-        File.WriteAllText(loader, "LOADER physx_loader attach");
-        return new(Runtime()) { LoaderSource = loader, LoaderSha256 = GameFiles.Sha256(loader)!, IsRunning = _ => running, Threads = _ => 2, Elevated = () => false };
-    }
-
-    private GameInstall Fixture()
-    {
-        var directory = Directory.CreateDirectory(Path.Combine(_root, "physx")).FullName;
-        File.Copy(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.SystemX86), "find.exe"), Path.Combine(directory, "Fixture.exe"));
-        var core = Path.Combine(directory, "PhysXCore.dll");
-        File.WriteAllBytes(core, Encoding.ASCII.GetBytes("CORE-audited--build"));
-        File.WriteAllText(Path.Combine(directory, "PhysXLoader.dll"), "original loader");
-        // The identifier is a real one, because a manifest is recognised through the catalog.
-        return new(directory, GameStore.Manual, new GameDefinition("metro2033", "Fixture", 0, "", "", "Fixture.exe", "2.8.4",
-            [new("2.8.4", new FileInfo(core).Length, GameFiles.Crc32(core), false)], "") { LocalCoreOnly = true });
-    }
 
     private static async Task Until(Func<bool> condition)
     {

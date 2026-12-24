@@ -102,8 +102,6 @@ project scanner and the .NET SHA-256 API. WinDirStat served as a workflow refere
 
 ## Gaming Boost
 
-[UnhobbleX](https://github.com/villevu/UnhobbleX) 0.0.1, commit [a94d24443fe70670b5e4f76e961624e5a92862e6](https://github.com/villevu/UnhobbleX/tree/a94d24443fe70670b5e4f76e961624e5a92862e6), Copyright (c) 2026 UnhobbleX authors, MIT. The official `PhysXLoader.dll` is redistributed without changes and is copied to a game folder only when the user turns it on. It contains DejaVu/Bitstream Vera glyph outlines. No NVIDIA file is redistributed. See `NOTICE-UnhobbleX.md`, `UnhobbleX-LICENSE.txt` and `UnhobbleX-THIRD-PARTY-NOTICES.txt` in `distribution/licenses/`.
-
 [PresentMon](https://github.com/GameTechDev/PresentMon) 2.6.1, commit [95d0312ab564d89f4b98278a3501ba347259f6cb](https://github.com/GameTechDev/PresentMon/tree/95d0312ab564d89f4b98278a3501ba347259f6cb), Copyright (C) 2017-2024 Intel Corporation, MIT. The official console application is redistributed without changes and runs only while the user records a performance capture. No PresentMon service, driver or graphical application is included. See `NOTICE-PresentMon.md`, `PresentMon-LICENSE.txt` and `PresentMon-THIRD-PARTY.txt` in `distribution/licenses/`.
 
 ## Network diagnostics and speed measurement

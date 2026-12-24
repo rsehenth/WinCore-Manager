@@ -41,7 +41,7 @@ public sealed partial class CaptureRow : ObservableObject
     public string Summary => Record.Metrics is not { } metrics ? CaptureText.StateOf(Record) : string.Join(" · ", new[]
     {
         CaptureText.Fps(metrics.AverageFps), metrics.LowOnePercent is { } low ? $"{CaptureText.Text("GamingBoost.Metric.LowOnePercent")} {CaptureText.Fps(low)}" : "",
-        CaptureText.Seconds(metrics.Seconds), CaptureText.ProfileOf(Record), CaptureText.UnhobbleXOf(Record) is { } state ? $"UnhobbleX: {state}" : "", Record.Conditions.Scenario,
+        CaptureText.Seconds(metrics.Seconds), CaptureText.ProfileOf(Record), Record.Conditions.Scenario,
     }.Where(part => part.Length > 0));
     public string StateText => CaptureText.StateOf(Record);
     public string Tone => Record.State switch { CaptureState.Completed => "Success", CaptureState.Failed => "Danger", _ => "Warning" };
@@ -419,7 +419,6 @@ public sealed partial class GamePerformanceViewModel : ObservableObject
         SelectedCapture = Rows.FirstOrDefault(row => row.Record.Id == select) ?? Rows.FirstOrDefault();
         RefreshComparison();
         ShowSaved();
-        OnPropertyChanged(nameof(UnhobbleXMeasured));
         _page.RefreshOverview();
     }
 
@@ -638,23 +637,7 @@ public sealed partial class GamePerformanceViewModel : ObservableObject
     public string NotAssessed => Diagnosed is { NotAssessed.Count: > 0 } diagnosis ? LocalizationService.Current.Format("GamingBoost.Diagnosis.NotAssessed",
         string.Join(", ", diagnosis.NotAssessed.Select(kind => CaptureText.Text($"GamingBoost.Finding.{kind}")))) : "";
 
-    // ------------------------------------------------------------------ UnhobbleX and history
-
-    /// <summary>What was measured on this PC with and without UnhobbleX. Published results of the project are never mixed in.</summary>
-    public IReadOnlyList<string> UnhobbleXMeasured
-    {
-        get
-        {
-            var lines = _all.Where(record => record is { UnhobbleX: not null, Metrics: not null }).GroupBy(record => record.Game).Select(game =>
-            {
-                var on = game.Where(record => record.UnhobbleX is nameof(GameState.Active) or nameof(GameState.ActiveOutsideWinCore)).ToArray();
-                var off = game.Except(on).ToArray();
-                return LocalizationService.Current.Format("GamingBoost.UnhobbleX.Measured", game.Key, off.Length, Mean(off), on.Length, Mean(on));
-            }).ToArray();
-            return lines.Length > 0 ? lines : [CaptureText.Text("GamingBoost.UnhobbleX.NotMeasured")];
-            static string Mean(CaptureRecord[] captures) => captures.Length == 0 ? CaptureText.Missing : CaptureText.Fps(captures.Average(record => record.Metrics!.AverageFps));
-        }
-    }
+    // ------------------------------------------------------------------ history
 
     /// <summary>Waits for the capture of a session that ended and describes all of them for the history, in the source language it stores.</summary>
     internal async Task<IReadOnlyList<string>> HistoryLinesAsync(GameSession session)
