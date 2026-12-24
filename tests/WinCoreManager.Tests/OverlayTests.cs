@@ -142,8 +142,11 @@ public sealed class OverlayTests
         File.WriteAllText(executable, "exe");
         var system = new FakeGamingSystem();
         var history = new FakeHistoryService();
+        var frames = new Frames();
         var page = new GamingBoostViewModel(settings, history, new NoNavigation(),
-            new GameLocator { SteamRoots = () => [], OtherRecords = () => [new(folder, GameStore.Gog, "7", "Portal")] }, system);
+            new GameLocator { SteamRoots = () => [], OtherRecords = () => [new(folder, GameStore.Gog, "7", "Portal")] }, system,
+            new GameSessionManager(system, settings.DataDirectory),
+            new CaptureManager(frames, new(settings.DataDirectory)) { ReadEnvironment = (_, _) => new(), IsGone = _ => false });
         try
         {
             page.Open();
@@ -166,18 +169,21 @@ public sealed class OverlayTests
             Assert.True(page.OverlayMeasuresInGames);
             var probe = new GameSession(new LibraryGame { Id = "p", Name = "P" }, GameProfile.Default, launch: false);
             Assert.True(page.Overlay!.SettingsOf!(probe).MeasureInSession);
-            page.OverlayMeasuresInGames = false; // no capture helper in tests
 
             page.CheckFrontGame();
+            await frames.Started.Task.WaitAsync(TimeSpan.FromSeconds(10)); // measuring starts by itself
             var window = Assert.Single(windows);
             Assert.True(window.Visible);
             Assert.Empty(page.Sessions); // not an optimization session
             Assert.Empty(history.Records);
             Assert.Equal((FakeGamingSystem.Balanced, ProcessPriorityClass.Normal), (system.Plan, game.Priority!.Value));
 
-            page.OverlayInGames = false;
+            game.Exit();
+            await frames.Stopped.Task.WaitAsync(TimeSpan.FromSeconds(10)); // and stops with the game
+            for (var wait = 0; !window.Disposed && wait < 500; wait++) await Task.Delay(10);
             Assert.True(window.Disposed);
             Assert.Null(page.Overlay.Session);
+            Assert.Empty(history.Records);
         }
         finally
         {
@@ -191,6 +197,21 @@ public sealed class OverlayTests
     {
         public bool OpenWeb(Uri uri) => false;
         public bool OpenFileLocation(string path) => false;
+    }
+
+    private sealed class Frames : IFrameSource
+    {
+        internal readonly TaskCompletionSource Started = new(TaskCreationOptions.RunContinuationsAsynchronously), Stopped = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public bool NeedsApproval => false;
+        public async Task<FrameSourceResult> RunAsync(ProcessIdentity target, TimeSpan limit, FrameBytes receive, Action started, CancellationToken stop)
+        {
+            started();
+            Started.TrySetResult();
+            try { await Task.Delay(Timeout.Infinite, stop); }
+            catch (OperationCanceledException) { }
+            Stopped.TrySetResult();
+            return new(FrameSourceOutcome.Completed);
+        }
     }
 
     private sealed class Telemetry : IGameTelemetry
