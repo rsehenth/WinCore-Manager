@@ -965,6 +965,7 @@ public sealed partial class ProcessMonitorViewModel : ViewModelBase
                 ? LocalizationService.Current.Format("ProcessMonitor.DedicatedGpuUsed", _global.GpuName, Bytes(vramBytes))
                 : _global.GpuName;
         }
+        else Metrics[3].Apply(null, null); // waits like the others, in the language of now and not of the start
         Metrics[0].Apply(_global.CpuLoad.Current, _global.CpuLoad.LastSampleAt);
         Metrics[0].Context = _global.CpuName;
         Metrics[1].Apply(_global.RamLoad.Current, _global.RamLoad.LastSampleAt);
