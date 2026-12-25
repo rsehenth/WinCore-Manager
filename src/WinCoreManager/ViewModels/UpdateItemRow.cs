@@ -65,21 +65,17 @@ public partial class UpdateItemRow : ObservableObject
         !WingetTableParser.IsCompleteField(value) || WingetTableParser.IsUnknownVersion(value);
 
     /// <summary>
-    /// True only when the offered version is proven to be the ignored one or an older one. Unknown versions and versions with
-    /// text, such as "1.2-beta", have no reliable order: a possible update is never hidden because of them.
+    /// True only for the ignored version itself. A lower number does not prove an older offer, because a vendor can restart or
+    /// change its numbering (2024.5 to 1.0), so any other version is shown.
     /// </summary>
-    internal static bool IsSameOrOlderVersion(string offered, string ignored)
+    internal static bool IsSameVersion(string offered, string ignored)
     {
         if (IsUnverifiedVersion(offered)) return false;
         if (string.Equals(offered, ignored, StringComparison.Ordinal)) return true;
         if (NumericParts(offered) is not { } left || NumericParts(ignored) is not { } right) return false;
-        for (var index = 0; index < Math.Max(left.Length, right.Length); index++)
-        {
-            // 2.0 and 2.0.0 are the same version.
-            var order = left.ElementAtOrDefault(index).CompareTo(right.ElementAtOrDefault(index));
-            if (order != 0) return order < 0;
-        }
-        return true;
+        // 2.0 and 2.0.0 are the same version.
+        return Enumerable.Range(0, Math.Max(left.Length, right.Length))
+            .All(index => left.ElementAtOrDefault(index) == right.ElementAtOrDefault(index));
     }
 
     private static ulong[]? NumericParts(string version)

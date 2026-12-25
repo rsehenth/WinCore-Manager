@@ -170,8 +170,9 @@ public class UpdatesUx12PTests
     [Theory]
     [InlineData("2.0", "2.0", true)]
     [InlineData("2.0.0", "2.0", true)]
-    [InlineData("1.9.12", "2.0", true)]
-    [InlineData("2.9", "2.10", true)]
+    [InlineData("v2.0", "2.0", true)]
+    [InlineData("1.9.12", "2.0", false)]
+    [InlineData("1.0", "2024.5", false)]
     [InlineData("2.10", "2.9", false)]
     [InlineData("2.0.1", "2.0", false)]
     [InlineData("v3", "2.0", false)]
@@ -182,7 +183,7 @@ public class UpdatesUx12PTests
     [InlineData("1.0-beta2", "2.0", false)]
     [InlineData("1.0", "2.0-beta1", false)]
     [InlineData("2.0-beta1", "2.0-beta1", true)]
-    public Task Ignored_version_covers_only_the_same_or_a_proven_older_offer(string offered, string ignored, bool hidden) =>
+    public Task Ignored_version_covers_only_the_same_offer(string offered, string ignored, bool hidden) =>
         WpfTestThread.Run(async () =>
         {
             using var lab = new SettingsFixture();

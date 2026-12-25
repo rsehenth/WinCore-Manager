@@ -59,7 +59,7 @@ public partial class UpdatesViewModel
     [RelayCommand]
     private void HideUpdate(UpdateItemRow? row) => Hide(row, onlyThisVersion: false);
 
-    /// <summary>Hides this offer and older ones. A newer version, or one that cannot be compared, is shown again.</summary>
+    /// <summary>Hides this offered version. Any other version is shown again.</summary>
     [RelayCommand]
     private void IgnoreVersion(UpdateItemRow? row) => Hide(row, onlyThisVersion: true);
 
@@ -105,7 +105,7 @@ public partial class UpdatesViewModel
 
     private bool IsHidden(UpdateItemRow row) => HiddenUpdates.Any(entry =>
         (entry.Source, entry.Id) == (row.Source, row.Id) &&
-        (entry.Version is null || UpdateItemRow.IsSameOrOlderVersion(row.AvailableVersion, entry.Version)));
+        (entry.Version is null || UpdateItemRow.IsSameVersion(row.AvailableVersion, entry.Version)));
 
     private void SetHiddenUpdates(IReadOnlyList<HiddenUpdate> entries)
     {
