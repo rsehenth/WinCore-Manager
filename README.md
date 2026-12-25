@@ -46,66 +46,22 @@ The only checks it runs on its own are looking for its own updates at startup (w
 
 ## Gaming Boost
 
-Gaming Boost keeps the games on your PC in one place. It has a library, a profile for each game and sessions: a session applies the profile while you play and restores your settings when the game closes. It can also measure the frames a game presents, compare two captures and point out what may have limited them.
+Gaming Boost keeps the games on your PC in one place. It has a library, profiles for each game or one global profile for all of them, and sessions: a session applies the profile while you play and restores your settings when the game closes. It can also measure the frames a game presents, compare two captures and point out what may have limited them.
 
 | Area | What it does |
 | --- | --- |
 | **Game library** | Lists games from the local records of Steam, GOG and Epic Games, and games you add by hand. Removing an entry never uninstalls the game or deletes its files. |
-| **Profiles** | Each game has its own profiles, with a power plan, a process priority and programs to close. Export a profile to a JSON file and import it on another PC; the content is shown before anything is saved. |
+| **Profiles** | Each game can have its own profile, with a power plan, a process priority and programs to close. A global profile covers every game without a choice of its own; a choice for one game replaces it entirely. Export a profile to a JSON file and import it on another PC; the content is shown before anything is saved. |
 | **Sessions** | Applies the profile when the game starts and undoes each change when the session ends. After a crash or restart, the next start offers to restore the settings. Ending a session never closes the game. |
 | **Performance** | Live FPS and frame time, with 1% and 0.1% lows, percentiles, stutters and frame gaps, from the frame events Windows publishes. |
 | **Comparisons** | Compares captures marked *before* and *after* a change, with a confidence interval. It states whether a difference is confirmed, only observed or inconclusive, and lists the recorded conditions that differ. |
 | **Bottleneck diagnosis** | Combines graphics card, processor, memory, temperature, disk and frame-rate signals. It reports *consistent evidence* or *indications*, never a percentage of certainty. |
-| **Overlay** | Shows FPS and sensors over the game, with ten templates, your own saved templates, six anchor positions and a global shortcut (`Ctrl+Shift+O` by default). |
+| **Overlay** | Shows FPS and sensors over the game, with eleven templates (one of them text only), your own saved templates, six anchor positions and a shortcut you can change (`Ctrl+Shift+O` by default). |
 
-<table>
-  <tr>
-    <td width="50%" valign="top" align="center"><a href="docs/assets/screenshots/en/gaming-boost/overview.webp"><img src="docs/assets/screenshots/en/gaming-boost/overview.webp" alt="Gaming Boost overview with a running session, the profile in use and the restore notes"></a><br><b>Overview</b><br><sub>The session in progress, the profile applied and what it changed</sub></td>
-    <td width="50%" valign="top" align="center"><a href="docs/assets/screenshots/en/gaming-boost/library.webp"><img src="docs/assets/screenshots/en/gaming-boost/library.webp" alt="Game library listing games from Steam with search and a side panel to play with a profile"></a><br><b>Game library</b><br><sub>Games found in local records, with the profile for each one</sub></td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top" align="center"><a href="docs/assets/screenshots/en/gaming-boost/profiles.webp"><img src="docs/assets/screenshots/en/gaming-boost/profiles.webp" alt="Profiles page with the Default, Performance and a custom profile for one game, and what changes in a session"></a><br><b>Profiles</b><br><sub>Default, Performance and your own profile for each game</sub></td>
-    <td width="50%" valign="top" align="center"><a href="docs/assets/screenshots/en/gaming-boost/overlay.webp"><img src="docs/assets/screenshots/en/gaming-boost/overlay.webp" alt="Overlay editor with a live preview over a neutral background, appearance controls and presets"></a><br><b>Overlay editor</b><br><sub>Live preview with illustrative data, colours, layout and position</sub></td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top" align="center"><a href="docs/assets/screenshots/en/gaming-boost/performance.webp"><img src="docs/assets/screenshots/en/gaming-boost/performance.webp" alt="Performance tab with live monitoring, the capture controls and the FPS and frame time cards"></a><br><b>Performance</b><br><sub>Live FPS, frame time and sensors, and capture controls</sub></td>
-    <td width="50%" valign="top" align="center"><a href="docs/assets/screenshots/en/gaming-boost/comparison.webp"><img src="docs/assets/screenshots/en/gaming-boost/comparison.webp" alt="Comparison of two captures showing confirmed gains and the changed conditions"></a><br><b>Comparisons</b><br><sub>Before and after captures, with confidence intervals</sub></td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top" align="center"><a href="docs/assets/screenshots/en/gaming-boost/diagnosis.webp"><img src="docs/assets/screenshots/en/gaming-boost/diagnosis.webp" alt="Bottleneck diagnosis with the evidence for a limit by the graphics card and the reason it was reached"></a><br><b>Bottleneck diagnosis</b><br><sub>Possible limit, the evidence and what you can test</sub></td>
-    <td width="50%" valign="top" align="center"><a href="docs/assets/screenshots/en/gaming-boost/history.webp"><img src="docs/assets/screenshots/en/gaming-boost/history.webp" alt="Gaming Boost history listing sessions, captures and restored settings"></a><br><b>History</b><br><sub>Sessions, captures and restored settings</sub></td>
-  </tr>
-</table>
-
-<details>
-<summary><b>Overlay templates and profile import</b></summary>
-<br>
 <p align="center">
-  Ten templates ship with WinCore Manager. Each one is drawn by the overlay renderer with illustrative data.
+  <a href="docs/assets/screenshots/en/gaming-boost/global-profile.webp"><img src="docs/assets/screenshots/en/gaming-boost/global-profile.webp" alt="Gaming Boost Profiles tab with the global profile turned on, the changes a session makes and the power and priority options" width="100%"></a><br>
+  <sub>The global profile and the changes a session makes. Nothing changes on the PC until a session starts.</sub>
 </p>
-<table>
-  <tr>
-    <td width="20%" valign="top" align="center"><a href="docs/assets/screenshots/en/gaming-boost/presets/performance.webp"><img src="docs/assets/screenshots/en/gaming-boost/presets/performance.webp" alt="WinCore Performance overlay template" width="200"></a><br><sub>WinCore Performance</sub></td>
-    <td width="20%" valign="top" align="center"><a href="docs/assets/screenshots/en/gaming-boost/presets/minimal.webp"><img src="docs/assets/screenshots/en/gaming-boost/presets/minimal.webp" alt="Minimal overlay template" width="200"></a><br><sub>Minimal</sub></td>
-    <td width="20%" valign="top" align="center"><a href="docs/assets/screenshots/en/gaming-boost/presets/neon.webp"><img src="docs/assets/screenshots/en/gaming-boost/presets/neon.webp" alt="Neon overlay template" width="200"></a><br><sub>Neon</sub></td>
-    <td width="20%" valign="top" align="center"><a href="docs/assets/screenshots/en/gaming-boost/presets/competitive.webp"><img src="docs/assets/screenshots/en/gaming-boost/presets/competitive.webp" alt="Competitive overlay template" width="200"></a><br><sub>Competitive</sub></td>
-    <td width="20%" valign="top" align="center"><a href="docs/assets/screenshots/en/gaming-boost/presets/hardware.webp"><img src="docs/assets/screenshots/en/gaming-boost/presets/hardware.webp" alt="Hardware overlay template" width="200"></a><br><sub>Hardware</sub></td>
-  </tr>
-  <tr>
-    <td width="20%" valign="top" align="center"><a href="docs/assets/screenshots/en/gaming-boost/presets/strip.webp"><img src="docs/assets/screenshots/en/gaming-boost/presets/strip.webp" alt="Performance Strip overlay template" width="200"></a><br><sub>Performance Strip</sub></td>
-    <td width="20%" valign="top" align="center"><a href="docs/assets/screenshots/en/gaming-boost/presets/glass.webp"><img src="docs/assets/screenshots/en/gaming-boost/presets/glass.webp" alt="Glass HUD overlay template" width="200"></a><br><sub>Glass HUD</sub></td>
-    <td width="20%" valign="top" align="center"><a href="docs/assets/screenshots/en/gaming-boost/presets/precision.webp"><img src="docs/assets/screenshots/en/gaming-boost/presets/precision.webp" alt="Precision overlay template" width="200"></a><br><sub>Precision</sub></td>
-    <td width="20%" valign="top" align="center"><a href="docs/assets/screenshots/en/gaming-boost/presets/modular.webp"><img src="docs/assets/screenshots/en/gaming-boost/presets/modular.webp" alt="Modular Grid overlay template" width="200"></a><br><sub>Modular Grid</sub></td>
-    <td width="20%" valign="top" align="center"><a href="docs/assets/screenshots/en/gaming-boost/presets/compact.webp"><img src="docs/assets/screenshots/en/gaming-boost/presets/compact.webp" alt="Compact Corner overlay template" width="200"></a><br><sub>Compact Corner</sub></td>
-  </tr>
-</table>
-<br>
-<table>
-  <tr>
-    <td width="100%" valign="top" align="center"><a href="docs/assets/screenshots/en/gaming-boost/import.webp"><img src="docs/assets/screenshots/en/gaming-boost/import.webp" alt="Profile import showing the content of a shared profile file before it is saved to a game"></a><br><sub>Importing a profile: the file content is shown before it is saved</sub></td>
-  </tr>
-</table>
-</details>
 
 <sub>**Demonstration data.** The games in these screenshots are fictional and the frame rates, comparisons and diagnoses are illustrative examples, not measured results. Overlay previews are labelled as illustrative data.</sub>
 
@@ -123,55 +79,12 @@ Frame measurement uses [PresentMon](https://github.com/GameTechDev/PresentMon) 2
 
 <table>
   <tr>
-    <td width="50%" valign="top" align="center"><a href="docs/assets/screenshots/en/sensors.webp"><img src="docs/assets/screenshots/en/sensors.webp" alt="Sensors page with 3D processor, memory, graphics card and drive models and segmented meters"></a><br><b>Sensors</b><br><sub>Instrument tiles for processor, memory, GPU and drives</sub></td>
-    <td width="50%" valign="top" align="center"><a href="docs/assets/screenshots/en/process-overview.webp"><img src="docs/assets/screenshots/en/process-overview.webp" alt="Process Monitor overview with CPU, RAM, GPU, disk and network cards and process highlights"></a><br><b>Process Monitor</b><br><sub>Live charts and the processes that stand out</sub></td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top" align="center"><a href="docs/assets/screenshots/en/uninstaller.webp"><img src="docs/assets/screenshots/en/uninstaller.webp" alt="Advanced Uninstaller listing installed apps with publisher, version and installation date"></a><br><b>Advanced Uninstaller</b><br><sub>Apps kept apart from technical components</sub></td>
-    <td width="50%" valign="top" align="center"><a href="docs/assets/screenshots/en/residue-review.webp"><img src="docs/assets/screenshots/en/residue-review.webp" alt="Leftover review listing folders and shortcuts with eligibility, confidence, location and reason"></a><br><b>Leftover review</b><br><sub>Every item shows where it is and why; nothing is preselected</sub></td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top" align="center"><a href="docs/assets/screenshots/en/benchmark.webp"><img src="docs/assets/screenshots/en/benchmark.webp" alt="Benchmark overview with the WinCore Score gauge and processor, graphics, memory and disk results"></a><br><b>Benchmark</b><br><sub>WCS-1 score and results per component</sub></td>
-    <td width="50%" valign="top" align="center"><a href="docs/assets/screenshots/en/app-center.webp"><img src="docs/assets/screenshots/en/app-center.webp" alt="App Center Utilities category showing RustyFiles and Frame Rust"></a><br><b>App Center</b><br><sub>93 curated apps by category, including RustyFiles and Frame Rust</sub></td>
+    <td width="50%" valign="top" align="center"><a href="docs/assets/screenshots/en/widget-customization.webp"><img src="docs/assets/screenshots/en/widget-customization.webp" alt="Monitoring widget settings with the Orbit layout, the information shown, colours, size and opacity, and a preview with illustrative data"></a><br><b>Monitoring widget</b><br><sub>Cards, Discreet and Orbit layouts, with a preview before you apply</sub></td>
+    <td width="50%" valign="top" align="center"><a href="docs/assets/screenshots/en/app-center.webp"><img src="docs/assets/screenshots/en/app-center.webp" alt="App Center listing 96 recommended apps with category filters and the install selection"></a><br><b>App Center</b><br><sub>96 curated apps by category, with installed-status checks and saved kits</sub></td>
   </tr>
 </table>
 
-<details>
-<summary><b>More screens</b></summary>
-<br>
-<table>
-  <tr>
-    <td width="50%" valign="top" align="center"><a href="docs/assets/screenshots/en/updates.webp"><img src="docs/assets/screenshots/en/updates.webp" alt="Updates page with six selected application updates and the operation log"></a><br><sub>Updates</sub></td>
-    <td width="50%" valign="top" align="center"><a href="docs/assets/screenshots/en/my-computer.webp"><img src="docs/assets/screenshots/en/my-computer.webp" alt="My Computer overview with operating system, motherboard, processor, memory, graphics and storage"></a><br><sub>My Computer</sub></td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top" align="center"><a href="docs/assets/screenshots/en/network-scanner.webp"><img src="docs/assets/screenshots/en/network-scanner.webp" alt="Network Scanner results listing devices on a demonstration local network"></a><br><sub>Network &amp; Internet: scanner</sub></td>
-    <td width="50%" valign="top" align="center"><a href="docs/assets/screenshots/en/network-dns.webp"><img src="docs/assets/screenshots/en/network-dns.webp" alt="DNS Benchmark with the current DNS servers, the recommended servers and the latency of each one"></a><br><sub>Network &amp; Internet: DNS benchmark</sub></td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top" align="center"><a href="docs/assets/screenshots/en/network-diagnostics.webp"><img src="docs/assets/screenshots/en/network-diagnostics.webp" alt="Network Diagnostics with the checks for adapter, IP configuration, gateway, IPv4, DNS and HTTPS"></a><br><sub>Network &amp; Internet: diagnostics</sub></td>
-    <td width="50%" valign="top" align="center"><a href="docs/assets/screenshots/en/maintenance.webp"><img src="docs/assets/screenshots/en/maintenance.webp" alt="Maintenance page with the Full Repair card and the integrity checks"></a><br><sub>Maintenance</sub></td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top" align="center"><a href="docs/assets/screenshots/en/maintenance-result.webp"><img src="docs/assets/screenshots/en/maintenance-result.webp" alt="Full Repair result card with each phase, its outcome and the suggested next step"></a><br><sub>Maintenance: repair result</sub></td>
-    <td width="50%" valign="top" align="center"><a href="docs/assets/screenshots/en/cleanup.webp"><img src="docs/assets/screenshots/en/cleanup.webp" alt="Cleanup page with analyzed categories and the estimated size of the selection"></a><br><sub>Cleanup</sub></td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top" align="center"><a href="docs/assets/screenshots/en/startup.webp"><img src="docs/assets/screenshots/en/startup.webp" alt="Startup page listing startup entries with their impact and a switch for each one"></a><br><sub>Startup</sub></td>
-    <td width="50%" valign="top" align="center"><a href="docs/assets/screenshots/en/privacy.webp"><img src="docs/assets/screenshots/en/privacy.webp" alt="Privacy and Security page with privacy policy controls and Windows security status"></a><br><sub>Privacy &amp; Security</sub></td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top" align="center"><a href="docs/assets/screenshots/en/tweaks.webp"><img src="docs/assets/screenshots/en/tweaks.webp" alt="Tweaks page with power settings and Windows visual performance"></a><br><sub>Tweaks</sub></td>
-    <td width="50%" valign="top" align="center"><a href="docs/assets/screenshots/en/process-list.webp"><img src="docs/assets/screenshots/en/process-list.webp" alt="Process Monitor process list with CPU, memory, GPU, I/O, state and protection columns"></a><br><sub>Process Monitor: processes</sub></td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top" align="center"><a href="docs/assets/screenshots/en/dashboard-light.webp"><img src="docs/assets/screenshots/en/dashboard-light.webp" alt="WinCore Manager Dashboard in the Light theme"></a><br><sub>Dashboard in the Light theme</sub></td>
-    <td width="50%"></td>
-  </tr>
-</table>
-</details>
-
-<sub>Captured in English (United States) from version 1.1.8, in standard user mode. Hardware, apps, processes, network addresses (documentation ranges) and disk figures are synthetic demonstration data, and Windows title bars are omitted. Select an image to see it at full size.</sub>
+<sub>Captured in English (United States) from the 1.1.9 development build, in standard user mode, with synthetic demonstration data: hardware, apps, processes, network addresses (documentation ranges) and disk figures are not real, and Windows title bars are omitted. The version label in the sidebar shows the last published release, 1.1.8. Select an image to see it at full size.</sub>
 
 ## Features
 
@@ -181,7 +94,7 @@ Frame measurement uses [PresentMon](https://github.com/GameTechDev/PresentMon) 2
 | --- | --- |
 | **Dashboard** | Quick actions, real-time CPU, memory, GPU and system-drive gauges, Windows edition and activation status, hardware summary, drive health, recent activity and Windows events. |
 | **Sensors** | Instrument tiles with 3D hardware models and segmented meters for processor, memory, GPU and drives. Intel CPU temperature needs administrator mode and [PawnIO](https://pawnio.eu/) 2.2+. |
-| **Process Monitor & Widget** | Overview with enlargeable live charts, process list by app or tree, recommendations and history. Closing an app or ending a process or tree is verified first. Tray mode and the floating **WinCore Monitor** widget. |
+| **Process Monitor & Widget** | Overview with enlargeable live charts, process list by app or tree, recommendations and history. Closing an app or ending a process or tree is verified first. Tray mode and the floating **WinCore Monitor** widget, in Cards, Discreet or Orbit layout. Its customization panel previews the components, colours, size and opacity before you apply them. |
 | **My Computer** | Hardware and Windows inventory with TXT export, plus read-only driver information with filters for problem devices and missing drivers. |
 | **Network & Internet** | Three tools on one page: a local network scanner, a DNS benchmark with informational recommendations, and connection diagnostics with stability monitoring and traceroute. |
 | **Benchmark** | CPU, GPU, memory and disk tests with the `WCS-1` score ([method](docs/BENCHMARK.md)), and CPU/GPU stress tests with thermal protection. |
@@ -190,12 +103,12 @@ Frame measurement uses [PresentMon](https://github.com/GameTechDev/PresentMon) 2
 
 | Module | What it does |
 | --- | --- |
-| **Updates** | Application updates through WinGet with a review of the queue, progress and hidden updates. After a batch with failures, a review opens with the reason and a recommendation (can be turned off). Interrupted updates are flagged for verification. |
+| **Updates** | Searches for updates of installed apps through WinGet, with a review of the queue, progress and hidden updates. After a batch with failures, a review opens with the reason and a recommendation (can be turned off). Interrupted updates are flagged for verification. |
 | **Maintenance** | `SFC`, `DISM`, `CHKDSK /scan`, Full Repair, DNS flush, WMI Integrity Check (verification only), disk health, Windows events, Reliability Monitor, advanced startup and other built-in Windows tools. A Full Repair result shows each phase, its outcome and the suggested next step. |
 | **Advanced Uninstaller** | Uninstalls apps, then investigates leftover files and Registry keys for your review, with eligibility, confidence and reason per item. Quarantine and verified Registry backups allow recovery; access-denied and in-use items are reported as such. |
 | **Startup** | Registry Run keys, Startup folders, scheduled tasks and Store startup tasks, with their impact and staged apply or discard. |
 | **Cleanup & Space Analysis** | Category-based cleanup with preview and Recycle Bin handling; Advanced Space Analysis with a folder treemap and SHA-256 duplicate confirmation. |
-| **App Center** | 93 recommended apps installed through `winget`, `msstore` or the publisher's page (RustyFiles and Frame Rust among them), installed-status checks, saved kits and the `.NET Framework 3.5` toggle. |
+| **App Center** | 96 recommended apps installed through `winget`, `msstore` or the publisher's page (RustyFiles and Frame Rust among them), installed-status checks, saved kits and the `.NET Framework 3.5` toggle. |
 
 ### Configure and protect
 
@@ -203,6 +116,7 @@ Frame measurement uses [PresentMon](https://github.com/GameTechDev/PresentMon) 2
 | --- | --- |
 | **Tweaks** | Reversible Windows and Edge settings (power plan, timeouts, Explorer, notifications, hibernation, menu delay and more) showing the current value. |
 | **Privacy & Security** | Privacy policy controls, read-only Defender, SmartScreen, Firewall and UAC status, and a 15-service inspector that explains the impact of each one. |
+| **Welcome Board** | A short tour of the main areas. It only explains and changes nothing on the PC. It is shown to new users and can be reopened from **Settings**. |
 | **Settings & History** | Searchable local operation history; English, Português (Brasil) and Español; Light, Dark, Full Black, Full White and High Contrast themes; notification center, optional Windows notifications and sound effects. |
 
 <details>
@@ -226,6 +140,8 @@ The latest official release is on the [GitHub Releases page](https://github.com/
 | --- | --- | --- |
 | **Installer** | `WinCoreManager-<version>-win-x64-setup.exe` | You want a system-wide install with Start menu entry and Windows repair/uninstall. Each Windows user keeps separate settings and data. |
 | **Portable ZIP** | `WinCoreManager-<version>-win-x64-portable.zip` | You want a self-contained folder with no installation. |
+
+The features in this README that are new in 1.1.9 (Welcome Board, widget layouts, global profile, text-only overlay template and automatic WinGet preparation) are not in the latest published release yet.
 
 > **Before installing**
 > - **Unsigned Windows binaries:** Published executables are **not Authenticode-signed**, so Microsoft Defender SmartScreen may warn about an unknown publisher. The distribution ECDSA P-256 signatures are separate from Authenticode. See [docs/SIGNING.md](docs/SIGNING.md).
@@ -271,7 +187,7 @@ WinCore Manager starts with standard permissions and requests UAC elevation only
 ## Security and transparency
 
 - **Data recovery first:** System changes require confirmation. Removed files go to quarantine before permanent deletion, Registry backups are verified before removal, and recovery never overwrites existing data.
-- **Game profiles change only what they list:** Gaming Boost applies the power plan and priority of a profile during a session and restores them afterwards. It installs no driver or service and never changes game files.
+- **Game profiles change only what they list:** Gaming Boost applies the power plan and priority of a profile during a session and restores them afterwards, and the global profile follows the same rule. It installs no driver or service and never changes game files.
 - **ECDSA P-256 update verification (not Authenticode):** Update packages and distribution manifests carry SHA-256 hashes and ECDSA P-256 signatures verified by the built-in updater. **ECDSA P-256 is not Windows Authenticode**; published binaries do not yet carry an Authenticode signature.
 - **Optional SensorHost disabled in unsigned builds:** The optional `SensorHost` service cannot be installed from unsigned releases because its setup enforces production Authenticode verification.
 - **Zero telemetry:** Network requests happen only for update checks and downloads, WinGet and Microsoft Store, Windows Update driver queries, app icons, Network & Internet tools that run only when you start them, and links you open.

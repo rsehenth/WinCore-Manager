@@ -46,66 +46,22 @@ As únicas verificações que ele faz sozinho são a busca por atualizações do
 
 ## Gaming Boost
 
-O Gaming Boost reúne os jogos do seu PC em um só lugar. Ele tem uma biblioteca, um perfil para cada jogo e sessões: uma sessão aplica o perfil enquanto você joga e restaura suas configurações quando o jogo fecha. Ele também mede os quadros que o jogo apresenta, compara duas capturas e aponta o que pode ter limitado o desempenho.
+O Gaming Boost reúne os jogos do seu PC em um só lugar. Ele tem uma biblioteca, perfis para cada jogo ou um perfil global para todos eles, e sessões: uma sessão aplica o perfil enquanto você joga e restaura suas configurações quando o jogo fecha. Ele também mede os quadros que o jogo apresenta, compara duas capturas e aponta o que pode ter limitado o desempenho.
 
 | Área | O que faz |
 | --- | --- |
 | **Biblioteca de jogos** | Lista jogos a partir dos registros locais da Steam, da GOG e da Epic Games, além dos jogos que você adiciona manualmente. Remover um item nunca desinstala o jogo nem apaga seus arquivos. |
-| **Perfis** | Cada jogo tem seus próprios perfis, com plano de energia, prioridade do processo e programas a fechar. Exporte um perfil para um arquivo JSON e importe-o em outro PC; o conteúdo é exibido antes de qualquer gravação. |
+| **Perfis** | Cada jogo pode ter um perfil próprio, com plano de energia, prioridade do processo e programas a fechar. Um perfil global vale para todo jogo sem escolha própria; a escolha para um jogo substitui o global por inteiro. Exporte um perfil para um arquivo JSON e importe-o em outro PC; o conteúdo é exibido antes de qualquer gravação. |
 | **Sessões** | Aplica o perfil quando o jogo inicia e desfaz cada alteração quando a sessão termina. Após uma falha ou reinício, a próxima abertura oferece restaurar as configurações. Encerrar uma sessão nunca fecha o jogo. |
 | **Desempenho** | FPS e tempo de quadro ao vivo, com mínimos de 1% e 0,1%, percentis, engasgos e lacunas entre quadros, a partir dos eventos de quadro que o Windows publica. |
 | **Comparativos** | Compara capturas marcadas como *antes* e *depois* de uma mudança, com intervalo de confiança. Informa se uma diferença está confirmada, apenas observada ou inconclusiva, e lista as condições registradas que mudaram. |
 | **Diagnóstico de gargalos** | Combina sinais da placa de vídeo, do processador, da memória, da temperatura, do disco e do limite de quadros. Apresenta *evidência consistente* ou *indícios*, sem percentual de certeza. |
-| **Overlay** | Mostra FPS e sensores sobre o jogo, com dez modelos, modelos próprios salvos, seis posições de ancoragem e um atalho global (`Ctrl+Shift+O` por padrão). |
+| **Overlay** | Mostra FPS e sensores sobre o jogo, com onze modelos (um deles só texto), modelos próprios salvos, seis posições de ancoragem e um atalho que você pode alterar (`Ctrl+Shift+O` por padrão). |
 
-<table>
-  <tr>
-    <td width="50%" valign="top" align="center"><a href="assets/screenshots/pt-BR/gaming-boost/overview.webp"><img src="assets/screenshots/pt-BR/gaming-boost/overview.webp" alt="Visão geral do Gaming Boost com uma sessão em andamento, o perfil aplicado e as observações de restauração"></a><br><b>Visão geral</b><br><sub>A sessão em andamento, o perfil aplicado e o que ele alterou</sub></td>
-    <td width="50%" valign="top" align="center"><a href="assets/screenshots/pt-BR/gaming-boost/library.webp"><img src="assets/screenshots/pt-BR/gaming-boost/library.webp" alt="Biblioteca de jogos com jogos da Steam, busca e painel lateral para jogar com um perfil"></a><br><b>Biblioteca de jogos</b><br><sub>Jogos encontrados nos registros locais, com o perfil de cada um</sub></td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top" align="center"><a href="assets/screenshots/pt-BR/gaming-boost/profiles.webp"><img src="assets/screenshots/pt-BR/gaming-boost/profiles.webp" alt="Página de perfis com os perfis Padrão, Desempenho e um perfil próprio de um jogo, e o que muda em uma sessão"></a><br><b>Perfis</b><br><sub>Padrão, Desempenho e um perfil próprio para cada jogo</sub></td>
-    <td width="50%" valign="top" align="center"><a href="assets/screenshots/pt-BR/gaming-boost/overlay.webp"><img src="assets/screenshots/pt-BR/gaming-boost/overlay.webp" alt="Editor de overlay com prévia ao vivo sobre um fundo neutro, controles de aparência e modelos"></a><br><b>Editor de overlay</b><br><sub>Prévia ao vivo com dados ilustrativos, cores, disposição e posição</sub></td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top" align="center"><a href="assets/screenshots/pt-BR/gaming-boost/performance.webp"><img src="assets/screenshots/pt-BR/gaming-boost/performance.webp" alt="Aba Desempenho com monitoramento ao vivo, controles de captura e cartões de FPS e tempo de quadro"></a><br><b>Desempenho</b><br><sub>FPS, tempo de quadro e sensores ao vivo, e controles de captura</sub></td>
-    <td width="50%" valign="top" align="center"><a href="assets/screenshots/pt-BR/gaming-boost/comparison.webp"><img src="assets/screenshots/pt-BR/gaming-boost/comparison.webp" alt="Comparativo de duas capturas mostrando ganhos confirmados e as condições que mudaram"></a><br><b>Comparativos</b><br><sub>Capturas de antes e depois, com intervalos de confiança</sub></td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top" align="center"><a href="assets/screenshots/pt-BR/gaming-boost/diagnosis.webp"><img src="assets/screenshots/pt-BR/gaming-boost/diagnosis.webp" alt="Diagnóstico de gargalos com a evidência de um limite pela placa de vídeo e o motivo da conclusão"></a><br><b>Diagnóstico de gargalos</b><br><sub>Possível limite, as evidências e o que você pode testar</sub></td>
-    <td width="50%" valign="top" align="center"><a href="assets/screenshots/pt-BR/gaming-boost/history.webp"><img src="assets/screenshots/pt-BR/gaming-boost/history.webp" alt="Histórico do Gaming Boost com sessões, capturas e configurações restauradas"></a><br><b>Histórico</b><br><sub>Sessões, capturas e configurações restauradas</sub></td>
-  </tr>
-</table>
-
-<details>
-<summary><b>Modelos de overlay e importação de perfil</b></summary>
-<br>
 <p align="center">
-  O WinCore Manager traz dez modelos. Cada um é desenhado pelo renderizador do overlay com dados ilustrativos.
+  <a href="assets/screenshots/pt-BR/gaming-boost/global-profile.webp"><img src="assets/screenshots/pt-BR/gaming-boost/global-profile.webp" alt="Aba Perfis do Gaming Boost com o perfil global ligado, as mudanças que a sessão faz e as opções de energia e prioridade" width="100%"></a><br>
+  <sub>O perfil global e as mudanças que uma sessão faz. Nada muda no PC até a sessão começar.</sub>
 </p>
-<table>
-  <tr>
-    <td width="20%" valign="top" align="center"><a href="assets/screenshots/pt-BR/gaming-boost/presets/performance.webp"><img src="assets/screenshots/pt-BR/gaming-boost/presets/performance.webp" alt="Modelo WinCore Performance do overlay" width="200"></a><br><sub>WinCore Performance</sub></td>
-    <td width="20%" valign="top" align="center"><a href="assets/screenshots/pt-BR/gaming-boost/presets/minimal.webp"><img src="assets/screenshots/pt-BR/gaming-boost/presets/minimal.webp" alt="Modelo Minimalista do overlay" width="200"></a><br><sub>Minimalista</sub></td>
-    <td width="20%" valign="top" align="center"><a href="assets/screenshots/pt-BR/gaming-boost/presets/neon.webp"><img src="assets/screenshots/pt-BR/gaming-boost/presets/neon.webp" alt="Modelo Neon do overlay" width="200"></a><br><sub>Neon</sub></td>
-    <td width="20%" valign="top" align="center"><a href="assets/screenshots/pt-BR/gaming-boost/presets/competitive.webp"><img src="assets/screenshots/pt-BR/gaming-boost/presets/competitive.webp" alt="Modelo Competitivo do overlay" width="200"></a><br><sub>Competitivo</sub></td>
-    <td width="20%" valign="top" align="center"><a href="assets/screenshots/pt-BR/gaming-boost/presets/hardware.webp"><img src="assets/screenshots/pt-BR/gaming-boost/presets/hardware.webp" alt="Modelo Hardware do overlay" width="200"></a><br><sub>Hardware</sub></td>
-  </tr>
-  <tr>
-    <td width="20%" valign="top" align="center"><a href="assets/screenshots/pt-BR/gaming-boost/presets/strip.webp"><img src="assets/screenshots/pt-BR/gaming-boost/presets/strip.webp" alt="Modelo Performance Strip do overlay" width="200"></a><br><sub>Performance Strip</sub></td>
-    <td width="20%" valign="top" align="center"><a href="assets/screenshots/pt-BR/gaming-boost/presets/glass.webp"><img src="assets/screenshots/pt-BR/gaming-boost/presets/glass.webp" alt="Modelo Glass HUD do overlay" width="200"></a><br><sub>Glass HUD</sub></td>
-    <td width="20%" valign="top" align="center"><a href="assets/screenshots/pt-BR/gaming-boost/presets/precision.webp"><img src="assets/screenshots/pt-BR/gaming-boost/presets/precision.webp" alt="Modelo Precision do overlay" width="200"></a><br><sub>Precision</sub></td>
-    <td width="20%" valign="top" align="center"><a href="assets/screenshots/pt-BR/gaming-boost/presets/modular.webp"><img src="assets/screenshots/pt-BR/gaming-boost/presets/modular.webp" alt="Modelo Modular Grid do overlay" width="200"></a><br><sub>Modular Grid</sub></td>
-    <td width="20%" valign="top" align="center"><a href="assets/screenshots/pt-BR/gaming-boost/presets/compact.webp"><img src="assets/screenshots/pt-BR/gaming-boost/presets/compact.webp" alt="Modelo Compact Corner do overlay" width="200"></a><br><sub>Compact Corner</sub></td>
-  </tr>
-</table>
-<br>
-<table>
-  <tr>
-    <td width="100%" valign="top" align="center"><a href="assets/screenshots/pt-BR/gaming-boost/import.webp"><img src="assets/screenshots/pt-BR/gaming-boost/import.webp" alt="Importação de perfil mostrando o conteúdo de um arquivo de perfil compartilhado antes de salvá-lo em um jogo"></a><br><sub>Importando um perfil: o conteúdo do arquivo é exibido antes de ser salvo</sub></td>
-  </tr>
-</table>
-</details>
 
 <sub>**Dados demonstrativos.** Os jogos destas capturas são fictícios, e os valores de FPS, comparativos e diagnósticos são exemplos ilustrativos, não resultados medidos. As prévias do overlay estão identificadas como dados ilustrativos.</sub>
 
@@ -123,55 +79,12 @@ A medição de quadros usa o [PresentMon](https://github.com/GameTechDev/Present
 
 <table>
   <tr>
-    <td width="50%" valign="top" align="center"><a href="assets/screenshots/pt-BR/sensors.webp"><img src="assets/screenshots/pt-BR/sensors.webp" alt="Página Sensores com modelos 3D de processador, memória, placa de vídeo e discos e medidores segmentados"></a><br><b>Sensores</b><br><sub>Painéis de instrumentos para processador, memória, GPU e discos</sub></td>
-    <td width="50%" valign="top" align="center"><a href="assets/screenshots/pt-BR/process-overview.webp"><img src="assets/screenshots/pt-BR/process-overview.webp" alt="Visão geral do Monitor de Processos com cartões de CPU, RAM, GPU, disco e rede e processos em destaque"></a><br><b>Monitor de Processos</b><br><sub>Gráficos ao vivo e os processos que se destacam</sub></td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top" align="center"><a href="assets/screenshots/pt-BR/uninstaller.webp"><img src="assets/screenshots/pt-BR/uninstaller.webp" alt="Desinstalador Avançado listando aplicativos instalados com fabricante, versão e data de instalação"></a><br><b>Desinstalador Avançado</b><br><sub>Aplicativos separados dos componentes técnicos</sub></td>
-    <td width="50%" valign="top" align="center"><a href="assets/screenshots/pt-BR/residue-review.webp"><img src="assets/screenshots/pt-BR/residue-review.webp" alt="Revisão de resíduos com pastas e atalhos, elegibilidade, confiança, localização e justificativa"></a><br><b>Revisão de resíduos</b><br><sub>Cada item mostra onde está e por quê; nada vem marcado</sub></td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top" align="center"><a href="assets/screenshots/pt-BR/benchmark.webp"><img src="assets/screenshots/pt-BR/benchmark.webp" alt="Visão geral do Benchmark com o medidor WinCore Score e os resultados de processador, gráficos, memória e disco"></a><br><b>Benchmark</b><br><sub>Pontuação WCS-1 e resultados por componente</sub></td>
-    <td width="50%" valign="top" align="center"><a href="assets/screenshots/pt-BR/app-center.webp"><img src="assets/screenshots/pt-BR/app-center.webp" alt="Categoria Utilitários da Central de Apps mostrando RustyFiles e Frame Rust"></a><br><b>Central de Apps</b><br><sub>93 aplicativos selecionados por categoria, incluindo RustyFiles e Frame Rust</sub></td>
+    <td width="50%" valign="top" align="center"><a href="assets/screenshots/pt-BR/widget-customization.webp"><img src="assets/screenshots/pt-BR/widget-customization.webp" alt="Configurações do widget de monitoramento com o layout Órbita, as informações exibidas, cores, tamanho e opacidade, e uma prévia com dados ilustrativos"></a><br><b>Widget de monitoramento</b><br><sub>Layouts Cartões, Discreto e Órbita, com prévia antes de aplicar</sub></td>
+    <td width="50%" valign="top" align="center"><a href="assets/screenshots/pt-BR/app-center.webp"><img src="assets/screenshots/pt-BR/app-center.webp" alt="Central de Apps com 96 aplicativos recomendados, filtros por categoria e a seleção para instalação"></a><br><b>Central de Apps</b><br><sub>96 aplicativos selecionados por categoria, com verificação de instalados e kits salvos</sub></td>
   </tr>
 </table>
 
-<details>
-<summary><b>Mais telas</b></summary>
-<br>
-<table>
-  <tr>
-    <td width="50%" valign="top" align="center"><a href="assets/screenshots/pt-BR/updates.webp"><img src="assets/screenshots/pt-BR/updates.webp" alt="Página Atualizações com seis atualizações selecionadas e o registro da operação"></a><br><sub>Atualizações</sub></td>
-    <td width="50%" valign="top" align="center"><a href="assets/screenshots/pt-BR/my-computer.webp"><img src="assets/screenshots/pt-BR/my-computer.webp" alt="Resumo do Meu Computador com sistema, placa-mãe, processador, memória, vídeo e armazenamento"></a><br><sub>Meu Computador</sub></td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top" align="center"><a href="assets/screenshots/pt-BR/network-scanner.webp"><img src="assets/screenshots/pt-BR/network-scanner.webp" alt="Resultado do Scanner de Rede com dispositivos de uma rede local de demonstração"></a><br><sub>Rede e Internet: scanner</sub></td>
-    <td width="50%" valign="top" align="center"><a href="assets/screenshots/pt-BR/network-dns.webp"><img src="assets/screenshots/pt-BR/network-dns.webp" alt="Benchmark de DNS com os servidores DNS atuais, os servidores recomendados e a latência de cada um"></a><br><sub>Rede e Internet: benchmark de DNS</sub></td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top" align="center"><a href="assets/screenshots/pt-BR/network-diagnostics.webp"><img src="assets/screenshots/pt-BR/network-diagnostics.webp" alt="Diagnóstico de Rede com as verificações de adaptador, configuração IP, gateway, IPv4, DNS e HTTPS"></a><br><sub>Rede e Internet: diagnóstico</sub></td>
-    <td width="50%" valign="top" align="center"><a href="assets/screenshots/pt-BR/maintenance.webp"><img src="assets/screenshots/pt-BR/maintenance.webp" alt="Página Manutenção com o cartão do Reparo Completo e as verificações de integridade"></a><br><sub>Manutenção</sub></td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top" align="center"><a href="assets/screenshots/pt-BR/maintenance-result.webp"><img src="assets/screenshots/pt-BR/maintenance-result.webp" alt="Cartão de resultado do Reparo Completo com cada etapa, seu resultado e o próximo passo sugerido"></a><br><sub>Manutenção: resultado do reparo</sub></td>
-    <td width="50%" valign="top" align="center"><a href="assets/screenshots/pt-BR/cleanup.webp"><img src="assets/screenshots/pt-BR/cleanup.webp" alt="Página Limpeza com categorias analisadas e o tamanho estimado da seleção"></a><br><sub>Limpeza</sub></td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top" align="center"><a href="assets/screenshots/pt-BR/startup.webp"><img src="assets/screenshots/pt-BR/startup.webp" alt="Página Inicializar com as entradas de inicialização, seu impacto e uma chave para cada uma"></a><br><sub>Inicializar</sub></td>
-    <td width="50%" valign="top" align="center"><a href="assets/screenshots/pt-BR/privacy.webp"><img src="assets/screenshots/pt-BR/privacy.webp" alt="Página Privacidade e Segurança com controles de política de privacidade e o estado de segurança do Windows"></a><br><sub>Privacidade e Segurança</sub></td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top" align="center"><a href="assets/screenshots/pt-BR/tweaks.webp"><img src="assets/screenshots/pt-BR/tweaks.webp" alt="Página Tweaks com ajustes de energia e desempenho visual do Windows"></a><br><sub>Tweaks</sub></td>
-    <td width="50%" valign="top" align="center"><a href="assets/screenshots/pt-BR/process-list.webp"><img src="assets/screenshots/pt-BR/process-list.webp" alt="Lista de processos com colunas de CPU, memória, GPU, E/S, estado e proteção"></a><br><sub>Monitor de Processos: processos</sub></td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top" align="center"><a href="assets/screenshots/pt-BR/dashboard-light.webp"><img src="assets/screenshots/pt-BR/dashboard-light.webp" alt="Painel do WinCore Manager no tema Claro"></a><br><sub>Painel no tema Claro</sub></td>
-    <td width="50%"></td>
-  </tr>
-</table>
-</details>
-
-<sub>Capturas em português (Brasil) da versão 1.1.8, em modo de usuário padrão. Hardware, aplicativos, processos, endereços de rede (faixas de documentação) e dados de disco são dados demonstrativos sintéticos, e as barras de título do Windows foram omitidas. Selecione uma imagem para vê-la em tamanho real.</sub>
+<sub>Capturas em português (Brasil) da versão 1.1.9 em desenvolvimento, em modo de usuário padrão, com dados ilustrativos: hardware, aplicativos, processos, endereços de rede (faixas de documentação) e valores de disco não são reais, e as barras de título do Windows foram omitidas. O rótulo de versão na barra lateral mostra a última versão publicada, 1.1.8. Clique em uma imagem para vê-la em tamanho real.</sub>
 
 ## Funcionalidades
 
@@ -181,7 +94,7 @@ A medição de quadros usa o [PresentMon](https://github.com/GameTechDev/Present
 | --- | --- |
 | **Painel** | Ações rápidas, medidores em tempo real de CPU, memória, GPU e disco do sistema, edição e ativação do Windows, resumo de hardware, saúde dos discos, atividade recente e eventos do Windows. |
 | **Sensores** | Painéis com modelos 3D de hardware e medidores segmentados para processador, memória, GPU e discos. A temperatura de CPU Intel exige modo administrador e [PawnIO](https://pawnio.eu/) 2.2+. |
-| **Monitor de Processos e widget** | Visão geral com gráficos ao vivo ampliáveis, lista por aplicativo ou em árvore, recomendações e histórico. Fechar um aplicativo ou encerrar um processo ou árvore passa antes por verificação. Modo bandeja e widget flutuante **WinCore Monitor**. |
+| **Monitor de Processos e widget** | Visão geral com gráficos ao vivo ampliáveis, lista por aplicativo ou em árvore, recomendações e histórico. Fechar um aplicativo ou encerrar um processo ou árvore passa antes por verificação. Modo bandeja e widget flutuante **WinCore Monitor**, nos layouts Cartões, Discreto ou Órbita. O painel de personalização mostra uma prévia dos componentes, cores, tamanho e opacidade antes de você aplicar. |
 | **Meu Computador** | Inventário de hardware e do Windows com exportação em TXT, além das informações de drivers somente leitura, com filtros para dispositivos com problema e drivers ausentes. |
 | **Rede e Internet** | Três ferramentas na mesma página: um scanner de rede local, um benchmark de DNS com recomendações informativas e diagnóstico de conexão com monitoramento de estabilidade e traceroute. |
 | **Benchmark** | Testes de CPU, GPU, memória e disco com a pontuação `WCS-1` ([metodologia](BENCHMARK.md)) e testes de estresse de CPU e GPU com proteção térmica. |
@@ -190,12 +103,12 @@ A medição de quadros usa o [PresentMon](https://github.com/GameTechDev/Present
 
 | Módulo | O que faz |
 | --- | --- |
-| **Atualizações** | Atualização de aplicativos via WinGet com revisão da fila, progresso e atualizações ocultas. Depois de um lote com falhas, abre uma revisão com o motivo e uma recomendação (pode ser desativada). Atualizações interrompidas ficam marcadas para conferência. |
+| **Atualizações** | Busca de atualizações dos aplicativos instalados via WinGet, com revisão da fila, progresso e atualizações ocultas. Depois de um lote com falhas, abre uma revisão com o motivo e uma recomendação (pode ser desativada). Atualizações interrompidas ficam marcadas para conferência. |
 | **Manutenção** | `SFC`, `DISM`, `CHKDSK /scan`, Reparo Completo, limpeza do cache DNS, Verificação de Integridade WMI (somente verifica), saúde dos discos, eventos do Windows, Monitor de Confiabilidade, inicialização avançada e outras ferramentas nativas do Windows. O resultado do Reparo Completo mostra cada etapa, o seu resultado e o próximo passo sugerido. |
 | **Desinstalador Avançado** | Desinstala aplicativos e investiga arquivos e chaves do Registro remanescentes para sua revisão, com elegibilidade, confiança e justificativa por item. Quarentena e backups verificados do Registro permitem recuperar; itens com acesso negado ou em uso são informados como tais. |
 | **Inicializar** | Chaves Run do Registro, pastas de Inicialização, tarefas agendadas e tarefas da Store, com o impacto de cada uma e aplicação ou descarte em etapas. |
 | **Limpeza e Análise de Espaço** | Limpeza por categorias com prévia e tratamento da Lixeira; Análise Avançada de Espaço com mapa de pastas e confirmação de duplicados por SHA-256. |
-| **Central de Apps** | 93 aplicativos recomendados, instalados via `winget`, `msstore` ou pela página do fabricante (entre eles RustyFiles e Frame Rust), verificação de instalados, kits salvos e o recurso `.NET Framework 3.5`. |
+| **Central de Apps** | 96 aplicativos recomendados, instalados via `winget`, `msstore` ou pela página do fabricante (entre eles RustyFiles e Frame Rust), verificação de instalados, kits salvos e o recurso `.NET Framework 3.5`. |
 
 ### Configurar e proteger
 
@@ -203,6 +116,7 @@ A medição de quadros usa o [PresentMon](https://github.com/GameTechDev/Present
 | --- | --- |
 | **Tweaks** | Ajustes reversíveis do Windows e do Edge (plano de energia, tempos limite, Explorador, notificações, hibernação, atraso dos menus e outros) mostrando o valor atual. |
 | **Privacidade e Segurança** | Controles de políticas de privacidade, estado somente leitura de Defender, SmartScreen, Firewall e UAC, e um inspetor de 15 serviços que explica o impacto de cada um. |
+| **Boas-vindas** | Um roteiro curto pelas áreas principais. Apenas explica e não altera nada no PC. Aparece para novos usuários e pode ser reaberto em **Configurações**. |
 | **Configurações e Histórico** | Histórico local pesquisável; português (Brasil), inglês e espanhol; temas Claro, Escuro, Full Black, Full White e Alto Contraste; central de notificações, notificações opcionais do Windows e efeitos sonoros. |
 
 <details>
@@ -226,6 +140,8 @@ A última release oficial está na [página de Releases do GitHub](https://githu
 | --- | --- | --- |
 | **Instalador** | `WinCoreManager-<versão>-win-x64-setup.exe` | Você quer instalar para todos os usuários, com atalho no menu Iniciar e reparo/desinstalação pelo Windows. Cada conta mantém configurações e dados próprios. |
 | **ZIP portátil** | `WinCoreManager-<versão>-win-x64-portable.zip` | Você quer uma pasta autocontida, sem instalação. |
+
+As funcionalidades deste README que são novas na 1.1.9 (Boas-vindas, layouts do widget, perfil global, modelo de overlay só com texto e preparação automática do WinGet) ainda não estão na última versão publicada.
 
 > **Antes de instalar**
 > - **Binários sem assinatura Authenticode:** Os executáveis publicados ainda **não possuem assinatura Authenticode**, portanto o Microsoft Defender SmartScreen pode avisar sobre editor desconhecido. As assinaturas ECDSA P-256 da distribuição são independentes do Authenticode. Consulte [SIGNING.md](SIGNING.md).
@@ -271,7 +187,7 @@ O WinCore Manager abre com permissões padrão e pede elevação via UAC apenas 
 ## Segurança e transparência
 
 - **Recuperação de dados em primeiro lugar:** Alterações no sistema exigem confirmação. Arquivos removidos vão para quarentena antes da exclusão definitiva, backups do Registro são validados antes da remoção e a recuperação nunca sobrescreve dados existentes.
-- **Perfis de jogo alteram apenas o que listam:** O Gaming Boost aplica o plano de energia e a prioridade de um perfil durante a sessão e os restaura depois. Não instala driver nem serviço e nunca altera arquivos do jogo.
+- **Perfis de jogo alteram apenas o que listam:** O Gaming Boost aplica o plano de energia e a prioridade de um perfil durante a sessão e os restaura depois, e o perfil global segue a mesma regra. Não instala driver nem serviço e nunca altera arquivos do jogo.
 - **Verificação ECDSA P-256 nas atualizações (não é Authenticode):** Pacotes e manifestos de atualização trazem hashes SHA-256 e assinaturas ECDSA P-256 conferidos pelo atualizador. **A assinatura ECDSA P-256 não é Authenticode**; os executáveis publicados ainda não possuem assinatura Authenticode do Windows.
 - **SensorHost opcional indisponível em builds não assinadas:** A instalação do serviço opcional `SensorHost` exige assinatura Authenticode de produção.
 - **Sem telemetria:** A rede é usada apenas para consultar e baixar atualizações, WinGet e Microsoft Store, busca de drivers no Windows Update, ícones de aplicativos, ferramentas de Rede e Internet que só rodam quando você as inicia e links que você abre.
