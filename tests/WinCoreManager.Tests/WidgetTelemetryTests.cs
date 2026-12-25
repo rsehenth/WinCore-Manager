@@ -94,7 +94,7 @@ public sealed partial class WidgetTelemetryTests
         try
         {
             File.WriteAllText(Path.Combine(temporary, "settings.json"),
-                """{"PortableMode":true,"CheckUpdatesOnStartup":false,"Theme":"Dark","WidgetOpacity":200,"WidgetX":-200,"WidgetY":"invalid","WidgetAlwaysOnTop":"yes"}""");
+                """{"PortableMode":true,"CheckUpdatesOnStartup":false,"Theme":"Dark","WidgetOpacity":200,"WidgetLayout":"Hologram","WidgetColor":7,"WidgetItems":48,"WidgetSize":900,"WidgetX":-200,"WidgetY":"invalid","WidgetAlwaysOnTop":"yes"}""");
             var settings = new SettingsService(temporary, Path.Combine(temporary, "local"));
             Assert.True(settings.Settings.PortableMode);
             Assert.False(settings.Settings.CheckUpdatesOnStartup);
@@ -103,6 +103,8 @@ public sealed partial class WidgetTelemetryTests
             Assert.Null(settings.Settings.WidgetX);
             Assert.Null(settings.Settings.WidgetY);
             Assert.False(settings.Settings.WidgetAlwaysOnTop);
+            // An unknown look falls back to the known one, and a widget without any component is never opened.
+            Assert.Equal(WinCoreManager.Models.WidgetLook.Default with { Size = 150 }, WinCoreManager.Models.WidgetLook.From(settings.Settings));
             (settings.Settings.WidgetX, settings.Settings.WidgetY) = (-300, 120);
             settings.Settings.WidgetOpacity = 70;
             settings.Settings.WidgetAlwaysOnTop = true;

@@ -6879,7 +6879,9 @@ A classificação não indica desempenho em jogos específicos nem identifica ga
   <data name="Widget.FreeSpace" xml:space="preserve"><value>{0} livres</value></data>
   <data name="Widget.StatusActive" xml:space="preserve"><value>Monitoramento ativo</value></data>
   <data name="Widget.StatusIdle" xml:space="preserve"><value>Sem leituras recentes</value></data>
-  <data name="Widget.Description" xml:space="preserve"><value>Janela compacta com CPU, GPU, RAM e o volume do Windows, atualizada em tempo real.</value></data>
+  <data name="Widget.Description" xml:space="preserve">
+    <value>Janela pequena que mostra o uso do computador em tempo real, mesmo com o aplicativo em segundo plano.</value>
+  </data>
   <data name="Widget.OpacityHint" xml:space="preserve"><value>A opacidade vale para as superfícies; textos e gráficos continuam nítidos.</value></data>
   <data name="Widget.ThemeToLight" xml:space="preserve"><value>Mudar para o tema claro</value></data>
   <data name="Widget.ThemeToDark" xml:space="preserve"><value>Mudar para o tema escuro</value></data>
@@ -11059,6 +11061,81 @@ Deseja selecionar estes itens nesta revisão?</value></data>
   </data>
   <data name="Welcome.Card.Button" xml:space="preserve">
     <value>Abrir apresentação</value>
+  </data>
+  <data name="Widget.Customize" xml:space="preserve">
+    <value>Personalizar o Widget</value>
+  </data>
+  <data name="Widget.CustomizeHint" xml:space="preserve">
+    <value>Experimente à vontade: o Widget só muda quando você clicar em Aplicar.</value>
+  </data>
+  <data name="Widget.Layout" xml:space="preserve">
+    <value>Modelo</value>
+  </data>
+  <data name="Widget.Layout.Cards" xml:space="preserve">
+    <value>Cartões</value>
+  </data>
+  <data name="Widget.Layout.Cards.Purpose" xml:space="preserve">
+    <value>Um cartão por componente, com nome, detalhes e histórico.</value>
+  </data>
+  <data name="Widget.Layout.Compact" xml:space="preserve">
+    <value>Discreto</value>
+  </data>
+  <data name="Widget.Layout.Compact.Purpose" xml:space="preserve">
+    <value>Uma linha por componente. Os botões aparecem ao passar o mouse.</value>
+  </data>
+  <data name="Widget.Layout.Orbit" xml:space="preserve">
+    <value>Órbita</value>
+  </data>
+  <data name="Widget.Layout.Orbit.Purpose" xml:space="preserve">
+    <value>Anéis de utilização com os valores e as curvas ao lado.</value>
+  </data>
+  <data name="Widget.Shown" xml:space="preserve">
+    <value>Informações exibidas</value>
+  </data>
+  <data name="Widget.Graphs" xml:space="preserve">
+    <value>Gráficos</value>
+  </data>
+  <data name="Widget.Color" xml:space="preserve">
+    <value>Cores</value>
+  </data>
+  <data name="Widget.ColorHint" xml:space="preserve">
+    <value>As cores seguem o tema, para continuarem legíveis. Nos temas preto, branco e de alto contraste, só há uma cor.</value>
+  </data>
+  <data name="Widget.Color.Components" xml:space="preserve">
+    <value>Uma por componente</value>
+  </data>
+  <data name="Widget.Color.Blue" xml:space="preserve">
+    <value>Azul</value>
+  </data>
+  <data name="Widget.Color.Teal" xml:space="preserve">
+    <value>Verde-água</value>
+  </data>
+  <data name="Widget.Color.Violet" xml:space="preserve">
+    <value>Violeta</value>
+  </data>
+  <data name="Widget.Color.Amber" xml:space="preserve">
+    <value>Âmbar</value>
+  </data>
+  <data name="Widget.Color.Rose" xml:space="preserve">
+    <value>Rosa</value>
+  </data>
+  <data name="Widget.Color.Neutral" xml:space="preserve">
+    <value>Neutra</value>
+  </data>
+  <data name="Widget.Size" xml:space="preserve">
+    <value>Tamanho</value>
+  </data>
+  <data name="Widget.PreviewNote" xml:space="preserve">
+    <value>Prévia com dados ilustrativos. Se não couber aqui, ela aparece reduzida.</value>
+  </data>
+  <data name="Widget.Apply" xml:space="preserve">
+    <value>Aplicar ao Widget</value>
+  </data>
+  <data name="Widget.VolumeShort" xml:space="preserve">
+    <value>Disco {0}</value>
+  </data>
+  <data name="Message.WidgetSample" xml:space="preserve">
+    <value>Exemplo</value>
   </data>
   <data name="GamingBoost.Overlay.Shortcuts" xml:space="preserve">
     <value>Atalhos</value>

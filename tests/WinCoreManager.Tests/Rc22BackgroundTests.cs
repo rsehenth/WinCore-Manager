@@ -265,8 +265,20 @@ public sealed partial class StartupPresentationTests
             await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
             main.ExecuteTrayCommand(TrayCommand.ToggleWidget);
             var widget = Assert.Single(Application.Current.Windows.OfType<MonitoringWidget>());
+            // The panel is a draft: the widget on screen and the saved preference wait for Apply.
+            settings.WidgetIsCompact = true;
             settings.WidgetOpacity = 66;
+            settings.WidgetShowsCpu = settings.WidgetShowsGpu = settings.WidgetShowsRam = settings.WidgetShowsVolume = false;
+            Assert.Equal((true, false), (settings.WidgetShowsCpu, settings.WidgetShowsVolume)); // the last component stays
+            Assert.Equal((.9, WinCoreManager.Models.WidgetLook.Default), (Math.Round(widget.SurfaceOpacity, 3), settings.WidgetLook));
+            settings.ApplyWidgetLookCommand.Execute(null);
+            Assert.False(settings.WidgetHasChanges);
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            Assert.True(widget.ActualWidth < 300, $"width {widget.ActualWidth}");
             Assert.Equal(.66, widget.SurfaceOpacity, 3);
+            settings.WidgetSize = 130;
+            settings.ResetWidgetAppearanceCommand.Execute(null);
+            Assert.Equal((WinCoreManager.Models.WidgetLook.Default, false), (settings.WidgetLook, settings.WidgetHasChanges));
             Assert.Equal(1, widget.Opacity);
             // The window never asks for more height than the monitor work area offers; cards scroll instead.
             Assert.True(widget.MaxHeight is > 0 and < double.PositiveInfinity);

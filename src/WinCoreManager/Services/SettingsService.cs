@@ -282,6 +282,10 @@ public sealed class SettingsService : ISettingsService
             if (root.TryGetProperty(nameof(AppSettings.WelcomeBoardPending), out var welcome) &&
                 welcome.ValueKind is JsonValueKind.True or JsonValueKind.False)
                 loaded.WelcomeBoardPending = welcome.GetBoolean();
+            loaded.WidgetLayout = ReadString(root, nameof(AppSettings.WidgetLayout));
+            loaded.WidgetColor = ReadString(root, nameof(AppSettings.WidgetColor));
+            loaded.WidgetItems = ReadInt(root, nameof(AppSettings.WidgetItems)) ?? loaded.WidgetItems;
+            loaded.WidgetSize = ReadInt(root, nameof(AppSettings.WidgetSize)) ?? loaded.WidgetSize;
             if (ReadInt(root, nameof(AppSettings.WidgetOpacity)) is >= AppSettings.MinimumWidgetOpacity and <= 100 and var opacity)
                 loaded.WidgetOpacity = opacity;
             if (root.TryGetProperty(nameof(AppSettings.WidgetAlwaysOnTop), out var topmost) &&

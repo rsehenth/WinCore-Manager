@@ -38,6 +38,12 @@ internal static partial class Program
             finally { dialog.Close(); }
         }
 
+        void Look(Func<WinCoreManager.Models.WidgetLook, WinCoreManager.Models.WidgetLook> change)
+        {
+            vm.Settings.WidgetDraft = change(vm.Settings.WidgetDraft);
+            vm.Settings.ApplyWidgetLookCommand.Execute(null);
+        }
+
         async Task Navigate(ViewModelBase page)
         {
             vm.NavItems.Single(item => ReferenceEquals(item.ViewModel, page)).IsSelected = true;
@@ -53,18 +59,39 @@ internal static partial class Program
             await CaptureDialog("02-close");
             await Navigate(vm.Settings);
             Capture(window, "03-settings");
+            // The customization panel previews a draft; nothing is applied here.
+            var panel = Descendant<SettingsPage>(window).MonitoringWidgetSettings;
+            foreach (var layout in Enum.GetValues<WinCoreManager.Models.WidgetLayout>())
+            {
+                vm.Settings.WidgetDraft = vm.Settings.WidgetDraft with { Layout = layout };
+                await Settle(200);
+                panel.BringIntoView();
+                await Settle(300);
+                Capture(window, $"03-widget-panel-{layout.ToString().ToLowerInvariant()}");
+            }
+            vm.Settings.DiscardWidgetLookCommand.Execute(null);
             vm.Settings.ToggleWidgetCommand.Execute(null);
             var widget = Application.Current.Windows.OfType<MonitoringWidget>().Single();
             await Settle(1500);
             Capture(widget, "04-widget-sampled");
-            vm.Settings.WidgetOpacity = 55;
+            Look(look => look with { Opacity = 55 });
             await Settle(250);
             CaptureOver(widget, "07-widget-55-on-white", Colors.White);
             CaptureOver(widget, "08-widget-55-on-dark", Color.FromRgb(0x10, 0x10, 0x10));
-            vm.Settings.WidgetOpacity = 100;
+            Look(look => look with { Opacity = 100 });
             await Settle(250);
             Capture(widget, "09-widget-100");
-            vm.Settings.WidgetOpacity = 90;
+            Look(look => look with { Opacity = 90 });
+            foreach (var layout in new[] { WinCoreManager.Models.WidgetLayout.Compact, WinCoreManager.Models.WidgetLayout.Orbit })
+            {
+                Look(look => look with { Layout = layout });
+                await Settle(400);
+                Capture(widget, $"13-widget-{layout.ToString().ToLowerInvariant()}");
+                Look(look => look with { Size = 130, Color = WinCoreManager.Models.WidgetColor.Teal, Items = look.Items & ~WinCoreManager.Models.WidgetItems.Volume });
+                await Settle(400);
+                Capture(widget, $"14-widget-{layout.ToString().ToLowerInvariant()}-130-teal");
+                vm.Settings.ResetWidgetAppearanceCommand.Execute(null);
+            }
             sensors.Mode = CaptureMode.NoTemperature;
             await Settle(400);
             Capture(widget, "10-widget-no-temperature");
@@ -74,7 +101,7 @@ internal static partial class Program
             sensors.Mode = CaptureMode.LongValues;
             await Settle(400);
             Capture(widget, "12-widget-long-values");
-            vm.Settings.WidgetOpacity = 60;
+            Look(look => look with { Opacity = 60 });
             sensors.Mode = CaptureMode.Empty;
             await Settle(250);
             Capture(widget, "05-widget-unavailable");

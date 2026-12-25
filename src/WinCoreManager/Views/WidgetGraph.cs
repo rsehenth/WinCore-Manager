@@ -22,6 +22,8 @@ public sealed class WidgetGraph : FrameworkElement
     private Brush StrokeBrush => (Brush)GetValue(StrokeBrushProperty);
     private Brush GridBrush => (Brush)GetValue(GridBrushProperty);
     internal SampleHistory? Series { get; set; }
+    /// <summary>Only the line and its last point: the height of one line of text has no room for the scale.</summary>
+    internal bool Bare { get; set; }
     public double Minimum { get; set; }
     public double Maximum { get; set; } = 100;
 
@@ -63,9 +65,12 @@ public sealed class WidgetGraph : FrameworkElement
         EnsureCache();
         var top = Pad;
         var bottom = height - Pad;
-        context.DrawLine(_grid!, new(0, top), new(width, top));
-        context.DrawLine(_grid!, new(0, (top + bottom) / 2), new(width, (top + bottom) / 2));
-        context.DrawLine(_grid!, new(0, bottom), new(width, bottom));
+        if (!Bare)
+        {
+            context.DrawLine(_grid!, new(0, top), new(width, top));
+            context.DrawLine(_grid!, new(0, (top + bottom) / 2), new(width, (top + bottom) / 2));
+            context.DrawLine(_grid!, new(0, bottom), new(width, bottom));
+        }
         if (Series is not { Count: > 0 } series) return;
         var step = (width - 2 * Pad) / (SampleHistory.Capacity - 1);
         var line = new StreamGeometry();
@@ -116,7 +121,7 @@ public sealed class WidgetGraph : FrameworkElement
         context.DrawGeometry(null, _line, line);
         if (last is { } latest)
         {
-            context.DrawEllipse(_halo, null, latest, 4.5, 4.5);
+            if (!Bare) context.DrawEllipse(_halo, null, latest, 4.5, 4.5);
             context.DrawEllipse(StrokeBrush, null, latest, 2.25, 2.25);
         }
     }

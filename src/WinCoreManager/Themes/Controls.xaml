@@ -1206,6 +1206,32 @@
         <Setter Property="Background" Value="{DynamicResource AccentSubtleBrush}" />
     </Style>
 
+    <!-- A rounded choice: an item that is shown or not, or one option of a few. -->
+    <ControlTemplate x:Key="ChipTemplate" TargetType="ToggleButton">
+        <Border x:Name="chip" CornerRadius="13" Padding="11,4" BorderThickness="1" BorderBrush="{DynamicResource BorderBrush}" Background="Transparent">
+            <ContentPresenter HorizontalAlignment="Center" />
+        </Border>
+        <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="chip" Property="BorderBrush" Value="{DynamicResource BorderStrongBrush}" />
+            </Trigger>
+            <Trigger Property="IsChecked" Value="True">
+                <Setter TargetName="chip" Property="Background" Value="{DynamicResource AccentSubtleBrush}" />
+                <Setter TargetName="chip" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                <Setter Property="FontWeight" Value="SemiBold" />
+            </Trigger>
+        </ControlTemplate.Triggers>
+    </ControlTemplate>
+    <Style x:Key="ChipToggle" TargetType="ToggleButton">
+        <Setter Property="Template" Value="{StaticResource ChipTemplate}" />
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Margin" Value="0,0,6,6" />
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
+    </Style>
+    <Style x:Key="ChipRadio" TargetType="RadioButton" BasedOn="{StaticResource ChipToggle}" />
+
     <!-- ============ 25. INTERRUPTOR (CheckBox como toggle switch) ============ -->
     <Style x:Key="ToggleSwitch" TargetType="CheckBox">
         <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />

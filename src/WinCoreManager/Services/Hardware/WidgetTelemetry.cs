@@ -53,6 +53,29 @@ internal sealed class WidgetTelemetry
     internal readonly SampleHistory CpuLoad = new(), CpuTemperature = new(), GpuLoad = new(), GpuTemperature = new(),
         RamLoad = new(), VolumeLoad = new();
 
+    /// <summary>Invented readings for the preview in Settings.</summary>
+    internal static WidgetTelemetry Sample()
+    {
+        var now = DateTimeOffset.UtcNow;
+        var name = LocalizationService.Source("Message.WidgetSample");
+        var sample = new WidgetTelemetry
+        {
+            CpuName = name, GpuName = name, _volumeId = "C:\\", Memory = new(32UL << 30, 18UL << 30, 44), Volume = new("C:\\", 1000L << 30, 362L << 30, now),
+        };
+        for (var index = 0; index < SampleHistory.Capacity; index++)
+        {
+            var at = now.AddSeconds(index - SampleHistory.Capacity);
+            double Wave(double middle, double height, double pace) => middle + height * (Math.Sin(index / pace) + Math.Sin(index / pace * 2.7) / 2);
+            sample.CpuLoad.Record(Wave(38, 14, 6), at);
+            sample.CpuTemperature.Record(Wave(56, 3, 11), at);
+            sample.GpuLoad.Record(Wave(62, 12, 8), at);
+            sample.GpuTemperature.Record(Wave(61, 2, 14), at);
+            sample.RamLoad.Record(Wave(44, 1, 17), at);
+            sample.VolumeLoad.Record(64, at);
+        }
+        return sample;
+    }
+
     internal void Apply(SensorSnapshot snapshot, string? inventoryCpuName)
     {
         var now = snapshot.UpdatedAt;

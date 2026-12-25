@@ -19,16 +19,68 @@ public partial class SettingsViewModel
 
     internal ScreenPosition? WidgetPosition => _settings.Settings is { WidgetX: { } x, WidgetY: { } y } ? new(x, y) : null;
 
-    public int WidgetOpacity
+    /// <summary>The look in use.</summary>
+    internal WidgetLook WidgetLook => WidgetLook.From(_settings.Settings);
+
+    private WidgetLook? _widgetDraft;
+    /// <summary>The look in the panel and in its preview. The widget only changes when it is applied.</summary>
+    public WidgetLook WidgetDraft
     {
-        get => _settings.Settings.WidgetOpacity;
-        set => SaveWidgetAppearance(Math.Clamp(value, AppSettings.MinimumWidgetOpacity, 100), WidgetAlwaysOnTop);
+        get => _widgetDraft ?? WidgetLook;
+        internal set
+        {
+            _widgetDraft = value == WidgetLook ? null : value;
+            RefreshWidgetDraft();
+        }
     }
+
+    public bool WidgetHasChanges => _widgetDraft is not null;
+    public bool WidgetIsCards { get => WidgetDraft.Layout == WidgetLayout.Cards; set => Choose(value, WidgetLayout.Cards); }
+    public bool WidgetIsCompact { get => WidgetDraft.Layout == WidgetLayout.Compact; set => Choose(value, WidgetLayout.Compact); }
+    public bool WidgetIsOrbit { get => WidgetDraft.Layout == WidgetLayout.Orbit; set => Choose(value, WidgetLayout.Orbit); }
+    public bool WidgetShowsCpu { get => Shows(WidgetItems.Cpu); set => Show(WidgetItems.Cpu, value); }
+    public bool WidgetShowsGpu { get => Shows(WidgetItems.Gpu); set => Show(WidgetItems.Gpu, value); }
+    public bool WidgetShowsRam { get => Shows(WidgetItems.Ram); set => Show(WidgetItems.Ram, value); }
+    public bool WidgetShowsVolume { get => Shows(WidgetItems.Volume); set => Show(WidgetItems.Volume, value); }
+    public bool WidgetShowsTemperature { get => Shows(WidgetItems.Temperature); set => Show(WidgetItems.Temperature, value); }
+    public bool WidgetShowsGraphs { get => Shows(WidgetItems.Graphs); set => Show(WidgetItems.Graphs, value); }
+    public int WidgetColorIndex { get => (int)WidgetDraft.Color; set { if (value >= 0) WidgetDraft = WidgetDraft with { Color = (WidgetColor)value }; } }
+    public int WidgetSize { get => WidgetDraft.Size; set => WidgetDraft = WidgetDraft with { Size = Math.Clamp(value, WidgetLook.MinimumSize, WidgetLook.MaximumSize) }; }
+    public int WidgetOpacity { get => WidgetDraft.Opacity; set => WidgetDraft = WidgetDraft with { Opacity = Math.Clamp(value, AppSettings.MinimumWidgetOpacity, 100) }; }
+
+    private void Choose(bool chosen, WidgetLayout layout)
+    {
+        if (chosen) WidgetDraft = WidgetDraft with { Layout = layout };
+    }
+
+    private bool Shows(WidgetItems item) => WidgetDraft.Items.HasFlag(item);
+
+    /// <summary>The last component stays: a widget without any would be an empty window.</summary>
+    private void Show(WidgetItems item, bool shown)
+    {
+        var items = shown ? WidgetDraft.Items | item : WidgetDraft.Items & ~item;
+        if ((items & WidgetItems.Components) != 0) WidgetDraft = WidgetDraft with { Items = items };
+        else RefreshWidgetDraft();
+    }
+
+    private void RefreshWidgetDraft()
+    {
+        foreach (var name in new[] { nameof(WidgetDraft), nameof(WidgetHasChanges), nameof(WidgetIsCards), nameof(WidgetIsCompact), nameof(WidgetIsOrbit),
+            nameof(WidgetShowsCpu), nameof(WidgetShowsGpu), nameof(WidgetShowsRam), nameof(WidgetShowsVolume),
+            nameof(WidgetShowsTemperature), nameof(WidgetShowsGraphs), nameof(WidgetColorIndex), nameof(WidgetSize), nameof(WidgetOpacity) }) OnPropertyChanged(name);
+        ApplyWidgetLookCommand.NotifyCanExecuteChanged();
+    }
+
+    [RelayCommand(CanExecute = nameof(WidgetHasChanges))]
+    private void ApplyWidgetLook() => SaveWidget(WidgetDraft, WidgetAlwaysOnTop);
+
+    [RelayCommand]
+    private void DiscardWidgetLook() => WidgetDraft = WidgetLook;
 
     public bool WidgetAlwaysOnTop
     {
         get => _settings.Settings.WidgetAlwaysOnTop;
-        set => SaveWidgetAppearance(WidgetOpacity, value);
+        set => SaveWidget(WidgetLook, value);
     }
 
     internal void AttachWidget(SensorPanelViewModel sensors, HardwareViewModel hardware) =>
@@ -83,7 +135,11 @@ public partial class SettingsViewModel
     }
 
     [RelayCommand]
-    private void ResetWidgetAppearance() => SaveWidgetAppearance(AppSettings.DefaultWidgetOpacity, false);
+    private void ResetWidgetAppearance()
+    {
+        SaveWidget(WidgetLook.Default, false);
+        WidgetDraft = WidgetLook;
+    }
 
     internal void RememberWidgetPosition(ScreenPosition? position)
     {
@@ -95,16 +151,21 @@ public partial class SettingsViewModel
             (settings.WidgetX, settings.WidgetY) = (previous?.X, previous?.Y);
     }
 
-    private void SaveWidgetAppearance(int opacity, bool topmost)
+    private void SaveWidget(WidgetLook look, bool topmost)
     {
-        var previous = (WidgetOpacity, WidgetAlwaysOnTop);
-        if (previous == (opacity, topmost)) return;
         var settings = _settings.Settings;
-        (settings.WidgetOpacity, settings.WidgetAlwaysOnTop) = (opacity, topmost);
+        var (previous, wasTopmost) = (WidgetLook, settings.WidgetAlwaysOnTop);
+        if ((previous, wasTopmost) == (look, topmost)) return;
+        look.SaveTo(settings);
+        settings.WidgetAlwaysOnTop = topmost;
         if (!SaveWithNote(LocalizationService.Source("Widget.SettingsSaved")))
-            (settings.WidgetOpacity, settings.WidgetAlwaysOnTop) = previous;
+        {
+            previous.SaveTo(settings);
+            settings.WidgetAlwaysOnTop = wasTopmost;
+        }
         _widget?.RefreshAppearance();
-        OnPropertyChanged(nameof(WidgetOpacity));
+        // Keeps a draft that was not saved; drops the one that now is the look in use.
+        WidgetDraft = WidgetDraft;
         OnPropertyChanged(nameof(WidgetAlwaysOnTop));
     }
 }

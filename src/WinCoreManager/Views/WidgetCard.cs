@@ -31,7 +31,7 @@ internal sealed class WidgetCard
     internal TextBlock LoadValue => _load.Value;
     internal TextBlock? TemperatureValue => _temperature?.Value;
 
-    internal WidgetCard(WidgetCardSpec spec, SampleHistory load, SampleHistory? temperature)
+    internal WidgetCard(WidgetCardSpec spec, SampleHistory load, SampleHistory? temperature, bool graphs = true)
     {
         _spec = spec;
         var surface = new Border { CornerRadius = new(12), BorderThickness = new(1), Opacity = 0.72 };
@@ -73,6 +73,7 @@ internal sealed class WidgetCard
         _detail.SetResourceReference(TextBlock.ForegroundProperty, "TextPrimaryBrush");
         var caption = new Grid { Margin = new(0, 4, 0, 0), Children = { _history, _detail } };
         stack.Children.Add(caption);
+        if (!graphs) _load.Graph.Visibility = _history.Visibility = Visibility.Collapsed;
 
         if (temperature is null) return;
         _temperature = new Metric(spec, temperature, spec.TemperatureMinimum, spec.TemperatureMaximum, "°C", valueSize: 14, unitSize: 11);
@@ -87,6 +88,7 @@ internal sealed class WidgetCard
         strip.Children.Add(label);
         strip.Children.Add(plot);
         stack.Children.Add(strip);
+        if (!graphs) plot.Visibility = Visibility.Collapsed;
     }
 
     internal void Update(LocalizationService loc, string? subtitle, string? detail = null, string? titleSuffix = null, string? detailToolTip = null)
@@ -118,7 +120,7 @@ internal sealed class WidgetCard
     }
 
     /// <summary>A value (number plus unit) with its sparkline. Re-renders only when the series or the culture changed.</summary>
-    private sealed class Metric
+    internal sealed class Metric
     {
         private readonly WidgetCardSpec _spec;
         private readonly SampleHistory _series;

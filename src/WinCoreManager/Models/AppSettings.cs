@@ -57,6 +57,11 @@ public sealed class AppSettings
     /// <summary>Set only by a proven first run. Absent means "not a new user": the welcome board stays closed.</summary>
     public bool WelcomeBoardPending { get; set; }
     public string? TweaksMode { get; set; }
+    // Names, not enum values: an unknown one must not discard the other preferences. WidgetLook reads them.
+    public string? WidgetLayout { get; set; }
+    public string? WidgetColor { get; set; }
+    public int WidgetItems { get; set; } = (int)Models.WidgetItems.All;
+    public int WidgetSize { get; set; } = 100;
     public int WidgetOpacity { get; set; } = DefaultWidgetOpacity;
     public bool WidgetAlwaysOnTop { get; set; }
     public int? WidgetX { get; set; }

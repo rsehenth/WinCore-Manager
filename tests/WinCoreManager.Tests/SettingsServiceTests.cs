@@ -158,6 +158,7 @@ public class SettingsServiceTests
         changed.UpdatesListRatio = 0.4;
         changed.HardwareFullList = changed.SidebarCollapsed = changed.WelcomeBoardPending = true;
         changed.TweaksMode = "Advanced";
+        (changed.WidgetLayout, changed.WidgetColor, changed.WidgetItems, changed.WidgetSize) = ("Orbit", "Teal", 21, 120);
         changed.WidgetOpacity = 70;
         changed.WidgetAlwaysOnTop = true;
         (changed.WidgetX, changed.WidgetY) = (12, 34);

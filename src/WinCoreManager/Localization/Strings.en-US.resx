@@ -6879,7 +6879,9 @@ The rating does not indicate performance in specific games or identify bottlenec
   <data name="Widget.FreeSpace" xml:space="preserve"><value>{0} free</value></data>
   <data name="Widget.StatusActive" xml:space="preserve"><value>Monitoring active</value></data>
   <data name="Widget.StatusIdle" xml:space="preserve"><value>No recent readings</value></data>
-  <data name="Widget.Description" xml:space="preserve"><value>Compact window with CPU, GPU, RAM and the Windows volume, updated in real time.</value></data>
+  <data name="Widget.Description" xml:space="preserve">
+    <value>Small window that shows how the computer is being used in real time, even with the app in the background.</value>
+  </data>
   <data name="Widget.OpacityHint" xml:space="preserve"><value>Opacity applies to the surfaces; text and graphs stay sharp.</value></data>
   <data name="Widget.ThemeToLight" xml:space="preserve"><value>Switch to light theme</value></data>
   <data name="Widget.ThemeToDark" xml:space="preserve"><value>Switch to dark theme</value></data>
@@ -11059,6 +11061,81 @@ Select these items in this review?</value></data>
   </data>
   <data name="Welcome.Card.Button" xml:space="preserve">
     <value>Open tour</value>
+  </data>
+  <data name="Widget.Customize" xml:space="preserve">
+    <value>Customize the Widget</value>
+  </data>
+  <data name="Widget.CustomizeHint" xml:space="preserve">
+    <value>Try things freely: the Widget only changes when you click Apply.</value>
+  </data>
+  <data name="Widget.Layout" xml:space="preserve">
+    <value>Layout</value>
+  </data>
+  <data name="Widget.Layout.Cards" xml:space="preserve">
+    <value>Cards</value>
+  </data>
+  <data name="Widget.Layout.Cards.Purpose" xml:space="preserve">
+    <value>One card per component, with name, details and history.</value>
+  </data>
+  <data name="Widget.Layout.Compact" xml:space="preserve">
+    <value>Discreet</value>
+  </data>
+  <data name="Widget.Layout.Compact.Purpose" xml:space="preserve">
+    <value>One line per component. The buttons appear when you point at it.</value>
+  </data>
+  <data name="Widget.Layout.Orbit" xml:space="preserve">
+    <value>Orbit</value>
+  </data>
+  <data name="Widget.Layout.Orbit.Purpose" xml:space="preserve">
+    <value>Usage rings with the values and curves beside them.</value>
+  </data>
+  <data name="Widget.Shown" xml:space="preserve">
+    <value>Information shown</value>
+  </data>
+  <data name="Widget.Graphs" xml:space="preserve">
+    <value>Graphs</value>
+  </data>
+  <data name="Widget.Color" xml:space="preserve">
+    <value>Colors</value>
+  </data>
+  <data name="Widget.ColorHint" xml:space="preserve">
+    <value>Colors follow the theme, so they stay readable. The black, white and high contrast themes use a single color.</value>
+  </data>
+  <data name="Widget.Color.Components" xml:space="preserve">
+    <value>One per component</value>
+  </data>
+  <data name="Widget.Color.Blue" xml:space="preserve">
+    <value>Blue</value>
+  </data>
+  <data name="Widget.Color.Teal" xml:space="preserve">
+    <value>Teal</value>
+  </data>
+  <data name="Widget.Color.Violet" xml:space="preserve">
+    <value>Violet</value>
+  </data>
+  <data name="Widget.Color.Amber" xml:space="preserve">
+    <value>Amber</value>
+  </data>
+  <data name="Widget.Color.Rose" xml:space="preserve">
+    <value>Rose</value>
+  </data>
+  <data name="Widget.Color.Neutral" xml:space="preserve">
+    <value>Neutral</value>
+  </data>
+  <data name="Widget.Size" xml:space="preserve">
+    <value>Size</value>
+  </data>
+  <data name="Widget.PreviewNote" xml:space="preserve">
+    <value>Preview with illustrative data. If it does not fit here, it is shown smaller.</value>
+  </data>
+  <data name="Widget.Apply" xml:space="preserve">
+    <value>Apply to the Widget</value>
+  </data>
+  <data name="Widget.VolumeShort" xml:space="preserve">
+    <value>Drive {0}</value>
+  </data>
+  <data name="Message.WidgetSample" xml:space="preserve">
+    <value>Example</value>
   </data>
   <data name="GamingBoost.Overlay.Shortcuts" xml:space="preserve">
     <value>Shortcuts</value>

@@ -18,7 +18,6 @@ namespace WinCoreManager.Views;
 internal partial class MonitoringWidget : Window
 {
     private readonly WidgetTelemetry _telemetry = new();
-    private readonly WidgetCard _cpu, _gpu, _ram, _volume;
     private readonly DispatcherTimer _watchdog;
     private readonly SettingsViewModel _settings;
     private readonly Func<string?> _cpuName;
@@ -34,15 +33,14 @@ internal partial class MonitoringWidget : Window
         _cpuName = cpuName;
         DataContext = settings;
         InitializeComponent();
-        _cpu = AddCard(new("Widget.Cpu", "Icon.Cpu", "WidgetCpuBrush", "Widget.Usage", -30, 125), _telemetry.CpuLoad, _telemetry.CpuTemperature);
-        _gpu = AddCard(new("Widget.Gpu", "Icon.Gpu", "WidgetGpuBrush", "Widget.Usage", 0, 150), _telemetry.GpuLoad, _telemetry.GpuTemperature);
-        _ram = AddCard(new("Widget.Ram", "Icon.Ram", "WidgetRamBrush", "Widget.Usage"), _telemetry.RamLoad);
-        _volume = AddCard(new("Widget.WindowsVolume", "Icon.Disk", "WidgetDiskBrush", "Widget.Occupied"), _telemetry.VolumeLoad);
+        Body.Telemetry = _telemetry;
         _watchdog = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(2) };
         _watchdog.Tick += CheckAgeAndForeground;
         SizeChanged += (_, _) => RequestPlacement();
+        MouseEnter += (_, _) => ShowControls();
+        MouseLeave += (_, _) => ShowControls();
+        IsKeyboardFocusWithinChanged += (_, _) => ShowControls();
         RefreshAppearance();
-        RenderValues();
         UpdateThemeButton();
     }
 
@@ -79,26 +77,36 @@ internal partial class MonitoringWidget : Window
         base.OnClosed(e);
     }
 
-    /// <summary>Opacity of the translucent surfaces (window backdrop). Text and graphs stay fully opaque so legibility holds at 55%.</summary>
-    internal double SurfaceOpacity => Backdrop.Opacity;
+    internal double SurfaceOpacity => Body.SurfaceOpacity;
 
     internal void RefreshAppearance()
     {
-        Backdrop.Opacity = _settings.WidgetOpacity / 100d;
+        Body.Look = _settings.WidgetLook;
+        var scale = _settings.WidgetLook.Size / 100d;
+        Controls.LayoutTransform = new ScaleTransform(scale, scale);
+        Controls.Margin = new((Discreet ? 6 : 12) * scale);
+        if (Discreet) Controls.SetResourceReference(Border.BackgroundProperty, "WindowBgBrush");
+        else Controls.Background = null;
+        ShowControls();
         if (IsVisible) UpdateTopmost();
     }
+
+    private bool Discreet => _settings.WidgetLook.Layout == WidgetLayout.Compact;
+
+    /// <summary>The discreet layout has no header: its buttons wait, invisible but reachable by keyboard and screen readers.</summary>
+    private void ShowControls() => Controls.Opacity = !Discreet || IsMouseOver || IsKeyboardFocusWithin ? 1 : 0;
 
     internal void ResetPosition() => WindowPlacement.PlaceWidget(this, null);
 
     private void ApplySnapshot(SensorSnapshot snapshot)
     {
         _telemetry.Apply(snapshot, _cpuName());
-        RenderValues();
+        Body.Render();
     }
 
     private void CheckAgeAndForeground(object? sender, EventArgs args)
     {
-        if (_telemetry.Expire(DateTimeOffset.Now)) RenderValues();
+        if (_telemetry.Expire(DateTimeOffset.Now)) Body.Render();
         UpdateTopmost();
     }
 
@@ -108,11 +116,7 @@ internal partial class MonitoringWidget : Window
         if (Topmost != topmost) Topmost = topmost;
     }
 
-    private void OnLanguageChanged(object? sender, PropertyChangedEventArgs args)
-    {
-        RenderValues();
-        UpdateThemeButton();
-    }
+    private void OnLanguageChanged(object? sender, PropertyChangedEventArgs args) => UpdateThemeButton();
 
     private void OnThemeChanged(object? sender, PropertyChangedEventArgs args) => UpdateThemeButton();
 
@@ -128,7 +132,7 @@ internal partial class MonitoringWidget : Window
         AutomationProperties.SetName(ThemeButton, text);
     }
 
-    private void DragHeader(object sender, MouseButtonEventArgs args)
+    private void DragBody(object sender, MouseButtonEventArgs args)
     {
         if (args.ChangedButton != MouseButton.Left) return;
         DragMove();
@@ -167,37 +171,4 @@ internal partial class MonitoringWidget : Window
         var limit = Math.Max(240, area.Height / VisualTreeHelper.GetDpi(this).DpiScaleY - 8);
         if (Math.Abs(MaxHeight - limit) > 0.5) MaxHeight = limit;
     }
-
-    private WidgetCard AddCard(WidgetCardSpec spec, SampleHistory load, SampleHistory? temperature = null)
-    {
-        var card = new WidgetCard(spec, load, temperature);
-        Cards.Children.Add(card.Content);
-        return card;
-    }
-
-    private void RenderValues()
-    {
-        var loc = LocalizationService.Current;
-        string Bytes(ulong bytes) => HardwareReading.FormatBytes(bytes, loc.Culture);
-        _cpu.Update(loc, _telemetry.CpuName);
-        _gpu.Update(loc, _telemetry.GpuName is { } gpu ? PresentationText.Translate(gpu, loc.Culture) : loc["Widget.NoGpuTelemetry"]);
-        if (_telemetry.Memory is { } memory)
-            _ram.Update(loc, null, loc.Format("Widget.UsedSlashTotal", Bytes(memory.Total - memory.Available), Bytes(memory.Total)), null,
-                loc.Format("Widget.UsedTotal", Bytes(memory.Total - memory.Available), Bytes(memory.Total)));
-        else _ram.Update(loc, null);
-        if (_telemetry.Volume is { } volume)
-            _volume.Update(loc, loc.Format("Widget.VolumeUsedTotal", Bytes((ulong)volume.Used), Bytes((ulong)volume.Total)),
-                loc.Format("Widget.FreeSpace", Bytes((ulong)volume.Free)), DriveLabel(volume.Root));
-        else _volume.Update(loc, null, null, DriveLabel(_telemetry.VolumeName));
-        var active = _cpu.HasReading || _gpu.HasReading || _ram.HasReading || _volume.HasReading;
-        WidgetCard.SetText(StatusText, loc[active ? "Widget.StatusActive" : "Widget.StatusIdle"]);
-        var dot = active ? "SuccessBrush" : "WarningBrush";
-        if (!ReferenceEquals(StatusDot.Tag, dot))
-        {
-            StatusDot.Tag = dot;
-            StatusDot.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, dot);
-        }
-    }
-
-    private static string? DriveLabel(string? root) => string.IsNullOrWhiteSpace(root) ? null : root.TrimEnd('\\');
 }
