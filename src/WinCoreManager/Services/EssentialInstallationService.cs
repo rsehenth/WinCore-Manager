@@ -85,7 +85,7 @@ internal sealed partial class EssentialInstallationService : IEssentialInstallat
         // ARP can confirm these products, but an absent ARP entry is not enough to decide they are absent.
         foreach (var id in new[] { "stirling", "artcraft", "recordly", "nextgenup", "tracedraw", "arroxy",
             "misterdownload", "kiro", "orca", "opencode", "freebuff", "commandcode", "qoder",
-            "rustyfiles", "framerust" })
+            "rustyfiles", "framerust", "paperbat" })
         {
             var app = EssentialAppCatalog.Apps.Single(a => a.Id == id);
             var installed = inventory.Programs.Where(program => program.Name.Replace('-', ' ').Equals(app.ProductName, StringComparison.OrdinalIgnoreCase)
@@ -95,10 +95,13 @@ internal sealed partial class EssentialInstallationService : IEssentialInstallat
         }
 
         // Short or generic names: only the publisher written by the official installer tells the product apart.
-        foreach (var (id, publisher) in new[] { ("markdown-core", "Markdown Core Contributors"), ("arke", "Arke contributors"), ("rustyrar", "Sujalx7") })
+        foreach (var (id, publisher) in new[] { ("markdown-core", "Markdown Core Contributors"), ("arke", "Arke contributors"), ("rustyrar", "Sujalx7"),
+            ("madify", "Madify"), ("rscode", "RSCode") })
         {
             var app = EssentialAppCatalog.Apps.Single(a => a.Id == id);
-            var installed = inventory.Programs.Where(program => program.Name.Equals(app.ProductName, StringComparison.OrdinalIgnoreCase)
+            var installed = inventory.Programs.Where(program => (program.Name.Equals(app.ProductName, StringComparison.OrdinalIgnoreCase)
+                    // The RSCode setup registers "RSCode <version>", with an "(All Users)" suffix for a machine installation.
+                    || id == "rscode" && Regex.IsMatch(program.Name, @"^RSCode \d+(\.\d+)+( \(All Users\))?$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant))
                 && string.Equals(program.Publisher?.Trim(), publisher, StringComparison.OrdinalIgnoreCase)).ToArray();
             if (installed.Length > 0)
                 result[id] = new(EssentialState.Installed, JoinVersions(installed.Select(program => program.Version)));

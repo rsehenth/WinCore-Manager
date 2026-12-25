@@ -438,12 +438,14 @@ public sealed partial class AppCenter2WorkflowTests : IDisposable
         Assert.False(hub.ShowRecommendedHeading);
         Assert.True(hub.ShowSearchResults);
         Assert.Equal("vscode", hub.SearchRows[0].Key);
-        Assert.Equal(101, hub.SearchRows.Count);
+        Assert.Equal(102, hub.SearchRows.Count);
 
         // Categoria e links oficiais não consultam o WinGet, mas continuam em uma única lista.
         hub.SelectedCategory = AppCategory.Ide;
         Assert.False(hub.ShowRecommended);
-        Assert.Equal("vscode", Assert.Single(hub.SearchRows).Key);
+        Assert.Equal(["vscode", "rscode"], hub.SearchRows.Select(row => row.Key));
+        hub.SearchText = "RSCode";
+        Assert.Equal("rscode", Assert.Single(hub.SearchRows).Key);
         Assert.Equal(LocalizationService.Current["AppHub.SearchCountOne"], hub.SearchStatus);
 
         hub.SearchText = "nao-existe";

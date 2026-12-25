@@ -120,7 +120,7 @@ public sealed partial class FunctionalRc4OperationsTests
                 var categories = Assert.IsType<ListBox>(appView.FindName("CategoryList"));
                 Assert.True(categories.IsVisible);
                 var catalog = Assert.IsType<ListBox>(appView.FindName("CatalogApps"));
-                Assert.Equal(93, catalog.Items.Count);
+                Assert.Equal(96, catalog.Items.Count);
                 Assert.True(VirtualizingPanel.GetIsVirtualizing(catalog));
                 Assert.Null(appView.FindName("CategoryCombo"));
                 var selectedCard = appHub.CatalogCards.First(card => card.CanSelect);

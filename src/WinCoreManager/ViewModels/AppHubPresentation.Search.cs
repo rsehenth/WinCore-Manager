@@ -53,14 +53,17 @@ public sealed partial class AppHubPresentation
         }
     }
 
-    // Recomendados que batem com a pesquisa vêm primeiro; o mesmo pacote vindo do WinGet não se repete.
+    // Recomendados que batem com a pesquisa vêm primeiro, com o termo no nome antes de quem só o cita na descrição;
+    // o mesmo pacote vindo do WinGet não se repete.
     public IReadOnlyList<AppHubCard> SearchRows
     {
         get
         {
             if (SelectedFilter == AppHubFilter.Selected) return Selected;
             if (!ShowSearchResults) return [];
-            var recommended = _model.Results.Where(Matches).Select(card => _cards[card.App.Id]).ToArray();
+            var recommended = _model.Results.Where(Matches)
+                .OrderByDescending(card => card.App.Name.Contains(SearchText.Trim(), StringComparison.CurrentCultureIgnoreCase))
+                .Select(card => _cards[card.App.Id]).ToArray();
             var keys = recommended.Select(row => row.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
             return recommended.Concat(_searchRows.Where(row => !keys.Contains(row.Key) && SelectedFilter switch
             {

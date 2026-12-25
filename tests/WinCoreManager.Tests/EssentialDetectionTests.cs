@@ -22,7 +22,8 @@ public sealed partial class AppCenterInventoryTests
         var result = EssentialInstallationService.Evaluate(new EssentialInventory(
             [new("rustyfiles", "1.3.3", "Özer Güzel"), new("frame-rust", "2.5.0", "frame-rust Contributors"),
              new("Markdown Core", "1.0.0", "Markdown Core Contributors"), new("Arke", "0.14.2", "Arke contributors"),
-             new("Prism", "1.4.3", "Prism"), new("RustyRAR", "0.3.9", "Sujalx7")],
+             new("Prism", "1.4.3", "Prism"), new("RustyRAR", "0.3.9", "Sujalx7"),
+             new("Paperbat", "1.1.4", "paperbat"), new("Madify", "1.2.2", "Madify"), new("RSCode 1.151.0.5", "1.151.0.5", "RSCode")],
             true, true, [], true, [], EssentialState.NotInstalled, []));
         Assert.Equal(new EssentialDetection(EssentialState.Installed, "1.3.3"), result["rustyfiles"]);
         Assert.Equal(new EssentialDetection(EssentialState.Installed, "2.5.0"), result["framerust"]);
@@ -31,15 +32,20 @@ public sealed partial class AppCenterInventoryTests
         Assert.Equal(EssentialState.NotVerified, result["prism"].State);
         Assert.Equal(new EssentialDetection(EssentialState.Installed, "0.3.9"), result["rustyrar"]);
         Assert.Equal(EssentialState.NotInstalled, result["winrar"].State);
+        Assert.Equal(new EssentialDetection(EssentialState.Installed, "1.1.4"), result["paperbat"]);
+        Assert.Equal(new EssentialDetection(EssentialState.Installed, "1.2.2"), result["madify"]);
+        Assert.Equal(new EssentialDetection(EssentialState.Installed, "1.151.0.5"), result["rscode"]);
 
         // The same name from another publisher is another product.
         var others = EssentialInstallationService.Evaluate(new EssentialInventory(
             [new("Markdown Core", "9.0", "Contoso"), new("Arke", "9.0", "Arke Systems LLC"),
-             new("RustyRAR", "9.0", "Contoso"), new("WinRAR 7.13 (64-bit)", "7.13.0", "win.rar GmbH")],
+             new("RustyRAR", "9.0", "Contoso"), new("Madify", "9.0", "Contoso"), new("RSCode Helper", "9.0", "RSCode"), new("WinRAR 7.13 (64-bit)", "7.13.0", "win.rar GmbH")],
             true, true, [], true, [], EssentialState.NotInstalled, []));
         Assert.Equal(EssentialState.NotVerified, others["markdown-core"].State);
         Assert.Equal(EssentialState.NotVerified, others["arke"].State);
         Assert.Equal(EssentialState.NotVerified, others["rustyrar"].State);
+        Assert.Equal(EssentialState.NotVerified, others["madify"].State);
+        Assert.Equal(EssentialState.NotVerified, others["rscode"].State);
     }
 
     [Fact]

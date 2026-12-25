@@ -161,4 +161,7 @@
     <BitmapImage x:Key="Art.app.prism" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/prism.png" />
     <BitmapImage x:Key="Art.app.rustyrar" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/rustyrar.png" />
     <BitmapImage x:Key="Art.app.affine" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/affine.png" />
+    <BitmapImage x:Key="Art.app.paperbat" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/paperbat.png" />
+    <BitmapImage x:Key="Art.app.madify" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/madify.png" />
+    <BitmapImage x:Key="Art.app.rscode" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/rscode.png" />
 </ResourceDictionary>

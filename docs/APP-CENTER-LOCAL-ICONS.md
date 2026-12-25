@@ -6,8 +6,8 @@ Step 08B, eight of them were removed for lack of documented redistribution permi
 Step 08A of the 1.1.3 cycle added nine more files supplied by the project owner, bringing the set to 58 PNG files,
 including `windirstat.png`, kept under CC BY 3.0. The 1.1.7 cycle added two, bringing the set to 60. The 1.1.8 cycle
 removed `marktext.png` and added six logos (`markdown-core.png`, `argus.png`, `arke.png`, `prism.png`, `rustyrar.png` and
-`affine.png`), for the current total of 65. The Stirling PDF
-artwork remains in a separate resource, `src/WinCoreManager/Assets/Icons/stirling_pdf.png`.
+`affine.png`), for a total of 65. The 1.1.9 cycle added `paperbat.png`, `madify.png` and `rscode.png`, for the current total of
+68. The Stirling PDF artwork remains in a separate resource, `src/WinCoreManager/Assets/Icons/stirling_pdf.png`.
 
 The table and notes below record Step 8B. The set includes seven IDs beyond the 40 recorded in that step: `framework35`,
 `klite`, `opera-gx`, `rufus`, `soulseek`, `vc-aio` and `ventoy`. The provenance and licensing of the historical images added or
@@ -116,6 +116,20 @@ centering, without recoloring, distorting or redrawing the mark.
 `rustyfiles` (MIT, category Utilities) and `framerust` (published as `frame-rust`, GPL-3.0-only, category Utilities) have no
 WinGet package, so their cards open the official GitHub repository. The licenses cover the applications; the marks belong to
 their holders.
+
+## 1.1.9 cycle — Paperbat, Madify and RSCode
+
+Added on 2026-12-25 from each project's official GitHub repository, with the 1.1.8 normalization below. The sources are the
+original PNG files, without redrawing or recoloring.
+
+| ID | Official repository source | Code license | Brand / logo terms | SHA-256 of the source file | SHA-256 of the embedded PNG |
+| --- | --- | --- | --- | --- | --- |
+| `paperbat` | `TargetZero1/paperbat` — `docs/logo.png` (512×512), commit `cc2f41564867045e2e711c4aaef2e8df752d64a6` | MIT | The file is in the MIT repository; no separate trademark license was found. | `55a755462e1cd01394af0f392fb9756c62c54f8832bc54d630b25444e07d7863` | `3b30700677293a196c9d499c1a8ae1a41b2f7e7da07cc44871b6216d7dfb5249` |
+| `madify` | `madriztra/Madify` — `images/icon.png` (512×512), commit `891c5f2fd601cbc963af2b4c27c18444fac19e19`; the same file is `assets/icon.png` in `madriztra/Madify-Source` | MIT in `Madify-Source`; the download repository states no license | No separate trademark license was found. | `a0f4f586a7cb12b61b7bffb90f34be11d69a8d80259a9c37e193d4622a54ab2e` | `ad43bda2b11ba23b88edef7d964630ff7506a6e979a5b6ed8ada3a3587c060ba` |
+| `rscode` | `rokartur/rscode` — `port/AppIcon.png` (512×512), commit `c1f17b1d733f0adb3672c70758fd8a95d5660277` | Apache-2.0; code derived from Visual Studio Code keeps its MIT license | Apache-2.0 does not grant trademark rights; no separate trademark license was found. | `4c55d37ed5b1b040137b7df3e9ff85ea7613f0bae1d3c194f35bb8698bde7833` | `f718f7c1b5f2b879fbad623d9a69857597b05da42078422ac4473c7d0ab18afc` |
+
+None of the three had a package in the WinGet community source on 2026-12-25, so each opens its official GitHub repository. The
+marks are used only to identify the official products in the App Center.
 
 ## 1.1.8 cycle — Markdown Core, Argus, Arke and Prism Download Manager (MarkText removed)
 
