@@ -54,6 +54,8 @@
             </Setter>
         </Style>
         <ContextMenu x:Key="UpdateRowMenu">
+            <MenuItem Header="{loc:Loc UpdatesList.IgnoreVersion}" ToolTip="{loc:Loc UpdatesList.IgnoreVersionHelp}" Click="IgnoreVersion"
+                      CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
             <MenuItem Header="{loc:Loc UpdatesList.Hide}" Click="HideUpdateFromMenu"
                       CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
         </ContextMenu>
@@ -172,6 +174,26 @@
                     </DockPanel>
                 </Border>
             </h:TileGrid>
+            <Border x:Name="PreparationNotice" Style="{StaticResource WarningBanner}" Margin="0,8,0,0"
+                    Visibility="{Binding ShowPreparationNotice, Converter={StaticResource BoolToVis}}">
+                <StackPanel>
+                    <DockPanel>
+                        <c:WcSymbol DockPanel.Dock="Left" Kind="attention" Width="18" Height="18" Margin="0,1,8,0" VerticalAlignment="Top" />
+                        <TextBlock Text="{loc:Loc WinGetPrep.Title}" Style="{StaticResource CardTitleText}" TextWrapping="Wrap" />
+                    </DockPanel>
+                    <TextBlock x:Name="PreparationProblemText" Text="{loc:Localized PreparationProblem}" Margin="0,4,0,0" TextWrapping="Wrap"
+                               AutomationProperties.LiveSetting="Polite" />
+                    <WrapPanel Margin="0,8,0,0">
+                        <Button x:Name="RetryPreparationButton" Content="{loc:Loc WinGetPrep.Retry}" Command="{Binding RetryPreparationCommand}"
+                                Style="{StaticResource RecoveryButton}" />
+                        <Button Content="{loc:Loc WinGetPrep.OpenPage}" Command="{Binding OpenAppInstallerPageCommand}"
+                                ToolTip="{loc:Loc WinGetPrep.OpenPageHelp}" AutomationProperties.HelpText="{loc:Loc WinGetPrep.OpenPageHelp}"
+                                Style="{StaticResource RecoveryButton}" />
+                        <Button Content="{loc:Loc WinGetPrep.Dismiss}" Command="{Binding DismissPreparationCommand}"
+                                Style="{StaticResource RecoveryButton}" />
+                    </WrapPanel>
+                </StackPanel>
+            </Border>
             <Border x:Name="UpdateInterruptionPanel" Style="{StaticResource WarningBanner}" Margin="0,8,0,0"
                     Visibility="{Binding ShowInterruptionPanel, Converter={StaticResource BoolToVis}}">
                 <StackPanel>
@@ -505,6 +527,33 @@
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
+
+                            <DataGridTemplateColumn x:Name="IgnoreColumn" Header="{loc:Loc UpdatesList.ActionHeader}" Width="176" CanUserResize="False" CanUserSort="False" IsReadOnly="True">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <Button Style="{StaticResource GhostButton}" Click="IgnoreVersion" CommandParameter="{Binding}"
+                                                Padding="0" MinWidth="0" HorizontalAlignment="Left"
+                                                ToolTip="{loc:Loc UpdatesList.IgnoreVersionHelp}"
+                                                AutomationProperties.Name="{loc:Localized Name, FormatKey=UpdatesList.IgnoreVersionOf, Translate=False}"
+                                                AutomationProperties.HelpText="{loc:Loc UpdatesList.IgnoreVersionHelp}">
+                                            <StackPanel Orientation="Horizontal">
+                                                <Path Data="{StaticResource Icon.EyeOff}" Style="{StaticResource LineIcon}" Width="16" Height="16" />
+                                                <TextBlock Text="{loc:Loc UpdatesList.IgnoreVersion}" Margin="8,0,0,0">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=DataGrid}}" Value="Compact">
+                                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                </TextBlock>
+                                            </StackPanel>
+                                        </Button>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
                         </DataGrid.Columns>
                     </DataGrid>
 
@@ -518,6 +567,7 @@
                             <DataGridTextColumn Header="{loc:Loc UI.Name}" Binding="{Binding Name}" Width="*" MinWidth="120" />
                             <DataGridTextColumn Header="{loc:Loc UI.ID}" Binding="{Binding Id}" Width="*" MinWidth="150" />
                             <DataGridTextColumn Header="{loc:Loc UI.Source}" Binding="{Binding Source}" Width="96" />
+                            <DataGridTextColumn Header="{loc:Loc UpdatesList.ScopeHeader}" Binding="{loc:Localized Scope}" Width="*" MinWidth="150" />
                         </DataGrid.Columns>
                     </DataGrid>
 

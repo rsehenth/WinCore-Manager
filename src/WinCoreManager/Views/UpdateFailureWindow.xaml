@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:loc="clr-namespace:WinCoreManager.Localization"
         xmlns:c="clr-namespace:WinCoreManager.Components"
-        Title="{loc:Loc UpdatesDiagnostics.FailureTitle}" Width="512" MinWidth="320" MinHeight="260"
+        Title="{loc:Loc UpdatesDiagnostics.FailureTitle}" Width="620" MinWidth="320" MinHeight="260"
         SizeToContent="Height" WindowStartupLocation="CenterOwner" ResizeMode="CanResizeWithGrip"
         ShowInTaskbar="False" UseLayoutRounding="True" Background="{DynamicResource WindowBgBrush}"
         Foreground="{DynamicResource TextPrimaryBrush}">
@@ -15,10 +15,13 @@
                       IsChecked="{Binding ShowUpdateFailureReview, Mode=TwoWay}" Margin="0,0,0,12" />
             <WrapPanel HorizontalAlignment="Right">
                 <Button x:Name="CopyButton" Content="{loc:Loc UpdatesDiagnostics.CopyDetails}"
-                        Command="{Binding CopyDetailsCommand}" Margin="0,0,8,0" />
+                        Command="{Binding CopyDetailsCommand}" Margin="0,6,8,0" />
                 <Button x:Name="RetryButton" Content="{loc:Loc UpdatesDiagnostics.Retry}"
-                        Visibility="Collapsed" Click="RetryClick" Margin="0,0,8,0" />
-                <Button x:Name="CloseButton" Content="{loc:Loc UI.Close}" IsCancel="True"
+                        Visibility="Collapsed" Click="RetryClick" Margin="0,6,8,0" />
+                <Button x:Name="IgnoreVersionButton" Content="{loc:Loc UpdatesList.IgnoreVersion}"
+                        ToolTip="{loc:Loc UpdatesList.IgnoreVersionHelp}" AutomationProperties.HelpText="{loc:Loc UpdatesList.IgnoreVersionHelp}"
+                        Visibility="Collapsed" Click="IgnoreVersionClick" Margin="0,6,8,0" />
+                <Button x:Name="CloseButton" Margin="0,6,0,0" Content="{loc:Loc UI.Close}" IsCancel="True"
                         Style="{StaticResource PrimaryButton}" MinWidth="88" />
             </WrapPanel>
         </StackPanel>

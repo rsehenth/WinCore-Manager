@@ -115,6 +115,8 @@ public class UpdatesUx12PTests
             {"Theme":"Light","Language":"en-US","UpdatesListRatio":1e999,"HiddenUpdates":[
               null, {"Source":"winget","Id":5}, {"Source":"winget","Id":"Blizzard.BattleNet","Name":"Battle.net"},
               {"Source":"winget","Id":"Blizzard.BattleNet"}, {"Source":"msstore","Id":"Blizzard.BattleNet"}
+            ],"IgnoredUpdateVersions":[
+              {"Source":"winget","Id":"No.Version"}, {"Source":"winget","Id":"Fixture.1","Name":"Fixture","Version":"2.0"}
             ]}
             """);
         var settings = lab.Open().Settings;
@@ -123,7 +125,111 @@ public class UpdatesUx12PTests
         Assert.Equal("en-US", settings.Language);
         Assert.Collection(settings.HiddenUpdates, entry => Assert.Equal("Battle.net", entry.Name),
             entry => Assert.Equal("msstore", entry.Source));
+        Assert.Equal(new HiddenUpdate("Fixture", "Fixture.1", "winget", "2.0"), Assert.Single(settings.IgnoredUpdateVersions));
     }
+
+    [Fact]
+    public Task Ignored_version_hides_only_that_offer_and_returns_with_another_version() => WpfTestThread.Run(async () =>
+    {
+        using var lab = new SettingsFixture();
+        var source = new FixtureWinGet { Packages = [BattleNet("2.0"), App(1), App(2)] };
+        var vm = lab.Create(source);
+        var view = Attach(vm);
+        string[] Visible() => [.. view.Cast<UpdateItemRow>().Select(row => row.Id)];
+        await vm.RefreshCommand.ExecuteAsync(null);
+        vm.HideUpdateCommand.Execute(vm.Rows[1]);
+        vm.IgnoreVersionCommand.Execute(vm.Rows[0]);
+        Assert.Equal(["Fixture.2"], Visible());
+        // Versions before 1.1.9 read only this list, where a single ignored offer would become permanent.
+        Assert.Equal(["Fixture.1"], lab.Open().Settings.HiddenUpdates.Select(entry => entry.Id));
+
+        vm = lab.Create(source);
+        view = Attach(vm);
+        await vm.RefreshCommand.ExecuteAsync(null);
+        Assert.Equal(["Fixture.2"], Visible());
+
+        source.Packages = [BattleNet("2.0.1"), App(1), App(2)];
+        await vm.RefreshCommand.ExecuteAsync(null);
+        Assert.Equal(["Blizzard.BattleNet", "Fixture.2"], Visible());
+        vm.IgnoreVersionCommand.Execute(vm.Rows[0]);
+        var ignored = Assert.Single(vm.HiddenUpdates, entry => entry.Version is not null);
+        Assert.Equal("2.0.1", ignored.Version);
+        vm.ShowUpdateCommand.Execute(ignored);
+        Assert.Equal(["Blizzard.BattleNet", "Fixture.2"], Visible());
+        Assert.Equal("Fixture.1", Assert.Single(lab.Open().Settings.HiddenUpdates).Id);
+        Assert.Empty(lab.Open().Settings.IgnoredUpdateVersions);
+
+        source.Packages = [BattleNet("Unknown")];
+        await vm.RefreshCommand.ExecuteAsync(null);
+        vm.IgnoreVersionCommand.Execute(vm.Rows[0]);
+        Assert.Equal(["Blizzard.BattleNet"], Visible());
+        Assert.NotEmpty(vm.ListPreferenceMessage);
+        Assert.Empty(source.Launched);
+    });
+
+    [Fact]
+    public Task First_visit_prepares_WinGet_once_and_scans_even_when_preparation_fails() => WpfTestThread.Run(async () =>
+    {
+        using var lab = new SettingsFixture();
+        var calls = 0;
+        Func<CancellationToken, Task<WinGetComponentOutcome>> prepare = _ => Task.FromResult(WinGetComponentOutcome.Offline);
+        async Task<UpdatesViewModel> VisitAsync()
+        {
+            var vm = lab.Create(new RecoveryWinGet { Packages = [App(1)] });
+            vm.PrepareWinGet = (_, token) => { calls++; return prepare(token); };
+            await vm.LoadCommand.ExecuteAsync(null);
+            Assert.Single(vm.Rows);
+            return vm;
+        }
+
+        Assert.True((await VisitAsync()).ShowPreparationNotice);
+        var vm = await VisitAsync();
+        await vm.RefreshCommand.ExecuteAsync(null);
+        Assert.True(vm.ShowPreparationNotice);
+        Assert.Equal(1, calls);
+        // Dynamic text is stored in the source language; a missing catalog prefix would leave it in Portuguese.
+        foreach (var culture in new[] { CultureInfo.GetCultureInfo("en-US"), CultureInfo.GetCultureInfo("es-ES") })
+            Assert.Equal(LocalizationService.Resources.GetString("WinGetPrep.Problem.Offline", culture),
+                PresentationText.Translate(vm.PreparationProblem, culture));
+
+        prepare = _ => Task.FromResult(WinGetComponentOutcome.Updated);
+        await vm.RetryPreparationCommand.ExecuteAsync(null);
+        Assert.False(vm.ShowPreparationNotice);
+        Assert.False((await VisitAsync()).ShowPreparationNotice);
+        Assert.Equal(2, calls);
+    });
+
+    [Fact]
+    public Task Cancelled_preparation_is_not_recorded_as_done_and_can_be_dismissed() => WpfTestThread.Run(async () =>
+    {
+        using var lab = new SettingsFixture();
+        UpdatesViewModel Open()
+        {
+            var created = lab.Create(new RecoveryWinGet { Packages = [App(1)] });
+            created.PrepareWinGet = async (_, token) =>
+            {
+                await Task.Delay(Timeout.Infinite, token);
+                return WinGetComponentOutcome.Current;
+            };
+            return created;
+        }
+
+        var vm = Open();
+        var visit = vm.LoadCommand.ExecuteAsync(null);
+        Assert.True(vm.IsScanning);
+        vm.CancelUpdateCommand.Execute(null);
+        await visit.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.False(vm.IsScanning);
+        Assert.True(vm.ShowPreparationNotice);
+
+        vm = Open();
+        await vm.LoadCommand.ExecuteAsync(null).WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.True(vm.ShowPreparationNotice);
+        vm.DismissPreparationCommand.Execute(null);
+        vm = Open();
+        await vm.LoadCommand.ExecuteAsync(null).WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.False(vm.ShowPreparationNotice);
+    });
 
     [Fact]
     public Task Active_batch_rejects_hide_and_never_launches_hidden_rows() => WpfTestThread.Run(async () =>
@@ -347,7 +453,8 @@ public class UpdatesUx12PTests
 
                 var row = Assert.IsType<DataGridRow>(table.ItemContainerGenerator.ContainerFromIndex(0));
                 var menu = Assert.IsType<ContextMenu>(row.ContextMenu);
-                var item = Assert.IsType<MenuItem>(Assert.Single(menu.Items));
+                Assert.Equal(2, menu.Items.Count);
+                var item = Assert.IsType<MenuItem>(menu.Items[1]);
                 menu.PlacementTarget = row;
                 menu.IsOpen = true;
                 try
@@ -473,7 +580,8 @@ public class UpdatesUx12PTests
         public UpdatesViewModel Create(FixtureWinGet source, SettingsService? settings = null)
         {
             settings ??= Open();
-            return new(source, new FakeHistoryService(), settings, new WinGetInterruptionStore(settings.DataDirectory));
+            // The folder of a new profile does not exist yet.
+            return new(source, new FakeHistoryService(), settings, new WinGetInterruptionStore(Path.Combine(_root, "receipts")));
         }
         public void Dispose()
         {

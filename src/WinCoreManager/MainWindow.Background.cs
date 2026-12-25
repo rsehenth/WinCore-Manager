@@ -254,7 +254,7 @@ public partial class MainWindow
             !IsEnabled || ShutdownPending || UpdateSessionPending || _askingAboutClose || Model.Updates.IsBusy ||
             OwnedWindows.OfType<Window>().Any(window => window.IsVisible)) return;
         var failures = Model.Updates.TakeFailuresToReview();
-        if (failures.Count == 0 || UpdateFailureWindow.Open(this, failures, Model.Updates.RetryableRow) is not { } row) return;
+        if (failures.Count == 0 || UpdateFailureWindow.Open(this, failures, Model.Updates.RetryableRow, updates: Model.Updates) is not { } row) return;
         Model.OnNavigateRequested(Model.Updates);
         await Model.Updates.RetryAsync(row);
     }

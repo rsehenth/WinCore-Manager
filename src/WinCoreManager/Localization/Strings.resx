@@ -453,7 +453,7 @@ Guardar o item atual na quarentena e recuperar o anterior?</value>
     <value>Verificando…</value>
   </data>
   <data name="Message.CheckingForAvailableUpdates" xml:space="preserve">
-    <value>Consultando atualizações disponíveis…</value>
+    <value>Procurando atualizações de aplicativos…</value>
   </data>
   <data name="Message.CheckingRestorePoints" xml:space="preserve">
     <value>Consultando pontos de restauração…</value>
@@ -8437,8 +8437,8 @@ Reduz o tempo de espera dos submenus compatíveis. Não aumenta o desempenho do 
   <data name="UpdatesDiagnostics.StartCode" xml:space="preserve"><value>Código do Windows ao iniciar</value></data>
   <data name="UpdatesDiagnostics.Reason.NoInstaller" xml:space="preserve"><value>O WinGet não encontrou um instalador aplicável ao sistema atual.</value></data>
   <data name="UpdatesDiagnostics.Advice.NoInstaller" xml:space="preserve"><value>Verifique se o aplicativo oferece uma atualização própria ou obtenha uma versão compatível no site oficial.</value></data>
-  <data name="UpdatesDiagnostics.Reason.NoUpdate" xml:space="preserve"><value>O WinGet não encontrou uma atualização aplicável para este pacote.</value></data>
-  <data name="UpdatesDiagnostics.Advice.NoUpdate" xml:space="preserve"><value>Confira a versão instalada e consulte o atualizador oficial do aplicativo.</value></data>
+  <data name="UpdatesDiagnostics.Reason.NoUpdate" xml:space="preserve"><value>O WinGet informou que a versão oferecida não se aplica ao seu sistema ou aos requisitos do pacote.</value></data>
+  <data name="UpdatesDiagnostics.Advice.NoUpdate" xml:space="preserve"><value>Confira a versão instalada e consulte o atualizador oficial do aplicativo. Se preferir, use Ignorar esta versão para ocultar só esta oferta.</value></data>
   <data name="UpdatesDiagnostics.Reason.Download" xml:space="preserve"><value>Não foi possível baixar o instalador completo.</value></data>
   <data name="UpdatesDiagnostics.Advice.Download" xml:space="preserve"><value>Confira a conexão e tente novamente depois. Se a falha persistir, consulte o site oficial do aplicativo.</value></data>
   <data name="UpdatesDiagnostics.Reason.Network" xml:space="preserve"><value>A atualização não conseguiu se conectar à rede ou ao servidor necessário.</value></data>
@@ -8453,8 +8453,8 @@ Reduz o tempo de espera dos submenus compatíveis. Não aumenta o desempenho do 
   <data name="UpdatesDiagnostics.Advice.Compatibility" xml:space="preserve"><value>Consulte os requisitos do aplicativo e as opções de atualização no site oficial.</value></data>
   <data name="UpdatesDiagnostics.Reason.Unavailable" xml:space="preserve"><value>O WinGet não localizou o pacote na fonte consultada.</value></data>
   <data name="UpdatesDiagnostics.Advice.Unavailable" xml:space="preserve"><value>Verifique a disponibilidade da atualização no atualizador próprio do aplicativo ou no site oficial.</value></data>
-  <data name="UpdatesDiagnostics.Reason.Hash" xml:space="preserve"><value>O arquivo baixado não corresponde ao hash esperado do instalador.</value></data>
-  <data name="UpdatesDiagnostics.Advice.Hash" xml:space="preserve"><value>Aguarde uma correção do pacote ou use uma versão verificada do site oficial. Mantenha as verificações de integridade ativadas.</value></data>
+  <data name="UpdatesDiagnostics.Reason.Hash" xml:space="preserve"><value>O arquivo baixado é diferente do que está registrado no catálogo do WinGet (o hash não confere). Por segurança, ele não foi instalado.</value></data>
+  <data name="UpdatesDiagnostics.Advice.Hash" xml:space="preserve"><value>Aguarde uma correção do pacote ou use uma versão verificada do site oficial. Mantenha as verificações de integridade ativadas. Se preferir, use Ignorar esta versão para ocultar só esta oferta.</value></data>
   <data name="UpdatesDiagnostics.Reason.Security" xml:space="preserve"><value>O instalador não passou na verificação de segurança do WinGet.</value></data>
   <data name="UpdatesDiagnostics.Advice.Security" xml:space="preserve"><value>Use o atualizador oficial ou solicite ao fornecedor um instalador verificado. Mantenha as verificações de segurança ativadas.</value></data>
   <data name="UpdatesDiagnostics.Reason.Restart" xml:space="preserve"><value>A atualização exige que o Windows seja reiniciado antes da instalação.</value></data>
@@ -9708,6 +9708,39 @@ Reduz o tempo de espera dos submenus compatíveis. Não aumenta o desempenho do 
   <data name="Essentials.App.paperbat" xml:space="preserve"><value>Editor de PDF de código aberto que funciona sem internet, escrito em Rust. Lê, edita, une, divide, compacta, assina, protege e exporta PDFs. Só para Windows de 64 bits (x64); o instalador ainda não tem assinatura de código.</value></data>
   <data name="Essentials.App.madify" xml:space="preserve"><value>Navegador leve para Windows 10 e 11 (64 bits), escrito em Rust. Usa o WebView2 da Microsoft e oferece temas, DNS criptografado, bloqueio de anúncios e abas privadas. Não tem interface em português e o instalador ainda não tem assinatura de código.</value></data>
   <data name="Essentials.App.rscode" xml:space="preserve"><value>Editor de código aberto baseado no Visual Studio Code e reescrito em Rust. Aproveita configurações, atalhos e extensões do VS Code e busca extensões no Open VSX. Projeto independente, sem vínculo com a Microsoft.</value></data>
+  <data name="UpdatesList.IgnoreVersion" xml:space="preserve"><value>Ignorar esta versão</value></data>
+  <data name="UpdatesList.IgnoreVersionOf" xml:space="preserve"><value>Ignorar esta versão de {0}</value></data>
+  <data name="UpdatesList.IgnoreVersionHelp" xml:space="preserve"><value>Oculta só a versão oferecida agora. Isso não confirma que o aplicativo está atualizado; outra versão volta a aparecer.</value></data>
+  <data name="UpdatesList.VersionIgnored" xml:space="preserve"><value>A versão {0} de {1} foi ignorada. Para desfazer, abra Gerenciar ocultos.</value></data>
+  <data name="UpdatesList.IgnoreUnknownVersion" xml:space="preserve"><value>O WinGet não informou uma versão confiável, então não há uma oferta específica para ignorar.</value></data>
+  <data name="UpdatesList.ActionHeader" xml:space="preserve"><value>Ação</value></data>
+  <data name="UpdatesList.ScopeHeader" xml:space="preserve"><value>O que está oculto</value></data>
+  <data name="UpdatesList.ScopeAll" xml:space="preserve"><value>Todas as atualizações</value></data>
+  <data name="UpdatesList.ScopeVersion" xml:space="preserve"><value>Somente a versão {0}</value></data>
+  <data name="WinGetPrep.Checking" xml:space="preserve"><value>Verificando o WinGet…</value></data>
+  <data name="WinGetPrep.Installing" xml:space="preserve"><value>Instalando o WinGet…</value></data>
+  <data name="WinGetPrep.Updating" xml:space="preserve"><value>Atualizando o WinGet…</value></data>
+  <data name="WinGetPrep.InstallingPercent" xml:space="preserve"><value>Instalando o WinGet… {0}%</value></data>
+  <data name="WinGetPrep.UpdatingPercent" xml:space="preserve"><value>Atualizando o WinGet… {0}%</value></data>
+  <data name="WinGetPrep.Ready" xml:space="preserve"><value>O WinGet está pronto.</value></data>
+  <data name="WinGetPrep.Title" xml:space="preserve"><value>A preparação do WinGet não foi concluída</value></data>
+  <data name="WinGetPrep.Retry" xml:space="preserve"><value>Tentar novamente</value></data>
+  <data name="WinGetPrep.OpenPage" xml:space="preserve"><value>Abrir página oficial</value></data>
+  <data name="WinGetPrep.OpenPageHelp" xml:space="preserve"><value>Abre o Instalador de Aplicativo, que inclui o WinGet, no site da Microsoft Store.</value></data>
+  <data name="WinGetPrep.Dismiss" xml:space="preserve"><value>Agora não</value></data>
+  <data name="WinGetPrep.PageFailed" xml:space="preserve"><value>Não foi possível abrir a página oficial.</value></data>
+  <data name="WinGetPrep.Problem.Offline" xml:space="preserve"><value>Não foi possível conectar ao serviço da Microsoft. Verifique a internet e tente novamente.</value></data>
+  <data name="WinGetPrep.Problem.TimedOut" xml:space="preserve"><value>A operação demorou mais que o esperado. O Windows ainda pode terminá-la; aguarde um pouco e tente novamente.</value></data>
+  <data name="WinGetPrep.Problem.PolicyBlocked" xml:space="preserve"><value>Uma política do Windows impede instalar ou atualizar o WinGet neste computador. Se necessário, fale com o administrador.</value></data>
+  <data name="WinGetPrep.Problem.ConsentRequired" xml:space="preserve"><value>A Microsoft Store pede a sua confirmação. Abra a página oficial para continuar.</value></data>
+  <data name="WinGetPrep.Problem.Cancelled" xml:space="preserve"><value>Você cancelou a preparação. Ela pode ser feita quando quiser.</value></data>
+  <data name="WinGetPrep.Problem.Interrupted" xml:space="preserve"><value>A tentativa anterior foi interrompida antes do fim.</value></data>
+  <data name="WinGetPrep.Problem.Busy" xml:space="preserve"><value>Outra instalação ou atualização está em andamento. Aguarde o fim dela e tente novamente.</value></data>
+  <data name="WinGetPrep.Problem.SessionUnavailable" xml:space="preserve"><value>O WinGet precisa da sessão do usuário que está usando o Windows. Abra o WinCore Manager com essa conta e tente novamente.</value></data>
+  <data name="WinGetPrep.Problem.Unverified" xml:space="preserve"><value>O Windows informou que terminou, mas a nova versão do WinGet ainda não foi confirmada.</value></data>
+  <data name="WinGetPrep.Problem.NotInstalled" xml:space="preserve"><value>O Windows não conseguiu instalar o WinGet automaticamente. Instale o Instalador de Aplicativo pela página oficial e tente novamente.</value></data>
+  <data name="WinGetPrep.Problem.SourceUnavailable" xml:space="preserve"><value>A Microsoft Store não ofereceu a atualização do WinGet neste computador. Você também pode atualizá-lo pela página oficial.</value></data>
+  <data name="WinGetPrep.Problem.Failed" xml:space="preserve"><value>Ocorreu um erro ao preparar o WinGet. Tente novamente ou use a página oficial.</value></data>
   <data name="Uninstaller.Ownership.Class.AccessDenied" xml:space="preserve"><value>Acesso negado</value></data>
   <data name="Uninstaller.Ownership.Class.InUse" xml:space="preserve"><value>Arquivo em uso</value></data>
   <data name="Uninstaller.Ownership.Class.Changed" xml:space="preserve"><value>Alvo alterado</value></data>

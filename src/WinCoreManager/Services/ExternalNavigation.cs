@@ -24,6 +24,9 @@ internal sealed partial class WindowsExternalNavigation : IExternalNavigation
     /// <summary>Site oficial do WinCore Manager, exibido na página Sobre.</summary>
     public static Uri OfficialSite { get; } = new("https://wincoremanager.pages.dev/");
 
+    /// <summary>Instalador de Aplicativo (WinGet) na página oficial da Microsoft Store.</summary>
+    public static Uri AppInstallerPage { get; } = new("https://apps.microsoft.com/detail/9NBLGGH4NNS1");
+
     /// <summary>Perfil do autor (créditos do Sobre). Como as outras URLs fixas, é aceita fora do padrão dono/repositório.</summary>
     public static Uri AuthorProfile { get; } = new("https://github.com/rsehenth");
 
@@ -36,7 +39,7 @@ internal sealed partial class WindowsExternalNavigation : IExternalNavigation
     private static partial Regex GitHubRepository();
 
     internal static bool IsAllowedWeb(Uri uri) =>
-        uri == AuthorProfile || uri == PawnIoSite || uri == BenchmarkGuide || uri == OfficialSite ||
+        uri == AuthorProfile || uri == PawnIoSite || uri == BenchmarkGuide || uri == OfficialSite || uri == AppInstallerPage ||
         RepositoryUri(uri.OriginalString) is not null;
 
     public bool OpenWeb(Uri uri) =>

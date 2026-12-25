@@ -26,8 +26,26 @@ internal sealed record WinGetComponentAttempt(DateTimeOffset AttemptUtc, long Up
     }
 }
 
+/// <summary>First preparation of WinGet in the Updates module, kept per Windows profile. Any record stops the automatic attempt.</summary>
+internal sealed record WinGetPreparation(WinGetComponentOutcome Outcome, bool Dismissed = false)
+{
+    internal bool Completed => Outcome is WinGetComponentOutcome.Current or WinGetComponentOutcome.Updated or WinGetComponentOutcome.Registered;
+}
+
 internal sealed class WinGetComponentState(string path)
 {
+    private string PreparationPath => path + ".prepared";
+
+    internal WinGetPreparation? ReadPreparation() => Read<WinGetPreparation>(PreparationPath);
+
+    internal void WritePreparation(WinGetPreparation? state)
+    {
+        // On a new profile this can be the first file written to the folder.
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        if (state is null) File.Delete(PreparationPath);
+        else Write(PreparationPath, state);
+    }
+
     internal WinGetComponentAttempt? ReadAttempt() => Read<WinGetComponentAttempt>(path);
 
     internal void WriteAttempt(WinGetComponentAttempt state) => Write(path, state);

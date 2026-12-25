@@ -20,6 +20,26 @@ public sealed partial class WinGetComponentMaintenanceTests(Xunit.Abstractions.I
         Assert.Null(State.ReadAttempt());
     }
 
+    [Theory]
+    [InlineData(0x8A15002Bu, "v1.12.470", (int)WinGetComponentOutcome.Current)]
+    [InlineData(0u, "v1.29.0", (int)WinGetComponentOutcome.Updated)]
+    [InlineData(0x80072EE7u, "v1.12.470", (int)WinGetComponentOutcome.Offline)]
+    public async Task First_visit_looks_for_an_update_of_a_client_that_already_works(uint code, string after, int expected)
+    {
+        var version = "v1.12.470";
+        var calls = 0;
+        var maintenance = Create(_ => Task.FromResult(Available(version)), (register, _, control, _) =>
+        {
+            Assert.False(register);
+            calls++;
+            version = after;
+            return Task.FromResult(Completed(control, code));
+        });
+        Assert.Equal((WinGetComponentOutcome)expected, await maintenance.RunAsync(_ => { }, default, checkForUpdate: true));
+        Assert.Equal(1, calls);
+        Assert.False(Store.HasReceipt);
+    }
+
     [Fact]
     public async Task Update_publishes_the_new_version_to_App_center_and_Updates()
     {

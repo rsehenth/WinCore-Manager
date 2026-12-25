@@ -43,6 +43,7 @@ public partial class UpdatesViewModel : ViewModelBase
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(RefreshCommand))]
+    [NotifyCanExecuteChangedFor(nameof(RetryPreparationCommand))]
     [NotifyCanExecuteChangedFor(nameof(UpdateSelectedCommand))]
     [NotifyCanExecuteChangedFor(nameof(CancelUpdateCommand))]
     [NotifyCanExecuteChangedFor(nameof(ResumeUpdatesCommand))]
@@ -62,6 +63,7 @@ public partial class UpdatesViewModel : ViewModelBase
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(RefreshCommand))]
+    [NotifyCanExecuteChangedFor(nameof(RetryPreparationCommand))]
     [NotifyCanExecuteChangedFor(nameof(UpdateSelectedCommand))]
     [NotifyCanExecuteChangedFor(nameof(CancelUpdateCommand))]
     [NotifyCanExecuteChangedFor(nameof(ResumeUpdatesCommand))]
@@ -205,7 +207,7 @@ public partial class UpdatesViewModel : ViewModelBase
         }
 
         _initialized = true;
-        await DetectAndScanAsync().ConfigureAwait(true);
+        await DetectAndScanAsync(prepare: PreparationIsDue()).ConfigureAwait(true);
         if (HasInterruptedUpdate) await RecheckInterruptionAsync();
     }
 
@@ -629,7 +631,7 @@ public partial class UpdatesViewModel : ViewModelBase
         }
     }
 
-    private async Task<bool> DetectAndScanAsync(bool preserveSelection = false, bool notify = false)
+    private async Task<bool> DetectAndScanAsync(bool preserveSelection = false, bool notify = false, bool prepare = false)
     {
         if (IsScanning || IsUpdating || (IsCheckingInterruption && !preserveSelection))
         {
@@ -658,6 +660,14 @@ public partial class UpdatesViewModel : ViewModelBase
 
         try
         {
+            if (prepare)
+            {
+                await PrepareWinGetAsync(ct);
+                ct.ThrowIfCancellationRequested();
+                StatusText = CurrentOperation = LocalizationService.Source("Message.DetectingWinGet");
+                ScanProgress = L("Message.CheckingForAvailableUpdates");
+            }
+
             var availability = await _winGet.DetectAsync(ct).ConfigureAwait(true);
             ct.ThrowIfCancellationRequested();
             var limitation = _winGet is WinGetService { ComponentLimitationKey: { } key } &&

@@ -313,6 +313,7 @@ public partial class UpdatesViewModel
     [NotifyPropertyChangedFor(nameof(RecoveryCompletion))]
     [NotifyPropertyChangedFor(nameof(ShowResumeUpdates))]
     [NotifyCanExecuteChangedFor(nameof(RefreshCommand))]
+    [NotifyCanExecuteChangedFor(nameof(RetryPreparationCommand))]
     [NotifyCanExecuteChangedFor(nameof(UpdateSelectedCommand))]
     [NotifyCanExecuteChangedFor(nameof(ResolveInterruptionCommand))]
     [NotifyCanExecuteChangedFor(nameof(ReviewInterruptionCommand))]

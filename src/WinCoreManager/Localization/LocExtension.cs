@@ -252,6 +252,7 @@ internal static partial class PresentationText
 
             if (!key.StartsWith("Message.", StringComparison.Ordinal) && !key.StartsWith("Navigation.", StringComparison.Ordinal) &&
                 !key.StartsWith("UpdateOperation.", StringComparison.Ordinal) && !key.StartsWith("UpdatesList.", StringComparison.Ordinal) &&
+                !key.StartsWith("WinGetPrep.", StringComparison.Ordinal) &&
                 !key.StartsWith("Cleanup.", StringComparison.Ordinal) &&
                 !key.StartsWith("Essentials.", StringComparison.Ordinal) &&
                 !(key.StartsWith("GamingBoost.", StringComparison.Ordinal) && HistoryKey().IsMatch(key)) &&

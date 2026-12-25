@@ -69,7 +69,7 @@ public partial class UpdatesPage : UserControl
         if (attempt is not { HasDiagnosticDetails: true }) return;
 
         var viewModel = _viewModel;
-        var retry = UpdateFailureWindow.Open(owner, [attempt], item => row is null ? null : viewModel?.RetryableRow(item), button);
+        var retry = UpdateFailureWindow.Open(owner, [attempt], item => row is null ? null : viewModel?.RetryableRow(item), button, viewModel);
         if (retry is not null && viewModel is not null) await viewModel.RetryAsync(retry);
     }
 
@@ -228,12 +228,19 @@ public partial class UpdatesPage : UserControl
         InstalledColumn.Width = new(compactTable ? 88 : 150);
         AvailableColumn.Width = new(compactTable ? 90 : 140);
         PackageStatusColumn.Width = new(compactTable ? 106 : 140);
+        // Compact: only the icon stays, with the same accessible name and tooltip.
+        PackagesGrid.Tag = compactTable ? "Compact" : null;
+        IgnoreColumn.Width = new(compactTable ? 60 : 176);
     }
 
-    private void HideUpdateFromMenu(object sender, RoutedEventArgs e)
+    private void HideUpdateFromMenu(object sender, RoutedEventArgs e) => HideRow(sender, onlyThisVersion: false);
+
+    private void IgnoreVersion(object sender, RoutedEventArgs e) => HideRow(sender, onlyThisVersion: true);
+
+    private void HideRow(object sender, bool onlyThisVersion)
     {
-        if (_viewModel is null || sender is not MenuItem { CommandParameter: UpdateItemRow row }) return;
-        _viewModel.HideUpdateCommand.Execute(row);
+        if (_viewModel is null || sender is not System.Windows.Input.ICommandSource { CommandParameter: UpdateItemRow row }) return;
+        (onlyThisVersion ? _viewModel.IgnoreVersionCommand : _viewModel.HideUpdateCommand).Execute(row);
         if (!PackagesGrid.Items.Contains(row))
             Dispatcher.InvokeAsync(() => (PackagesGrid.HasItems ? (Control)PackagesGrid : ManageHiddenButton).Focus(),
                 DispatcherPriority.Input);

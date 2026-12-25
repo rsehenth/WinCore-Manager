@@ -75,6 +75,9 @@ public partial class UpdatesViewModel
     internal UpdateItemRow? RetryableRow(UpdatePackageResult attempt) => IsBusy || BlocksPackageChanges ? null
         : Rows.FirstOrDefault(row => row is { CanSelect: true, Status: UpdateRowStatus.Failed } && ReferenceEquals(row.LastAttempt, attempt));
 
+    internal bool IsIgnored(UpdatePackageResult attempt) =>
+        Rows.FirstOrDefault(row => ReferenceEquals(row.LastAttempt, attempt)) is { } row && IsHidden(row);
+
     internal async Task RetryAsync(UpdateItemRow row)
     {
         if (!IsVisible(row)) SearchText = string.Empty;

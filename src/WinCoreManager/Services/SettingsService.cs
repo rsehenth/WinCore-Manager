@@ -253,21 +253,8 @@ public sealed class SettingsService : ISettingsService
                 loaded.WidgetX = x;
                 loaded.WidgetY = y;
             }
-            if (root.TryGetProperty(nameof(AppSettings.HiddenUpdates), out var hidden)
-                && hidden.ValueKind == JsonValueKind.Array)
-            {
-                var keys = new HashSet<(string Source, string Id)>();
-                foreach (var entry in hidden.EnumerateArray())
-                {
-                    if (entry.ValueKind != JsonValueKind.Object) continue;
-                    var id = ReadString(entry, nameof(HiddenUpdate.Id));
-                    var source = ReadString(entry, nameof(HiddenUpdate.Source));
-                    if (string.IsNullOrWhiteSpace(id) || string.IsNullOrWhiteSpace(source) || !keys.Add((source, id)))
-                        continue;
-                    var name = ReadString(entry, nameof(HiddenUpdate.Name));
-                    loaded.HiddenUpdates.Add(new(string.IsNullOrWhiteSpace(name) ? id : name, id, source));
-                }
-            }
+            ReadHidden(root, nameof(AppSettings.HiddenUpdates), loaded.HiddenUpdates, withVersion: false);
+            ReadHidden(root, nameof(AppSettings.IgnoredUpdateVersions), loaded.IgnoredUpdateVersions, withVersion: true);
             return loaded;
         }
         catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException)
@@ -278,6 +265,24 @@ public sealed class SettingsService : ISettingsService
         {
             loadError = new IOException(LocalizationService.Source("Message.SettingsReadProblem", path), ex);
             return new AppSettings { PortableMode = defaultPortableMode, HistoryRetentionDays = 0 };
+        }
+    }
+
+    private static void ReadHidden(JsonElement root, string property, List<HiddenUpdate> target, bool withVersion)
+    {
+        if (!root.TryGetProperty(property, out var hidden) || hidden.ValueKind != JsonValueKind.Array) return;
+        var keys = new HashSet<(string Source, string Id)>();
+        foreach (var entry in hidden.EnumerateArray())
+        {
+            if (entry.ValueKind != JsonValueKind.Object) continue;
+            var id = ReadString(entry, nameof(HiddenUpdate.Id));
+            var source = ReadString(entry, nameof(HiddenUpdate.Source));
+            var version = withVersion ? ReadString(entry, nameof(HiddenUpdate.Version)) : null;
+            if (string.IsNullOrWhiteSpace(id) || string.IsNullOrWhiteSpace(source) ||
+                withVersion && string.IsNullOrWhiteSpace(version) || !keys.Add((source, id)))
+                continue;
+            var name = ReadString(entry, nameof(HiddenUpdate.Name));
+            target.Add(new(string.IsNullOrWhiteSpace(name) ? id : name, id, source, version));
         }
     }
 

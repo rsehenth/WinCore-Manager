@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using WinCoreManager.Localization;
 
 namespace WinCoreManager.Models;
 
@@ -46,6 +47,9 @@ public sealed class AppSettings
     public string? Language { get; set; }
 
     public List<HiddenUpdate> HiddenUpdates { get; set; } = [];
+
+    // Separate list: a version before 1.1.9 would read these entries as permanently hidden apps.
+    public List<HiddenUpdate> IgnoredUpdateVersions { get; set; } = [];
     public double? UpdatesListRatio { get; set; }
     public bool HardwareFullList { get; set; }
     /// <summary>Menu lateral recolhido. Ausente em configurações antigas: expandido, o padrão.</summary>
@@ -57,7 +61,14 @@ public sealed class AppSettings
     public int? WidgetY { get; set; }
 }
 
-public sealed record HiddenUpdate(string Name, string Id, string Source);
+/// <param name="Version">Null hides every update of the package; a value hides only that offered version.</param>
+public sealed record HiddenUpdate(string Name, string Id, string Source,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Version = null)
+{
+    [JsonIgnore]
+    public string Scope => Version is null ? LocalizationService.Source("UpdatesList.ScopeAll")
+        : LocalizationService.Source("UpdatesList.ScopeVersion", Version);
+}
 
 internal sealed class LanguageSettingConverter : JsonConverter<string?>
 {

@@ -9,6 +9,7 @@ namespace WinCoreManager.Views;
 public partial class UpdateFailureWindow : Window
 {
     private readonly Func<UpdatePackageResult, UpdateItemRow?> _retryableRow;
+    private UpdatesViewModel? _updates;
 
     private UpdateFailureWindow(IReadOnlyList<UpdatePackageResult> attempts, Func<UpdatePackageResult, UpdateItemRow?> retryableRow)
     {
@@ -29,9 +30,10 @@ public partial class UpdateFailureWindow : Window
 
     /// <summary>Shows one window for all the attempts and returns the row the person asked to retry, if any.</summary>
     internal static UpdateItemRow? Open(Window owner, IReadOnlyList<UpdatePackageResult> attempts,
-        Func<UpdatePackageResult, UpdateItemRow?> retryableRow, Button? opener = null)
+        Func<UpdatePackageResult, UpdateItemRow?> retryableRow, Button? opener = null, UpdatesViewModel? updates = null)
     {
-        var dialog = new UpdateFailureWindow(attempts, retryableRow) { Owner = owner };
+        var dialog = new UpdateFailureWindow(attempts, retryableRow) { Owner = owner, _updates = updates };
+        dialog.ShowActions();
         // The shared Settings view model keeps this check box, the Settings page and the saved file in step.
         if ((owner.DataContext as MainViewModel)?.Settings is { } settings) dialog.AlwaysShowCheckBox.DataContext = settings;
         else dialog.AlwaysShowCheckBox.Visibility = Visibility.Collapsed;
@@ -49,7 +51,23 @@ public partial class UpdateFailureWindow : Window
     {
         if (FailedApps.SelectedItem is not UpdateFailureViewModel shown) return;
         DataContext = shown;
-        RetryButton.Visibility = _retryableRow(shown.Attempt) is null ? Visibility.Collapsed : Visibility.Visible;
+        ShowActions();
+    }
+
+    private void ShowActions()
+    {
+        var row = DataContext is UpdateFailureViewModel shown && _updates?.IsIgnored(shown.Attempt) != true ? _retryableRow(shown.Attempt) : null;
+        RetryButton.Visibility = row is null ? Visibility.Collapsed : Visibility.Visible;
+        IgnoreVersionButton.Visibility = row is null || _updates is null ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    private void IgnoreVersionClick(object sender, RoutedEventArgs args)
+    {
+        if (_updates is null || DataContext is not UpdateFailureViewModel shown || _retryableRow(shown.Attempt) is not { } row) return;
+        _updates.IgnoreVersionCommand.Execute(row);
+        shown.Feedback = PresentationText.Translate(_updates.ListPreferenceMessage, LocalizationService.Current.Culture);
+        ShowActions();
+        if (!IgnoreVersionButton.IsVisible) CloseButton.Focus();
     }
 
     private void RetryClick(object sender, RoutedEventArgs args) => DialogResult = true;

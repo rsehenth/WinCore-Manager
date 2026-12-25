@@ -8,7 +8,7 @@ namespace WinCoreManager.ViewModels;
 
 public partial class UpdatesViewModel
 {
-    private readonly HashSet<(string Source, string Id)> _hiddenKeys = [];
+    private readonly HashSet<(string Source, string Id, string? Version)> _hiddenKeys = [];
 
     public IReadOnlyList<HiddenUpdate> HiddenUpdates { get; private set; } = [];
     internal double ListRatio { get; private set; } = 0.76;
@@ -48,7 +48,7 @@ public partial class UpdatesViewModel
     {
         if (settings.UpdatesListRatio is { } ratio && double.IsFinite(ratio) && ratio > 0 && ratio < 1)
             ListRatio = ratio;
-        SetHiddenUpdates(settings.HiddenUpdates);
+        SetHiddenUpdates([.. settings.HiddenUpdates, .. settings.IgnoredUpdateVersions]);
     }
 
     [RelayCommand]
@@ -59,7 +59,13 @@ public partial class UpdatesViewModel
     }
 
     [RelayCommand]
-    private void HideUpdate(UpdateItemRow? row)
+    private void HideUpdate(UpdateItemRow? row) => Hide(row, onlyThisVersion: false);
+
+    /// <summary>Hides one offer. Any other offered version, newer or not comparable, is shown again.</summary>
+    [RelayCommand]
+    private void IgnoreVersion(UpdateItemRow? row) => Hide(row, onlyThisVersion: true);
+
+    private void Hide(UpdateItemRow? row, bool onlyThisVersion)
     {
         if (row is null || !Rows.Contains(row) || IsHidden(row)) return;
         if (IsUpdating)
@@ -72,55 +78,73 @@ public partial class UpdatesViewModel
             ListPreferenceMessage = LocalizationService.Source("Message.UpdatesList.HideMissingIdentity");
             return;
         }
-        SaveHiddenUpdates([.. HiddenUpdates, new(row.Name, row.Id, row.Source)]);
+        if (!onlyThisVersion)
+        {
+            SaveHiddenUpdates([.. HiddenUpdates, new(row.Name, row.Id, row.Source)]);
+            return;
+        }
+        if (UpdateItemRow.IsUnverifiedVersion(row.AvailableVersion))
+        {
+            ListPreferenceMessage = LocalizationService.Source("UpdatesList.IgnoreUnknownVersion");
+            return;
+        }
+        var others = HiddenUpdates.Where(item => item.Version is null || (item.Source, item.Id) != (row.Source, row.Id));
+        if (SaveHiddenUpdates([.. others, new(row.Name, row.Id, row.Source, row.AvailableVersion)]))
+            ListPreferenceMessage = LocalizationService.Source("UpdatesList.VersionIgnored", row.AvailableVersion, row.Name);
     }
 
     [RelayCommand(CanExecute = nameof(CanShowUpdate))]
     private void ShowUpdate(HiddenUpdate? entry)
     {
         if (!CanShowUpdate(entry)) return;
-        SaveHiddenUpdates(HiddenUpdates.Where(item => (item.Source, item.Id) != (entry!.Source, entry.Id)).ToList());
+        SaveHiddenUpdates(HiddenUpdates.Where(item => Key(item) != Key(entry!)).ToList());
     }
 
     private bool CanShowUpdate(HiddenUpdate? entry) =>
-        entry is not null && _hiddenKeys.Contains((entry.Source, entry.Id));
+        entry is not null && _hiddenKeys.Contains(Key(entry));
 
-    private bool IsHidden(UpdateItemRow row) => _hiddenKeys.Contains((row.Source, row.Id));
+    private static (string, string, string?) Key(HiddenUpdate entry) => (entry.Source, entry.Id, entry.Version);
+
+    private bool IsHidden(UpdateItemRow row) => _hiddenKeys.Contains((row.Source, row.Id, null)) ||
+        _hiddenKeys.Contains((row.Source, row.Id, row.AvailableVersion));
 
     private void SetHiddenUpdates(IReadOnlyList<HiddenUpdate> entries)
     {
         HiddenUpdates = entries.ToArray();
         _hiddenKeys.Clear();
-        foreach (var entry in entries) _hiddenKeys.Add((entry.Source, entry.Id));
+        foreach (var entry in entries) _hiddenKeys.Add(Key(entry));
         OnPropertyChanged(nameof(HiddenUpdates));
         OnPropertyChanged(nameof(ShowHiddenEmptyState));
         ShowUpdateCommand.NotifyCanExecuteChanged();
         ApplyFilter();
     }
 
-    private void SaveHiddenUpdates(List<HiddenUpdate> entries)
+    private bool SaveHiddenUpdates(List<HiddenUpdate> entries)
     {
         if (_settings is null)
         {
             ListPreferenceMessage = LocalizationService.Source("Message.UpdatesList.HiddenSaveFailed");
-            return;
+            return false;
         }
 
-        var previous = _settings.Settings.HiddenUpdates;
-        _settings.Settings.HiddenUpdates = entries;
+        var settings = _settings.Settings;
+        var previous = (settings.HiddenUpdates, settings.IgnoredUpdateVersions);
+        settings.HiddenUpdates = entries.Where(entry => entry.Version is null).ToList();
+        settings.IgnoredUpdateVersions = entries.Where(entry => entry.Version is not null).ToList();
         try
         {
             _settings.Save();
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            _settings.Settings.HiddenUpdates = previous;
+            (settings.HiddenUpdates, settings.IgnoredUpdateVersions) = previous;
             ListPreferenceMessage = LocalizationService.Source("Message.UpdatesList.HiddenSaveFailed");
-            return;
+            return false;
         }
 
         ListPreferenceMessage = string.Empty;
         SetHiddenUpdates(entries);
+        return true;
     }
 
     internal void SaveListRatio(double ratio)

@@ -495,7 +495,20 @@ public partial class App : Application
         services.AddSingleton(sp => new UpdatesViewModel(sp.GetRequiredService<IWinGetService>(),
             sp.GetRequiredService<IHistoryService>(), sp.GetRequiredService<ISettingsService>(),
             sp.GetRequiredService<WinGetInterruptionStore>(), sp.GetRequiredService<ISoundService>())
-            { ReviewBatch = UpdatesViewModel.ShowBatchReview });
+            {
+                ReviewBatch = UpdatesViewModel.ShowBatchReview,
+                OpenWeb = sp.GetRequiredService<IExternalNavigation>().OpenWeb,
+                PrepareWinGet = sp.GetRequiredService<IWinGetService>() is WinGetService winGet
+                    ? async (report, token) =>
+                    {
+                        var maintenance = WinGetComponentMaintenance.ForWindows(winGet, sp.GetRequiredService<WinGetInterruptionStore>(),
+                            WinGetComponentMaintenance.PreparationLimit);
+                        var outcome = await Task.Run(() => maintenance.RunAsync(report, token, checkForUpdate: true), CancellationToken.None);
+                        winGet.ComponentLimitationKey = WinGetComponentMaintenance.LimitationKey(outcome);
+                        return outcome;
+                    }
+                    : null,
+            });
         services.AddSingleton<MaintenanceViewModel>();
         services.AddSingleton<HistoryViewModel>();
         services.AddSingleton<IWindowsStartupRegistration, WindowsStartupRegistration>();

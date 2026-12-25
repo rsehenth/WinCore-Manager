@@ -4,7 +4,7 @@ using System.Text.Json;
 
 namespace WinCoreManager.Services;
 
-internal readonly record struct WinGetComponentProgress(bool Updating, double? Fraction = null);
+internal readonly record struct WinGetComponentProgress(bool Updating, double? Fraction = null, bool Installing = false);
 
 internal sealed class WinGetComponentMaintenance(WinGetInterruptionStore store,
     Func<CancellationToken, Task<WinGetAvailability>> detect,
@@ -13,18 +13,23 @@ internal sealed class WinGetComponentMaintenance(WinGetInterruptionStore store,
     TimeProvider? clock = null, Func<long>? uptime = null, TimeSpan? timeout = null)
 {
     internal static readonly TimeSpan StartupLimit = TimeSpan.FromSeconds(30);
+    internal static readonly TimeSpan PreparationLimit = TimeSpan.FromMinutes(10);
     private readonly WinGetComponentState _state = new(store.ComponentStatePath);
     private readonly TimeProvider _clock = clock ?? TimeProvider.System;
     private readonly Func<long> _uptime = uptime ?? (() => Environment.TickCount64);
 
     internal WinGetComponentOutcome? PreviousOutcome { get; private set; }
 
-    internal static WinGetComponentMaintenance ForWindows(WinGetService service, WinGetInterruptionStore store) =>
+    internal static WinGetComponentMaintenance ForWindows(WinGetService service, WinGetInterruptionStore store,
+        TimeSpan? timeout = null) =>
         new(store, service.DetectComponentAsync, service.ChangeComponentAsync, WinGetComponentCommands.IsPolicyBlocked,
             () => OperatingSystem.IsWindowsVersionAtLeast(10, 0, 17763) && WindowsSessionCapabilities.IsInteractiveDesktopUser() &&
-                WindowsSessionCapabilities.CanUseDesktopUser());
+                WindowsSessionCapabilities.CanUseDesktopUser(), timeout: timeout);
 
-    internal async Task<WinGetComponentOutcome> RunAsync(Action<WinGetComponentProgress> report, CancellationToken cancellationToken)
+    /// <param name="checkForUpdate">Asks the official source for a newer App Installer even when the current one already works,
+    /// without the daily limit of the automatic startup maintenance.</param>
+    internal async Task<WinGetComponentOutcome> RunAsync(Action<WinGetComponentProgress> report, CancellationToken cancellationToken,
+        bool checkForUpdate = false)
     {
         using var deadline = new CancellationTokenSource(timeout ?? StartupLimit);
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(deadline.Token, cancellationToken);
@@ -53,13 +58,13 @@ internal sealed class WinGetComponentMaintenance(WinGetInterruptionStore store,
             if (store.HasReceipt || _state.PortableUpdaterMayBeActive()) return WinGetComponentOutcome.Busy;
 
             var before = await detect(token).ConfigureAwait(false);
-            if (WinGetService.SupportsSupervision(before)) return WinGetComponentOutcome.Current;
+            if (!checkForUpdate && WinGetService.SupportsSupervision(before)) return WinGetComponentOutcome.Current;
 
             token.ThrowIfCancellationRequested();
             var boot = store.ReadBoot();
             var now = _clock.GetUtcNow();
             var uptimeMs = _uptime();
-            if (prior is not null)
+            if (prior is not null && !checkForUpdate)
             {
                 // A rollback starts a fresh cooldown without changing the date of the last actual attempt.
                 if (now < prior.RetryWindowStart(now))
@@ -111,7 +116,7 @@ internal sealed class WinGetComponentMaintenance(WinGetInterruptionStore store,
                 using var receipt = store.BeginExternal(PackageChangeKind.AppInstall, WinGetComponentCommands.Target, batch);
                 var control = new WinGetProcessControl { DetachOnCancellation = true, DelegateSettleWindow = TimeSpan.FromSeconds(2) };
                 receipt.Bind(control);
-                report(new(true));
+                report(new(true, Installing: register));
 
                 var transfer = new WinGetDownloadProgress();
                 var run = await change(register, line =>
@@ -120,11 +125,11 @@ internal sealed class WinGetComponentMaintenance(WinGetInterruptionStore store,
                     var text = WinGetDownloadProgress.StripControls(line);
                     var stamp = Stopwatch.GetTimestamp();
                     if (transfer.Observe(text, stamp) && transfer.Read(stamp) is { } sample)
-                        report(new(true, sample.Downloaded / sample.Total));
+                        report(new(true, sample.Downloaded / sample.Total, register));
                     else if (!register && WinGetDownloadProgress.ReadPercent(text) is { } percent)
                         report(new(true, percent / 100));
                     else if (WinGetService.FindProgressPhase(text) is not null)
-                        report(new(true));
+                        report(new(true, Installing: register));
                 }, control, token).ConfigureAwait(false);
                 exitCode = run.HasExitCode ? run.ExitCode : null;
 
@@ -135,7 +140,10 @@ internal sealed class WinGetComponentMaintenance(WinGetInterruptionStore store,
                 var conclusive = !run.Interrupted && !run.Cancelled && run.HasExitCode && run.Observation.IsConclusive &&
                     control.IdentityPersisted && control.IdentityPersistenceError is null &&
                     !WinGetAttemptDecision.RequiresRestart(run) && !WingetExitCodes.InstallationInProgress(run.ExitCode);
-                if (noLaunch || conclusive && run.ExitCode != 0) receipt.ClearOwned();
+                // A client that already worked keeps working: a finished run must not leave the package queue blocked.
+                var supported = WinGetService.SupportsSupervision(versionBefore);
+                var cleared = noLaunch || conclusive && (run.ExitCode != 0 || supported);
+                if (cleared) receipt.ClearOwned();
                 if (token.IsCancellationRequested) return Stopped();
 
                 final = await detect(token).ConfigureAwait(false);
@@ -149,12 +157,15 @@ internal sealed class WinGetComponentMaintenance(WinGetInterruptionStore store,
                 bool Confirmed(WinGetAvailability after) => register ? WinGetService.StableVersion(after) is not null
                     : WinGetService.SupportsSupervision(after) &&
                         WinGetService.StableVersion(after) > WinGetService.StableVersion(versionBefore);
-                if (confirmed && conclusive && run.ExitCode == 0)
+                // Replacing the App Installer in use can end its own client with an error; the newer version is the proof.
+                if (confirmed && conclusive && (run.ExitCode == 0 || supported))
                 {
-                    receipt.ClearOwned();
+                    if (!cleared) receipt.ClearOwned();
                     return register ? WinGetComponentOutcome.Registered : WinGetComponentOutcome.Updated;
                 }
-                return Classify(run, register);
+                var outcomeOfRun = Classify(run, register);
+                return outcomeOfRun == WinGetComponentOutcome.UpdateUnavailable && WinGetService.SupportsSupervision(final)
+                    ? WinGetComponentOutcome.Current : outcomeOfRun;
             }
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested) { return Stopped(); }
