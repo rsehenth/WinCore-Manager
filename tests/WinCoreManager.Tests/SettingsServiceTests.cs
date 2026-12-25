@@ -1,3 +1,5 @@
+using System.Text.Json;
+using WinCoreManager.Models;
 using WinCoreManager.Services;
 
 namespace WinCoreManager.Tests;
@@ -129,5 +131,43 @@ public class SettingsServiceTests
 
         var reEnabled = new SettingsService(executableDirectory, localDirectory);
         Assert.True(reEnabled.Settings.WindowsNotificationsEnabled);
+    }
+
+    /// <summary>The file is read property by property, so a preference that nobody reads back is lost at the next start.</summary>
+    [Fact]
+    public void Every_preference_survives_a_restart()
+    {
+        var root = new TestSettings().DataDirectory;
+        var service = new SettingsService(root, Path.Combine(root, "local"));
+        var changed = service.Settings;
+        changed.PortableMode = true;
+        changed.WinGetInactivitySeconds = 45;
+        changed.HistoryRetentionDays = 30;
+        changed.OfficialRepositoryUrl = "https://example.test/repository";
+        changed.UpdateChannel = "Beta";
+        changed.CheckUpdatesOnStartup = changed.AskBeforeClosing = false;
+        changed.StartWithWindows = true;
+        changed.GamingOverlayInGames = changed.GamingOverlayMeasure = true;
+        changed.StartupSoundEnabled = changed.TaskCompletionSoundEnabled = false;
+        changed.WindowsNotificationsEnabled = changed.ShowUpdateFailureReview = false;
+        changed.AdministratorStartupAccounts.Add(new string('A', 64));
+        changed.Theme = "Light";
+        changed.Language = "en-US";
+        changed.HiddenUpdates.Add(new("App", "Fixture.App", "winget"));
+        changed.IgnoredUpdateVersions.Add(new("App", "Fixture.App", "winget", "1.2"));
+        changed.UpdatesListRatio = 0.4;
+        changed.HardwareFullList = changed.SidebarCollapsed = changed.WelcomeBoardPending = true;
+        changed.TweaksMode = "Advanced";
+        changed.WidgetOpacity = 70;
+        changed.WidgetAlwaysOnTop = true;
+        (changed.WidgetX, changed.WidgetY) = (12, 34);
+
+        // A new preference has to be added above, which is what makes this test notice that it is not read.
+        var defaults = JsonSerializer.SerializeToElement(new AppSettings());
+        var expected = JsonSerializer.SerializeToElement(changed);
+        Assert.DoesNotContain(expected.EnumerateObject(), item => item.Value.GetRawText() == defaults.GetProperty(item.Name).GetRawText());
+        service.Save();
+
+        Assert.Equal(expected.GetRawText(), JsonSerializer.Serialize(new SettingsService(root, Path.Combine(root, "local")).Settings));
     }
 }

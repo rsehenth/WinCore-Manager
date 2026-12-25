@@ -229,6 +229,16 @@ public sealed class SettingsService : ISettingsService
             {
                 loaded.StartWithWindows = startWithWindows.GetBoolean();
             }
+            if (root.TryGetProperty(nameof(AppSettings.GamingOverlayInGames), out var overlayInGames)
+                && overlayInGames.ValueKind is JsonValueKind.True or JsonValueKind.False)
+            {
+                loaded.GamingOverlayInGames = overlayInGames.GetBoolean();
+            }
+            if (root.TryGetProperty(nameof(AppSettings.GamingOverlayMeasure), out var overlayMeasure)
+                && overlayMeasure.ValueKind is JsonValueKind.True or JsonValueKind.False)
+            {
+                loaded.GamingOverlayMeasure = overlayMeasure.GetBoolean();
+            }
             if (root.TryGetProperty(nameof(AppSettings.StartupSoundEnabled), out var startupSound)
                 && startupSound.ValueKind is JsonValueKind.True or JsonValueKind.False)
             {
