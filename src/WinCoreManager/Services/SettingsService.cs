@@ -31,6 +31,7 @@ public sealed class SettingsService : ISettingsService
     private readonly string _localSettingsPath;
     private readonly IOException? _portableLoadError;
     private readonly IOException? _localLoadError;
+    private readonly bool _accountUsedBefore;
     private bool _hasUserSettings;
     private bool _portableMarkerActive;
     public bool IsInstalled { get; }
@@ -44,6 +45,8 @@ public sealed class SettingsService : ISettingsService
     {
         // Modo portátil: settings.json junto ao executável.
         IsInstalled = SetupInstallation.IsInstalled(executableDirectory);
+        // Read before this launch writes anything: any trace here means this Windows account already ran WinCore.
+        _accountUsedBefore = HasContent(localDataDirectory);
         localDataDirectory = SetupInstallation.UserDataDirectory(executableDirectory, localDataDirectory);
         _portableSettingsPath = Path.Combine(executableDirectory, SettingsFileName);
         _localSettingsPath = Path.Combine(localDataDirectory, SettingsFileName);
@@ -79,6 +82,7 @@ public sealed class SettingsService : ISettingsService
 
         var previous = Settings.Language;
         Settings.Language = language;
+        Settings.WelcomeBoardPending = !_accountUsedBefore;
         try
         {
             // Cópias instaladas em diretórios diferentes podem compartilhar as preferências locais.
@@ -90,9 +94,32 @@ public sealed class SettingsService : ISettingsService
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
             Settings.Language = previous;
+            Settings.WelcomeBoardPending = false;
             DiagnosticTrace.Operation("startup.language", error, "language preference was not saved");
             return false;
         }
+    }
+
+    /// <summary>
+    /// True once, for a new profile. The offer is consumed before the board shows, so finishing, skipping or closing it
+    /// (or the process ending meanwhile) never brings it back on its own.
+    /// </summary>
+    internal bool TryTakeWelcomeBoard()
+    {
+        if (!Settings.WelcomeBoardPending) return false;
+        Settings.WelcomeBoardPending = false;
+        try { Save(); }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            DiagnosticTrace.Operation("startup.welcome", error, "welcome board state was not saved");
+        }
+        return true;
+    }
+
+    private static bool HasContent(string directory)
+    {
+        try { return Directory.Exists(directory) && Directory.EnumerateFileSystemEntries(directory).Any(); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return true; }
     }
 
     public void Save()
@@ -242,6 +269,9 @@ public sealed class SettingsService : ISettingsService
             if (root.TryGetProperty(nameof(AppSettings.SidebarCollapsed), out var sidebarCollapsed) &&
                 sidebarCollapsed.ValueKind is JsonValueKind.True or JsonValueKind.False)
                 loaded.SidebarCollapsed = sidebarCollapsed.GetBoolean();
+            if (root.TryGetProperty(nameof(AppSettings.WelcomeBoardPending), out var welcome) &&
+                welcome.ValueKind is JsonValueKind.True or JsonValueKind.False)
+                loaded.WelcomeBoardPending = welcome.GetBoolean();
             if (ReadInt(root, nameof(AppSettings.WidgetOpacity)) is >= AppSettings.MinimumWidgetOpacity and <= 100 and var opacity)
                 loaded.WidgetOpacity = opacity;
             if (root.TryGetProperty(nameof(AppSettings.WidgetAlwaysOnTop), out var topmost) &&

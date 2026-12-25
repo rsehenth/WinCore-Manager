@@ -192,6 +192,49 @@ public sealed class InitialLanguageTests : IDisposable
         Assert.Equal(LocalizationService.English, Open().Settings.Language);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void A_new_profile_is_offered_the_welcome_board_exactly_once(bool portable)
+    {
+        if (portable) Write(PortableSettings, """{"PortableMode":true}""");
+        var settings = Open();
+        Assert.False(settings.TryTakeWelcomeBoard());
+        Assert.True(settings.TrySaveInitialLanguage(LocalizationService.English));
+
+        // Closing the app before the board shows keeps the offer for the next launch.
+        var next = Open();
+        Assert.True(next.TryTakeWelcomeBoard());
+        Assert.False(next.TryTakeWelcomeBoard());
+        Assert.False(Open().TryTakeWelcomeBoard());
+        Assert.Equal(LocalizationService.English, Open().Settings.Language);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Saved_preferences_without_the_welcome_field_never_open_the_board(bool portable)
+    {
+        Write(portable ? PortableSettings : LocalSettings,
+            "{\"PortableMode\":" + (portable ? "true" : "false") + ",\"Theme\":\"Dark\"}");
+        Assert.False(Open().TryTakeWelcomeBoard());
+    }
+
+    [Theory]
+    [InlineData("settings.json")]
+    [InlineData("history.db")]
+    [InlineData("winget-component-maintenance.json")]
+    public void A_windows_account_that_already_used_wincore_is_not_offered_the_board(string trace)
+    {
+        // A new portable folder: its own data is empty, but this account has used WinCore before.
+        Write(PortableSettings, """{"PortableMode":true}""");
+        Write(Path.Combine(LocalData, trace), "{}");
+        var settings = Open();
+        Assert.True(settings.NeedsInitialLanguageSelection);
+        Assert.True(settings.TrySaveInitialLanguage(LocalizationService.English));
+        Assert.False(Open().TryTakeWelcomeBoard());
+    }
+
     private SettingsService Open() => new(Executable, LocalData);
 
     private static void Write(string path, string contents)

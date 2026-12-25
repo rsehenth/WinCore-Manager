@@ -54,6 +54,8 @@ public sealed class AppSettings
     public bool HardwareFullList { get; set; }
     /// <summary>Menu lateral recolhido. Ausente em configurações antigas: expandido, o padrão.</summary>
     public bool SidebarCollapsed { get; set; }
+    /// <summary>Set only by a proven first run. Absent means "not a new user": the welcome board stays closed.</summary>
+    public bool WelcomeBoardPending { get; set; }
     public string? TweaksMode { get; set; }
     public int WidgetOpacity { get; set; } = DefaultWidgetOpacity;
     public bool WidgetAlwaysOnTop { get; set; }

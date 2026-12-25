@@ -10913,4 +10913,154 @@ Select these items in this review?</value></data>
   <data name="GamingBoost.Overlay.State.Disabled" xml:space="preserve">
     <value>Off</value>
   </data>
+  <data name="Welcome.WindowTitle" xml:space="preserve">
+    <value>Get to know WinCore Manager</value>
+  </data>
+  <data name="Welcome.Step" xml:space="preserve">
+    <value>Screen {0} of {1}</value>
+  </data>
+  <data name="Welcome.Skip" xml:space="preserve">
+    <value>Skip tour</value>
+  </data>
+  <data name="Welcome.Close" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="Welcome.Back" xml:space="preserve">
+    <value>Back</value>
+  </data>
+  <data name="Welcome.Next" xml:space="preserve">
+    <value>Next</value>
+  </data>
+  <data name="Welcome.Finish" xml:space="preserve">
+    <value>Finish</value>
+  </data>
+  <data name="Welcome.Intro.Title" xml:space="preserve">
+    <value>Welcome to WinCore Manager</value>
+  </data>
+  <data name="Welcome.Intro.Lead" xml:space="preserve">
+    <value>One place to look after your computer and see how it is doing.</value>
+  </data>
+  <data name="Welcome.Intro.Point1" xml:space="preserve">
+    <value>See how your PC is doing on the Dashboard, without hunting through Windows screens.</value>
+  </data>
+  <data name="Welcome.Intro.Point2" xml:space="preserve">
+    <value>Update programs, free up space and check Windows files.</value>
+  </data>
+  <data name="Welcome.Intro.Point3" xml:space="preserve">
+    <value>This tour only explains: it changes nothing on your computer.</value>
+  </data>
+  <data name="Welcome.Safety.Title" xml:space="preserve">
+    <value>You stay in control</value>
+  </data>
+  <data name="Welcome.Safety.Lead" xml:space="preserve">
+    <value>Where it can, WinCore uses Windows' own features and commands.</value>
+  </data>
+  <data name="Welcome.Safety.Point1" xml:space="preserve">
+    <value>Many screens show what was found, so you can review it before running anything.</value>
+  </data>
+  <data name="Welcome.Safety.Point2" xml:space="preserve">
+    <value>Some operations ask for your confirmation or for administrator permission.</value>
+  </data>
+  <data name="Welcome.Safety.Point3" xml:space="preserve">
+    <value>Not everything can be undone. Use restore where the app offers it.</value>
+  </data>
+  <data name="Welcome.Updates.Title" xml:space="preserve">
+    <value>Updates and App Center</value>
+  </data>
+  <data name="Welcome.Updates.Lead" xml:space="preserve">
+    <value>Find out what has a new version and discover useful programs.</value>
+  </data>
+  <data name="Welcome.Updates.Point1" xml:space="preserve">
+    <value>In Updates, choose what to update. You can also ignore a version.</value>
+  </data>
+  <data name="Welcome.Updates.Point2" xml:space="preserve">
+    <value>In the App Center, find a program and install it when you like. Some installers need you to act.</value>
+  </data>
+  <data name="Welcome.Updates.Point3" xml:space="preserve">
+    <value>The first time, if WinGet (the Windows app installer) needs setting up, WinCore asks before downloading.</value>
+  </data>
+  <data name="Welcome.Maintenance.Title" xml:space="preserve">
+    <value>Maintenance and cleanup</value>
+  </data>
+  <data name="Welcome.Maintenance.Lead" xml:space="preserve">
+    <value>Look after Windows files and free up disk space.</value>
+  </data>
+  <data name="Welcome.Maintenance.Point1" xml:space="preserve">
+    <value>In Maintenance, check for damaged Windows files and try to repair them.</value>
+  </data>
+  <data name="Welcome.Maintenance.Point2" xml:space="preserve">
+    <value>These are Windows' own repair tools (SFC and DISM). You don't need to know them.</value>
+  </data>
+  <data name="Welcome.Maintenance.Point3" xml:space="preserve">
+    <value>In Cleanup, use Analyze to see how much space can be freed. What gets deleted may not come back.</value>
+  </data>
+  <data name="Welcome.Uninstaller.Title" xml:space="preserve">
+    <value>Advanced uninstaller</value>
+  </data>
+  <data name="Welcome.Uninstaller.Lead" xml:space="preserve">
+    <value>Remove a program and look for what it may have left behind.</value>
+  </data>
+  <data name="Welcome.Uninstaller.Point1" xml:space="preserve">
+    <value>After uninstalling, WinCore can look for leftovers: stray files and settings.</value>
+  </data>
+  <data name="Welcome.Uninstaller.Point2" xml:space="preserve">
+    <value>Review the list before removing anything. When in doubt, leave the item alone.</value>
+  </data>
+  <data name="Welcome.Uninstaller.Point3" xml:space="preserve">
+    <value>Quarantine and backups let you recover items, when they are available.</value>
+  </data>
+  <data name="Welcome.Monitor.Title" xml:space="preserve">
+    <value>Sensors, processes and benchmark</value>
+  </data>
+  <data name="Welcome.Monitor.Lead" xml:space="preserve">
+    <value>Keep an eye on your computer and measure its performance.</value>
+  </data>
+  <data name="Welcome.Monitor.Point1" xml:space="preserve">
+    <value>Sensors shows temperatures, usage and other readings. They depend on your hardware and permissions.</value>
+  </data>
+  <data name="Welcome.Monitor.Point2" xml:space="preserve">
+    <value>Process Monitor shows what is weighing on your computer. Think before ending anything.</value>
+  </data>
+  <data name="Welcome.Monitor.Point3" xml:space="preserve">
+    <value>Benchmark tests the processor, graphics card, memory and disk so you can compare results.</value>
+  </data>
+  <data name="Welcome.Gaming.Title" xml:space="preserve">
+    <value>Gaming Boost</value>
+  </data>
+  <data name="Welcome.Gaming.Lead" xml:space="preserve">
+    <value>Your games in one place. No promise of higher FPS.</value>
+  </data>
+  <data name="Welcome.Gaming.Point1" xml:space="preserve">
+    <value>A library of Steam, GOG and Epic games, plus the ones you add, each with its own profile.</value>
+  </data>
+  <data name="Welcome.Gaming.Point2" xml:space="preserve">
+    <value>A session applies the profile while you play and, where possible, restores what it changed.</value>
+  </data>
+  <data name="Welcome.Gaming.Point3" xml:space="preserve">
+    <value>Follow frames per second (FPS), show the overlay over the game and compare before and after.</value>
+  </data>
+  <data name="Welcome.Gaming.Point4" xml:space="preserve">
+    <value>Not every game reports every metric, the overlay doesn't show in exclusive full screen and measuring may ask for permission.</value>
+  </data>
+  <data name="Welcome.Settings.Title" xml:space="preserve">
+    <value>Make it yours</value>
+  </data>
+  <data name="Welcome.Settings.Lead" xml:space="preserve">
+    <value>Adjust WinCore in Settings.</value>
+  </data>
+  <data name="Welcome.Settings.Point1" xml:space="preserve">
+    <value>Change the theme and language, and choose sounds, notifications and startup with Windows.</value>
+  </data>
+  <data name="Welcome.Settings.Point2" xml:space="preserve">
+    <value>To see this tour again, open Settings and choose “Get to know WinCore Manager”.</value>
+  </data>
+  <data name="Welcome.Settings.Point3" xml:space="preserve">
+    <value>In History, look up the operations the app recorded.</value>
+  </data>
+  <data name="Welcome.Card.Description" xml:space="preserve">
+    <value>See the welcome tour again. Opening it changes no setting.</value>
+  </data>
+  <data name="Welcome.Card.Button" xml:space="preserve">
+    <value>Open tour</value>
+  </data>
 </root>

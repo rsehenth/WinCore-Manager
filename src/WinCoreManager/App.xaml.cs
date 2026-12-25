@@ -806,8 +806,23 @@ public partial class App : Application
         // A interface já está pronta; a reprodução é assíncrona e nunca atrasa a abertura.
         if (_startupSoundAllowed && MainWindow is { IsVisible: true })
             Services.GetRequiredService<ISoundService>().PlayStartup();
-        if (_updateSession is null) StartOptionalSensorCheck();
+        if (_updateSession is null)
+        {
+            StartOptionalSensorCheck();
+            ShowWelcomeBoardToNewProfile();
+        }
         else ConfirmUpdateSession(selfUpdate, updatedFrom);
+    }
+
+    /// <summary>After the window is revealed. A hidden or minimized window keeps the offer for a later launch.</summary>
+    private void ShowWelcomeBoardToNewProfile()
+    {
+        _ = Dispatcher.InvokeAsync(() =>
+        {
+            if (!CanContinueStartup || MainWindow is not { IsVisible: true, WindowState: not WindowState.Minimized } window) return;
+            if (Services.GetRequiredService<ISettingsService>() is SettingsService settings && settings.TryTakeWelcomeBoard())
+                WelcomeBoardWindow.Open(window);
+        }, DispatcherPriority.ApplicationIdle);
     }
 
     private async Task MaintainWinGetOnStartupAsync(SplashHost splash, CancellationToken token)

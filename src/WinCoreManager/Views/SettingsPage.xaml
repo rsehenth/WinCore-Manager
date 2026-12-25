@@ -38,6 +38,26 @@
                 </WrapPanel>
             </Border>
 
+            <Border x:Name="WelcomeBoardSettings" Style="{StaticResource CardBorder}" Margin="0,16,0,0">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Border Style="{StaticResource IconTile}" Background="{DynamicResource AccentSubtleBrush}" VerticalAlignment="Top">
+                        <Path Data="{StaticResource Icon.Info}" Style="{StaticResource LineIcon}" TextElement.Foreground="{DynamicResource AccentTextBrush}" />
+                    </Border>
+                    <StackPanel Grid.Column="1" Margin="14,0,14,0" VerticalAlignment="Center">
+                        <TextBlock Text="{loc:Loc Welcome.WindowTitle}" Style="{StaticResource CardTitleText}" TextWrapping="Wrap" />
+                        <TextBlock Text="{loc:Loc Welcome.Card.Description}" Style="{StaticResource CaptionText}" FontSize="13"
+                                   Margin="0,3,0,0" TextWrapping="Wrap" />
+                    </StackPanel>
+                    <Button x:Name="OpenWelcomeBoardButton" Grid.Column="2" Content="{loc:Loc Welcome.Card.Button}"
+                            Click="OpenWelcomeBoard" VerticalAlignment="Center" />
+                </Grid>
+            </Border>
+
             <!-- Aparência -->
             <Border Style="{StaticResource CardBorder}" Margin="0,16,0,0">
                 <StackPanel>
