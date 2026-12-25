@@ -101,6 +101,9 @@ ptbr.LegacyInstallation=Foi encontrada em %1 uma instalação feita por um insta
 en.UnverifiedInstallation=Setup could not verify that this folder belongs to this WinCore Manager installation. Nothing was removed.
 es.UnverifiedInstallation=No se pudo comprobar que esta carpeta pertenece a esta instalación de WinCore Manager. No se quitó nada.
 ptbr.UnverifiedInstallation=Não foi possível comprovar que esta pasta pertence a esta instalação do WinCore Manager. Nada foi removido.
+en.OpenWhenFinished=Open WinCore Manager when finished
+es.OpenWhenFinished=Abrir WinCore Manager al finalizar
+ptbr.OpenWhenFinished=Abrir o WinCore Manager ao finalizar
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
@@ -120,7 +123,7 @@ Type: files; Name: "{app}\WinCoreManager.installed"
 Type: dirifempty; Name: "{app}"
 
 [Run]
-Filename: "{app}\{#AppExe}"; Parameters: "--setup-finish"; WorkingDir: "{app}"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: nowait postinstall skipifsilent runasoriginaluser unchecked; Check: CanLaunchAfterSetup
+Filename: "{app}\{#AppExe}"; Parameters: "--setup-finish"; WorkingDir: "{app}"; Description: "{cm:OpenWhenFinished}"; Flags: nowait postinstall skipifsilent runasoriginaluser; Check: CanLaunchAfterSetup
 
 [Code]
 const

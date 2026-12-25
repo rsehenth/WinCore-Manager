@@ -20,6 +20,12 @@ public sealed partial class DualDistributionTests
         foreach (var removed in new[] { "ExecAsOriginalUser", "CreateEventW", "WINCOREUPDATEID", "UpdateSignal" })
             Assert.DoesNotContain(removed, script, StringComparison.Ordinal);
         Assert.Contains("Result := not ApplicationUpdate;", script);
+
+        // The final page offers to open the app, selected by default, never elevated and never in silent runs.
+        var launch = Assert.Single(script.Split('\n'), line => line.Contains("\"--setup-finish\"", StringComparison.Ordinal));
+        Assert.Contains("Flags: nowait postinstall skipifsilent runasoriginaluser; Check: CanLaunchAfterSetup", launch);
+        foreach (var language in new[] { "en", "es", "ptbr" })
+            Assert.Matches($@"(?m)^{language}\.OpenWhenFinished=.+", script);
     }
 
     [Fact]
