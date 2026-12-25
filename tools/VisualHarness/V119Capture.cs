@@ -85,11 +85,13 @@ internal static partial class Program
         updates.PrepareWinGet = (progress, _) => { report = progress; return finish.Task; };
         Go(updates);
         await ShotAsync("10-winget-verificando");
-        report!(new(true, Installing: true));
+        report!(new(true, .37, Downloading: true));
+        await ShotAsync("11-winget-baixando");
+        report(new(true, Installing: true));
         await ShotAsync("11-winget-instalando");
         report(new(true, .42));
         await ShotAsync("12-winget-atualizando");
-        finish.SetResult(WinGetComponentOutcome.Offline);
+        finish.SetResult(WinGetComponentOutcome.RegistrationUnavailable);
         await ShotAsync("13-winget-falha-e-nova-tentativa");
 
         // Ignored offer and hidden list

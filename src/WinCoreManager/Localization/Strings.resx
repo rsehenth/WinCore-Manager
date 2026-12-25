@@ -9741,7 +9741,10 @@ Reduz o tempo de espera dos submenus compatíveis. Não aumenta o desempenho do 
   <data name="WinGetPrep.Problem.Busy" xml:space="preserve"><value>Outra instalação ou atualização está em andamento. Aguarde o fim dela e tente novamente.</value></data>
   <data name="WinGetPrep.Problem.SessionUnavailable" xml:space="preserve"><value>O WinGet precisa da sessão do usuário que está usando o Windows. Abra o WinCore Manager com essa conta e tente novamente.</value></data>
   <data name="WinGetPrep.Problem.Unverified" xml:space="preserve"><value>O Windows informou que terminou, mas a nova versão do WinGet ainda não foi confirmada.</value></data>
-  <data name="WinGetPrep.Problem.NotInstalled" xml:space="preserve"><value>O Windows não conseguiu instalar o WinGet automaticamente. Instale o Instalador de Aplicativo pela página oficial e tente novamente.</value></data>
+  <data name="WinGetPrep.Downloading" xml:space="preserve"><value>Baixando o WinGet da Microsoft, cerca de 300 MB…</value></data>
+  <data name="WinGetPrep.DownloadingPercent" xml:space="preserve"><value>Baixando o WinGet da Microsoft, cerca de 300 MB… {0}%</value></data>
+  <data name="WinGetPrep.Problem.VerificationFailed" xml:space="preserve"><value>O pacote baixado não passou na verificação de segurança e não foi instalado. Tente novamente mais tarde ou use a página oficial.</value></data>
+  <data name="WinGetPrep.Problem.NotInstalled" xml:space="preserve"><value>O Windows não aceitou a instalação automática do WinGet. Ele exige Windows 10 (versão 1809 ou mais recente) ou Windows 11, de 64 bits, e permissão para instalar aplicativos. Instale o Instalador de Aplicativo pela página oficial ou fale com o administrador do computador.</value></data>
   <data name="WinGetPrep.Problem.SourceUnavailable" xml:space="preserve"><value>A Microsoft Store não ofereceu a atualização do WinGet neste computador. Você também pode atualizá-lo pela página oficial.</value></data>
   <data name="WinGetPrep.Problem.Failed" xml:space="preserve"><value>Ocorreu um erro ao preparar o WinGet. Tente novamente ou use a página oficial.</value></data>
   <data name="Uninstaller.Ownership.Class.AccessDenied" xml:space="preserve"><value>Acesso negado</value></data>

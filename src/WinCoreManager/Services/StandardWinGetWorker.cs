@@ -187,6 +187,8 @@ internal static class StandardWinGetWorker
     {
         if (WinGetComponentCommands.IsRegistration(arguments))
             return WinGetComponentCommands.RunRegistrationAsync(output, token, control);
+        if (WinGetComponentCommands.IsPackageInstall(arguments))
+            return WinGetComponentCommands.RunPackageInstallAsync(arguments[1], output, token, control);
         var path = WinGetService.ResolveExecutablePath(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData));
         return path is null ? Task.FromResult(Failure("UpdateOperation.UntrustedAppInstaller"))
             : WinGetService.RunVerifiedAsync(WinGetTrust.StartInfo(path, arguments), output, token, control, externalInstaller);

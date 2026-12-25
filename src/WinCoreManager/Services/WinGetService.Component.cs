@@ -44,6 +44,10 @@ public sealed partial class WinGetService
             .ConfigureAwait(false);
     }
 
+    internal static AppInstallerPackage PackageFor(WinGetInterruptionStore store) =>
+        new(store.ComponentStatePath + ".package", static (folder, output, control, token) =>
+            RunComponentCommandAsync(WinGetComponentCommands.PackageInstall(folder), output, token, control, true));
+
     private static Task<ProcessRunResult> RunComponentCommandAsync(ProcessStartInfo start, Action<string>? output,
         CancellationToken token, WinGetProcessControl? control, bool externalInstaller)
     {
@@ -53,6 +57,8 @@ public sealed partial class WinGetService
                 output, token, control, externalInstaller);
         return WinGetComponentCommands.IsRegistration(arguments)
             ? WinGetComponentCommands.RunRegistrationAsync(output, token, control)
+            : WinGetComponentCommands.IsPackageInstall(arguments)
+            ? WinGetComponentCommands.RunPackageInstallAsync(arguments[1], output, token, control)
             : RunVerifiedAsync(start, output, token, control, externalInstaller);
     }
 }

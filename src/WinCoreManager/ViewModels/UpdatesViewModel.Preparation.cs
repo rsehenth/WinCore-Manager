@@ -60,7 +60,8 @@ public partial class UpdatesViewModel
         var progress = new Progress<WinGetComponentProgress>(step =>
         {
             if (!active) return;
-            var key = !step.Updating ? "WinGetPrep.Checking" : step.Installing ? "WinGetPrep.Installing" : "WinGetPrep.Updating";
+            var key = !step.Updating ? "WinGetPrep.Checking" : step.Downloading ? "WinGetPrep.Downloading"
+                : step.Installing ? "WinGetPrep.Installing" : "WinGetPrep.Updating";
             StatusText = CurrentOperation = L(key);
             ScanProgress = step.Fraction is { } done
                 ? LocalizationService.Source(key + "Percent", (int)(Math.Clamp(done, 0, 1) * 100)) : StatusText;
@@ -92,7 +93,8 @@ public partial class UpdatesViewModel
     {
         WinGetComponentOutcome.Offline or WinGetComponentOutcome.TimedOut or WinGetComponentOutcome.PolicyBlocked or
             WinGetComponentOutcome.ConsentRequired or WinGetComponentOutcome.Cancelled or WinGetComponentOutcome.Interrupted or
-            WinGetComponentOutcome.Busy or WinGetComponentOutcome.SessionUnavailable or WinGetComponentOutcome.Unverified => outcome.ToString(),
+            WinGetComponentOutcome.Busy or WinGetComponentOutcome.SessionUnavailable or WinGetComponentOutcome.Unverified or
+            WinGetComponentOutcome.VerificationFailed => outcome.ToString(),
         WinGetComponentOutcome.RegistrationUnavailable => "NotInstalled",
         WinGetComponentOutcome.SourceUnavailable or WinGetComponentOutcome.UpdateUnavailable => "SourceUnavailable",
         _ => "Failed",

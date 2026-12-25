@@ -42,7 +42,7 @@ O **WinCore Manager** é um utilitário gratuito escrito em C# com WPF sobre o .
 - **Sem conta e sem telemetria.** Instalador ou ZIP portátil autocontido.
 - **Escopo transparente.** O WinCore Manager não é um antivírus e não substitui o Microsoft Defender nem outras soluções de segurança. Não promete ganho de taxa de quadros.
 
-As únicas verificações que ele faz sozinho são a busca por atualizações do próprio aplicativo na abertura (que você pode [desativar](#atualização-do-wincore-manager)) e, no máximo uma vez a cada 24 horas, se o App Installer do WinGet está abaixo da versão mínima suportada.
+As únicas verificações que ele faz sozinho são a busca por atualizações do próprio aplicativo na abertura (que você pode [desativar](#atualização-do-wincore-manager)) e, no máximo uma vez a cada 24 horas, se o App Installer do WinGet está abaixo da versão mínima suportada. A primeira visita a Atualizações também prepara o WinGet, como descrito em [Configurar e proteger](#configurar-e-proteger).
 
 ## Gaming Boost
 
@@ -208,7 +208,7 @@ A medição de quadros usa o [PresentMon](https://github.com/GameTechDev/Present
 <details>
 <summary>Notas de escopo</summary>
 
-- **Atualizações e App Installer:** A falha de uma atualização não interrompe os demais itens válidos quando não há conflito. No máximo uma vez a cada 24 horas, na abertura, o WinCore verifica o App Installer do WinGet e o atualiza pela Microsoft Store somente quando é anterior à `1.12.470`, como o usuário atual sem elevação.
+- **Atualizações e App Installer:** A falha de uma atualização não interrompe os demais itens válidos quando não há conflito. No máximo uma vez a cada 24 horas, na abertura, o WinCore verifica o App Installer do WinGet e o atualiza pela Microsoft Store somente quando é anterior à `1.12.470`, como o usuário atual sem elevação. A primeira visita a Atualizações faz mais uma verificação e, se o Windows não tiver um App Installer para registrar, baixa o pacote que a Microsoft publica no GitHub (cerca de 300 MB), confere o SHA-256 e a assinatura da Microsoft e o instala somente para o usuário atual. Isso exige Windows de 64 bits e permissão para instalar aplicativos; caso contrário, o WinCore explica o motivo e oferece a página oficial.
 - **Desinstalador sem KTM:** Quando o Kernel Transaction Manager do Windows não está disponível, as chaves do Registro são mantidas e as entradas elegíveis ganham backups verificáveis.
 - **Monitor de Processos:** **Não** há uso de rede por processo (apenas os totais dos adaptadores físicos). A Compressão de Memória fica fora das listas e recomendações, e os totais de RAM continuam corretos.
 - **Rede e Internet:** A identificação dos dispositivos depende do que o Windows consegue ver (ARP, mDNS/DNS, registro e consulta OUI), então alguns ficam sem nome, fabricante ou endereço MAC. As ferramentas só rodam quando você as inicia e não alteram configurações de rede.

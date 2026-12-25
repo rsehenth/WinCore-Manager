@@ -7,7 +7,7 @@ internal enum WinGetComponentOutcome
 {
     Current, Deferred, Busy, SessionUnavailable, Running, Interrupted, Registered, Updated, Offline,
     PolicyBlocked, ConsentRequired, SourceUnavailable, UpdateUnavailable, RegistrationUnavailable,
-    Failed, Unverified, Cancelled, TimedOut,
+    Failed, Unverified, Cancelled, TimedOut, VerificationFailed,
 }
 
 internal sealed record WinGetComponentAttempt(DateTimeOffset AttemptUtc, long UptimeMs, DateTimeOffset ResultUtc,

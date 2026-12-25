@@ -1,3 +1,7 @@
+using System.IO.Compression;
+using System.Net;
+using System.Net.Http;
+using System.Security.Cryptography;
 using WinCoreManager.Services;
 using WinCoreManager.Services.Functional;
 
@@ -111,6 +115,80 @@ public sealed partial class WinGetComponentMaintenanceTests(Xunit.Abstractions.I
         Assert.Equal(expectedCalls, calls.Count);
         Assert.True(calls[0]);
         Assert.False(Store.HasReceipt);
+    }
+
+    [Theory]
+    [InlineData("ok", (int)WinGetComponentOutcome.Registered, 1)]
+    [InlineData("startup", (int)WinGetComponentOutcome.RegistrationUnavailable, 0)]
+    [InlineData("offline", (int)WinGetComponentOutcome.Offline, 0)]
+    [InlineData("cancelled", (int)WinGetComponentOutcome.Cancelled, 0)]
+    [InlineData("altered", (int)WinGetComponentOutcome.VerificationFailed, 0)]
+    [InlineData("redirect", (int)WinGetComponentOutcome.VerificationFailed, 0)]
+    [InlineData("unsigned", (int)WinGetComponentOutcome.VerificationFailed, 0)]
+    [InlineData("refused", (int)WinGetComponentOutcome.RegistrationUnavailable, 1)]
+    [InlineData("sideload-policy", (int)WinGetComponentOutcome.PolicyBlocked, 1)]
+    public async Task Windows_without_App_Installer_gets_only_the_verified_official_package(string scenario, int expected, int installs)
+    {
+        const string repository = "https://github.com/microsoft/winget-cli/releases/download/v1.30.320/";
+        const string dependency = "Microsoft.VCLibs.140.00_14.0.33519.0_x64.appx";
+        var bundle = new byte[300_000];
+        Random.Shared.NextBytes(bundle);
+        using var archive = new MemoryStream();
+        using (var zip = new ZipArchive(archive, ZipArchiveMode.Create, leaveOpen: true))
+            foreach (var name in new[] { "x64/" + dependency, "x86/Microsoft.VCLibs.140.00_14.0.33519.0_x86.appx", "x64/../../escape_1_x64.appx" })
+                zip.CreateEntry(name).Open().Dispose();
+        var files = new Dictionary<string, byte[]>
+        {
+            [AppInstallerPackage.BundleName] = bundle, ["DesktopAppInstaller_Dependencies.zip"] = archive.ToArray(),
+        };
+        var assets = string.Join(',', files.Select(file => $$"""
+            {"name":"{{file.Key}}","size":{{file.Value.Length}},"digest":"sha256:{{Convert.ToHexString(SHA256.HashData(file.Value))}}","browser_download_url":"{{repository}}{{file.Key}}"}
+            """));
+        using var stop = new CancellationTokenSource();
+        using var http = new HttpClient(new Responder(request =>
+        {
+            var url = request.RequestUri!.AbsoluteUri;
+            if (scenario == "offline") throw new HttpRequestException("offline");
+            if (url == "https://api.github.com/repos/microsoft/winget-cli/releases/latest")
+                return new() { Content = new StringContent($$"""{"tag_name":"v1.30.320","draft":false,"prerelease":false,"assets":[{{assets}}]}""") };
+            Assert.StartsWith(repository, url);
+            if (scenario == "cancelled") stop.Cancel();
+            if (scenario == "redirect") return new(HttpStatusCode.Found) { Headers = { Location = new("https://example.com/package") } };
+            var content = (byte[])files[Path.GetFileName(request.RequestUri.LocalPath)].Clone();
+            if (scenario == "altered") content[0] ^= 1;
+            return new() { Content = new ByteArrayContent(content) };
+        }));
+        string? version = null;
+        var installed = 0;
+        var folder = Path.Combine(_root, "package");
+        var package = new AppInstallerPackage(folder, (source, _, control, _) =>
+        {
+            installed++;
+            Assert.Equal(["Microsoft.DesktopAppInstaller_8wekyb3d8bbwe.msixbundle", dependency],
+                Directory.GetFiles(source).Select(file => Path.GetFileName(file)!).Order(StringComparer.Ordinal));
+            Assert.Equal($"-Path '{Path.Combine(source, AppInstallerPackage.BundleName)}' -DependencyPath '{Path.Combine(source, dependency)}'",
+                WinGetComponentCommands.PackageArguments(source));
+            var code = scenario switch { "refused" => 0x80073CF3u, "sideload-policy" => 0x80073CFFu, _ => 0u };
+            if (code == 0) version = "v1.30.320";
+            return Task.FromResult(Completed(control, code));
+        }, http, _ => scenario != "unsigned");
+        var progress = new List<WinGetComponentProgress>();
+        // The code that Windows really returns when there is no package to register.
+        var maintenance = Create(_ => Task.FromResult(version is null ? new() : Available(version)),
+            (_, _, control, _) => Task.FromResult(Completed(control, 0x80073CF9u)), package: package);
+
+        Assert.Equal((WinGetComponentOutcome)expected,
+            await maintenance.RunAsync(progress.Add, stop.Token, checkForUpdate: scenario != "startup"));
+        Assert.Equal(installs, installed);
+        Assert.False(Directory.Exists(folder));
+        Assert.False(Store.HasReceipt);
+        if (installs == 1) Assert.Contains(new WinGetComponentProgress(true, 1, Downloading: true), progress);
+    }
+
+    private sealed class Responder(Func<HttpRequestMessage, HttpResponseMessage> respond) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token) =>
+            Task.FromResult(respond(request));
     }
 
     [Theory]
@@ -362,9 +440,10 @@ public sealed partial class WinGetComponentMaintenanceTests(Xunit.Abstractions.I
 
     private WinGetComponentMaintenance Create(Func<CancellationToken, Task<WinGetAvailability>> detect,
         Func<bool, Action<string>?, WinGetProcessControl, CancellationToken, Task<ProcessRunResult>>? change = null,
-        Func<bool, bool>? policy = null, Func<bool>? desktop = null, TimeSpan? timeout = null) =>
+        Func<bool, bool>? policy = null, Func<bool>? desktop = null, TimeSpan? timeout = null,
+        AppInstallerPackage? package = null) =>
         new(Store, detect, change ?? ((_, _, _, _) => throw new InvalidOperationException("Unexpected change")),
-            policy ?? (_ => false), desktop ?? (() => true), _clock, () => _uptime, timeout);
+            policy ?? (_ => false), desktop ?? (() => true), _clock, () => _uptime, timeout, package);
 
     private static Task<WinGetAvailability> OldClient(CancellationToken _) => Task.FromResult(Available("v1.10.390"));
 
