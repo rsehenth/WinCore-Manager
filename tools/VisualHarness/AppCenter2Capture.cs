@@ -108,6 +108,8 @@ internal static partial class Program
 
     private sealed class VisualAppCatalog : IAppWinGet, IAppCatalogSource
     {
+        internal static string? Unavailable { get; set; }
+        public Task<string?> CheckAppInstallationAsync(CancellationToken token) => Task.FromResult(Unavailable);
         private static readonly (string Id, string Name, string? Version, string? Publisher)[] Packages =
         [
             ("Rufus.Rufus", "Rufus", "4.16", "pbatard"),

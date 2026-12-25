@@ -76,6 +76,32 @@ public partial class WinGetOperationTests : IDisposable
         Assert.Null(vm.PendingPackageChangeHint);
     });
 
+    [Theory]
+    [InlineData("v1.30.320", false, true)]
+    [InlineData("v1.30.320", true, false)]   // the client is still running: Windows may still be installing
+    [InlineData(null, false, false)]         // WinGet does not answer: the person decides
+    public Task Receipt_of_WinGet_itself_is_released_only_when_its_client_ended_and_it_works(string? version, bool running,
+        bool released) => WpfTestThread.Run(async () =>
+    {
+        var settings = new TestSettings();
+        var store = WinGetOperationTests.ReviewStore(settings, () => WinGetOperationTests.BootBefore);
+        var history = new FakeHistoryService();
+        using var current = Process.GetCurrentProcess();
+        using (var receipt = store.BeginExternal(PackageChangeKind.AppInstall, WinGetComponentCommands.Target))
+        {
+            receipt.RememberRoot(running ? new((uint)current.Id, current.StartTime.ToUniversalTime().ToFileTimeUtc()) : new(4_000_003, 1));
+            receipt.RecordOutcome(new ProcessRunResult { Interrupted = true, HasExitCode = false });
+        }
+        var service = new WinGetOperationFixture(1) { Availability = new() { IsInstalled = version is not null, Version = version } };
+        var vm = new UpdatesViewModel(service, history, settings, store);
+
+        await vm.RecheckInterruptionAsync();
+
+        Assert.Equal(!released, store.HasReceipt);
+        Assert.Equal(!released, vm.BlocksPackageChanges);
+        Assert.Equal(released ? 1 : 0, history.Records.Count);
+    });
+
     [Fact]
     public Task Recibo_de_winget_nao_e_liberado_automaticamente() => WpfTestThread.Run(async () =>
     {

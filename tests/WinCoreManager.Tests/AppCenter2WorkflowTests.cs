@@ -545,8 +545,58 @@ public sealed partial class AppCenter2WorkflowTests : IDisposable
         private static ProcessRunResult NoResults() => new() { ExitCode = unchecked((int)0x8A150014) };
     }
 
+    [Fact]
+    public Task App_Center_prepares_WinGet_with_the_service_of_the_updates_page() => WpfTestThread.Run(async () =>
+    {
+        var winget = new SearchSim { Unavailable = "WinGetUnavailable" };
+        var calls = 0;
+        var finish = new TaskCompletionSource<WinGetComponentOutcome>();
+        Action<WinGetComponentProgress>? report = null;
+        Task<WinGetAvailability> Detect(CancellationToken token) => Task.FromResult(winget.Unavailable is null
+            ? new WinGetAvailability { IsInstalled = true, Version = "v1.30.320" } : new WinGetAvailability());
+        var preparer = new WinGetPreparer(new WinGetInterruptionStore(Path.Combine(_root, "receipts")), Detect, (progress, token) =>
+        {
+            calls++;
+            report = progress;
+            return finish.Task.WaitAsync(token);
+        });
+        var model = new EssentialsViewModel(new EssentialNavigation(_ => false), new EssentialInstallationService(),
+            new AppCenter(winget, new TestHistory()), new AppKitStore(new FunctionalStateStore(_root)),
+            new AppCenterIcons(new FunctionalStateStore(Path.Combine(_root, "icons")))) { WinGetPreparer = preparer };
+        var hub = model.AppHub!;
+
+        // Both pages ask at once and the other one insists: a single attempt answers them.
+        var open = model.OpenAppCenterCommand.ExecuteAsync(null);
+        Assert.True(hub.IsLoading);
+        WinGetComponentProgress? seen = null;
+        var other = preparer.EnsureAsync(step => seen = step, CancellationToken.None, retry: true);
+        Assert.NotNull(seen);
+        report!(new(true, .42, Downloading: true));
+        await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+        Assert.Equal(42, hub.CheckProgressValue);
+        Assert.False(hub.CheckProgressIndeterminate);
+        hub.CancelRefreshCommand.Execute(null);
+        await Task.WhenAll(open, other).WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Equal(1, calls);
+        Assert.False(hub.IsLoading);
+        Assert.NotNull(hub.Error);
+        Assert.Equal(WinGetComponentOutcome.Cancelled, model.WinGetProblem);
+
+        // Another visit waits for the interval; the person does not.
+        await model.OpenAppCenterCommand.ExecuteAsync(null);
+        Assert.Equal(1, calls);
+        winget.Unavailable = null;
+        finish.SetResult(WinGetComponentOutcome.Registered);
+        await model.RetryWinGetAsync().WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Equal(2, calls);
+        Assert.Null(hub.Error);
+        Assert.Null(model.InstallationAvailabilityReason);
+    });
+
     private sealed class SearchSim : IAppWinGet, IAppCatalogSource
     {
+        public string? Unavailable { get; set; }
+        public Task<string?> CheckAppInstallationAsync(CancellationToken token) => Task.FromResult(Unavailable);
         public TaskCompletionSource Entered { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public TaskCompletionSource Cancelled { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public async Task<AppCatalogResult> QueryAsync(AppCatalogQuery query, CancellationToken token)

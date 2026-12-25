@@ -624,14 +624,15 @@ public class WinGetRecovery12M2Tests
                 receipt.MarkAppInstallLaunchPending(WinGetComponentCommands.Target);
                 receipt.RecordOutcome(new ProcessRunResult { Interrupted = true, HasExitCode = false });
             }
-            var service = new WinGetOperationFixture(1) { Availability = new() { IsInstalled = true, Version = "v1.12.470" } };
+            // Too old to be used safely: a WinGet that works would release the receipt on its own.
+            var service = new WinGetOperationFixture(1) { Availability = new() { IsInstalled = true, Version = "v1.11.400" } };
             var history = new RecoveryHistory();
             var vm = new UpdatesViewModel(service, history, settings, store) { ConfirmInterruptionReview = (_, _) => true };
 
             boot = WinGetOperationTests.BootAfter;
             await vm.RecheckInterruptionAsync();
             Assert.True(vm.ShowInterruptionReview && store.HasReceipt);
-            Assert.Contains("v1.12.470", vm.InterruptionDetails);
+            Assert.Contains("v1.11.400", vm.InterruptionDetails);
             await vm.ReviewInterruptionCommand.ExecuteAsync(null);
             Assert.False(store.HasReceipt);
             Assert.Equal(HistoryStatus.Interrupted, Assert.Single(history.Records).Status);

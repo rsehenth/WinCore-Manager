@@ -232,6 +232,17 @@ public partial class UpdatesViewModel
             }
             if (!await CheckReceiptAsync(receipt)) return;
 
+            // WinGet itself, not an app: its client ended, nothing is still installing and it answers with a supported version.
+            // There is no result left for the person to judge, so the other package changes must not stay blocked.
+            if (!dismissWarning && receipt is { Kind: PackageChangeKind.AppInstall, Target: WinGetComponentCommands.Target, IsUnreadable: false } &&
+                WinGetService.SupportsSupervision(new() { IsInstalled = inventory.Version is not null, Version = inventory.Version }))
+            {
+                if (!await RecordRecoveryDecisionAsync(receipt, boot, inventory, dismissed: false, automatic: true)) return;
+                await ClearReviewedReceiptAsync(receipt, "UpdateOperation.RecoveryComponentReleased");
+                AppendLog(InterruptionNote);
+                return;
+            }
+
             var verified = (!dismissWarning || !survivors) && MatchesInstallation(receipt.Kind, inventory) &&
                 receipt.Outcome is { RootExited: true, ExitCode: 0, Interrupted: false, CancellationConfirmed: false, RestartRequired: false } outcome &&
                 (receipt.Kind != PackageChangeKind.WinGet || outcome.InventoryChangeVerified) &&

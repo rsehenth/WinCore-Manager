@@ -4565,6 +4565,7 @@ Finalización de la operación: {6}</value>
   <data name="UpdateOperation.DismissSuppressedWhileActive" xml:space="preserve">
     <value>Advertencia oculta. El proceso registrado sigue ejecutándose: las acciones que entran en conflicto con él permanecen bloqueadas y el bloqueo se libera automáticamente cuando el proceso finaliza.</value>
   </data>
+  <data name="UpdateOperation.RecoveryComponentReleased" xml:space="preserve"><value>WinGet terminó la operación y funciona. El bloqueo se liberó automáticamente.</value></data>
   <data name="UpdateOperation.RecoveryMaintenanceReleased" xml:space="preserve">
     <value>El proceso de mantenimiento registrado ya no está activo. Bloqueo liberado automáticamente.</value>
   </data>

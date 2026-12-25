@@ -202,7 +202,7 @@
                             <Border Style="{StaticResource DangerBanner}" Margin="0,0,0,10"
                                     Visibility="{Binding Error, Converter={StaticResource HasText}}">
                                 <DockPanel>
-                                    <Button DockPanel.Dock="Right" Content="{loc:Loc Common.Retry}" Command="{Binding RefreshCommand}"
+                                    <Button DockPanel.Dock="Right" Content="{loc:Loc Common.Retry}" Command="{Binding RetryCommand}"
                                             Margin="10,0,0,0" />
                                     <TextBlock Text="{Binding Error}" TextWrapping="Wrap" VerticalAlignment="Center"
                                                AutomationProperties.LiveSetting="Assertive" />

@@ -34,6 +34,15 @@ public partial class EssentialsViewModel : IModuleActivitySource
     private DateTimeOffset _iconInventoryReadAt;
     internal TryReserveOperation? TryReservePackageChange { get; set; }
     internal WindowsServicingGate? ServicingGate { get; set; }
+    internal WinGetPreparer? WinGetPreparer { get; set; }
+    private CancellationTokenSource? _winGetCancellation;
+    private bool _retryWinGet;
+    private WinGetComponentProgress? _winGetStep;
+    private WinGetComponentOutcome? _winGetProblem;
+
+    /// <summary>Step of the automatic preparation of WinGet; null while it is not running.</summary>
+    internal WinGetComponentProgress? WinGetStep { get => _winGetStep; private set => SetProperty(ref _winGetStep, value); }
+    internal WinGetComponentOutcome? WinGetProblem { get => _winGetProblem; private set => SetProperty(ref _winGetProblem, value); }
     private IReadOnlyDictionary<string, EssentialDetection> _catalogStates = new Dictionary<string, EssentialDetection>();
     internal Func<bool>? AppChangesBlocked { get; set; }
     internal Func<bool>? HasPackageRecovery { get; set; }
@@ -169,18 +178,69 @@ public partial class EssentialsViewModel : IModuleActivitySource
 
     private async Task LoadAppCenterContextAsync(long generation, CancellationToken token)
     {
-        if (_appCenter is null || _kits is null) return;
-        var reason = await _appCenter.CheckInstallationAsync(token);
-        token.ThrowIfCancellationRequested();
-        if (generation != _checkGeneration) return;
-        InstallationAvailabilityReason = reason;
-        AppCenterAvailabilityChecked = true;
-        var history = await _appCenter.HistoryAsync();
-        var kits = await Task.Run(_kits.Read, token);
-        token.ThrowIfCancellationRequested();
-        if (generation != _checkGeneration) return;
-        AppInstallationHistory = history;
-        AppKits = kits;
+        if (_appCenter is not { } center || _kits is not { } store) return;
+        // Installing WinGet can take minutes; history and kits do not wait for it.
+        await Task.WhenAll(ReadAvailabilityAsync(), ReadHistoryAndKitsAsync());
+
+        async Task ReadAvailabilityAsync()
+        {
+            if (WinGetPreparer is { } preparer) await PrepareWinGetAsync(preparer, token);
+            var reason = await center.CheckInstallationAsync(token);
+            token.ThrowIfCancellationRequested();
+            if (generation != _checkGeneration) return;
+            InstallationAvailabilityReason = reason;
+            AppCenterAvailabilityChecked = true;
+        }
+
+        async Task ReadHistoryAndKitsAsync()
+        {
+            var history = await center.HistoryAsync();
+            var kits = await Task.Run(store.Read, token);
+            token.ThrowIfCancellationRequested();
+            if (generation != _checkGeneration) return;
+            AppInstallationHistory = history;
+            AppKits = kits;
+        }
+    }
+
+    private async Task PrepareWinGetAsync(WinGetPreparer preparer, CancellationToken token)
+    {
+        var retry = _retryWinGet;
+        _retryWinGet = false;
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(token);
+        _winGetCancellation = cancellation;
+        var attempted = false;
+        try
+        {
+            WinGetProblem = preparer.ProblemFor(await preparer.EnsureAsync(step =>
+            {
+                attempted = true;
+                WinGetStep = step;
+            }, cancellation.Token, retry));
+        }
+        catch (OperationCanceledException) when (!token.IsCancellationRequested)
+        {
+            // Only the preparation was canceled; the page goes on with the WinGet that Windows has.
+            WinGetProblem = preparer.ProblemFor(null);
+        }
+        finally
+        {
+            _winGetCancellation = null;
+            WinGetStep = null;
+        }
+        if (attempted) AppHub?.RefreshSearchInventory();
+    }
+
+    internal void CancelWinGetPreparation() => _winGetCancellation?.Cancel();
+
+    /// <summary>The next check tries again at once instead of waiting for the interval.</summary>
+    internal void RequestWinGetRetry() => _retryWinGet = InstallationAvailabilityReason is not null;
+
+    internal async Task RetryWinGetAsync()
+    {
+        if (OpenAppCenterCommand.IsRunning || RefreshAppCenterCommand.IsRunning) return;
+        _retryWinGet = true;
+        await OpenAppCenterCommand.ExecuteAsync(null);
     }
 
     [RelayCommand(IncludeCancelCommand = true)]

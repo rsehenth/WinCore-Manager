@@ -30,6 +30,8 @@ public sealed partial class AppHubPresentation : FunctionalPresentation
                 case nameof(model.AppCenterChecked):
                 case nameof(model.AppCenterAvailabilityChecked):
                 case nameof(model.InstallationAvailabilityReason):
+                case nameof(model.WinGetStep):
+                case nameof(model.WinGetProblem):
                     UpdateAvailability();
                     break;
                 case nameof(model.AppCenterCheckStage):
@@ -109,12 +111,14 @@ public sealed partial class AppHubPresentation : FunctionalPresentation
 
     public string Subtitle => F("Functional.AppCatalog", _cards.Count);
     public bool HasSelection => _model.SelectedAppIds.Count > 0;
-    public bool IsLoading => _model.RefreshAppCenterCommand.IsRunning;
+    public bool IsLoading => _model.RefreshAppCenterCommand.IsRunning || _model.WinGetStep is not null;
     public bool ShowCheckPanel => IsLoading || ShowCheckSummary;
     public bool ShowCheckProgress => IsLoading;
     public bool ShowCheckSummary => !IsLoading && _model.AppCenterCheckStage is
         AppCenterCheckStage.Completed or AppCenterCheckStage.Partial or AppCenterCheckStage.Cancelled;
-    public string CheckPhaseText => _model.AppCenterCheckStage switch
+    public string CheckPhaseText => _model.WinGetStep is { } step
+        ? step.Fraction is { } done ? F(WinGetPreparer.StepKey(step) + "Percent", WinGetPreparer.Percent(done)) : L(WinGetPreparer.StepKey(step))
+        : _model.AppCenterCheckStage switch
     {
         AppCenterCheckStage.Availability => L("AppHub.CheckPhaseAvailability"),
         AppCenterCheckStage.Icons => L("AppHub.CheckPhaseIcons"),
@@ -122,16 +126,16 @@ public sealed partial class AppHubPresentation : FunctionalPresentation
         AppCenterCheckStage.Catalog => L("AppHub.CheckPhaseApps"),
         _ => "",
     };
-    public bool CheckProgressIndeterminate => _model.AppCenterCheckStage is not AppCenterCheckStage.Catalog ||
-        _model.AppCenterCheckTotal <= 0;
-    public double CheckProgressValue => _model.AppCenterCheckTotal > 0
+    public bool CheckProgressIndeterminate => _model.WinGetStep is { } step ? step.Fraction is null
+        : _model.AppCenterCheckStage is not AppCenterCheckStage.Catalog || _model.AppCenterCheckTotal <= 0;
+    public double CheckProgressValue => _model.WinGetStep is { } step ? 100 * (step.Fraction ?? 0) : _model.AppCenterCheckTotal > 0
         ? 100d * _model.AppCenterCheckCompleted / _model.AppCenterCheckTotal : 0;
-    public string CheckPercentText => IsLoading && !CheckProgressIndeterminate ? $"{CheckProgressValue:0}%" : "";
-    public string CheckCountText => _model.AppCenterCheckTotal > 0
+    public string CheckPercentText => _model.WinGetStep is null && IsLoading && !CheckProgressIndeterminate ? $"{CheckProgressValue:0}%" : "";
+    public string CheckCountText => _model.WinGetStep is null && _model.AppCenterCheckTotal > 0
         ? F("AppHub.CheckCount", _model.AppCenterCheckCompleted, _model.AppCenterCheckTotal) : "";
     public string CheckCurrentText => IsLoading && !string.IsNullOrWhiteSpace(_model.AppCenterCheckCurrent)
         ? F("AppHub.CheckCurrent", _model.AppCenterCheckCurrent) : "";
-    public string CheckElapsedText => IsLoading
+    public string CheckElapsedText => _model.RefreshAppCenterCommand.IsRunning
         ? F("AppHub.CheckElapsed", Clock(_model.AppCenterCheckElapsedSeconds)) : "";
     public string CheckSummaryTitle => _model.AppCenterCheckStage switch
     {
@@ -154,7 +158,8 @@ public sealed partial class AppHubPresentation : FunctionalPresentation
     public string? InstallationHint => HasSelection && !HasInstallableSelection ? L("Functional.SelectionAlreadyInstalled") : null;
     private bool HasInstallableSelection => Selected.Any(card => !card.Installed);
     public string? Error => _model.AppCenterError is { } error ? L($"Functional.AppError.{error}")
-        : _model.InstallationAvailabilityReason is { } availability ? L($"Functional.AppError.{availability}")
+        : _model.InstallationAvailabilityReason is { } availability
+            ? L(_model.WinGetProblem is { } problem ? WinGetPreparer.ProblemKey(problem) : $"Functional.AppError.{availability}")
         : _model.OpenFailed ? L("Essentials.OpenFailed") : Blocked ? L("Functional.AppBlocked") : null;
     public string? QueueMessage => _model.AppCenterError is not null ? Error
         : _model.IsValidatingApps ? L("AppHub.ValidatingApps")
@@ -186,8 +191,21 @@ public sealed partial class AppHubPresentation : FunctionalPresentation
     private bool CanRefresh() => !IsInstalling && !IsLoading;
     private bool CanEdit() => !IsInstalling;
     private bool CanSaveKit() => CanEdit() && HasSelection && !string.IsNullOrWhiteSpace(KitName);
-    public ICommand CancelRefreshCommand => _model.RefreshAppCenterCancelCommand;
     public ICommand CancelAllCommand => _model.InstallSelectedAppsCancelCommand;
+
+    [RelayCommand]
+    private void CancelRefresh()
+    {
+        _model.RefreshAppCenterCancelCommand.Execute(null);
+        _model.CancelWinGetPreparation();
+    }
+
+    [RelayCommand(CanExecute = nameof(CanRefresh))]
+    private Task RetryAsync()
+    {
+        _model.RequestWinGetRetry();
+        return RefreshAsync();
+    }
 
     [RelayCommand(CanExecute = nameof(CanRefresh))]
     private async Task RefreshAsync()
@@ -334,6 +352,7 @@ public sealed partial class AppHubPresentation : FunctionalPresentation
             OnPropertyChanged(property);
         NotifyCheck();
         RefreshCommand.NotifyCanExecuteChanged();
+        RetryCommand.NotifyCanExecuteChanged();
         InstallCommand.NotifyCanExecuteChanged();
         ClearSelectionCommand.NotifyCanExecuteChanged();
         RemoveCommand.NotifyCanExecuteChanged();

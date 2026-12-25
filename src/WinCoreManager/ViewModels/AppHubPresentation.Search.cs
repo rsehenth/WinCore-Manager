@@ -93,7 +93,11 @@ public sealed partial class AppHubPresentation
     }
 
     [RelayCommand]
-    private Task RetrySearchAsync() => SearchTask = ScheduleSearchAsync(immediate: true, refresh: true);
+    private async Task RetrySearchAsync()
+    {
+        if (_searchResult?.State == AppCatalogState.WinGetUnavailable) await _model.RetryWinGetAsync();
+        await (SearchTask = ScheduleSearchAsync(immediate: true, refresh: true));
+    }
 
     private async Task ScheduleSearchAsync(bool immediate = false, bool refresh = false)
     {

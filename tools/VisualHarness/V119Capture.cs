@@ -82,7 +82,8 @@ internal static partial class Program
         var updates = vm.Updates;
         var finish = new TaskCompletionSource<WinGetComponentOutcome>();
         Action<WinGetComponentProgress>? report = null;
-        updates.PrepareWinGet = (progress, _) => { report = progress; return finish.Task; };
+        updates.Preparer = new(new WinGetInterruptionStore(Directory.CreateTempSubdirectory("wincore-v119-").FullName),
+            _ => Task.FromResult(new WinGetAvailability { IsInstalled = true }), (progress, _) => { report = progress; return finish.Task; });
         Go(updates);
         await ShotAsync("10-winget-verificando");
         // Preparation is automatic: no dialog may open, in any language.
@@ -101,6 +102,26 @@ internal static partial class Program
         await ShotAsync("12-winget-atualizando");
         finish.SetResult(WinGetComponentOutcome.RegistrationUnavailable);
         await ShotAsync("13-winget-falha-e-nova-tentativa");
+
+        // The same preparation in App Center
+        finish = new();
+        VisualAppCatalog.Unavailable = "WinGetUnavailable";
+        vm.Essentials.WinGetPreparer = new(new WinGetInterruptionStore(Directory.CreateTempSubdirectory("wincore-v119-").FullName),
+            _ => Task.FromResult(new WinGetAvailability()), (progress, _) => { report = progress; return finish.Task; });
+        Go(vm.Essentials);
+        await ShotAsync("14-central-verificando");
+        report!(new(true, .42, Downloading: true));
+        foreach (var language in contrast ? ["pt-BR"] : new[] { "en-US", "es-ES", "pt-BR" })
+        {
+            loc.Apply(language == "pt-BR" ? LocalizationService.Portuguese : language);
+            await ShotAsync($"14-central-baixando-{language}");
+        }
+        finish.SetResult(WinGetComponentOutcome.TimedOut);
+        await ShotAsync("15-central-falha-e-nova-tentativa");
+        if (window.OwnedWindows.OfType<LocalizedDialog>().Any()) throw new InvalidOperationException("Unexpected dialog in App Center.");
+        VisualAppCatalog.Unavailable = null;
+        vm.Essentials.WinGetPreparer = null;
+        Go(updates);
 
         // Ignored offer and hidden list
         foreach (var theme in contrast ? ["contraste"] : new[] { "Light", "FullBlack", "FullWhite", "Dark" })

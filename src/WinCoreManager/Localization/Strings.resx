@@ -4049,6 +4049,7 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="UpdateOperation.RecoveryCheckingInventory" xml:space="preserve"><value>Reconsultando o inventário WinGet…</value></data>
   <data name="UpdateOperation.RecoveryDismissBlocked" xml:space="preserve"><value>O aviso foi mantido.</value></data>
   <data name="UpdateOperation.DismissSuppressedWhileActive" xml:space="preserve"><value>Aviso ocultado. O processo registrado ainda está ativo: as ações que conflitam com ele seguem bloqueadas e o bloqueio será liberado automaticamente quando o processo encerrar.</value></data>
+  <data name="UpdateOperation.RecoveryComponentReleased" xml:space="preserve"><value>O WinGet encerrou a operação e está funcionando. O bloqueio foi liberado automaticamente.</value></data>
   <data name="UpdateOperation.RecoveryMaintenanceReleased" xml:space="preserve"><value>Processo de manutenção registrado não está mais ativo. Bloqueio liberado automaticamente.</value></data>
   <data name="UpdateOperation.AutoReleaseRecord" xml:space="preserve"><value>O aplicativo verificou que o processo registrado nesta operação de manutenção não está mais ativo e liberou o bloqueio automaticamente, sem intervenção.</value></data>
   <data name="UpdateOperation.RecoveryReviewDeclined" xml:space="preserve"><value>Revisão cancelada. A operação continua pendente.</value></data>

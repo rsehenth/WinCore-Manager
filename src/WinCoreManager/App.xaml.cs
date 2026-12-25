@@ -299,6 +299,8 @@ public partial class App : Application
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WinCoreManager"),
             () => WinGetInterruptionStore.ReadWindowsBoot(sp.GetRequiredService<IHardwareWmi>())));
         services.AddSingleton<IWinGetService>(sp => new WinGetService(sp.GetRequiredService<WinGetInterruptionStore>()));
+        services.AddSingleton<WinGetPreparer>(sp => sp.GetRequiredService<IWinGetService>() is WinGetService winGet
+            ? WinGetPreparer.ForWindows(winGet, sp.GetRequiredService<WinGetInterruptionStore>()) : null!);
         services.AddSingleton<MaintenanceService>();
 
         services.AddSingleton<IUninstallRegistryView, WindowsUninstallRegistryView>();
@@ -502,6 +504,7 @@ public partial class App : Application
                     new AppKitStore(new FunctionalStateStore(Path.Combine(sp.GetRequiredService<ISettingsService>().DataDirectory, "AppKits"))),
                     AppCenterIcons.CreateOnline(new FunctionalStateStore(Path.Combine(sp.GetRequiredService<ISettingsService>().DataDirectory, "AppIconCache"))),
                     sp.GetRequiredService<IProgramInventoryService>(), sp.GetRequiredService<ISoundService>())
+                    { WinGetPreparer = sp.GetService<WinGetPreparer>() }
                 : new EssentialsViewModel(navigation, detection);
         });
         services.AddSingleton(sp => new UpdatesViewModel(sp.GetRequiredService<IWinGetService>(),
@@ -510,17 +513,7 @@ public partial class App : Application
             {
                 ReviewBatch = UpdatesViewModel.ShowBatchReview,
                 OpenWeb = sp.GetRequiredService<IExternalNavigation>().OpenWeb,
-                PrepareWinGet = sp.GetRequiredService<IWinGetService>() is WinGetService winGet
-                    ? async (report, token) =>
-                    {
-                        var maintenance = WinGetComponentMaintenance.ForWindows(winGet, sp.GetRequiredService<WinGetInterruptionStore>(),
-                            WinGetComponentMaintenance.PreparationLimit);
-                        var outcome = await Task.Run(() => maintenance.RunAsync(report, token, checkForUpdate: true), CancellationToken.None);
-                        winGet.ComponentLimitationKey = WinGetComponentMaintenance.LimitationKey(outcome);
-                        System.Diagnostics.Trace.TraceInformation("WinGet preparation: {0}", outcome);
-                        return outcome;
-                    }
-                    : null,
+                Preparer = sp.GetService<WinGetPreparer>(),
             });
         services.AddSingleton<MaintenanceViewModel>();
         services.AddSingleton<HistoryViewModel>();

@@ -4049,6 +4049,7 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="UpdateOperation.RecoveryCheckingInventory" xml:space="preserve"><value>Checking WinGet inventory again…</value></data>
   <data name="UpdateOperation.RecoveryDismissBlocked" xml:space="preserve"><value>The warning is still in place.</value></data>
   <data name="UpdateOperation.DismissSuppressedWhileActive" xml:space="preserve"><value>Warning hidden. The recorded process is still running: actions that conflict with it remain blocked, and the lock is released automatically once the process exits.</value></data>
+  <data name="UpdateOperation.RecoveryComponentReleased" xml:space="preserve"><value>WinGet ended the operation and is working. The lock was released automatically.</value></data>
   <data name="UpdateOperation.RecoveryMaintenanceReleased" xml:space="preserve"><value>The recorded maintenance process is no longer active. Lock released automatically.</value></data>
   <data name="UpdateOperation.AutoReleaseRecord" xml:space="preserve"><value>The app verified that the process recorded for this maintenance operation is no longer active and released the lock automatically, without intervention.</value></data>
   <data name="UpdateOperation.RecoveryReviewDeclined" xml:space="preserve"><value>Review canceled. The operation is still pending.</value></data>

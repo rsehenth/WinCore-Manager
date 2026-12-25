@@ -201,20 +201,22 @@ public partial class UpdatesViewModel : ViewModelBase
     [RelayCommand]
     private async Task LoadAsync()
     {
-        if (_initialized)
+        var again = _initialized;
+        // Without a WinGet that works, each visit looks again; the preparation decides whether it may try.
+        if (again && (!_winGetMissing || !CanRefresh()))
         {
             return;
         }
 
         _initialized = true;
-        await DetectAndScanAsync(prepare: PreparationIsDue()).ConfigureAwait(true);
+        await DetectAndScanAsync(preserveSelection: again, prepare: true).ConfigureAwait(true);
         if (HasInterruptedUpdate) await RecheckInterruptionAsync();
     }
 
     [RelayCommand(CanExecute = nameof(CanRefresh))]
     private async Task RefreshAsync()
     {
-        if (CanRefresh()) await DetectAndScanAsync(preserveSelection: true, notify: true, prepare: PreparationIsDue()).ConfigureAwait(true);
+        if (CanRefresh()) await DetectAndScanAsync(preserveSelection: true, notify: true, prepare: true).ConfigureAwait(true);
     }
 
     private bool CanRefresh() => RefreshDisabledReason is null;
@@ -631,7 +633,8 @@ public partial class UpdatesViewModel : ViewModelBase
         }
     }
 
-    private async Task<bool> DetectAndScanAsync(bool preserveSelection = false, bool notify = false, bool prepare = false)
+    private async Task<bool> DetectAndScanAsync(bool preserveSelection = false, bool notify = false, bool prepare = false,
+        bool retry = false)
     {
         if (IsScanning || IsUpdating || (IsCheckingInterruption && !preserveSelection))
         {
@@ -660,20 +663,10 @@ public partial class UpdatesViewModel : ViewModelBase
 
         try
         {
-            var availability = prepare ? await PrepareAndDetectAsync() : await _winGet.DetectAsync(ct).ConfigureAwait(true);
-            // WinGet was removed after a recent check that found it.
-            if (!prepare && !availability.IsInstalled && _lastPreparation is { Completed: true }) availability = await PrepareAndDetectAsync();
+            var availability = prepare && _preparer is { } preparer ? await PrepareAndDetectAsync(preparer, retry, ct)
+                : await _winGet.DetectAsync(ct).ConfigureAwait(true);
             ct.ThrowIfCancellationRequested();
             ShowPreparationResult(availability);
-
-            async Task<WinGetAvailability> PrepareAndDetectAsync()
-            {
-                await PrepareWinGetAsync(ct);
-                if (ct.IsCancellationRequested) ShowPreparationResult(_winGet.LastDetection);
-                ct.ThrowIfCancellationRequested();
-                StatusText = CurrentOperation = ScanProgress = L("WinGetPrep.Preparing");
-                return await _winGet.DetectAsync(ct).ConfigureAwait(true);
-            }
 
             var limitation = _winGet is WinGetService { ComponentLimitationKey: { } key } &&
                 !WinGetService.SupportsSupervision(availability) ? LocalizationService.Source($"Functional.AppError.{key}") : null;

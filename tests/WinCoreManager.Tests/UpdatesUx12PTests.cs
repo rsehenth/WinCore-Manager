@@ -209,8 +209,8 @@ public class UpdatesUx12PTests
         Func<CancellationToken, Task<WinGetComponentOutcome>> prepare = _ => Task.FromResult(WinGetComponentOutcome.Offline);
         async Task<UpdatesViewModel> VisitAsync()
         {
-            var vm = lab.Create(new RecoveryWinGet { Packages = [App(1)] });
-            vm.PrepareWinGet = (_, token) => { calls++; return prepare(token); };
+            var vm = lab.Create(new RecoveryWinGet { Packages = [App(1)] },
+                prepare: token => { calls++; return prepare(token); });
             await vm.LoadCommand.ExecuteAsync(null);
             Assert.Single(vm.Rows);
             return vm;
@@ -242,28 +242,38 @@ public class UpdatesUx12PTests
 
     [Theory]
     [InlineData((int)WinGetComponentOutcome.Current, null, true, 1)]   // record of a version without the date
-    [InlineData((int)WinGetComponentOutcome.Current, 25, true, 1)]
-    [InlineData((int)WinGetComponentOutcome.Current, 1, true, 0)]
-    [InlineData((int)WinGetComponentOutcome.Failed, 1, true, 0)]
-    [InlineData((int)WinGetComponentOutcome.Current, 1, false, 1)]     // removed after the check
-    public Task Working_WinGet_is_checked_once_a_day_and_its_own_failure_never_blocks_the_scan(int outcome, int? hoursAgo,
+    [InlineData((int)WinGetComponentOutcome.Current, 25 * 60, true, 1)]
+    [InlineData((int)WinGetComponentOutcome.Current, 23 * 60, true, 0)]
+    [InlineData((int)WinGetComponentOutcome.Failed, 23 * 60, true, 0)]
+    [InlineData((int)WinGetComponentOutcome.Current, 6, false, 1)]     // removed after the check
+    [InlineData((int)WinGetComponentOutcome.Failed, 6, false, 1)]
+    [InlineData((int)WinGetComponentOutcome.Failed, 4, false, 0)]
+    [InlineData((int)WinGetComponentOutcome.Offline, 1, false, 1)]
+    public Task Working_WinGet_is_checked_once_a_day_and_a_missing_one_every_five_minutes(int outcome, int? minutesAgo,
         bool installed, int expectedCalls) => WpfTestThread.Run(async () =>
     {
         using var lab = new SettingsFixture();
         var working = new WinGetAvailability { IsInstalled = true, Version = "v1.29.0", ExecutablePath = "winget.exe" };
         var winget = new RecoveryWinGet { Packages = [App(1)], Availability = installed ? working : new() };
         lab.Preparation.WritePreparation(new((WinGetComponentOutcome)outcome,
-            AtUtc: hoursAgo is { } hours ? DateTimeOffset.UtcNow.AddHours(-hours) : null));
+            AtUtc: minutesAgo is { } minutes ? DateTimeOffset.UtcNow.AddMinutes(-minutes) : null));
         var calls = 0;
-        var vm = lab.Create(winget);
-        vm.PrepareWinGet = (_, _) =>
+        var vm = lab.Create(winget, prepare: _ =>
         {
             calls++;
             winget.Availability = working;
             return Task.FromResult(installed ? WinGetComponentOutcome.SourceUnavailable : WinGetComponentOutcome.Registered);
-        };
+        });
         await vm.LoadCommand.ExecuteAsync(null);
         Assert.Equal(expectedCalls, calls);
+        var works = installed || expectedCalls > 0;
+        Assert.Equal(works ? 1 : 0, vm.Rows.Count);
+        Assert.Equal(!works, vm.ShowPreparationNotice);
+
+        // The interval never holds back an explicit request, and one more visit repeats nothing.
+        await vm.RetryPreparationCommand.ExecuteAsync(null);
+        await vm.LoadCommand.ExecuteAsync(null);
+        Assert.Equal(expectedCalls + 1, calls);
         Assert.Single(vm.Rows);
         Assert.False(vm.ShowPreparationNotice);
     });
@@ -274,13 +284,11 @@ public class UpdatesUx12PTests
         using var lab = new SettingsFixture();
         UpdatesViewModel Open()
         {
-            var created = lab.Create(new RecoveryWinGet { Packages = [App(1)] });
-            created.PrepareWinGet = async (_, token) =>
+            return lab.Create(new RecoveryWinGet { Packages = [App(1)] }, prepare: async token =>
             {
                 await Task.Delay(Timeout.Infinite, token);
                 return WinGetComponentOutcome.Current;
-            };
-            return created;
+            });
         }
 
         var vm = Open();
@@ -649,11 +657,16 @@ public class UpdatesUx12PTests
         public string SettingsPath => Path.Combine(_root, "local", "settings.json");
         public SettingsService Open() => new(Path.Combine(_root, "portable"), Path.Combine(_root, "local"));
         public WinGetComponentState Preparation => new(new WinGetInterruptionStore(Path.Combine(_root, "receipts")).ComponentStatePath);
-        public UpdatesViewModel Create(FixtureWinGet source, SettingsService? settings = null)
+        public UpdatesViewModel Create(FixtureWinGet source, SettingsService? settings = null,
+            Func<CancellationToken, Task<WinGetComponentOutcome>>? prepare = null)
         {
             settings ??= Open();
             // The folder of a new profile does not exist yet.
-            return new(source, new FakeHistoryService(), settings, new WinGetInterruptionStore(Path.Combine(_root, "receipts")));
+            var store = new WinGetInterruptionStore(Path.Combine(_root, "receipts"));
+            return new(source, new FakeHistoryService(), settings, store)
+            {
+                Preparer = prepare is null ? null : new(store, source.DetectAsync, (_, token) => prepare(token)),
+            };
         }
         public void Dispose()
         {
