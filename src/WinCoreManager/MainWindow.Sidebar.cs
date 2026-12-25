@@ -1,6 +1,8 @@
 using System.Windows;
+using System.Windows.Media;
 using System.Windows.Media.Animation;
 using WinCoreManager.Helpers;
+using WinCoreManager.Services;
 using WinCoreManager.ViewModels;
 
 namespace WinCoreManager;
@@ -38,6 +40,19 @@ public partial class MainWindow
     {
         if (!_sidebarAnimating) SetValue(SidebarWidthProperty, SidebarTargetWidth(size.Width));
         SidebarArt.Visibility = size.Height < 940 || Sidebar.GetIsCollapsed(SidebarPanel) ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    /// <summary>Grows the first window until the whole menu fits, never beyond the work area of the monitor it opened on.</summary>
+    private void FitInitialSize()
+    {
+        if (WindowState != WindowState.Normal || WindowPlacement.WorkArea(this) is not { } area) return;
+        var dpi = VisualTreeHelper.GetDpi(this);
+        var (width, height) = (area.Width / dpi.DpiScaleX, area.Height / dpi.DpiScaleY);
+        MinWidth = Math.Min(MinWidth, width);
+        MinHeight = Math.Min(MinHeight, height);
+        Width = Math.Min(Width, width);
+        Height = Math.Min(ActualHeight + Math.Ceiling(MainNavigationScroll.ScrollableHeight), height);
+        WindowPlacement.CenterInWorkArea(this);
     }
 
     private void SetSidebarPresentation(bool collapsed)

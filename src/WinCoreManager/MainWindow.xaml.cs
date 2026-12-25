@@ -158,6 +158,12 @@ public partial class MainWindow : Window
         MinHeight = Math.Min(MinHeight, workArea.Height);
         Width = Math.Min(Width, workArea.Width);
         Height = Math.Min(Height, workArea.Height);
+        var initialSize = new Size(Width, Height);
+        Loaded += (_, _) =>
+        {
+            // Only the untouched default size is adjusted; the window is still cloaked behind the splash.
+            if (new Size(Width, Height) == initialSize && WindowStartupLocation == WindowStartupLocation.CenterScreen) FitInitialSize();
+        };
 
         // Painel e Sensores compartilham a mesma sessão de monitoramento; nas demais telas ela é liberada.
         // O Benchmark mantém a sessão ligada por conta própria (HoldMonitoring) enquanto um teste roda.

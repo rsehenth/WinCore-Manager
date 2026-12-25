@@ -86,13 +86,12 @@ internal static partial class Program
         await Settle(2500);
         var scroll = Descendants<ScrollBar>(cleanup).First(bar => bar.Orientation == Orientation.Vertical && bar.IsVisible);
         Shot((FrameworkElement)window.Content, Path.Combine(outDir, $"{tag}-scrollbar-parada.png"), scale);
-        var idle = scroll.Opacity;
         var viewer = (ScrollViewer)scroll.TemplatedParent;
         viewer.ScrollToVerticalOffset(60);
         await Settle(250);
         Shot((FrameworkElement)window.Content, Path.Combine(outDir, $"{tag}-scrollbar-ativa.png"), scale);
         File.WriteAllText(Path.Combine(outDir, $"{tag}-scrollbar.txt"),
-            $"ponteiro={viewer.IsMouseOver} parada={idle:0.00} ativa={scroll.Opacity:0.00} largura={scroll.ActualWidth} minimo={ScrollBarFade.IdleOpacity}");
+            $"ponteiro={viewer.IsMouseOver} largura={scroll.ActualWidth}");
         viewer.ScrollToTop();
 
         foreach (var box in Descendants<CheckBox>(cleanup).Where(box => box.IsChecked == true)) box.IsChecked = false;

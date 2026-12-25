@@ -76,6 +76,14 @@ internal static partial class WindowPlacement
     internal static ScreenArea? WorkArea(Window window) =>
         TryGetMonitor(MonitorFromWindow(Handle(window), Nearest), out var info) ? info.Work : null;
 
+    internal static void CenterInWorkArea(Window window)
+    {
+        var handle = Handle(window);
+        if (!GetWindowRect(handle, out var rectangle) || WorkArea(window) is not { } area) return;
+        Move(handle, Clamp(new(area.Left + (area.Width - rectangle.Width) / 2, area.Top + (area.Height - rectangle.Height) / 2),
+            area, rectangle.Width, rectangle.Height));
+    }
+
     internal static void EnsureCaptionReachable(Window window)
     {
         if (window.WindowState != WindowState.Normal) return;

@@ -1,6 +1,7 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:loc="clr-namespace:WinCoreManager.Localization"
+                    xmlns:sys="clr-namespace:System;assembly=System.Runtime"
                     xmlns:h="clr-namespace:WinCoreManager.Helpers"
                     xmlns:c="clr-namespace:WinCoreManager.Components"
                     xmlns:vm="clr-namespace:WinCoreManager.ViewModels">
@@ -858,21 +859,19 @@
         </Setter>
     </Style>
 
-    <Style TargetType="ScrollBar">
-        <Setter Property="Background" Value="Transparent" />
-        <Setter Property="Width" Value="10" />
-        <Setter Property="MinWidth" Value="10" />
-        <Setter Property="h:ScrollBarFade.Enabled" Value="True" />
-        <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="ScrollBar">
+    <ControlTemplate x:Key="VerticalScrollBarTemplate" TargetType="ScrollBar">
                     <Grid Background="Transparent">
+                        <Border x:Name="rail" CornerRadius="5" Background="{DynamicResource SubtleBgBrush}" Visibility="Hidden" />
                         <Track x:Name="PART_Track" IsDirectionReversed="True">
+                            <Track.Resources>
+                                <!-- O Track usa metade deste valor como tamanho mínimo do polegar: 32 px continuam fáceis de agarrar em listas longas. -->
+                                <sys:Double x:Key="{x:Static SystemParameters.VerticalScrollBarButtonHeightKey}">64</sys:Double>
+                            </Track.Resources>
                             <Track.DecreaseRepeatButton>
                                 <RepeatButton Command="ScrollBar.PageUpCommand" Template="{StaticResource ScrollTrackButtonTemplate}" Focusable="False" IsTabStop="False" />
                             </Track.DecreaseRepeatButton>
                             <Track.Thumb>
-                                <Thumb x:Name="thumb" Style="{StaticResource ScrollThumbStyle}" Padding="4,2,2,2" />
+                                <Thumb x:Name="thumb" Style="{StaticResource ScrollThumbStyle}" Padding="3,2" />
                             </Track.Thumb>
                             <Track.IncreaseRepeatButton>
                                 <RepeatButton Command="ScrollBar.PageDownCommand" Template="{StaticResource ScrollTrackButtonTemplate}" Focusable="False" IsTabStop="False" />
@@ -880,45 +879,92 @@
                         </Track>
                     </Grid>
                     <ControlTemplate.Triggers>
+                        <!-- Fina em repouso; engrossa e mostra o trilho sob o ponteiro ou durante o arraste. Sem animação. -->
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="thumb" Property="Padding" Value="1" />
+                            <Setter TargetName="rail" Property="Visibility" Value="Visible" />
+                        </Trigger>
+                        <Trigger SourceName="thumb" Property="IsDragging" Value="True">
+                            <Setter TargetName="thumb" Property="Padding" Value="1" />
+                            <Setter TargetName="rail" Property="Visibility" Value="Visible" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="thumb" Property="Visibility" Value="Hidden" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
-            </Setter.Value>
-        </Setter>
+
+    <ControlTemplate x:Key="HorizontalScrollBarTemplate" TargetType="ScrollBar">
+                    <Grid Background="Transparent">
+                        <Border x:Name="rail" CornerRadius="5" Background="{DynamicResource SubtleBgBrush}" Visibility="Hidden" />
+                        <Track x:Name="PART_Track" IsDirectionReversed="False">
+                            <Track.Resources>
+                                <!-- O Track usa metade deste valor como tamanho mínimo do polegar: 32 px continuam fáceis de agarrar em listas longas. -->
+                                <sys:Double x:Key="{x:Static SystemParameters.HorizontalScrollBarButtonWidthKey}">64</sys:Double>
+                            </Track.Resources>
+                            <Track.DecreaseRepeatButton>
+                                <RepeatButton Command="ScrollBar.PageLeftCommand" Template="{StaticResource ScrollTrackButtonTemplate}" Focusable="False" IsTabStop="False" />
+                            </Track.DecreaseRepeatButton>
+                            <Track.Thumb>
+                                <Thumb x:Name="thumb" Style="{StaticResource ScrollThumbStyle}" Padding="2,3" />
+                            </Track.Thumb>
+                            <Track.IncreaseRepeatButton>
+                                <RepeatButton Command="ScrollBar.PageRightCommand" Template="{StaticResource ScrollTrackButtonTemplate}" Focusable="False" IsTabStop="False" />
+                            </Track.IncreaseRepeatButton>
+                        </Track>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <!-- Fina em repouso; engrossa e mostra o trilho sob o ponteiro ou durante o arraste. Sem animação. -->
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="thumb" Property="Padding" Value="1" />
+                            <Setter TargetName="rail" Property="Visibility" Value="Visible" />
+                        </Trigger>
+                        <Trigger SourceName="thumb" Property="IsDragging" Value="True">
+                            <Setter TargetName="thumb" Property="Padding" Value="1" />
+                            <Setter TargetName="rail" Property="Visibility" Value="Visible" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="thumb" Property="Visibility" Value="Hidden" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+
+    <Style TargetType="ScrollBar">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Width" Value="10" />
+        <Setter Property="MinWidth" Value="10" />
+        <Setter Property="Template" Value="{StaticResource VerticalScrollBarTemplate}" />
         <Style.Triggers>
             <Trigger Property="Orientation" Value="Horizontal">
                 <Setter Property="Width" Value="Auto" />
                 <Setter Property="MinWidth" Value="0" />
                 <Setter Property="Height" Value="10" />
                 <Setter Property="MinHeight" Value="10" />
-                <Setter Property="Template">
-                    <Setter.Value>
-                        <ControlTemplate TargetType="ScrollBar">
-                            <Grid Background="Transparent">
-                                <Track x:Name="PART_Track" IsDirectionReversed="False">
-                                    <Track.DecreaseRepeatButton>
-                                        <RepeatButton Command="ScrollBar.PageLeftCommand" Template="{StaticResource ScrollTrackButtonTemplate}" Focusable="False" IsTabStop="False" />
-                                    </Track.DecreaseRepeatButton>
-                                    <Track.Thumb>
-                                        <Thumb x:Name="thumb" Style="{StaticResource ScrollThumbStyle}" Padding="2,4,2,2" />
-                                    </Track.Thumb>
-                                    <Track.IncreaseRepeatButton>
-                                        <RepeatButton Command="ScrollBar.PageRightCommand" Template="{StaticResource ScrollTrackButtonTemplate}" Focusable="False" IsTabStop="False" />
-                                    </Track.IncreaseRepeatButton>
-                                </Track>
-                            </Grid>
-                            <ControlTemplate.Triggers>
-                                <Trigger Property="IsMouseOver" Value="True">
-                                    <Setter TargetName="thumb" Property="Padding" Value="1" />
-                                </Trigger>
-                            </ControlTemplate.Triggers>
-                        </ControlTemplate>
-                    </Setter.Value>
-                </Setter>
+                <Setter Property="Template" Value="{StaticResource HorizontalScrollBarTemplate}" />
             </Trigger>
         </Style.Triggers>
+    </Style>
+
+    <!-- Só para conteúdo com margem direita livre: a barra vertical se sobrepõe a ela em vez de ocupar uma coluna. -->
+    <Style x:Key="OverlayScrollViewer" TargetType="ScrollViewer">
+        <Setter Property="HorizontalScrollBarVisibility" Value="Disabled" />
+        <Setter Property="VerticalScrollBarVisibility" Value="Auto" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ScrollViewer">
+                    <Grid Background="{TemplateBinding Background}">
+                        <ScrollContentPresenter x:Name="PART_ScrollContentPresenter" Margin="{TemplateBinding Padding}"
+                                                Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
+                                                CanContentScroll="{TemplateBinding CanContentScroll}" />
+                        <ScrollBar x:Name="PART_VerticalScrollBar" HorizontalAlignment="Right" Margin="0,2"
+                                   AutomationProperties.AutomationId="VerticalScrollBar"
+                                   Maximum="{TemplateBinding ScrollableHeight}" ViewportSize="{TemplateBinding ViewportHeight}"
+                                   Value="{Binding VerticalOffset, Mode=OneWay, RelativeSource={RelativeSource TemplatedParent}}"
+                                   Visibility="{TemplateBinding ComputedVerticalScrollBarVisibility}" />
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
     </Style>
 
     <!-- ============ 19. NAVEGAÇÃO LATERAL ============ -->

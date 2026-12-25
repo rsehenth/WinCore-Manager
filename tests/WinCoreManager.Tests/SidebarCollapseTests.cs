@@ -4,6 +4,7 @@ using System.Windows.Automation.Peers;
 using System.Windows.Automation.Provider;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media;
 using System.Windows.Threading;
 using WinCoreManager.Helpers;
 using WinCoreManager.Localization;
@@ -117,6 +118,39 @@ public sealed partial class StartupPresentationTests
             Assert.Equal(Visibility.Visible, LabelOf(nav).Visibility);
             Assert.Equal(contentBefore, ((Grid)window.Content).ColumnDefinitions[1].ActualWidth, 1);
             Assert.Same(page, Assert.Single(Descendants<TweaksPage>(window)));
+        }
+        finally { window.Close(); }
+    });
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task First_window_shows_the_whole_menu_or_fills_the_work_area_and_small_windows_scroll(bool collapsed) => WpfTestThread.Run(async () =>
+    {
+        LocalizationService.Current.Apply("pt-BR");
+        var screens = new ScreenFixture();
+        screens.Settings.Settings.SidebarCollapsed = collapsed;
+        var window = new MainWindow(screens.CreateMain()) { ShowActivated = false, ShowInTaskbar = false, Opacity = 0 };
+        window.Show();
+        try
+        {
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            var menu = Assert.IsType<ScrollViewer>(window.FindName("MainNavigationScroll"));
+            var area = WindowPlacement.WorkArea(window)!.Value;
+            var limit = area.Height / VisualTreeHelper.GetDpi(window).DpiScaleY;
+            Assert.True(window.ActualHeight <= limit + 1, $"{window.ActualHeight} > {limit}");
+            Assert.True(menu.ScrollableHeight == 0 || window.ActualHeight >= limit - 1,
+                $"{menu.ScrollableHeight} px hidden at {window.ActualHeight} of {limit}");
+
+            window.Height = window.MinHeight;
+            window.UpdateLayout();
+            Assert.True(menu.ScrollableHeight > 0);
+            Assert.Equal(Visibility.Visible, menu.ComputedVerticalScrollBarVisibility);
+            menu.ScrollToEnd();
+            window.UpdateLayout();
+            var last = Descendants<RadioButton>(menu).Last();
+            var bounds = last.TransformToAncestor(menu).TransformBounds(new Rect(last.RenderSize));
+            Assert.True(bounds.Top >= 0 && bounds.Bottom <= menu.ActualHeight + 1, $"{bounds} outside {menu.ActualHeight}");
         }
         finally { window.Close(); }
     });
@@ -245,8 +279,8 @@ public sealed partial class StartupPresentationTests
             window.UpdateLayout();
             var panel = Assert.IsType<Border>(window.FindName("SidebarPanel"));
             var scroll = Assert.IsType<ScrollViewer>(window.FindName("MainNavigationScroll"));
-            // Sem barra: a faixa inteira (71 px úteis) fica para os botões.
-            Assert.Equal(Visibility.Collapsed, scroll.ComputedVerticalScrollBarVisibility);
+            // A barra sobrepõe a margem dos itens: indica que há mais menu sem tirar largura dos botões (71 px úteis).
+            Assert.Equal(Visibility.Visible, scroll.ComputedVerticalScrollBarVisibility);
             Assert.Equal(MainWindow.CollapsedSidebarWidth - 1, scroll.ViewportWidth, 1);
             foreach (var button in Descendants<RadioButton>(panel))
             {
