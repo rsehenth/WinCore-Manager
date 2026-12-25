@@ -32,7 +32,8 @@ internal sealed partial class AppInstallerPackage(string folder,
     private sealed record Asset(string Name, Uri Download, long Size, byte[] Digest);
 
     /// <summary>Null when every package is on disk and verified; otherwise the reason nothing can be installed.</summary>
-    internal async Task<WinGetComponentOutcome?> DownloadAsync(Action<double> progress, CancellationToken token)
+    /// <param name="confirm">Receives the published size in bytes before the download starts.</param>
+    internal async Task<WinGetComponentOutcome?> DownloadAsync(Func<long, Task<bool>> confirm, Action<double> progress, CancellationToken token)
     {
         if (RuntimeInformation.OSArchitecture != Architecture.X64) return WinGetComponentOutcome.RegistrationUnavailable;
         try
@@ -43,8 +44,12 @@ internal sealed partial class AppInstallerPackage(string folder,
             stall.CancelAfter(StallLimit);
             var assets = await ReadReleaseAsync(stall.Token).ConfigureAwait(false);
             var total = assets.Sum(asset => asset.Size);
+            stall.CancelAfter(Timeout.InfiniteTimeSpan);
+            if (!await confirm(total).ConfigureAwait(false)) return WinGetComponentOutcome.Cancelled;
+            stall.CancelAfter(StallLimit);
+            progress(0);
             long done = 0;
-            var percent = -1;
+            var percent = 0;
             foreach (var asset in assets)
                 await DownloadAsync(asset, count =>
                 {

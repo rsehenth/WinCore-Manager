@@ -677,14 +677,14 @@
                                         VerticalAlignment="Center"
                                         TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
                                 <Button Grid.Column="1"
-                                        Content="{loc:Loc Message.CancelScan}"
+                                        Content="{loc:Loc Common.Cancel}"
                                         Command="{Binding CancelUpdateCommand}"
                                         Margin="16,0,0,0" />
                             </Grid>
                             <DockPanel Margin="0,4,0,0" LastChildFill="True">
                                 <TextBlock DockPanel.Dock="Right" Text="{loc:Localized ScanElapsed, FormatKey=UpdateOperation.Elapsed, Translate=False}"
                                            Style="{StaticResource CaptionText}" VerticalAlignment="Center" Margin="12,0,0,0" />
-                                <ProgressBar x:Name="UpdateScanProgress" IsIndeterminate="True"
+                                <ProgressBar x:Name="UpdateScanProgress" IsIndeterminate="{Binding ScanIndeterminate}" Value="{Binding ScanPercent, Mode=OneWay}"
                                              Style="{StaticResource MarqueeProgressBar}"
                                              AutomationProperties.Name="{loc:Loc UpdateOperation.Progress.Scan}"
                                              AutomationProperties.HelpText="{loc:Localized ScanProgress}" />

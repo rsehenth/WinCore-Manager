@@ -28,11 +28,13 @@ internal sealed class WinGetComponentMaintenance(WinGetInterruptionStore store,
             () => OperatingSystem.IsWindowsVersionAtLeast(10, 0, 17763) && WindowsSessionCapabilities.IsInteractiveDesktopUser() &&
                 WindowsSessionCapabilities.CanUseDesktopUser(), timeout: timeout, package: WinGetService.PackageFor(store));
 
-    /// <param name="checkForUpdate">Asks the official source for a newer App Installer even when the current one already works,
-    /// without the daily limit of the automatic startup maintenance. Only this mode downloads App Installer when Windows has none.</param>
+    /// <param name="confirmDownload">Preparation requested in Updates: looks for a newer App Installer even when the current one works,
+    /// without the daily limit, and downloads App Installer when Windows has none. Every download waits for this answer, which receives
+    /// the size in bytes or null when it is unknown. Without it (startup) a download runs only after a preparation the person completed.</param>
     internal async Task<WinGetComponentOutcome> RunAsync(Action<WinGetComponentProgress> report, CancellationToken cancellationToken,
-        bool checkForUpdate = false)
+        Func<long?, Task<bool>>? confirmDownload = null)
     {
+        var checkForUpdate = confirmDownload is not null;
         using var deadline = new CancellationTokenSource(timeout ?? StartupLimit);
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(deadline.Token, cancellationToken);
         var token = stop.Token;
@@ -58,9 +60,13 @@ internal sealed class WinGetComponentMaintenance(WinGetInterruptionStore store,
             }
             PreviousOutcome = prior?.Outcome;
             if (store.HasReceipt || _state.PortableUpdaterMayBeActive()) return WinGetComponentOutcome.Busy;
+            // An app that ended during a download leaves the package behind.
+            package?.Discard();
 
             var before = await detect(token).ConfigureAwait(false);
             if (!checkForUpdate && WinGetService.SupportsSupervision(before)) return WinGetComponentOutcome.Current;
+            var mayUpdate = checkForUpdate || _state.ReadPreparation() is { Completed: true };
+            if (!mayUpdate && before.IsInstalled) return WinGetComponentOutcome.Deferred;
 
             token.ThrowIfCancellationRequested();
             var boot = store.ReadBoot();
@@ -98,7 +104,7 @@ internal sealed class WinGetComponentMaintenance(WinGetInterruptionStore store,
                         registration is WinGetComponentOutcome.RegistrationUnavailable or WinGetComponentOutcome.Failed)
                         registration = await InstallPackageAsync(package).ConfigureAwait(false);
                     if (registration != WinGetComponentOutcome.Registered || store.HasReceipt ||
-                        WinGetService.SupportsSupervision(final!) || WinGetService.StableVersion(final!) is null)
+                        !mayUpdate || WinGetService.SupportsSupervision(final!) || WinGetService.StableVersion(final!) is null)
                         return outcome = registration;
                 }
                 return outcome = await ApplyAsync(register: false, final ?? before).ConfigureAwait(false);
@@ -114,13 +120,21 @@ internal sealed class WinGetComponentMaintenance(WinGetInterruptionStore store,
                 });
             }
 
+            async Task<bool> ConfirmAsync(long? size, TimeSpan limit)
+            {
+                // The time to read and answer does not count.
+                deadline.CancelAfter(Timeout.InfiniteTimeSpan);
+                var accepted = await confirmDownload!(size).WaitAsync(token).ConfigureAwait(false);
+                deadline.CancelAfter(limit);
+                return accepted;
+            }
+
             async Task<WinGetComponentOutcome> InstallPackageAsync(AppInstallerPackage source)
             {
-                deadline.CancelAfter(PackageLimit);
-                report(new(true, 0, Downloading: true));
                 try
                 {
-                    return await source.DownloadAsync(done => report(new(true, done, Downloading: true)), token).ConfigureAwait(false) ??
+                    return await source.DownloadAsync(size => ConfirmAsync(size, PackageLimit),
+                        done => report(new(true, done, Downloading: true)), token).ConfigureAwait(false) ??
                         await ApplyAsync(register: true, before, source).ConfigureAwait(false);
                 }
                 finally
@@ -134,6 +148,9 @@ internal sealed class WinGetComponentMaintenance(WinGetInterruptionStore store,
             {
                 if (isPolicyBlocked(!register)) return WinGetComponentOutcome.PolicyBlocked;
                 token.ThrowIfCancellationRequested();
+                // The Store does not tell the size, or whether there is a newer version, before the download.
+                if (!register && confirmDownload is not null && !await ConfirmAsync(null, PreparationLimit).ConfigureAwait(false))
+                    return WinGetComponentOutcome.Cancelled;
                 using var receipt = store.BeginExternal(PackageChangeKind.AppInstall, WinGetComponentCommands.Target, batch);
                 var control = new WinGetProcessControl { DetachOnCancellation = true, DelegateSettleWindow = TimeSpan.FromSeconds(2) };
                 receipt.Bind(control);

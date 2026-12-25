@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using WinCoreManager.Localization;
 using WinCoreManager.Services;
+using WinCoreManager.Views;
 
 namespace WinCoreManager.ViewModels;
 
@@ -20,6 +21,21 @@ public partial class UpdatesViewModel
     private string _preparationProblem = string.Empty;
 
     public bool ShowPreparationNotice => PreparationProblem.Length > 0;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ScanPercent), nameof(ScanIndeterminate))]
+    private double? _scanFraction;
+
+    public double ScanPercent => 100 * (ScanFraction ?? 0);
+    public bool ScanIndeterminate => ScanFraction is null;
+
+    internal static bool ConfirmWinGetDownload(long? size) => LocalizedDialog.Confirm(System.Windows.Application.Current?.MainWindow,
+        LocalizationService.Current["WinGetPrep.Consent.Title"], DownloadNotice(size), "WinGetPrep.Consent.Accept");
+
+    /// <summary>What will be downloaded and its published size; an unknown size is said, never estimated.</summary>
+    internal static string DownloadNotice(long? size) => size is { } bytes
+        ? LocalizationService.Current.Format("WinGetPrep.Consent.Install", (bytes + (1 << 20) - 1) >> 20)
+        : LocalizationService.Current["WinGetPrep.Consent.Update"];
 
     /// <summary>True when no attempt was recorded for this profile; otherwise shows the pending notice of an unfinished one.</summary>
     private bool PreparationIsDue()
@@ -65,6 +81,7 @@ public partial class UpdatesViewModel
             StatusText = CurrentOperation = L(key);
             ScanProgress = step.Fraction is { } done
                 ? LocalizationService.Source(key + "Percent", (int)(Math.Clamp(done, 0, 1) * 100)) : StatusText;
+            ScanFraction = step.Fraction;
         });
         WinGetComponentOutcome outcome;
         try { outcome = await PrepareWinGet!(((IProgress<WinGetComponentProgress>)progress).Report, token).ConfigureAwait(true); }
@@ -74,7 +91,11 @@ public partial class UpdatesViewModel
             DiagnosticTrace.Operation("updates.winget-preparation", ex, "preparation failed");
             outcome = WinGetComponentOutcome.Failed;
         }
-        finally { active = false; }
+        finally
+        {
+            active = false;
+            ScanFraction = null;
+        }
 
         var result = new WinGetPreparation(outcome);
         // Nothing was attempted: another package operation or a session without the desktop user.

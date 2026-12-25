@@ -515,7 +515,8 @@ public partial class App : Application
                     {
                         var maintenance = WinGetComponentMaintenance.ForWindows(winGet, sp.GetRequiredService<WinGetInterruptionStore>(),
                             WinGetComponentMaintenance.PreparationLimit);
-                        var outcome = await Task.Run(() => maintenance.RunAsync(report, token, checkForUpdate: true), CancellationToken.None);
+                        var outcome = await Task.Run(() => maintenance.RunAsync(report, token,
+                            size => Current.Dispatcher.InvokeAsync(() => UpdatesViewModel.ConfirmWinGetDownload(size)).Task), CancellationToken.None);
                         winGet.ComponentLimitationKey = WinGetComponentMaintenance.LimitationKey(outcome);
                         return outcome;
                     }

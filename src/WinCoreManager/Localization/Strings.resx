@@ -9741,8 +9741,20 @@ Reduz o tempo de espera dos submenus compatíveis. Não aumenta o desempenho do 
   <data name="WinGetPrep.Problem.Busy" xml:space="preserve"><value>Outra instalação ou atualização está em andamento. Aguarde o fim dela e tente novamente.</value></data>
   <data name="WinGetPrep.Problem.SessionUnavailable" xml:space="preserve"><value>O WinGet precisa da sessão do usuário que está usando o Windows. Abra o WinCore Manager com essa conta e tente novamente.</value></data>
   <data name="WinGetPrep.Problem.Unverified" xml:space="preserve"><value>O Windows informou que terminou, mas a nova versão do WinGet ainda não foi confirmada.</value></data>
-  <data name="WinGetPrep.Downloading" xml:space="preserve"><value>Baixando o WinGet da Microsoft, cerca de 300 MB…</value></data>
-  <data name="WinGetPrep.DownloadingPercent" xml:space="preserve"><value>Baixando o WinGet da Microsoft, cerca de 300 MB… {0}%</value></data>
+  <data name="WinGetPrep.Consent.Title" xml:space="preserve"><value>Preparar o WinGet?</value></data>
+  <data name="WinGetPrep.Consent.Accept" xml:space="preserve"><value>Continuar</value></data>
+  <data name="WinGetPrep.Consent.Install" xml:space="preserve"><value>Este Windows não tem o WinGet, o componente da Microsoft que encontra e instala as atualizações dos seus aplicativos.
+
+Será baixado e instalado o Instalador de Aplicativo da Microsoft, que inclui o WinGet, com os componentes de que ele precisa. Tamanho do download: cerca de {0} MB.
+
+Se você cancelar, nada será baixado. Você poderá tentar de novo quando quiser.</value></data>
+  <data name="WinGetPrep.Consent.Update" xml:space="preserve"><value>O WinCore vai procurar na Microsoft Store uma versão mais nova do Instalador de Aplicativo, que inclui o WinGet. Ele encontra e instala as atualizações dos seus aplicativos.
+
+Se houver uma versão nova, será necessário baixar e instalar componentes da Microsoft. A Store não informa o tamanho antes do download.
+
+Se você cancelar, nada será baixado e o WinGet continuará como está. Você poderá tentar de novo quando quiser.</value></data>
+  <data name="WinGetPrep.Downloading" xml:space="preserve"><value>Baixando o WinGet da Microsoft…</value></data>
+  <data name="WinGetPrep.DownloadingPercent" xml:space="preserve"><value>Baixando o WinGet da Microsoft… {0}%</value></data>
   <data name="WinGetPrep.Problem.VerificationFailed" xml:space="preserve"><value>O pacote baixado não passou na verificação de segurança e não foi instalado. Tente novamente mais tarde ou use a página oficial.</value></data>
   <data name="WinGetPrep.Problem.NotInstalled" xml:space="preserve"><value>O Windows não aceitou a instalação automática do WinGet. Ele exige Windows 10 (versão 1809 ou mais recente) ou Windows 11, de 64 bits, e permissão para instalar aplicativos. Instale o Instalador de Aplicativo pela página oficial ou fale com o administrador do computador.</value></data>
   <data name="WinGetPrep.Problem.SourceUnavailable" xml:space="preserve"><value>A Microsoft Store não ofereceu a atualização do WinGet neste computador. Você também pode atualizá-lo pela página oficial.</value></data>

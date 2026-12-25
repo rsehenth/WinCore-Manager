@@ -7,8 +7,9 @@ using WinCoreManager.Services.Functional;
 
 namespace WinCoreManager.Tests;
 
-public sealed partial class WinGetComponentMaintenanceTests(Xunit.Abstractions.ITestOutputHelper output) : IDisposable
+public sealed partial class WinGetComponentMaintenanceTests : IDisposable
 {
+    private readonly Xunit.Abstractions.ITestOutputHelper _output;
     private readonly string _root = Path.Combine(Path.GetTempPath(), "wincore-winget-components-" + Guid.NewGuid().ToString("N"));
     private readonly ManualClock _clock = new();
     private long _uptime = (long)TimeSpan.FromDays(3).TotalMilliseconds;
@@ -32,6 +33,8 @@ public sealed partial class WinGetComponentMaintenanceTests(Xunit.Abstractions.I
     {
         var version = "v1.12.470";
         var calls = 0;
+        var asked = new List<long?>();
+        Func<long?, Task<bool>> Answer(bool accept) => size => { asked.Add(size); return Task.FromResult(accept); };
         var maintenance = Create(_ => Task.FromResult(Available(version)), (register, _, control, _) =>
         {
             Assert.False(register);
@@ -39,9 +42,32 @@ public sealed partial class WinGetComponentMaintenanceTests(Xunit.Abstractions.I
             version = after;
             return Task.FromResult(Completed(control, code));
         });
-        Assert.Equal((WinGetComponentOutcome)expected, await maintenance.RunAsync(_ => { }, default, checkForUpdate: true));
+        Assert.Equal(WinGetComponentOutcome.Cancelled, await maintenance.RunAsync(_ => { }, default, Answer(false)));
+        Assert.Equal(0, calls);
+        Assert.Equal((WinGetComponentOutcome)expected, await maintenance.RunAsync(_ => { }, default, Answer(true)));
         Assert.Equal(1, calls);
+        // The Store does not publish the size: the notice must not receive a number.
+        Assert.Equal([null, null], asked);
         Assert.False(Store.HasReceipt);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData((int)WinGetComponentOutcome.Cancelled)]
+    public async Task Startup_never_downloads_an_update_before_a_completed_preparation(int? preparation)
+    {
+        State.WritePreparation(preparation is { } outcome ? new((WinGetComponentOutcome)outcome) : null);
+        Assert.Equal(WinGetComponentOutcome.Deferred, await Create(OldClient).RunAsync(_ => { }, default));
+        Assert.Null(State.ReadAttempt());
+
+        var registered = false;
+        var missing = Create(_ => Task.FromResult(registered ? Available("v1.10.390") : new()), (register, _, control, _) =>
+        {
+            Assert.True(register);
+            registered = true;
+            return Task.FromResult(Completed(control));
+        });
+        Assert.Equal(WinGetComponentOutcome.Registered, await missing.RunAsync(_ => { }, default));
     }
 
     [Fact]
@@ -120,6 +146,8 @@ public sealed partial class WinGetComponentMaintenanceTests(Xunit.Abstractions.I
     [Theory]
     [InlineData("ok", (int)WinGetComponentOutcome.Registered, 1)]
     [InlineData("startup", (int)WinGetComponentOutcome.RegistrationUnavailable, 0)]
+    [InlineData("declined", (int)WinGetComponentOutcome.Cancelled, 0)]
+    [InlineData("cancelled-notice", (int)WinGetComponentOutcome.Cancelled, 0)]
     [InlineData("offline", (int)WinGetComponentOutcome.Offline, 0)]
     [InlineData("cancelled", (int)WinGetComponentOutcome.Cancelled, 0)]
     [InlineData("altered", (int)WinGetComponentOutcome.VerificationFailed, 0)]
@@ -145,6 +173,18 @@ public sealed partial class WinGetComponentMaintenanceTests(Xunit.Abstractions.I
             {"name":"{{file.Key}}","size":{{file.Value.Length}},"digest":"sha256:{{Convert.ToHexString(SHA256.HashData(file.Value))}}","browser_download_url":"{{repository}}{{file.Key}}"}
             """));
         using var stop = new CancellationTokenSource();
+        var accepted = false;
+        Task<bool> Confirm(long? size)
+        {
+            Assert.Equal(files.Values.Sum(file => (long)file.Length), size);
+            if (scenario == "cancelled-notice")
+            {
+                stop.Cancel();
+                return new TaskCompletionSource<bool>().Task;
+            }
+            accepted = scenario != "declined";
+            return Task.FromResult(accepted);
+        }
         using var http = new HttpClient(new Responder(request =>
         {
             var url = request.RequestUri!.AbsoluteUri;
@@ -152,6 +192,7 @@ public sealed partial class WinGetComponentMaintenanceTests(Xunit.Abstractions.I
             if (url == "https://api.github.com/repos/microsoft/winget-cli/releases/latest")
                 return new() { Content = new StringContent($$"""{"tag_name":"v1.30.320","draft":false,"prerelease":false,"assets":[{{assets}}]}""") };
             Assert.StartsWith(repository, url);
+            Assert.True(accepted);
             if (scenario == "cancelled") stop.Cancel();
             if (scenario == "redirect") return new(HttpStatusCode.Found) { Headers = { Location = new("https://example.com/package") } };
             var content = (byte[])files[Path.GetFileName(request.RequestUri.LocalPath)].Clone();
@@ -161,6 +202,9 @@ public sealed partial class WinGetComponentMaintenanceTests(Xunit.Abstractions.I
         string? version = null;
         var installed = 0;
         var folder = Path.Combine(_root, "package");
+        // Left by an app that ended during a download: every attempt clears it, including the one at startup.
+        Directory.CreateDirectory(folder);
+        File.WriteAllText(Path.Combine(folder, "partial"), "");
         var package = new AppInstallerPackage(folder, (source, _, control, _) =>
         {
             installed++;
@@ -178,7 +222,7 @@ public sealed partial class WinGetComponentMaintenanceTests(Xunit.Abstractions.I
             (_, _, control, _) => Task.FromResult(Completed(control, 0x80073CF9u)), package: package);
 
         Assert.Equal((WinGetComponentOutcome)expected,
-            await maintenance.RunAsync(progress.Add, stop.Token, checkForUpdate: scenario != "startup"));
+            await maintenance.RunAsync(progress.Add, stop.Token, scenario == "startup" ? null : Confirm));
         Assert.Equal(installs, installed);
         Assert.False(Directory.Exists(folder));
         Assert.False(Store.HasReceipt);
@@ -362,7 +406,7 @@ public sealed partial class WinGetComponentMaintenanceTests(Xunit.Abstractions.I
             return Completed(control);
         });
         Assert.Equal(WinGetComponentOutcome.Updated, await maintenance.RunAsync(_ => { }, default));
-        output.WriteLine(FormattableString.Invariant(
+        _output.WriteLine(FormattableString.Invariant(
             $"Current client: {current:F1} ms. Store fixture with 250 ms delay: {watch.Elapsed.TotalMilliseconds:F1} ms."));
     }
 
@@ -436,6 +480,13 @@ public sealed partial class WinGetComponentMaintenanceTests(Xunit.Abstractions.I
         var register = WinGetComponentCommands.Registration().ArgumentList.ToArray();
         Assert.True(StandardWinGetWorker.IsAllowed(register, true));
         Assert.False(StandardWinGetWorker.IsAllowed([..register, "other-account"], true));
+    }
+
+    public WinGetComponentMaintenanceTests(Xunit.Abstractions.ITestOutputHelper output)
+    {
+        _output = output;
+        // Startup updates an unsupported client only for someone who already completed the preparation.
+        State.WritePreparation(new(WinGetComponentOutcome.Updated));
     }
 
     private WinGetComponentMaintenance Create(Func<CancellationToken, Task<WinGetAvailability>> detect,
