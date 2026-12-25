@@ -17762,7 +17762,7 @@ Se seleccionarán {1} elemento(s) elegible(s) con asociación no concluyente o d
     <value>En la Central de Apps, busca un programa e instálalo cuando quieras. Algunos instaladores requieren que hagas algo.</value>
   </data>
   <data name="Welcome.Updates.Point3" xml:space="preserve">
-    <value>La primera vez, si WinGet (el instalador de apps de Windows) necesita prepararse, WinCore pregunta antes de descargar.</value>
+    <value>Al abrir estas pantallas, WinCore prepara WinGet (el instalador de apps de Windows) por sí solo. Ves el progreso y puedes cancelar; si no se puede usar, la pantalla muestra el motivo.</value>
   </data>
   <data name="Welcome.Maintenance.Title" xml:space="preserve">
     <value>Mantenimiento y limpieza</value>

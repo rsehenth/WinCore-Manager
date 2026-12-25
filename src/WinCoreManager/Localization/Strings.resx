@@ -10972,7 +10972,7 @@ Deseja selecionar estes itens nesta revisão?</value></data>
     <value>Na Central de Apps, procure um programa e instale quando quiser. Alguns instaladores pedem sua ação.</value>
   </data>
   <data name="Welcome.Updates.Point3" xml:space="preserve">
-    <value>Na primeira vez, se o WinGet (o instalador de apps do Windows) precisar de preparo, o WinCore pergunta antes de baixar.</value>
+    <value>Ao abrir essas telas, o WinCore prepara o WinGet (o instalador de apps do Windows) sozinho. Você vê o progresso e pode cancelar; se ele não puder ser usado, a tela mostra o motivo.</value>
   </data>
   <data name="Welcome.Maintenance.Title" xml:space="preserve">
     <value>Manutenção e limpeza</value>

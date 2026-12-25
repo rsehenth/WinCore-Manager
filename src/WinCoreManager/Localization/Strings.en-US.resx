@@ -10972,7 +10972,7 @@ Select these items in this review?</value></data>
     <value>In the App Center, find a program and install it when you like. Some installers need you to act.</value>
   </data>
   <data name="Welcome.Updates.Point3" xml:space="preserve">
-    <value>The first time, if WinGet (the Windows app installer) needs setting up, WinCore asks before downloading.</value>
+    <value>When you open these pages, WinCore sets up WinGet (the Windows app installer) by itself. You see the progress and can cancel; if it cannot be used, the page shows why.</value>
   </data>
   <data name="Welcome.Maintenance.Title" xml:space="preserve">
     <value>Maintenance and cleanup</value>
