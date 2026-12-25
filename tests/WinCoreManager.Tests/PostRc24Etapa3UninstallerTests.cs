@@ -383,7 +383,7 @@ public sealed class PostRc24Etapa3UninstallerTests : IDisposable
             var scanVm = new ResidueScanViewModel(reviews[0].Target.Program, [], new FakeResidueAnalysisService(),
                 new ResidueCleanupPlanner(new FakeResidueAnalysisService()),
                 new ResidueCleanupExecutor(quarantine, _registry, _writer, _history), quarantine,
-                uiContext: new SynchronizationContext());
+                uiContext: new ImmediateSynchronizationContext());
             scanVm.InitializePostUninstallBatchReview(reviews, (t, ct) => vm.RevalidatePostUninstallAsync(t, ct), vm.TryReservePackageChange);
             Assert.True(scanVm.ShowProgramColumn);
             Assert.Equal(2, scanVm.Rows.Count);
