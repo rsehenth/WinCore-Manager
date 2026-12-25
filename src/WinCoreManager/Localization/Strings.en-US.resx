@@ -10871,9 +10871,6 @@ Select these items in this review?</value></data>
   <data name="GamingBoost.Overlay.Behavior" xml:space="preserve">
     <value>Behaviour</value>
   </data>
-  <data name="GamingBoost.Overlay.Shortcuts" xml:space="preserve">
-    <value>Shortcuts</value>
-  </data>
   <data name="GamingBoost.Overlay.Compatibility" xml:space="preserve">
     <value>Compatibility</value>
   </data>
@@ -11062,5 +11059,8 @@ Select these items in this review?</value></data>
   </data>
   <data name="Welcome.Card.Button" xml:space="preserve">
     <value>Open tour</value>
+  </data>
+  <data name="GamingBoost.Overlay.Shortcuts" xml:space="preserve">
+    <value>Shortcuts</value>
   </data>
 </root>

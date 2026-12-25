@@ -17663,9 +17663,6 @@ Se seleccionarán {1} elemento(s) elegible(s) con asociación no concluyente o d
   <data name="GamingBoost.Overlay.Behavior" xml:space="preserve">
     <value>Comportamiento</value>
   </data>
-  <data name="GamingBoost.Overlay.Shortcuts" xml:space="preserve">
-    <value>Atajos</value>
-  </data>
   <data name="GamingBoost.Overlay.Compatibility" xml:space="preserve">
     <value>Compatibilidad</value>
   </data>
@@ -17854,5 +17851,8 @@ Se seleccionarán {1} elemento(s) elegible(s) con asociación no concluyente o d
   </data>
   <data name="Welcome.Card.Button" xml:space="preserve">
     <value>Abrir presentación</value>
+  </data>
+  <data name="GamingBoost.Overlay.Shortcuts" xml:space="preserve">
+    <value>Atajos</value>
   </data>
 </root>

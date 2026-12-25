@@ -165,6 +165,8 @@ public class LocalizationTests
         Assert.Equal(pt.Keys.Order(), es.Keys.Order());
         foreach (var (key, text) in pt)
         {
+            // A letter, question marks and another letter: accents lost in an encoding conversion.
+            Assert.All([text, en[key], es[key]], value => Assert.DoesNotMatch(@"\p{L}\?+\p{L}|\uFFFD", value));
             var ptArguments = Arguments(text);
             Assert.Equal(ptArguments, Arguments(en[key]));
             Assert.Equal(ptArguments, Arguments(es[key]));
