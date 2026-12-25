@@ -64,7 +64,7 @@ public sealed class WelcomeBoardTests
     [InlineData(AppTheme.FullWhite, false)]
     [InlineData(AppTheme.FullBlack, false)]
     [InlineData(AppTheme.Dark, true)]
-    public Task Every_screen_shows_art_or_a_symbol_in_each_skin(AppTheme theme, bool highContrast) => WpfTestThread.Run(() =>
+    public Task Every_screen_has_its_own_art_except_in_high_contrast(AppTheme theme, bool highContrast) => WpfTestThread.Run(() =>
     {
         ThemeResources.Install(Application.Current.Resources, theme, highContrast);
         try
@@ -73,8 +73,9 @@ public sealed class WelcomeBoardTests
             for (var step = 0; step < WelcomeBoardWindow.Count; step++)
             {
                 board.UpdateLayout();
-                Assert.True(board.Art.Source is { Width: > 0 } || board.Symbol.Visibility == Visibility.Visible,
-                    $"Screen {step} is empty in {theme} (high contrast: {highContrast}).");
+                Assert.All(new[] { board.ArtBack, board.Art, board.ArtFront },
+                    layer => Assert.True(layer.Source is { Width: > 0 }, $"Screen {step} lacks a layer in {theme}."));
+                Assert.Equal(!highContrast, board.ArtPanel.IsVisible);
                 Press(board.NextButton);
             }
         }

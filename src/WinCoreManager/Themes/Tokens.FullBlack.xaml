@@ -206,12 +206,10 @@
     <x:Null x:Key="HardwareArt.session" />
     <x:Null x:Key="HardwareArt.overlay" />
     <x:Null x:Key="HardwareArt.beforeafter" />
-    <!-- Welcome board hero art; empty skins show the vector symbol. -->
-    <DrawingImage x:Key="WelcomeArt.safety" />
-    <DrawingImage x:Key="WelcomeArt.updates" />
-    <DrawingImage x:Key="WelcomeArt.maintenance" />
-    <DrawingImage x:Key="WelcomeArt.uninstall" />
-    <DrawingImage x:Key="WelcomeArt.monitor" />
-    <DrawingImage x:Key="WelcomeArt.gaming" />
-    <DrawingImage x:Key="WelcomeArt.settings" />
+    <!-- Welcome board: the stage its art stands on, and whether the art is shown at all. -->
+    <LinearGradientBrush x:Key="WelcomeStageBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#0E1A40" Offset="0" />
+        <GradientStop Color="#000000" Offset="1" />
+    </LinearGradientBrush>
+    <Visibility x:Key="WelcomeArtVisibility">Visible</Visibility>
 </ResourceDictionary>

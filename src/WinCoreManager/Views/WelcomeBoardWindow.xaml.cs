@@ -17,19 +17,19 @@ internal partial class WelcomeBoardWindow : Window
 {
     private const double NarrowWidth = 700;
 
-    /// <param name="Art">Theme key suffix of the hero art; null shows the application logo.</param>
-    private sealed record Slide(string Key, string? Art, string Symbol, int Points = 3);
+    /// <param name="Art">Scene name in Assets/Visual; the intro scene floats the application logo as its hero.</param>
+    private sealed record Slide(string Key, string Art, int Points = 3);
 
     private static readonly Slide[] Slides =
     [
-        new("Intro", null, "Icon.Home"),
-        new("Safety", "safety", "Icon.Shield"),
-        new("Updates", "updates", "Icon.Download"),
-        new("Maintenance", "maintenance", "Icon.Wrench"),
-        new("Uninstaller", "uninstall", "Icon.Trash"),
-        new("Monitor", "monitor", "Icon.Chart"),
-        new("Gaming", "gaming", "Icon.Bolt", 4),
-        new("Settings", "settings", "Icon.Settings"),
+        new("Intro", "intro"),
+        new("Safety", "safety"),
+        new("Updates", "updates"),
+        new("Maintenance", "maintenance"),
+        new("Uninstaller", "uninstall"),
+        new("Monitor", "monitor"),
+        new("Gaming", "gaming", 4),
+        new("Settings", "settings"),
     ];
 
     private readonly MotionGate _motion;
@@ -72,11 +72,12 @@ internal partial class WelcomeBoardWindow : Window
         Heading.Text = text[$"Welcome.{slide.Key}.Title"];
         Lead.Text = text[$"Welcome.{slide.Key}.Lead"];
         Points.ItemsSource = Enumerable.Range(1, slide.Points).Select(point => text[$"Welcome.{slide.Key}.Point{point}"]).ToArray();
-        if (slide.Art is null)
-            Art.Source = new BitmapImage(new Uri("pack://application:,,,/WinCoreManager;component/Assets/logo.png"));
-        else
-            Art.SetResourceReference(Image.SourceProperty, $"WelcomeArt.{slide.Art}");
-        Symbol.SetResourceReference(Path.DataProperty, slide.Symbol);
+        var intro = slide.Art == "intro";
+        ArtBack.Source = Picture($"Visual/welcome-{slide.Art}-back.png");
+        Art.Source = Picture(intro ? "logo.png" : $"Visual/welcome-{slide.Art}-hero.png");
+        // The logo sits above the pedestal of its scene; the other heroes already fill the shared frame.
+        Art.Margin = intro ? new Thickness(83, 56, 83, 110) : default;
+        ArtFront.Source = Picture($"Visual/welcome-{slide.Art}-front.png");
 
         var last = index == Slides.Length - 1;
         BackButton.IsEnabled = index > 0;
@@ -92,17 +93,21 @@ internal partial class WelcomeBoardWindow : Window
         Body.ScrollToTop();
     }
 
+    // Loaded per screen and not kept in a resource dictionary, so closing the board releases the art.
+    private static BitmapImage Picture(string name) =>
+        new(new Uri($"pack://application:,,,/WinCoreManager;component/Assets/{name}"));
+
     /// <summary>Narrow windows stack the art above the text.</summary>
     private void Arrange(double width)
     {
         var narrow = width < NarrowWidth;
-        ArtColumn.Width = narrow ? new GridLength(0) : new GridLength(300);
         Grid.SetColumnSpan(ArtPanel, narrow ? 2 : 1);
+        ArtPanel.Width = narrow ? double.NaN : 300;
+        ArtPanel.Height = narrow ? 190 : 300;
+        ArtPanel.Margin = narrow ? new Thickness(0, 0, 0, 18) : new Thickness(0, 0, 28, 0);
         Grid.SetColumn(TextPanel, narrow ? 0 : 1);
         Grid.SetRow(TextPanel, narrow ? 1 : 0);
         Grid.SetColumnSpan(TextPanel, narrow ? 2 : 1);
-        TextPanel.Margin = narrow ? new Thickness(0, 18, 0, 0) : new Thickness(28, 0, 0, 0);
-        ArtPanel.Height = narrow ? 170 : 300;
         Grid.SetRow(Indicator, narrow ? 0 : 1);
         Grid.SetColumn(Indicator, narrow ? 0 : 1);
         Grid.SetColumnSpan(Indicator, narrow ? 4 : 1);
@@ -113,13 +118,17 @@ internal partial class WelcomeBoardWindow : Window
     {
         if (!_motion.Eligible) _float.Stop();
         else if (!_motion.Allowed) _float.Pause();
-        else _float.Run(() => [(Float, TranslateTransform.YProperty, new DoubleAnimation(-4, 4, TimeSpan.FromSeconds(2.6))
+        else _float.Run(() => [Drift(Float, -4, 4, 2.8), Drift(FloatFront, 6, -6, 2.2)]);
+    }
+
+    private static (IAnimatable, DependencyProperty, AnimationTimeline) Drift(
+        TranslateTransform layer, double from, double to, double seconds) =>
+        (layer, TranslateTransform.YProperty, new DoubleAnimation(from, to, TimeSpan.FromSeconds(seconds))
         {
             AutoReverse = true,
             RepeatBehavior = RepeatBehavior.Forever,
             EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut },
-        })]);
-    }
+        });
 
     private void Move(int step)
     {

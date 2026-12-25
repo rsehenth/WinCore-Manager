@@ -282,12 +282,10 @@
     <BitmapImage x:Key="HardwareArt.session" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/gaming-session-dark.png" />
     <BitmapImage x:Key="HardwareArt.overlay" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/gaming-overlay-dark.png" />
     <BitmapImage x:Key="HardwareArt.beforeafter" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/gaming-beforeafter-dark.png" />
-    <!-- Welcome board hero art; empty skins show the vector symbol. -->
-    <BitmapImage x:Key="WelcomeArt.safety" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/welcome-safety-dark.png" />
-    <BitmapImage x:Key="WelcomeArt.updates" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/welcome-updates-dark.png" />
-    <BitmapImage x:Key="WelcomeArt.maintenance" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/welcome-maintenance-dark.png" />
-    <BitmapImage x:Key="WelcomeArt.uninstall" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/welcome-uninstall-dark.png" />
-    <BitmapImage x:Key="WelcomeArt.monitor" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/welcome-monitor-dark.png" />
-    <BitmapImage x:Key="WelcomeArt.gaming" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/gaming-session-dark.png" />
-    <BitmapImage x:Key="WelcomeArt.settings" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/welcome-settings-dark.png" />
+    <!-- Welcome board: the stage its art stands on, and whether the art is shown at all. -->
+    <LinearGradientBrush x:Key="WelcomeStageBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#1A3272" Offset="0" />
+        <GradientStop Color="#070D22" Offset="1" />
+    </LinearGradientBrush>
+    <Visibility x:Key="WelcomeArtVisibility">Visible</Visibility>
 </ResourceDictionary>

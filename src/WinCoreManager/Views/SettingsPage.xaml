@@ -45,10 +45,10 @@
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <Border Style="{StaticResource IconTile}" Background="{DynamicResource AccentSubtleBrush}" VerticalAlignment="Top">
-                        <Path Data="{StaticResource Icon.Info}" Style="{StaticResource LineIcon}" TextElement.Foreground="{DynamicResource AccentTextBrush}" />
-                    </Border>
-                    <StackPanel Grid.Column="1" Margin="14,0,14,0" VerticalAlignment="Center">
+                    <Image Source="pack://application:,,,/WinCoreManager;component/Assets/Visual/welcome-badge.png" Width="40" Height="40" Margin="0,0,14,0"
+                           VerticalAlignment="Top" RenderOptions.BitmapScalingMode="HighQuality"
+                           Visibility="{DynamicResource WelcomeArtVisibility}" />
+                    <StackPanel Grid.Column="1" Margin="0,0,14,0" VerticalAlignment="Center">
                         <TextBlock Text="{loc:Loc Welcome.WindowTitle}" Style="{StaticResource CardTitleText}" TextWrapping="Wrap" />
                         <TextBlock Text="{loc:Loc Welcome.Card.Description}" Style="{StaticResource CaptionText}" FontSize="13"
                                    Margin="0,3,0,0" TextWrapping="Wrap" />
