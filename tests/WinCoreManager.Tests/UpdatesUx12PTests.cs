@@ -202,7 +202,7 @@ public class UpdatesUx12PTests
         });
 
     [Fact]
-    public Task First_visit_prepares_WinGet_once_and_scans_even_when_preparation_fails() => WpfTestThread.Run(async () =>
+    public Task Visits_prepare_WinGet_on_their_own_and_scan_even_when_preparation_fails() => WpfTestThread.Run(async () =>
     {
         using var lab = new SettingsFixture();
         var calls = 0;
@@ -216,21 +216,56 @@ public class UpdatesUx12PTests
             return vm;
         }
 
+        // Offline changed nothing in Windows: the next visit tries again.
         Assert.True((await VisitAsync()).ShowPreparationNotice);
         var vm = await VisitAsync();
-        await vm.RefreshCommand.ExecuteAsync(null);
         Assert.True(vm.ShowPreparationNotice);
-        Assert.Equal(1, calls);
+        Assert.Equal(2, calls);
         // Dynamic text is stored in the source language; a missing catalog prefix would leave it in Portuguese.
         foreach (var culture in new[] { CultureInfo.GetCultureInfo("en-US"), CultureInfo.GetCultureInfo("es-ES") })
             Assert.Equal(LocalizationService.Resources.GetString("WinGetPrep.Problem.Offline", culture),
                 PresentationText.Translate(vm.PreparationProblem, culture));
 
+        prepare = _ => Task.FromResult(WinGetComponentOutcome.Failed);
+        await vm.RetryPreparationCommand.ExecuteAsync(null);
+        vm = await VisitAsync();
+        await vm.RefreshCommand.ExecuteAsync(null);
+        Assert.True(vm.ShowPreparationNotice);
+        Assert.Equal(3, calls);
+
         prepare = _ => Task.FromResult(WinGetComponentOutcome.Updated);
         await vm.RetryPreparationCommand.ExecuteAsync(null);
         Assert.False(vm.ShowPreparationNotice);
         Assert.False((await VisitAsync()).ShowPreparationNotice);
-        Assert.Equal(2, calls);
+        Assert.Equal(4, calls);
+    });
+
+    [Theory]
+    [InlineData((int)WinGetComponentOutcome.Current, null, true, 1)]   // record of a version without the date
+    [InlineData((int)WinGetComponentOutcome.Current, 25, true, 1)]
+    [InlineData((int)WinGetComponentOutcome.Current, 1, true, 0)]
+    [InlineData((int)WinGetComponentOutcome.Failed, 1, true, 0)]
+    [InlineData((int)WinGetComponentOutcome.Current, 1, false, 1)]     // removed after the check
+    public Task Working_WinGet_is_checked_once_a_day_and_its_own_failure_never_blocks_the_scan(int outcome, int? hoursAgo,
+        bool installed, int expectedCalls) => WpfTestThread.Run(async () =>
+    {
+        using var lab = new SettingsFixture();
+        var working = new WinGetAvailability { IsInstalled = true, Version = "v1.29.0", ExecutablePath = "winget.exe" };
+        var winget = new RecoveryWinGet { Packages = [App(1)], Availability = installed ? working : new() };
+        lab.Preparation.WritePreparation(new((WinGetComponentOutcome)outcome,
+            AtUtc: hoursAgo is { } hours ? DateTimeOffset.UtcNow.AddHours(-hours) : null));
+        var calls = 0;
+        var vm = lab.Create(winget);
+        vm.PrepareWinGet = (_, _) =>
+        {
+            calls++;
+            winget.Availability = working;
+            return Task.FromResult(installed ? WinGetComponentOutcome.SourceUnavailable : WinGetComponentOutcome.Registered);
+        };
+        await vm.LoadCommand.ExecuteAsync(null);
+        Assert.Equal(expectedCalls, calls);
+        Assert.Single(vm.Rows);
+        Assert.False(vm.ShowPreparationNotice);
     });
 
     [Fact]
@@ -251,6 +286,8 @@ public class UpdatesUx12PTests
         var vm = Open();
         var visit = vm.LoadCommand.ExecuteAsync(null);
         Assert.True(vm.IsScanning);
+        Assert.False(vm.RefreshCommand.CanExecute(null));
+        Assert.False(vm.RetryPreparationCommand.CanExecute(null));
         vm.CancelUpdateCommand.Execute(null);
         await visit.WaitAsync(TimeSpan.FromSeconds(5));
         Assert.False(vm.IsScanning);
@@ -611,6 +648,7 @@ public class UpdatesUx12PTests
         }
         public string SettingsPath => Path.Combine(_root, "local", "settings.json");
         public SettingsService Open() => new(Path.Combine(_root, "portable"), Path.Combine(_root, "local"));
+        public WinGetComponentState Preparation => new(new WinGetInterruptionStore(Path.Combine(_root, "receipts")).ComponentStatePath);
         public UpdatesViewModel Create(FixtureWinGet source, SettingsService? settings = null)
         {
             settings ??= Open();
@@ -641,7 +679,8 @@ public class UpdatesUx12PTests
         public string? ExecutablePath => null;
         public WinGetAvailability? LastDetection => null;
         public Task<WinGetAvailability> DetectAsync(CancellationToken cancellationToken = default) =>
-            Task.FromResult(new WinGetAvailability { IsInstalled = true });
+            Task.FromResult(Availability);
+        public WinGetAvailability Availability { get; set; } = new() { IsInstalled = true };
         public Task<WinGetScanResult> ListUpdatesAsync(CancellationToken cancellationToken = default) =>
             Task.FromResult(new WinGetScanResult { Packages = Packages, RawOutput = RawLog });
         public Task<ProcessRunResult> UpgradePackageAsync(

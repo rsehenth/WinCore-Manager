@@ -214,7 +214,7 @@ public partial class UpdatesViewModel : ViewModelBase
     [RelayCommand(CanExecute = nameof(CanRefresh))]
     private async Task RefreshAsync()
     {
-        if (CanRefresh()) await DetectAndScanAsync(preserveSelection: true, notify: true).ConfigureAwait(true);
+        if (CanRefresh()) await DetectAndScanAsync(preserveSelection: true, notify: true, prepare: PreparationIsDue()).ConfigureAwait(true);
     }
 
     private bool CanRefresh() => RefreshDisabledReason is null;
@@ -660,16 +660,21 @@ public partial class UpdatesViewModel : ViewModelBase
 
         try
         {
-            if (prepare)
+            var availability = prepare ? await PrepareAndDetectAsync() : await _winGet.DetectAsync(ct).ConfigureAwait(true);
+            // WinGet was removed after a recent check that found it.
+            if (!prepare && !availability.IsInstalled && _lastPreparation is { Completed: true }) availability = await PrepareAndDetectAsync();
+            ct.ThrowIfCancellationRequested();
+            ShowPreparationResult(availability);
+
+            async Task<WinGetAvailability> PrepareAndDetectAsync()
             {
                 await PrepareWinGetAsync(ct);
+                if (ct.IsCancellationRequested) ShowPreparationResult(_winGet.LastDetection);
                 ct.ThrowIfCancellationRequested();
-                StatusText = CurrentOperation = LocalizationService.Source("Message.DetectingWinGet");
-                ScanProgress = L("Message.CheckingForAvailableUpdates");
+                StatusText = CurrentOperation = ScanProgress = L("WinGetPrep.Preparing");
+                return await _winGet.DetectAsync(ct).ConfigureAwait(true);
             }
 
-            var availability = await _winGet.DetectAsync(ct).ConfigureAwait(true);
-            ct.ThrowIfCancellationRequested();
             var limitation = _winGet is WinGetService { ComponentLimitationKey: { } key } &&
                 !WinGetService.SupportsSupervision(availability) ? LocalizationService.Source($"Functional.AppError.{key}") : null;
             if (!availability.IsInstalled)

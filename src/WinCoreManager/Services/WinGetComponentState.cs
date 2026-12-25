@@ -26,10 +26,14 @@ internal sealed record WinGetComponentAttempt(DateTimeOffset AttemptUtc, long Up
     }
 }
 
-/// <summary>First preparation of WinGet in the Updates module, kept per Windows profile. Any record stops the automatic attempt.</summary>
-internal sealed record WinGetPreparation(WinGetComponentOutcome Outcome, bool Dismissed = false)
+/// <summary>Last preparation of WinGet in the Updates module, kept per Windows profile. It avoids a new remote check for one day.</summary>
+internal sealed record WinGetPreparation(WinGetComponentOutcome Outcome, bool Dismissed = false, DateTimeOffset? AtUtc = null)
 {
     internal bool Completed => Outcome is WinGetComponentOutcome.Current or WinGetComponentOutcome.Updated or WinGetComponentOutcome.Registered;
+
+    /// <summary>Offline changed nothing in Windows, so the next visit may try again.</summary>
+    internal bool IsDue(DateTimeOffset utcNow) => Outcome == WinGetComponentOutcome.Offline ||
+        AtUtc is not { } at || utcNow < at || utcNow - at >= TimeSpan.FromDays(1);
 }
 
 internal sealed class WinGetComponentState(string path)

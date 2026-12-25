@@ -4,14 +4,14 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using WinCoreManager.Localization;
 using WinCoreManager.Services;
-using WinCoreManager.Views;
 
 namespace WinCoreManager.ViewModels;
 
-/// <summary>First visit to Updates: checks, installs or updates WinGet once, before the normal scan.</summary>
+/// <summary>Checks, installs or updates WinGet on its own before the scan, at most once a day while nothing is missing.</summary>
 public partial class UpdatesViewModel
 {
     private WinGetComponentState? _preparationState;
+    private WinGetPreparation? _lastPreparation;
 
     internal Func<Action<WinGetComponentProgress>, CancellationToken, Task<WinGetComponentOutcome>>? PrepareWinGet { get; set; }
     internal Func<Uri, bool>? OpenWeb { get; set; }
@@ -29,23 +29,15 @@ public partial class UpdatesViewModel
     public double ScanPercent => 100 * (ScanFraction ?? 0);
     public bool ScanIndeterminate => ScanFraction is null;
 
-    internal static bool ConfirmWinGetDownload(long? size) => LocalizedDialog.Confirm(System.Windows.Application.Current?.MainWindow,
-        LocalizationService.Current["WinGetPrep.Consent.Title"], DownloadNotice(size), "WinGetPrep.Consent.Accept");
-
-    /// <summary>What will be downloaded and its published size; an unknown size is said, never estimated.</summary>
-    internal static string DownloadNotice(long? size) => size is { } bytes
-        ? LocalizationService.Current.Format("WinGetPrep.Consent.Install", (bytes + (1 << 20) - 1) >> 20)
-        : LocalizationService.Current["WinGetPrep.Consent.Update"];
-
-    /// <summary>True when no attempt was recorded for this profile; otherwise shows the pending notice of an unfinished one.</summary>
+    /// <summary>False while the last attempt of this profile is recent.</summary>
     private bool PreparationIsDue()
     {
         if (PrepareWinGet is null || _interruptionStore is null) return false;
         _preparationState ??= new(_interruptionStore.ComponentStatePath);
         try
         {
-            if (_preparationState.ReadPreparation() is not { } previous) return true;
-            if (previous is { Completed: false, Dismissed: false }) PreparationProblem = ProblemText(previous.Outcome);
+            _lastPreparation = _preparationState.ReadPreparation();
+            return _lastPreparation?.IsDue(DateTimeOffset.UtcNow) ?? true;
         }
         catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or JsonException)
         {
@@ -53,6 +45,11 @@ public partial class UpdatesViewModel
         }
         return false;
     }
+
+    /// <summary>A WinGet that works needs no notice: its own update can wait for the next check.</summary>
+    private void ShowPreparationResult(WinGetAvailability? availability) =>
+        PreparationProblem = _lastPreparation is { Completed: false, Dismissed: false } last &&
+            (availability is null || !WinGetService.SupportsSupervision(availability)) ? ProblemText(last.Outcome) : string.Empty;
 
     private async Task PrepareWinGetAsync(CancellationToken token)
     {
@@ -62,12 +59,12 @@ public partial class UpdatesViewModel
         {
             previous = _preparationState!.ReadPreparation();
             // Recorded first: a crash during the attempt must not repeat it on every visit.
-            _preparationState.WritePreparation(new(WinGetComponentOutcome.Interrupted));
+            _preparationState.WritePreparation(new(WinGetComponentOutcome.Interrupted, AtUtc: DateTimeOffset.UtcNow));
         }
         catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or JsonException)
         {
             DiagnosticTrace.Operation("updates.winget-preparation", ex, "state unavailable");
-            PreparationProblem = ProblemText(WinGetComponentOutcome.Failed);
+            _lastPreparation = new(WinGetComponentOutcome.Failed);
             return;
         }
 
@@ -97,7 +94,7 @@ public partial class UpdatesViewModel
             ScanFraction = null;
         }
 
-        var result = new WinGetPreparation(outcome);
+        var result = _lastPreparation = new(outcome, AtUtc: DateTimeOffset.UtcNow);
         // Nothing was attempted: another package operation or a session without the desktop user.
         var notAttempted = outcome is WinGetComponentOutcome.Busy or WinGetComponentOutcome.SessionUnavailable;
         try { _preparationState.WritePreparation(notAttempted ? previous : result); }
@@ -105,7 +102,6 @@ public partial class UpdatesViewModel
         {
             DiagnosticTrace.Operation("updates.winget-preparation", ex, "result not saved");
         }
-        if (!result.Completed && !(notAttempted && previous is null)) PreparationProblem = ProblemText(outcome);
         AppendLog(result.Completed ? L("WinGetPrep.Ready") : ProblemText(outcome));
         RefreshInterruptionState();
     }
@@ -139,6 +135,7 @@ public partial class UpdatesViewModel
     private void DismissPreparation()
     {
         PreparationProblem = string.Empty;
+        if (_lastPreparation is { } last) _lastPreparation = last with { Dismissed = true };
         try
         {
             if (_preparationState?.ReadPreparation() is { } state) _preparationState.WritePreparation(state with { Dismissed = true });

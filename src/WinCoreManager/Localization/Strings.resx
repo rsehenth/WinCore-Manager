@@ -9722,7 +9722,8 @@ Reduz o tempo de espera dos submenus compatíveis. Não aumenta o desempenho do 
   <data name="UpdatesList.ScopeHeader" xml:space="preserve"><value>O que está oculto</value></data>
   <data name="UpdatesList.ScopeAll" xml:space="preserve"><value>Todas as atualizações</value></data>
   <data name="UpdatesList.ScopeVersion" xml:space="preserve"><value>Somente a versão {0}</value></data>
-  <data name="WinGetPrep.Checking" xml:space="preserve"><value>Verificando o WinGet…</value></data>
+  <data name="WinGetPrep.Checking" xml:space="preserve"><value>Verificando componentes necessários…</value></data>
+  <data name="WinGetPrep.Preparing" xml:space="preserve"><value>Preparando o mecanismo de atualizações…</value></data>
   <data name="WinGetPrep.Installing" xml:space="preserve"><value>Instalando o WinGet…</value></data>
   <data name="WinGetPrep.Updating" xml:space="preserve"><value>Atualizando o WinGet…</value></data>
   <data name="WinGetPrep.InstallingPercent" xml:space="preserve"><value>Instalando o WinGet… {0}%</value></data>
@@ -9742,19 +9743,7 @@ Reduz o tempo de espera dos submenus compatíveis. Não aumenta o desempenho do 
   <data name="WinGetPrep.Problem.Interrupted" xml:space="preserve"><value>A tentativa anterior foi interrompida antes do fim.</value></data>
   <data name="WinGetPrep.Problem.Busy" xml:space="preserve"><value>Outra instalação ou atualização está em andamento. Aguarde o fim dela e tente novamente.</value></data>
   <data name="WinGetPrep.Problem.SessionUnavailable" xml:space="preserve"><value>O WinGet precisa da sessão do usuário que está usando o Windows. Abra o WinCore Manager com essa conta e tente novamente.</value></data>
-  <data name="WinGetPrep.Problem.Unverified" xml:space="preserve"><value>O Windows informou que terminou, mas a nova versão do WinGet ainda não foi confirmada.</value></data>
-  <data name="WinGetPrep.Consent.Title" xml:space="preserve"><value>Preparar o WinGet?</value></data>
-  <data name="WinGetPrep.Consent.Accept" xml:space="preserve"><value>Continuar</value></data>
-  <data name="WinGetPrep.Consent.Install" xml:space="preserve"><value>Este Windows não tem o WinGet, o componente da Microsoft que encontra e instala as atualizações dos seus aplicativos.
-
-Será baixado e instalado o Instalador de Aplicativo da Microsoft, que inclui o WinGet, com os componentes de que ele precisa. Tamanho do download: cerca de {0} MB.
-
-Se você cancelar, nada será baixado. Você poderá tentar de novo quando quiser.</value></data>
-  <data name="WinGetPrep.Consent.Update" xml:space="preserve"><value>O WinCore vai procurar na Microsoft Store uma versão mais nova do Instalador de Aplicativo, que inclui o WinGet. Ele encontra e instala as atualizações dos seus aplicativos.
-
-Se houver uma versão nova, será necessário baixar e instalar componentes da Microsoft. A Store não informa o tamanho antes do download.
-
-Se você cancelar, nada será baixado e o WinGet continuará como está. Você poderá tentar de novo quando quiser.</value></data>
+  <data name="WinGetPrep.Problem.Unverified" xml:space="preserve"><value>O WinGet está neste computador, mas ainda não respondeu como esperado. Aguarde um pouco e tente novamente.</value></data>
   <data name="WinGetPrep.Downloading" xml:space="preserve"><value>Baixando o WinGet da Microsoft…</value></data>
   <data name="WinGetPrep.DownloadingPercent" xml:space="preserve"><value>Baixando o WinGet da Microsoft… {0}%</value></data>
   <data name="WinGetPrep.Problem.VerificationFailed" xml:space="preserve"><value>O pacote baixado não passou na verificação de segurança e não foi instalado. Tente novamente mais tarde ou use a página oficial.</value></data>
