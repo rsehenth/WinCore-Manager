@@ -365,6 +365,18 @@ internal static partial class Program
         lines.Add($"children-after\t{Children(process.Id)}");
         page.SelectedTab = GamingBoostViewModel.OverlayTab;
         await Task.Delay(2000);
+        // What one step of a slider costs until the page is still again.
+        var steps = new List<double>();
+        for (var step = 0; step < 60; step++)
+        {
+            var clock = Stopwatch.StartNew();
+            page.OverlayEditor.FontSize = 11 + step % 15;
+            await Dispatcher.CurrentDispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
+            if (step >= 10) steps.Add(clock.Elapsed.TotalMilliseconds);
+        }
+        steps.Sort();
+        page.OverlayEditor.DiscardCommand.Execute(null);
+        lines.Add($"overlay-editor-step-ms\t{steps[steps.Count / 2]:F1}\tmax={steps[^1]:F1}");
         lines.Add($"idle-cpu-overlay-editor-percent\t{await Cpu(10):F3}");
         await ProfileGamingFixturesAsync(lines, process, Cpu);
         File.WriteAllLines(Path.Combine(directory, "gaming-boost-profile.tsv"), lines);
