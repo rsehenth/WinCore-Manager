@@ -61,7 +61,7 @@ public sealed class AppSettings
     public int? WidgetY { get; set; }
 }
 
-/// <param name="Version">Null hides every update of the package; a value hides only that offered version.</param>
+/// <param name="Version">Null hides every update of the package; a value hides that offered version and older ones.</param>
 public sealed record HiddenUpdate(string Name, string Id, string Source,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Version = null)
 {

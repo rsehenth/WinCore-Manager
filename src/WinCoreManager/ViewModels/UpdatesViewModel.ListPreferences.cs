@@ -8,8 +8,6 @@ namespace WinCoreManager.ViewModels;
 
 public partial class UpdatesViewModel
 {
-    private readonly HashSet<(string Source, string Id, string? Version)> _hiddenKeys = [];
-
     public IReadOnlyList<HiddenUpdate> HiddenUpdates { get; private set; } = [];
     internal double ListRatio { get; private set; } = 0.76;
 
@@ -61,7 +59,7 @@ public partial class UpdatesViewModel
     [RelayCommand]
     private void HideUpdate(UpdateItemRow? row) => Hide(row, onlyThisVersion: false);
 
-    /// <summary>Hides one offer. Any other offered version, newer or not comparable, is shown again.</summary>
+    /// <summary>Hides this offer and older ones. A newer version, or one that cannot be compared, is shown again.</summary>
     [RelayCommand]
     private void IgnoreVersion(UpdateItemRow? row) => Hide(row, onlyThisVersion: true);
 
@@ -101,18 +99,17 @@ public partial class UpdatesViewModel
     }
 
     private bool CanShowUpdate(HiddenUpdate? entry) =>
-        entry is not null && _hiddenKeys.Contains(Key(entry));
+        entry is not null && HiddenUpdates.Any(item => Key(item) == Key(entry));
 
     private static (string, string, string?) Key(HiddenUpdate entry) => (entry.Source, entry.Id, entry.Version);
 
-    private bool IsHidden(UpdateItemRow row) => _hiddenKeys.Contains((row.Source, row.Id, null)) ||
-        _hiddenKeys.Contains((row.Source, row.Id, row.AvailableVersion));
+    private bool IsHidden(UpdateItemRow row) => HiddenUpdates.Any(entry =>
+        (entry.Source, entry.Id) == (row.Source, row.Id) &&
+        (entry.Version is null || UpdateItemRow.IsSameOrOlderVersion(row.AvailableVersion, entry.Version)));
 
     private void SetHiddenUpdates(IReadOnlyList<HiddenUpdate> entries)
     {
         HiddenUpdates = entries.ToArray();
-        _hiddenKeys.Clear();
-        foreach (var entry in entries) _hiddenKeys.Add(Key(entry));
         OnPropertyChanged(nameof(HiddenUpdates));
         OnPropertyChanged(nameof(ShowHiddenEmptyState));
         ShowUpdateCommand.NotifyCanExecuteChanged();

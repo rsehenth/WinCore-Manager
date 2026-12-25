@@ -129,7 +129,7 @@ public class UpdatesUx12PTests
     }
 
     [Fact]
-    public Task Ignored_version_hides_only_that_offer_and_returns_with_another_version() => WpfTestThread.Run(async () =>
+    public Task Ignored_version_hides_only_that_offer_and_returns_with_a_newer_version() => WpfTestThread.Run(async () =>
     {
         using var lab = new SettingsFixture();
         var source = new FixtureWinGet { Packages = [BattleNet("2.0"), App(1), App(2)] };
@@ -166,6 +166,39 @@ public class UpdatesUx12PTests
         Assert.NotEmpty(vm.ListPreferenceMessage);
         Assert.Empty(source.Launched);
     });
+
+    [Theory]
+    [InlineData("2.0", "2.0", true)]
+    [InlineData("2.0.0", "2.0", true)]
+    [InlineData("1.9.12", "2.0", true)]
+    [InlineData("2.9", "2.10", true)]
+    [InlineData("2.10", "2.9", false)]
+    [InlineData("2.0.1", "2.0", false)]
+    [InlineData("v3", "2.0", false)]
+    [InlineData("Unknown", "2.0", false)]
+    [InlineData("", "2.0", false)]
+    [InlineData("1.0…", "2.0", false)]
+    [InlineData("< 1.0", "2.0", false)]
+    [InlineData("1.0-beta2", "2.0", false)]
+    [InlineData("1.0", "2.0-beta1", false)]
+    [InlineData("2.0-beta1", "2.0-beta1", true)]
+    public Task Ignored_version_covers_only_the_same_or_a_proven_older_offer(string offered, string ignored, bool hidden) =>
+        WpfTestThread.Run(async () =>
+        {
+            using var lab = new SettingsFixture();
+            var source = new FixtureWinGet { Packages = [BattleNet(ignored)] };
+            var vm = lab.Create(source);
+            var view = Attach(vm);
+            await vm.RefreshCommand.ExecuteAsync(null);
+            vm.IgnoreVersionCommand.Execute(vm.Rows[0]);
+            Assert.Empty(view.Cast<UpdateItemRow>());
+            source.Packages = [BattleNet(offered)];
+            await vm.RefreshCommand.ExecuteAsync(null);
+            Assert.Equal(hidden ? 0 : 1, view.Cast<UpdateItemRow>().Count());
+            // The preference and its undo stay available in both cases.
+            vm.ShowUpdateCommand.Execute(Assert.Single(vm.HiddenUpdates));
+            Assert.Single(view.Cast<UpdateItemRow>());
+        });
 
     [Fact]
     public Task First_visit_prepares_WinGet_once_and_scans_even_when_preparation_fails() => WpfTestThread.Run(async () =>

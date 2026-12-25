@@ -16505,13 +16505,13 @@ Reduce el tiempo de espera de los submenús compatibles. No aumenta el rendimien
   <data name="Essentials.App.rscode" xml:space="preserve"><value>Editor de código abierto basado en Visual Studio Code y reescrito en Rust. Aprovecha la configuración, los atajos y las extensiones de VS Code y obtiene extensiones de Open VSX. Proyecto independiente, sin relación con Microsoft.</value></data>
   <data name="UpdatesList.IgnoreVersion" xml:space="preserve"><value>Ignorar esta versión</value></data>
   <data name="UpdatesList.IgnoreVersionOf" xml:space="preserve"><value>Ignorar esta versión de {0}</value></data>
-  <data name="UpdatesList.IgnoreVersionHelp" xml:space="preserve"><value>Oculta solo la versión ofrecida ahora. Esto no confirma que la aplicación esté actualizada; otra versión volverá a aparecer.</value></data>
+  <data name="UpdatesList.IgnoreVersionHelp" xml:space="preserve"><value>Oculta la versión ofrecida ahora y las anteriores. Una versión más reciente, o que no se pueda comparar, volverá a aparecer. Esto no confirma que la aplicación esté actualizada.</value></data>
   <data name="UpdatesList.VersionIgnored" xml:space="preserve"><value>Se ignoró la versión {0} de {1}. Para deshacerlo, abre la administración de elementos ocultos.</value></data>
   <data name="UpdatesList.IgnoreUnknownVersion" xml:space="preserve"><value>WinGet no indicó una versión fiable, así que no hay una oferta concreta que ignorar.</value></data>
   <data name="UpdatesList.ActionHeader" xml:space="preserve"><value>Acción</value></data>
   <data name="UpdatesList.ScopeHeader" xml:space="preserve"><value>Qué está oculto</value></data>
   <data name="UpdatesList.ScopeAll" xml:space="preserve"><value>Todas las actualizaciones</value></data>
-  <data name="UpdatesList.ScopeVersion" xml:space="preserve"><value>Solo la versión {0}</value></data>
+  <data name="UpdatesList.ScopeVersion" xml:space="preserve"><value>Versión {0} y anteriores</value></data>
   <data name="WinGetPrep.Checking" xml:space="preserve"><value>Comprobando WinGet…</value></data>
   <data name="WinGetPrep.Installing" xml:space="preserve"><value>Instalando WinGet…</value></data>
   <data name="WinGetPrep.Updating" xml:space="preserve"><value>Actualizando WinGet…</value></data>

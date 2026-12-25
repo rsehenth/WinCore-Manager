@@ -64,6 +64,34 @@ public partial class UpdateItemRow : ObservableObject
     internal static bool IsUnverifiedVersion(string value) =>
         !WingetTableParser.IsCompleteField(value) || WingetTableParser.IsUnknownVersion(value);
 
+    /// <summary>
+    /// True only when the offered version is proven to be the ignored one or an older one. Unknown versions and versions with
+    /// text, such as "1.2-beta", have no reliable order: a possible update is never hidden because of them.
+    /// </summary>
+    internal static bool IsSameOrOlderVersion(string offered, string ignored)
+    {
+        if (IsUnverifiedVersion(offered)) return false;
+        if (string.Equals(offered, ignored, StringComparison.Ordinal)) return true;
+        if (NumericParts(offered) is not { } left || NumericParts(ignored) is not { } right) return false;
+        for (var index = 0; index < Math.Max(left.Length, right.Length); index++)
+        {
+            // 2.0 and 2.0.0 are the same version.
+            var order = left.ElementAtOrDefault(index).CompareTo(right.ElementAtOrDefault(index));
+            if (order != 0) return order < 0;
+        }
+        return true;
+    }
+
+    private static ulong[]? NumericParts(string version)
+    {
+        var parts = (version is ['v' or 'V', .. var number] ? number : version).Split('.');
+        var values = new ulong[parts.Length];
+        for (var index = 0; index < parts.Length; index++)
+            if (!ulong.TryParse(parts[index], System.Globalization.NumberStyles.None,
+                    System.Globalization.CultureInfo.InvariantCulture, out values[index])) return null;
+        return values;
+    }
+
     internal static string VersionForDisplay(string value) => IsUnverifiedVersion(value)
         ? LocalizationService.Source("UpdatesList.UnknownVersion") : value;
 
