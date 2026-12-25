@@ -18,7 +18,8 @@ reference for each subject remains in the specialized documents listed at the en
   installed edition is kept in `%LOCALAPPDATA%\WinCoreManager\Installed`; the portable edition keeps `settings.json` and `Data\` next to
   the executable.
 - The installed update elevates directly the authenticated EXE, pinned by ECDSA P-256, digest and manifest, with
-  `/WINCOREUPDATE /NORESTART /LANG=...`, with no automatic reopening after the handoff to Setup. A UAC refusal keeps the app and the
+  `/WINCOREUPDATE /NORESTART /LANG=...`, and the final page of Setup offers to reopen the app, selected by default. Setup stays elevated, so `--setup-finish`
+  starts the app with the standard desktop token and ends; when that token is not available it asks the user to open the app from Start. A UAC refusal keeps the app and the
   data. The portable edition verifies size, SHA-256, the ECDSA P-256 signature, the manifest, version and channel before applying an
   update, with backup, rollback and the recoverer in `Recovery\`.
 - Portable copies from 1.0.1 or earlier must migrate by extraction into a new folder and follow `MIGRACAO-PORTATIL.md` included in the

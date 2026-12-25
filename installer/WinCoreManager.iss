@@ -123,7 +123,9 @@ Type: files; Name: "{app}\WinCoreManager.installed"
 Type: dirifempty; Name: "{app}"
 
 [Run]
-Filename: "{app}\{#AppExe}"; Parameters: "--setup-finish"; WorkingDir: "{app}"; Description: "{cm:OpenWhenFinished}"; Flags: nowait postinstall skipifsilent runasoriginaluser; Check: CanLaunchAfterSetup
+; An elevated Setup, such as the one started by the app update, cannot drop its rights here. --setup-finish then hands the
+; start over to the standard desktop user and ends, so the app never stays elevated because of Setup.
+Filename: "{app}\{#AppExe}"; Parameters: "--setup-finish"; WorkingDir: "{app}"; Description: "{cm:OpenWhenFinished}"; Flags: nowait postinstall skipifsilent runasoriginaluser
 
 [Code]
 const
@@ -263,11 +265,6 @@ begin
     Result := ModeUpdate
   else
     Result := ModeInstall;
-end;
-
-function CanLaunchAfterSetup: Boolean;
-begin
-  Result := not ApplicationUpdate;
 end;
 
 function NextButtonClick(CurPageID: Integer): Boolean;

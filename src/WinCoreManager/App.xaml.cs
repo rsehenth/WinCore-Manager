@@ -106,10 +106,22 @@ public partial class App : Application
             return;
         }
 
-        if (e.Args is [SetupInstallation.FinishArgument] && Environment.IsPrivilegedProcess)
+        if (e.Args is [SetupInstallation.FinishArgument])
         {
-            ShutdownApplication(1);
-            return;
+            var finish = SetupFinisher.Open(Environment.IsPrivilegedProcess, WindowsSessionCapabilities.IsDesktopAlwaysPrivileged,
+                static () => WindowsSessionCapabilities.LaunchStandardProcess(Environment.ProcessPath!, SetupInstallation.FinishArgument,
+                    AppContext.BaseDirectory).Dispose());
+            if (finish != SetupFinish.OpenHere)
+            {
+                // This process can belong to another administrator account: say it without reading or creating a profile.
+                if (finish == SetupFinish.OpenFromStart)
+                {
+                    LocalizationService.Current.Apply(System.Globalization.CultureInfo.CurrentUICulture.Name);
+                    SingleInstanceNoticeDialog(LocalizationService.Current["Updater.Installed.OpenFromStart"]);
+                }
+                ShutdownApplication(finish == SetupFinish.HandedOver ? 0 : 1);
+                return;
+            }
         }
 
         if (_configureServices is null && SetupInstallation.IsInstalled(AppContext.BaseDirectory))

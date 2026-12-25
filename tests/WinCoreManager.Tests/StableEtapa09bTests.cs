@@ -10,22 +10,39 @@ public sealed partial class DualDistributionTests
     private static string Read(params string[] relative) => File.ReadAllText(Path.Combine([BenchmarkScoringTests.RepoRoot(), .. relative]));
 
     [Fact]
-    public void Installed_update_keeps_the_direct_elevation_of_the_pinned_installer_and_no_automatic_reopening()
+    public void Installed_update_keeps_the_direct_elevation_of_the_pinned_installer_and_the_final_page_choice()
     {
-        // Owner decision in Etapa 09B: the verified, pinned EXE is elevated directly; the app is reopened by the user.
+        // Owner decision in Etapa 09B: the verified, pinned EXE is elevated directly. Since 1.1.9 the final page also reopens the app.
         var source = Read("src", "WinCoreManager", "Services", "SelfUpdate", "InstalledUpdate.cs");
         Assert.Contains("Verb = \"runas\"", source);
         Assert.Contains("Arguments = $\"/WINCOREUPDATE /NORESTART /LANG={language}\"", source);
         var script = Read("installer", "WinCoreManager.iss");
         foreach (var removed in new[] { "ExecAsOriginalUser", "CreateEventW", "WINCOREUPDATEID", "UpdateSignal" })
             Assert.DoesNotContain(removed, script, StringComparison.Ordinal);
-        Assert.Contains("Result := not ApplicationUpdate;", script);
 
         // The final page offers to open the app, selected by default, never elevated and never in silent runs.
         var launch = Assert.Single(script.Split('\n'), line => line.Contains("\"--setup-finish\"", StringComparison.Ordinal));
-        Assert.Contains("Flags: nowait postinstall skipifsilent runasoriginaluser; Check: CanLaunchAfterSetup", launch);
+        Assert.EndsWith("Flags: nowait postinstall skipifsilent runasoriginaluser", launch.TrimEnd());
         foreach (var language in new[] { "en", "es", "ptbr" })
             Assert.Matches($@"(?m)^{language}\.OpenWhenFinished=.+", script);
+    }
+
+    [Theory]
+    [InlineData(false, false, false, SetupFinish.OpenHere, 0)] // Setup already returned to the original user.
+    [InlineData(true, false, false, SetupFinish.HandedOver, 1)] // App update, or Setup run as administrator.
+    [InlineData(true, true, false, SetupFinish.OpenHere, 0)] // UAC off: Start opens it with the same rights.
+    [InlineData(true, false, true, SetupFinish.OpenFromStart, 1)] // Another account's desktop: never open elevated instead.
+    public void Setup_opens_the_app_once_and_only_elevated_when_the_desktop_has_no_standard_mode(bool elevated,
+        bool alwaysPrivileged, bool refused, object expected, int launches)
+    {
+        var started = 0;
+        var finish = SetupFinisher.Open(elevated, () => alwaysPrivileged, () =>
+        {
+            started++;
+            if (refused) throw new System.ComponentModel.Win32Exception(5);
+        });
+        Assert.Equal((SetupFinish)expected, finish);
+        Assert.Equal(launches, started);
     }
 
     [Fact]

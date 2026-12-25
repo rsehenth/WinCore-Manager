@@ -453,7 +453,7 @@ with sqlite3.connect(pathlib.Path(sys.argv[1]).as_uri() + "?mode=ro", uri=True) 
 
     Invoke-Scenario 'update-with-application-arguments' {
         # The application arguments of InstalledUpdate.Launch, silent here because the CI has no one to click the wizard.
-        # The app elevates the verified EXE directly and Setup never reopens it.
+        # The app elevates the verified EXE directly and a silent Setup never opens it.
         $null = Invoke-Setup 'update-app-arguments-ptbr' $setup '/WINCOREUPDATE /LANG=ptbr'
         Start-Sleep -Seconds 8
         if (@(Get-AppProcesses).Count) { throw 'Setup reopened the application after the update.' }

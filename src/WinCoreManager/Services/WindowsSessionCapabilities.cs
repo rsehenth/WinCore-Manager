@@ -42,6 +42,24 @@ internal static class WindowsSessionCapabilities
         !new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator) &&
         GetTokenInformation(token, 20, out var elevation, sizeof(int), out _) && elevation == 0;
 
+    /// <summary>
+    /// This user's desktop has no standard mode: UAC is off or this is the built-in Administrator. An elevated Explorer that still
+    /// has a linked standard token does not count.
+    /// </summary>
+    internal static bool IsDesktopAlwaysPrivileged()
+    {
+        try
+        {
+            const int elevationType = 18, noLinkedToken = 1;
+            using var token = OpenDesktopToken(0x000A);
+            using var identity = new WindowsIdentity(token.DangerousGetHandle());
+            return identity.User?.Value == CurrentUserSid() && new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator) &&
+                GetTokenInformation(token, elevationType, out var type, sizeof(int), out _) && type == noLinkedToken;
+        }
+        catch (Exception ex) when (ex is Win32Exception or UnauthorizedAccessException or InvalidOperationException or ArgumentException)
+        { return false; }
+    }
+
     internal static SafeAccessTokenHandle OpenDesktopToken(uint access)
     {
         var window = GetShellWindow();

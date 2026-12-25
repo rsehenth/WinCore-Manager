@@ -4,7 +4,8 @@ Interactive installed-distribution scenarios for a disposable Windows VM.
 .DESCRIPTION
 Run from the signed-in test account without elevation, after Test-WinCoreInstaller.ps1 or a manual Stable install.
 UpdateViaUac reproduces InstalledUpdate.Launch: the verified EXE is elevated directly (runas) with the application
-arguments, the operator answers the real UAC prompt and completes the wizard, and Setup does not reopen the app.
+arguments, the operator answers the real UAC prompt and completes the wizard keeping "Open WinCore Manager when finished" selected, and the
+app must open once, without elevation.
 AdministratorProtection needs TypeOfAdminApprovalMode=2 and a restart. Each run writes <scenario>-<consent>.json.
 #>
 [CmdletBinding()]
@@ -90,7 +91,7 @@ try {
         $staged = Join-Path $updates.FullName ([guid]::NewGuid().ToString('N') + '.exe')
         Copy-Item -LiteralPath (Resolve-Path -LiteralPath $Setup).Path -Destination $staged
         $log = Join-Path $logs "update-via-uac-$($Consent.ToLowerInvariant()).log"
-        Write-Host "Answer the UAC prompt now: $Consent. When approved, complete the wizard."
+        Write-Host "Answer the UAC prompt now: $Consent. When approved, complete the wizard and keep the option to open the app selected."
         $setupProcess = $null
         try {
             $setupProcess = Start-Process -FilePath $staged -Verb RunAs -WorkingDirectory "$env:SystemRoot\System32" -PassThru `
@@ -107,13 +108,17 @@ try {
             # The app closes right after it hands the elevated Setup over; Setup waits for its lease.
             Close-App $app
             if (!$setupProcess.WaitForExit(900000) -or $setupProcess.ExitCode -ne 0) { throw 'Setup did not complete.' }
+            # The elevated --setup-finish process hands over to the standard desktop user and ends.
             Start-Sleep -Seconds 10
-            if (@(Get-Process WinCoreManager -ErrorAction SilentlyContinue).Count) { throw 'Setup reopened the application.' }
+            $opened = @(Get-Process WinCoreManager -ErrorAction SilentlyContinue)
+            if ($opened.Count -ne 1) { throw "Setup should open the app exactly once; found $($opened.Count)." }
+            $reopened = $opened[0]
+            $null = Wait-Until 'the app opened by Setup' { Get-Shell $reopened } 90
+            # An elevated process does not expose its token to this standard session.
+            try { $null = $reopened.Handle } catch { throw 'The app opened by Setup is elevated.' }
             if ((Get-FileHash -LiteralPath (Join-Path $data 'settings.json')).Hash -cne $settingsHash) { throw 'The update changed the profile settings.' }
-            $reopened = Start-Process -FilePath $appExe -WorkingDirectory $install -PassThru
-            $null = Wait-Until 'the updated app opened by the user' { Get-Shell $reopened } 90
             Close-App $reopened
-            $result.detail = 'UAC approved: verified EXE elevated directly, Setup exit=0, no reopening, profile kept, manual reopening clean'
+            $result.detail = 'UAC approved: verified EXE elevated directly, Setup exit=0, app opened once without elevation by the final page, profile kept, clean close'
         }
         if (Test-Path -LiteralPath $staged) { Remove-Item -LiteralPath $staged -Force }
     } else {
