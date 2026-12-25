@@ -85,19 +85,13 @@ internal static partial class Program
         updates.PrepareWinGet = (progress, _) => { report = progress; return finish.Task; };
         Go(updates);
         await ShotAsync("10-winget-verificando");
-        // The notice shown before any download, with the size published for 1.30.320 and with an unknown size
-        foreach (var language in contrast ? ["pt-BR"] : new[] { "pt-BR", "en-US", "es-ES" })
+        // Preparation is automatic: no dialog may open, in any language.
+        foreach (var language in contrast ? ["pt-BR"] : new[] { "en-US", "es-ES" })
         {
             loc.Apply(language == "pt-BR" ? LocalizationService.Portuguese : language);
-            foreach (var (name, size) in new (string, long?)[] { ("pacote", 307_000_000), ("store", null) })
-            {
-                _ = window.Dispatcher.BeginInvoke(DispatcherPriority.Background, () => UpdatesViewModel.ConfirmWinGetDownload(size));
-                await Settle(700);
-                var notice = window.OwnedWindows.OfType<LocalizedDialog>().Single();
-                try { Shot((FrameworkElement)VisualTreeHelper.GetChild(notice, 0), Path.Combine(directory, $"10-aviso-{name}-{language}.png"), scale); }
-                finally { notice.Close(); }
-            }
+            await ShotAsync($"10-winget-verificando-{language}");
         }
+        if (window.OwnedWindows.OfType<LocalizedDialog>().Any()) throw new InvalidOperationException("Unexpected dialog during the WinGet preparation.");
         loc.Apply(LocalizationService.Portuguese);
         report!(new(true, .37, Downloading: true));
         await ShotAsync("11-winget-baixando");
