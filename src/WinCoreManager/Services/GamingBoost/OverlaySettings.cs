@@ -4,7 +4,7 @@ using System.Text.Json.Serialization;
 
 namespace WinCoreManager.Services.GamingBoost;
 
-public enum OverlayPreset { Performance, Minimal, Neon, Competitive, Hardware, Strip, Glass, Precision, Modular, Compact }
+public enum OverlayPreset { Performance, Minimal, Neon, Competitive, Hardware, Strip, Glass, Precision, Modular, Compact, Text }
 
 public enum OverlayMetric
 {
@@ -55,6 +55,10 @@ public sealed record OverlaySettings
     public bool Units { get; init; } = true;
     public bool Graphs { get; init; } = true;
     public bool Bars { get; init; } = true;
+    /// <summary>A contour in the background colour around every letter, so text reads over any scene without a panel behind it.</summary>
+    public bool Outline { get; init; }
+    /// <summary>One faded colour instead of the accent ones.</summary>
+    public bool Discreet { get; init; }
     /// <summary>Shown metrics, in order.</summary>
     [JsonConverter(typeof(MetricList))] public IReadOnlyList<OverlayMetric> Metrics { get; init; } = [];
     public bool Horizontal { get; init; }
@@ -78,7 +82,7 @@ public sealed record OverlaySettings
         (Preset, Background, Text, Accent, Graph, Opacity, FontSize, Scale) == (o.Preset, o.Background, o.Text, o.Accent, o.Graph, o.Opacity, o.FontSize, o.Scale) &&
         (Spacing, Margin, Border, Corner, Titles, Units, Graphs, Bars) == (o.Spacing, o.Margin, o.Border, o.Corner, o.Titles, o.Units, o.Graphs, o.Bars) &&
         (Horizontal, Density, Anchor, X, Y, Monitor, OnlyOverGame, ShowInSession) == (o.Horizontal, o.Density, o.Anchor, o.X, o.Y, o.Monitor, o.OnlyOverGame, o.ShowInSession) &&
-        MeasureInSession == o.MeasureInSession && (Font, Template) == (o.Font, o.Template);
+        MeasureInSession == o.MeasureInSession && (Font, Template) == (o.Font, o.Template) && (Outline, Discreet) == (o.Outline, o.Discreet);
 
     public override int GetHashCode() => HashCode.Combine(Preset, Scale, Metrics.Count, Anchor);
 
@@ -119,6 +123,13 @@ public sealed record OverlaySettings
             Preset = preset, Background = "#000000", Accent = "#57DCF5", Opacity = 0.55, FontSize = 12, Spacing = 2, Border = 0, Corner = 8,
             Graphs = false, Bars = false, Anchor = OverlayAnchor.TopRight, Margin = 8, Density = OverlayDensity.Compact,
             Metrics = [OverlayMetric.Fps, OverlayMetric.FrameTime, OverlayMetric.CpuTemperature, OverlayMetric.GpuTemperature],
+        },
+        OverlayPreset.Text => new()
+        {
+            Preset = preset, Background = "#000000", Text = "#FFFFFF", Accent = "#57DCF5", Opacity = 0, FontSize = 15, Spacing = 3, Border = 0, Corner = 0,
+            Outline = true, Graphs = false, Bars = false, Font = "Bahnschrift",
+            Metrics = [OverlayMetric.Fps, OverlayMetric.LowOne, OverlayMetric.FrameTime, OverlayMetric.GpuUsage, OverlayMetric.GpuTemperature,
+                OverlayMetric.VideoMemory, OverlayMetric.CpuUsage, OverlayMetric.CpuTemperature, OverlayMetric.Memory],
         },
         OverlayPreset.Minimal => new()
         {

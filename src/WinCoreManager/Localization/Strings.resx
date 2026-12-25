@@ -11329,7 +11329,4 @@ Deseja selecionar estes itens nesta revisão?</value></data>
   <data name="Message.WidgetSample" xml:space="preserve">
     <value>Exemplo</value>
   </data>
-  <data name="GamingBoost.Overlay.Shortcuts" xml:space="preserve">
-    <value>Atalhos</value>
-  </data>
 </root>

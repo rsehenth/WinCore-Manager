@@ -1,6 +1,6 @@
 # Gaming Boost
 
-Gaming Boost keeps a library of the installed games, a profile for each one, and runs game sessions: a session applies a profile, follows the game and undoes the changes when the game closes. It can measure the frames of the game during a session, compare captures and point out what may have limited them. It promises no frame rate gain.
+Gaming Boost keeps a library of the installed games, a profile for all of them or for each one, and runs game sessions: a session applies a profile, follows the game and undoes the changes when the game closes. It can measure the frames of the game during a session, compare captures and point out what may have limited them. It promises no frame rate gain.
 
 ## Library
 
@@ -12,7 +12,15 @@ The library is `gaming-boost.json` in the WinCore Manager data folder. A file wr
 
 ## Profiles and sessions
 
-**Default** changes nothing. **Performance** uses the High performance power plan and above normal priority. Both are fixed; duplicate one, or create a profile, to choose each option. A created profile belongs to one game.
+**Default** changes nothing. **Performance** uses the High performance power plan and above normal priority. Both are fixed; duplicate one, or create a profile, to choose each option. A created profile belongs to one game. Editing, saving or looking at a profile changes nothing on the PC: only a session does.
+
+**Global profile.** One profile can serve every game. It is off by default and keeps its options while off. The rule of precedence is short:
+
+1. A profile chosen for a game, including **Performance** and **Change nothing**, replaces the global profile entirely. The two are never mixed.
+2. A game without a choice follows the global profile while it is on, including games added later.
+3. With the global profile off, a game without a choice uses **Default**, as before.
+
+Turning it on changes no existing profile and no choice made for a game. A running session keeps what it applied, and undoes exactly that, even if the profile is edited or switched off meanwhile. The page names the profile each game will use and why. The overlay of every game is set on the Overlay tab, not in the global profile.
 
 | Option | Scope | At the end of the session |
 | --- | --- | --- |
@@ -102,11 +110,11 @@ Exports are a text report, a CSV with the metrics of all captures of the game, a
 
 The overlay shows live numbers over the game, during a session or by itself. It is an ordinary transparent window of WinCore Manager that stays on top, never takes focus, has no taskbar button and lets clicks through. Nothing is injected into the game, no driver is installed, no game file is changed and no anti-cheat is worked around.
 
-- **Overlay in games.** A switch on the Overlay tab, off by default. While it is on and WinCore Manager is running, the overlay appears when a recognized game comes to the front: a game of the library, a program inside an installed game folder, or a program Windows already lists as a game. No session is started, no tweak is applied, nothing is recorded and no history entry is written. Turning it on asks for confirmation, because measuring FPS with it may make Windows ask for administrator approval when a game starts; automatic measurement can be turned off separately. A game run as administrator or protected may not be recognized.
+- **Overlay in games.** A switch on the Overlay tab, off by default and remembered between starts. While it is on and WinCore Manager is running, the overlay appears when a recognized game comes to the front: a game of the library, a program inside an installed game folder, or a program Windows already lists as a game. No session is started, no tweak is applied, nothing is recorded and no history entry is written. Turning it on asks for confirmation, because measuring FPS with it may make Windows ask for administrator approval when a game starts; automatic measurement can be turned off separately. A game run as administrator or protected may not be recognized.
 - **Data.** It draws the numbers of live monitoring or of the running capture and nothing else. Showing or hiding it starts, restarts and stops nothing. Without either it shows the session time and says so; a value that is not known is a dash, never zero.
-- **Editor.** Ten templates (WinCore Performance, Minimal, Neon, Competitive, Hardware, Performance Strip, Glass HUD, Precision, Modular Grid, Compact Corner) and your own saved ones (up to 30), with colours, font, opacity, sizes, spacing, the metrics and their order, position and monitor, and a live preview over a dark or light backdrop. The preview numbers are illustrative, labelled as such and never stored. Settings are one default for every game or one per game, kept with its profile.
+- **Editor.** Eleven templates (WinCore Performance, Minimal, Neon, Competitive, Hardware, Performance Strip, Glass HUD, Precision, Modular Grid, Compact Corner and Text only, which has no panel: one line per component with an outline around the letters) and your own saved ones (up to 30), with colours, a discreet single-colour look, text outline, font, opacity, sizes, spacing, the metrics and their order, position and monitor, and a live preview over a dark or light backdrop. The preview numbers are illustrative, labelled as such and never stored. Settings are one default for every game or one per game, kept with its profile.
 - **Position.** Six anchors or a custom place set by dragging or with the arrow keys. It stays inside the monitor when the resolution changes or the monitor is removed.
-- **Shortcut.** One global shortcut shows and hides it (`Ctrl+Shift+O` by default), registered with `RegisterHotKey` only while the overlay has a session or a recognized game to follow. It needs `Ctrl`, `Alt`, `Win` or a function key, can be changed or turned off, and a shortcut owned by another program is reported.
+- **Shortcut.** One global shortcut shows and hides it (`Ctrl+Shift+O` by default), registered with `RegisterHotKey` only while the overlay has a session or a recognized game to follow. It needs `Ctrl`, `Alt`, `Win` or a function key, and can be changed, restored or turned off next to the overlay switch. A new combination is tried at once: when it is not valid or Windows says that another program owns it, the page says so and the earlier one stays. A combination many programs use, such as `Ctrl+C`, is accepted with a warning.
 - **When it is visible.** By default only while the game is the window in front.
 
 It works over windowed and borderless games. **Exclusive full screen covers it**; choose borderless mode in the game. Protected games and anti-cheat software were not tested, and no compatibility with them is claimed.

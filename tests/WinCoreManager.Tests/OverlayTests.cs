@@ -134,6 +134,66 @@ public sealed class OverlayTests
         Assert.Equal(accepted, OverlayController.TryParseHotkey(gesture, out _, out _));
 
     [Fact]
+    public Task Refused_shortcut_keeps_the_one_in_use_and_an_accepted_one_survives_a_restart() => WpfTestThread.Run(async () =>
+    {
+        var settings = new TestSettings();
+        var system = new FakeGamingSystem();
+        var page = new GamingBoostViewModel(settings, new FakeHistoryService(), new NoNavigation(),
+            new GameLocator { SteamRoots = () => [], OtherRecords = () => [] }, system, new GameSessionManager(system, settings.DataDirectory));
+        try
+        {
+            page.Open();
+            await page.Opening!;
+            var desktop = new Desktop { Taken = "Ctrl+Alt+P" };
+            page.AttachOverlay(() => new Window(), desktop);
+            var editor = page.OverlayEditor;
+            string? Saved() => new GameLibrary(settings.DataDirectory).Data.OverlayHotkey;
+
+            foreach (var refused in new[] { "O", "Ctrl+Alt+P" })
+            {
+                editor.SetHotkey(refused);
+                Assert.Equal((true, OverlayController.DefaultHotkey), (editor.HotkeyProblem, editor.Hotkey));
+                Assert.Contains(refused, editor.HotkeyStatus);
+            }
+            Assert.Null(Saved());
+
+            editor.SetHotkey("Ctrl+Alt+K");
+            Assert.Equal((false, "Ctrl+Alt+K", "Ctrl+Alt+K"), (editor.HotkeyProblem, editor.Hotkey, Saved()));
+            Assert.Null(desktop.Pressed); // outside a game the combination stays free for other programs
+
+            // During a game a refused change must give the shortcut in use back.
+            page.Overlay!.Follow(new(new LibraryGame { Id = "g", Name = "G" }, GameProfile.Default, launch: false) { State = SessionState.Running });
+            editor.SetHotkey("Ctrl+Alt+P");
+            Assert.Equal((true, "Ctrl+Alt+K"), (desktop.Pressed is not null, desktop.Gesture));
+            editor.ResetHotkeyCommand.Execute(null);
+            Assert.Equal((OverlayController.DefaultHotkey, null, OverlayController.DefaultHotkey), (editor.Hotkey, Saved(), desktop.Gesture));
+            editor.ClearHotkeyCommand.Execute(null);
+            Assert.Equal(("", null), (Saved(), desktop.Pressed));
+        }
+        finally
+        {
+            await page.ShutdownAsync();
+            Directory.Delete(settings.DataDirectory, recursive: true);
+        }
+    });
+
+    /// <summary>The text model lays its own lines out, and the user may remove every number from it.</summary>
+    [Fact]
+    public Task Text_model_draws_with_any_selection() => WpfTestThread.Run(() =>
+    {
+        var all = OverlaySettings.For(OverlayPreset.Text);
+        foreach (var metrics in new[] { all.Metrics, [], [OverlayMetric.FpsGraph], Enum.GetValues<OverlayMetric>() })
+        {
+            var settings = all with { Metrics = metrics };
+            var view = new Components.OverlayView { Settings = settings, Content = OverlayContent.Sample(settings, "Game") };
+            view.Measure(new(double.PositiveInfinity, double.PositiveInfinity));
+            view.Arrange(new(view.DesiredSize));
+            Assert.True(metrics.Count == 0 || view.DesiredSize is { Width: > 0, Height: > 0 });
+        }
+        return Task.CompletedTask;
+    });
+
+    [Fact]
     public Task Overlay_in_games_is_off_until_authorized_and_then_shows_over_a_recognized_game_without_a_session() => WpfTestThread.Run(async () =>
     {
         var settings = new TestSettings();
@@ -224,8 +284,14 @@ public sealed class OverlayTests
     {
         internal int Process;
         internal Action? Pressed;
+        internal string? Taken, Gesture;
         public (nint Window, int Process) Foreground => (1, Process);
-        public bool Register(string gesture, Action pressed) { Pressed = pressed; return true; }
+        public bool Register(string gesture, Action pressed)
+        {
+            if (gesture == Taken) return false;
+            (Pressed, Gesture) = (pressed, gesture);
+            return true;
+        }
         public void Unregister() => Pressed = null;
     }
 

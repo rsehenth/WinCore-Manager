@@ -11329,7 +11329,4 @@ Select these items in this review?</value></data>
   <data name="Message.WidgetSample" xml:space="preserve">
     <value>Example</value>
   </data>
-  <data name="GamingBoost.Overlay.Shortcuts" xml:space="preserve">
-    <value>Shortcuts</value>
-  </data>
 </root>

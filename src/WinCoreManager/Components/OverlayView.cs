@@ -65,6 +65,7 @@ public sealed class OverlayView : FrameworkElement
                 OverlayPreset.Precision => painter.Precision(content.Items),
                 OverlayPreset.Modular => painter.Modules(content.Items),
                 OverlayPreset.Compact => painter.Corner(content.Items),
+                OverlayPreset.Text => painter.Lines(content.Items),
                 _ => painter.Panel(content.Items),
             };
             if (content.Note.Length > 0) _blocks.Add(painter.Note(content.Note));
@@ -99,12 +100,13 @@ public sealed class OverlayView : FrameworkElement
         private readonly FontFamily _font = new(settings.Font.Length == 0 ? "Segoe UI Variable Display, Segoe UI" : settings.Font + ", Segoe UI");
         internal double Density { get; } = settings.Density switch { OverlayDensity.Compact => 0.75, OverlayDensity.Comfortable => 1.3, _ => 1.0 };
         private readonly double _em = settings.FontSize;
-        private readonly Brush _text = Solid(settings.Text, 1);
-        private readonly Brush _dim = Solid(settings.Text, 0.68);
-        private readonly Brush _accent = Solid(settings.Accent, 1);
+        private readonly Brush _text = Solid(settings.Text, settings.Discreet ? 0.72 : 1);
+        private readonly Brush _dim = Solid(settings.Text, settings.Discreet ? 0.55 : 0.68);
+        private readonly Brush _accent = settings.Discreet ? Solid(settings.Text, 0.72) : Solid(settings.Accent, 1);
         private readonly Brush _track = Solid(settings.Text, 0.14);
         private readonly Brush _background = Solid(settings.Background, settings.Opacity);
-        private readonly Pen _graph = Line(settings.Graph, 1, 1.5), _glow = Line(settings.Graph, 0.25, 5), _baseline = Line(settings.Text, 0.14, 1);
+        private readonly Pen? _outline = settings.Outline ? Line(settings.Background, settings.Discreet ? 0.55 : 0.85, Math.Max(2, settings.FontSize * 0.2)) : null;
+        private readonly Pen _graph = settings.Discreet ? Line(settings.Text, 0.6, 1.5) : Line(settings.Graph, 1, 1.5), _glow = Line(settings.Graph, 0.25, 5), _baseline = Line(settings.Text, 0.14, 1);
         private bool Neon => settings.Preset == OverlayPreset.Neon;
         private double ColumnWidth => _em * (settings.Horizontal ? 10 : 17);
 
@@ -133,6 +135,12 @@ public sealed class OverlayView : FrameworkElement
 
         private FormattedText Text(string text, double size, Brush brush, FontWeight? weight = null) => new(text, culture,
             FlowDirection.LeftToRight, new Typeface(_font, FontStyles.Normal, weight ?? FontWeights.Normal, FontStretches.Normal), size, brush, pixelsPerDip);
+
+        private void Write(DrawingContext context, FormattedText text, Point at)
+        {
+            if (_outline is not null) context.DrawGeometry(null, _outline, text.BuildGeometry(at));
+            context.DrawText(text, at);
+        }
 
         private static string Label(OverlayMetric metric) => LocalizationService.Current[$"GamingBoost.Overlay.Label.{metric}"];
         private string Unit(OverlayItem item) => settings.Units ? item.Unit : "";
@@ -211,9 +219,9 @@ public sealed class OverlayView : FrameworkElement
             var trail = unit.Width > 0 ? unit.Width + _em * 0.15 : 0;
             return new(lead + reserve + trail, value.Height, (context, at, _) =>
             {
-                if (label is not null) context.DrawText(label, new(at.X, at.Y + value.Baseline - label.Baseline));
-                context.DrawText(value, new(at.X + lead + reserve - value.Width, at.Y));
-                context.DrawText(unit, new(at.X + lead + reserve + _em * 0.15, at.Y + value.Baseline - unit.Baseline));
+                if (label is not null) Write(context, label, new(at.X, at.Y + value.Baseline - label.Baseline));
+                Write(context, value, new(at.X + lead + reserve - value.Width, at.Y));
+                Write(context, unit, new(at.X + lead + reserve + _em * 0.15, at.Y + value.Baseline - unit.Baseline));
             });
         }
 
@@ -230,9 +238,9 @@ public sealed class OverlayView : FrameworkElement
             var trail = unit.Width > 0 ? unit.Width + _em * 0.2 : 0;
             return new(lead + reserve + trail, value.Height, (context, at, _) =>
             {
-                if (label is not null) context.DrawText(label, new(at.X, at.Y + value.Baseline - label.Baseline));
-                context.DrawText(value, new(at.X + lead, at.Y));
-                context.DrawText(unit, new(at.X + lead + value.Width + _em * 0.2, at.Y + value.Baseline - unit.Baseline));
+                if (label is not null) Write(context, label, new(at.X, at.Y + value.Baseline - label.Baseline));
+                Write(context, value, new(at.X + lead, at.Y));
+                Write(context, unit, new(at.X + lead + value.Width + _em * 0.2, at.Y + value.Baseline - unit.Baseline));
             });
         }
 
@@ -263,8 +271,8 @@ public sealed class OverlayView : FrameworkElement
                 var width = Math.Max(Fixed("888", _em * 3.4, _text, FontWeights.Light).Width, unit.Width) + _em;
                 blocks.Add(new(width, value.Height + unit.Height * 0.8, (context, at, room) =>
                 {
-                    context.DrawText(value, new(at.X + (room - value.Width) / 2, at.Y - _em * 0.3));
-                    context.DrawText(unit, new(at.X + (room - unit.Width) / 2, at.Y + value.Height - _em * 0.55));
+                    Write(context, value, new(at.X + (room - value.Width) / 2, at.Y - _em * 0.3));
+                    Write(context, unit, new(at.X + (room - unit.Width) / 2, at.Y + value.Height - _em * 0.55));
                 }));
             }
             blocks.AddRange(items.Where(item => item.Series is not null).Select(Graph));
@@ -331,8 +339,8 @@ public sealed class OverlayView : FrameworkElement
                 blocks.Add(new(width, value.Height + unit.Height * 0.6, (context, at, _) =>
                 {
                     context.DrawRoundedRectangle(_accent, null, new Rect(at.X, at.Y + _em * 0.3, _em * 0.2, value.Height + unit.Height * 0.6 - _em * 0.6), 1, 1);
-                    context.DrawText(value, new(at.X + _em * 0.6, at.Y));
-                    context.DrawText(unit, new(at.X + _em * 0.6, at.Y + value.Height - _em * 0.4));
+                    Write(context, value, new(at.X + _em * 0.6, at.Y));
+                    Write(context, unit, new(at.X + _em * 0.6, at.Y + value.Height - _em * 0.4));
                 }));
             }
             if (others.Count > 0)
@@ -350,6 +358,64 @@ public sealed class OverlayView : FrameworkElement
                 }
             }
             return blocks;
+        }
+
+        /// <summary>
+        /// Text and nothing else: one line per component, its name first and its readings in columns. The frame rate leads with a
+        /// larger line. Horizontal puts the same lines side by side.
+        /// </summary>
+        internal List<Block> Lines(IReadOnlyList<OverlayItem> items)
+        {
+            var lines = items.Where(item => item.Series is null).GroupBy(item => Group(item.Metric)).Select(group =>
+            {
+                var size = group.Key == "Frames" ? _em * 1.3 : _em;
+                var named = group.Any(item => item.Metric == OverlayMetric.Fps) ? "FPS"
+                    : group.Key is "Memory" or "Storage" or "Session" ? Label(group.First().Metric) : LocalizationService.Current[$"GamingBoost.Overlay.Group.{group.Key}"];
+                return (Name: settings.Titles ? Fixed(named.ToUpper(culture), size * 0.86, _accent, FontWeights.Bold) : null,
+                    Cells: group.Select(item => Reading(item, size)).ToArray());
+            }).ToList();
+            var gap = _em * 0.9 * Density;
+            var lead = lines.Max(line => line.Name?.Width + gap) ?? 0;
+            // Columns line up between lines, except in one row, where each line keeps its own width.
+            var columns = Enumerable.Range(0, lines.Select(line => line.Cells.Length).DefaultIfEmpty().Max()).Select(index => lines.Max(line => index < line.Cells.Length ? line.Cells[index].Width : 0)).ToArray();
+            var blocks = lines.Select(line =>
+            {
+                var start = settings.Horizontal ? line.Name?.Width + _em * 0.5 ?? 0 : lead;
+                double Room(int index) => settings.Horizontal ? line.Cells[index].Width : columns[index];
+                var width = start + Enumerable.Range(0, line.Cells.Length).Sum(Room) + gap * (line.Cells.Length - 1);
+                var height = line.Cells.Max(cell => cell.Height);
+                return new Block(width, height, (context, at, _) =>
+                {
+                    if (line.Name is { } name) Write(context, name, new(at.X, at.Y + (height - name.Height) / 2));
+                    var x = at.X + start;
+                    for (var index = 0; index < line.Cells.Length; index++)
+                    {
+                        line.Cells[index].Draw(context, new(x, at.Y), Room(index));
+                        x += Room(index) + gap;
+                    }
+                });
+            }).ToList();
+            blocks.AddRange(items.Where(item => item.Series is not null).Select(Graph));
+            return blocks;
+        }
+
+        /// <summary>A value with its unit, and a short name only when the unit alone would not say what it is.</summary>
+        private Block Reading(OverlayItem item, double size)
+        {
+            var named = item.Metric is OverlayMetric.AverageFps or OverlayMetric.LowOne or OverlayMetric.LowPointOne or OverlayMetric.Stutters or OverlayMetric.VideoMemory ||
+                !settings.Units && item.Metric is not (OverlayMetric.Fps or OverlayMetric.Memory or OverlayMetric.Disk or OverlayMetric.SessionTime);
+            var name = named ? Fixed(Label(item.Metric), size * 0.72, _dim) : null;
+            var value = Text(item.Value, size, _text, FontWeights.SemiBold);
+            // The line already starts with "FPS".
+            var unit = Fixed(item.Unit == "FPS" ? "" : Unit(item), size * 0.72, _dim);
+            var reserve = Fixed(Widest(item.Metric), size, _text, FontWeights.SemiBold).Width;
+            var before = name is null ? 0 : name.Width + size * 0.3;
+            return new(before + reserve + (unit.Width > 0 ? unit.Width + size * 0.18 : 0), value.Height, (context, at, _) =>
+            {
+                if (name is not null) Write(context, name, new(at.X, at.Y + value.Baseline - name.Baseline));
+                Write(context, value, new(at.X + before + reserve - value.Width, at.Y));
+                Write(context, unit, new(at.X + before + reserve + size * 0.18, at.Y + value.Baseline - unit.Baseline));
+            });
         }
 
         /// <summary>A small caption over a big number, for the competitive preset.</summary>
@@ -370,9 +436,9 @@ public sealed class OverlayView : FrameworkElement
             var top = caption?.Height ?? 0;
             return new(Math.Max(reserve + trail, caption?.Width ?? 0), top + value.Height, (context, at, _) =>
             {
-                if (caption is not null) context.DrawText(caption, at);
-                context.DrawText(value, new(at.X, at.Y + top - (caption is null ? 0 : _em * 0.15)));
-                context.DrawText(unit, new(at.X + value.Width + _em * 0.2, at.Y + top + value.Baseline - unit.Baseline - (caption is null ? 0 : _em * 0.15)));
+                if (caption is not null) Write(context, caption, at);
+                Write(context, value, new(at.X, at.Y + top - (caption is null ? 0 : _em * 0.15)));
+                Write(context, unit, new(at.X + value.Width + _em * 0.2, at.Y + top + value.Baseline - unit.Baseline - (caption is null ? 0 : _em * 0.15)));
             });
         }
 
@@ -386,10 +452,10 @@ public sealed class OverlayView : FrameworkElement
             var width = Math.Max(minimum ?? ColumnWidth, name.Width + Fixed(Widest(item.Metric), _em, _text).Width + _em * 2.5);
             return new(width, value.Height + (bar > 0 ? bar + _em * 0.15 : 0), (context, at, room) =>
             {
-                context.DrawText(name, new(at.X, at.Y + value.Baseline - name.Baseline));
+                Write(context, name, new(at.X, at.Y + value.Baseline - name.Baseline));
                 var right = at.X + room - (unit.Width > 0 ? unit.Width + _em * 0.2 : 0);
-                context.DrawText(value, new(right - value.Width, at.Y));
-                context.DrawText(unit, new(right + _em * 0.2, at.Y + value.Baseline - unit.Baseline));
+                Write(context, value, new(right - value.Width, at.Y));
+                Write(context, unit, new(right + _em * 0.2, at.Y + value.Baseline - unit.Baseline));
                 if (bar <= 0) return;
                 var track = new Rect(at.X, at.Y + value.Height + _em * 0.1, room, bar);
                 context.DrawRoundedRectangle(_track, null, track, bar / 2, bar / 2);
@@ -409,8 +475,8 @@ public sealed class OverlayView : FrameworkElement
             {
                 if (caption is not null)
                 {
-                    context.DrawText(caption, at);
-                    context.DrawText(value, new(at.X + room - value.Width, at.Y + caption.Baseline - value.Baseline));
+                    Write(context, caption, at);
+                    Write(context, value, new(at.X + room - value.Width, at.Y + caption.Baseline - value.Baseline));
                 }
                 var area = new Rect(at.X, at.Y + top, room, height);
                 context.DrawLine(_baseline, area.BottomLeft, area.BottomRight);
@@ -494,7 +560,7 @@ public sealed class OverlayView : FrameworkElement
                 if (settings.Titles)
                 {
                     var title = Fixed(LocalizationService.Current[$"GamingBoost.Overlay.Group.{group.Key}"].ToUpper(culture), _em * 0.72, _accent, FontWeights.Bold);
-                    rows.Insert(0, new(title.Width, title.Height, (context, at, _) => context.DrawText(title, at)));
+                    rows.Insert(0, new(title.Width, title.Height, (context, at, _) => Write(context, title, at)));
                 }
                 var inner = settings.Spacing * Density * 0.5;
                 blocks.Add(new(rows.Max(row => row.Width), rows.Sum(row => row.Height) + inner * (rows.Count - 1), (context, at, room) =>
@@ -508,16 +574,6 @@ public sealed class OverlayView : FrameworkElement
             }
             return blocks;
 
-            static string Group(OverlayMetric metric) => metric switch
-            {
-                OverlayMetric.CpuUsage or OverlayMetric.CpuClock or OverlayMetric.CpuTemperature => "Cpu",
-                OverlayMetric.GpuUsage or OverlayMetric.GpuClock or OverlayMetric.GpuTemperature or OverlayMetric.GpuPower or OverlayMetric.VideoMemory => "Gpu",
-                OverlayMetric.Memory => "Memory",
-                OverlayMetric.Disk => "Storage",
-                OverlayMetric.SessionTime => "Session",
-                _ => "Frames",
-            };
-
             // Inside a section the component is already named.
             string Part(OverlayMetric metric) => !settings.Titles ? Label(metric) : metric switch
             {
@@ -529,11 +585,21 @@ public sealed class OverlayView : FrameworkElement
             };
         }
 
+        private static string Group(OverlayMetric metric) => metric switch
+        {
+            OverlayMetric.CpuUsage or OverlayMetric.CpuClock or OverlayMetric.CpuTemperature => "Cpu",
+            OverlayMetric.GpuUsage or OverlayMetric.GpuClock or OverlayMetric.GpuTemperature or OverlayMetric.GpuPower or OverlayMetric.VideoMemory => "Gpu",
+            OverlayMetric.Memory => "Memory",
+            OverlayMetric.Disk => "Storage",
+            OverlayMetric.SessionTime => "Session",
+            _ => "Frames",
+        };
+
         internal Block Note(string note)
         {
             var text = Text(note, Math.Max(9, _em * 0.72), _dim);
             text.MaxTextWidth = _em * 18;
-            return new(text.Width, text.Height, (context, at, _) => context.DrawText(text, at));
+            return new(text.Width, text.Height, (context, at, _) => Write(context, text, at));
         }
     }
 }

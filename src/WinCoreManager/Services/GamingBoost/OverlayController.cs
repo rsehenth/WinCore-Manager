@@ -139,6 +139,19 @@ internal sealed class OverlayController(IGameTelemetry telemetry, Func<IOverlayW
         });
     }
 
+    /// <summary>
+    /// Asks Windows whether the shortcut is free, by taking it for an instant. Outside a game nothing stays registered, so this is
+    /// the only moment a conflict can be shown while the user is choosing.
+    /// </summary>
+    internal bool IsFree(string gesture)
+    {
+        desktop.Unregister();
+        var free = desktop.Register(gesture, Toggle);
+        desktop.Unregister();
+        if (Session is not null) Listen();
+        return free;
+    }
+
     private void Listen()
     {
         desktop.Unregister();
@@ -201,6 +214,10 @@ internal sealed class OverlayController(IGameTelemetry telemetry, Func<IOverlayW
         virtualKey = (uint)KeyInterop.VirtualKeyFromKey(key);
         return virtualKey != 0 && ((modifiers & ~4u) != 0 || key is >= Key.F1 and <= Key.F24);
     }
+
+    /// <summary>Accepted, but taken from every program while a game is followed: the user should know before relying on it.</summary>
+    internal static bool IsCommon(string gesture) => gesture is "Ctrl+C" or "Ctrl+V" or "Ctrl+X" or "Ctrl+Z" or "Ctrl+Y" or "Ctrl+A" or "Ctrl+S" or "Ctrl+F" or
+        "Alt+F4" or "Alt+Return" or "F1" or "F5" or "F11" or "F12" or "Ctrl+Shift+Escape";
 
     internal static ScreenPosition Place(OverlaySettings settings, ScreenArea monitor, int width, int height, double dpiScale)
     {

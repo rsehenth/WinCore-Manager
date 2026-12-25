@@ -64,7 +64,7 @@ public sealed class OverlayMetricRow(OverlayMetric metric, OverlayEditorViewMode
 public sealed partial class OverlayEditorViewModel : ObservableObject
 {
     private static readonly OverlayPreset[] Order =
-        [OverlayPreset.Performance, OverlayPreset.Minimal, OverlayPreset.Neon, OverlayPreset.Competitive, OverlayPreset.Hardware,
+        [OverlayPreset.Performance, OverlayPreset.Text, OverlayPreset.Minimal, OverlayPreset.Neon, OverlayPreset.Competitive, OverlayPreset.Hardware,
          OverlayPreset.Strip, OverlayPreset.Glass, OverlayPreset.Precision, OverlayPreset.Modular, OverlayPreset.Compact];
 
     private readonly GamingBoostViewModel _page;
@@ -113,11 +113,19 @@ public sealed partial class OverlayEditorViewModel : ObservableObject
     public bool MeasureInGames { get => _page.OverlayMeasuresInGames; set { _page.OverlayMeasuresInGames = value; RefreshPage(); } }
     // With the switch off and no session, "off for this game" would be wrong while editing the default for all games.
     public string State => ForAllGames && !InGames && _page.Overlay?.Session is null ? CaptureText.Text("GamingBoost.Overlay.State.Disabled") : _page.OverlayStateText;
+    /// <summary>What the state means and what to do next.</summary>
+    public string StateDetail => CaptureText.Text("GamingBoost.Overlay.Detail." + (_page.Overlay switch
+    {
+        { Session: not null, Requested: false } => "Hidden",
+        { Session: not null, IsOnScreen: true } => "Visible",
+        { Session: not null } => "Behind",
+        _ => InGames ? "Waiting" : "Off",
+    }));
     public string Warning => _page.OverlayWarning;
 
     private void RefreshPage()
     {
-        foreach (var name in new[] { nameof(InGames), nameof(MeasureInGames), nameof(State), nameof(Warning) }) OnPropertyChanged(name);
+        foreach (var name in new[] { nameof(InGames), nameof(MeasureInGames), nameof(State), nameof(StateDetail), nameof(Warning) }) OnPropertyChanged(name);
     }
 
     /// <summary>A bright stand-in for the game behind the preview, to judge contrast.</summary>
@@ -231,6 +239,8 @@ public sealed partial class OverlayEditorViewModel : ObservableObject
     }
     /// <summary>The chosen game has no overlay of its own and follows the default.</summary>
     public bool FollowsDefault => _forGame && _game is { } row && _library.ProfileOf(row.Game).Overlay is null;
+    public string FollowsDefaultText => CaptureText.Text(_game is { } row && _library.ProfileOf(row.Game).Id == GameProfile.GlobalId
+        ? "GamingBoost.Overlay.Editor.LeavesGlobal" : "GamingBoost.Overlay.Editor.FollowsDefault");
     public bool HasOwnOverlay => _forGame && _game is { } row && _library.ProfileOf(row.Game).Overlay is not null;
 
     private void SetScope(bool forGame)
@@ -269,6 +279,8 @@ public sealed partial class OverlayEditorViewModel : ObservableObject
     public double Corner { get => Settings.Corner; set => Change(Settings with { Corner = value }); }
     public bool Titles { get => Settings.Titles; set => Change(Settings with { Titles = value }); }
     public bool Units { get => Settings.Units; set => Change(Settings with { Units = value }); }
+    public bool Outline { get => Settings.Outline; set => Change(Settings with { Outline = value }); }
+    public bool Discreet { get => Settings.Discreet; set => Change(Settings with { Discreet = value }); }
     public bool Graphs { get => Settings.Graphs; set => Change(Settings with { Graphs = value }); }
     public bool Bars { get => Settings.Bars; set => Change(Settings with { Bars = value }); }
     public bool Horizontal { get => Settings.Horizontal; set => Change(Settings with { Horizontal = value }); }
@@ -318,15 +330,36 @@ public sealed partial class OverlayEditorViewModel : ObservableObject
     public string Monitor { get => Settings.Monitor; set => Change(Settings with { Monitor = value ?? "" }); }
 
     public string Hotkey => (_library.Data.OverlayHotkey ?? OverlayController.DefaultHotkey) is { Length: > 0 } gesture
-        ? gesture : CaptureText.Text("GamingBoost.Overlay.Hotkey.None");
+        ? Readable(gesture) : CaptureText.Text("GamingBoost.Overlay.Hotkey.None");
+    // Windows Presentation Foundation calls the digit keys D0 to D9.
+    private static string Readable(string gesture) => gesture.Length > 2 && gesture[^2] == 'D' && char.IsAsciiDigit(gesture[^1]) && gesture[^3] == '+'
+        ? gesture[..^2] + gesture[^1] : gesture;
 
-    /// <summary>Stored at once: it belongs to the whole application, not to one overlay. Empty turns it off.</summary>
+    private (string Key, string Gesture, bool Problem) _hotkeyAnswer = ("GamingBoost.Overlay.Editor.HotkeyNote", "", false);
+    /// <summary>What happened to the last combination, or how the shortcut works.</summary>
+    public string HotkeyStatus => LocalizationService.Current.Format(_hotkeyAnswer.Key, _hotkeyAnswer.Gesture);
+    public bool HotkeyProblem => _hotkeyAnswer.Problem;
+
+    /// <summary>
+    /// Stored at once: it belongs to the whole application, not to one overlay. Empty turns it off. A combination that cannot
+    /// work is refused with its reason and the one in use stays.
+    /// </summary>
     internal void SetHotkey(string gesture)
     {
-        if (gesture.Length > 0 && !OverlayController.TryParseHotkey(gesture, out _, out _)) return;
-        _library.Data.OverlayHotkey = gesture == OverlayController.DefaultHotkey ? null : gesture;
-        _page.OverlayChanged();
-        OnPropertyChanged(nameof(Hotkey));
+        if (gesture.Length > 0 && !OverlayController.TryParseHotkey(gesture, out _, out _)) Answer("Invalid", true);
+        else if (gesture.Length > 0 && _page.Overlay?.IsFree(gesture) == false) Answer("Taken", true);
+        else
+        {
+            _library.Data.OverlayHotkey = gesture == OverlayController.DefaultHotkey ? null : gesture;
+            _page.OverlayChanged();
+            Answer(gesture.Length == 0 ? "Off" : OverlayController.IsCommon(gesture) ? "Common" : "Saved", false);
+        }
+
+        void Answer(string key, bool problem)
+        {
+            _hotkeyAnswer = ("GamingBoost.Overlay.Hotkey." + key, Readable(gesture), problem);
+            foreach (var name in new[] { nameof(Hotkey), nameof(HotkeyStatus), nameof(HotkeyProblem) }) OnPropertyChanged(name);
+        }
     }
 
     [RelayCommand] private void ClearHotkey() => SetHotkey("");

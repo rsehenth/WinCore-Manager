@@ -18119,7 +18119,4 @@ Se seleccionarán {1} elemento(s) elegible(s) con asociación no concluyente o d
   <data name="Message.WidgetSample" xml:space="preserve">
     <value>Ejemplo</value>
   </data>
-  <data name="GamingBoost.Overlay.Shortcuts" xml:space="preserve">
-    <value>Atajos</value>
-  </data>
 </root>

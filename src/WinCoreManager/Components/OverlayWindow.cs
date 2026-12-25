@@ -18,6 +18,7 @@ internal sealed partial class OverlayWindow : Window, IOverlayWindow
     private const int ExtendedStyle = -20;
     private const nint ClickThrough = 0x00000020, ToolWindow = 0x00000080, NoActivate = 0x08000000;
 
+    private static readonly Brush Grip = new SolidColorBrush(Color.FromArgb(0x60, 0, 0, 0));
     private readonly OverlayView _view = new();
     private readonly ScaleTransform _scale = new();
     private readonly Border _frame;
@@ -73,6 +74,8 @@ internal sealed partial class OverlayWindow : Window, IOverlayWindow
         Draw(settings, content);
         _frame.BorderThickness = new(2);
         _frame.BorderBrush = Brushes.White;
+        // A look without a panel has nothing to grab between the letters.
+        _frame.Background = Grip;
         Cursor = Cursors.SizeAll;
         Show();
         ApplyStyles();
@@ -133,6 +136,7 @@ internal sealed partial class OverlayWindow : Window, IOverlayWindow
             _settings = result;
         }
         _frame.BorderThickness = default;
+        _frame.Background = null;
         Cursor = null;
         ApplyStyles();
         done(result);

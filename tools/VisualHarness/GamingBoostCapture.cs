@@ -160,6 +160,15 @@ internal static partial class Program
             _gamingBoostSteam = FixtureSteam(Path.Combine(root, "steam"), 24);
             await page.RefreshCommand.ExecuteAsync(null);
             await page.ListAppsAsync();
+            // The global profile: as it is found, then on and filled in, then a game that follows it.
+            await Tab(2, "global-off");
+            page.UseGlobalProfile = true;
+            page.EditedProfile!.PlanKey = GameProfile.HighPerformancePlan.ToString("D");
+            page.EditedProfile.PriorityIndex = 2;
+            await Tab(2, "global-on");
+            await Scrolled<GamingBoostPage>("global-on");
+            page.ProfilesForAll = false;
+            await Tab(2, "profiles-follows-global");
             page.DuplicateProfileCommand.Execute(null);
             page.SelectedProfile!.Name = "Noite";
             page.SelectedProfile.PlanKey = GameProfile.HighPerformancePlan.ToString("D");
@@ -188,6 +197,19 @@ internal static partial class Program
                 Shot(content, Path.Combine(directory, $"{tag}-overlay-section{section}.png"), scale);
             }
             sections.SelectedIndex = 0;
+            editor.Selected = editor.Presets.Single(row => !row.IsOwn && row.Preset == OverlayPreset.Text);
+            await Tab(GamingBoostViewModel.OverlayTab, "overlay-text");
+            using (var other = new OverlayDesktop()) // plays the program that already owns the combination
+            {
+                _ = other.Register("Ctrl+Alt+Shift+F11", () => { });
+                foreach (var (gesture, name) in new[] { ("O", "invalid"), ("Ctrl+Alt+Shift+F11", "taken"), ("Ctrl+C", "common"), ("Ctrl+Alt+Shift+F10", "saved") })
+                {
+                    editor.SetHotkey(gesture);
+                    await Settle(200);
+                    Shot(content, Path.Combine(directory, $"{tag}-shortcut-{name}.png"), scale);
+                }
+            }
+            editor.ResetHotkeyCommand.Execute(null);
             editor.NewTemplateCommand.Execute(null);
             editor.LightBackdrop = true;
             page.Confirm = (_, _, _) => true;
@@ -267,6 +289,7 @@ internal static partial class Program
         performance.StartCaptureCommand.Execute(null);
         await Task.Delay(6000);
         page.SelectedTab = GamingBoostViewModel.PerformanceTab;
+        Descendant<ScrollViewer>(Descendant<PerformanceView>(window)).ScrollToTop();
         await Settle(600);
         Shot(content, Path.Combine(directory, $"{tag}-capturing.png"), scale);
         performance.CancelCaptureCommand.Execute(null);
