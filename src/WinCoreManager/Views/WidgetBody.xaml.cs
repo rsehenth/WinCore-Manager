@@ -25,7 +25,12 @@ internal partial class WidgetBody : UserControl
     public WidgetBody()
     {
         InitializeComponent();
-        PropertyChangedEventManager.AddHandler(LocalizationService.Current, (_, _) => Render(), nameof(LocalizationService.Culture));
+        PropertyChangedEventManager.AddHandler(LocalizationService.Current, (_, _) =>
+        {
+            // The language can change on any thread; the texts belong to the one of this element.
+            if (CheckAccess()) Render();
+            else if (!Dispatcher.HasShutdownStarted) Dispatcher.BeginInvoke(Render);
+        }, nameof(LocalizationService.Culture));
     }
 
     public WidgetLook? Look { get => (WidgetLook?)GetValue(LookProperty); set => SetValue(LookProperty, value); }

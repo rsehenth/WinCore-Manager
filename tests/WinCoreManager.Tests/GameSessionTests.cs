@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.IO;
 using System.Windows.Data;
+using System.Windows.Threading;
 using WinCoreManager.Localization;
 using WinCoreManager.Models;
 using WinCoreManager.Services;
@@ -530,13 +531,16 @@ public sealed class GameSessionTests : IDisposable
         Assert.Equal("", page.Notice);
         Assert.Equal(program, Assert.Single(new GameLibrary(settings.DataDirectory).Data.Games).Executable);
 
-        // A language change from another thread must reach the bound lists on the page's own thread.
+        // A language change from another thread must reach the bound lists and the widget texts on their own thread.
+        var widget = new WinCoreManager.Views.WidgetBody { Look = WinCoreManager.Models.WidgetLook.Default };
         CollectionViewSource.GetDefaultView(page.Performance.SavedComparisons);
         var thread = Environment.CurrentManagedThreadId;
         var refreshedOn = 0;
         page.PropertyChanged += (_, e) => { if (e.PropertyName == "") refreshedOn = Environment.CurrentManagedThreadId; };
         await Task.Run(() => LocalizationService.Current.Apply(LocalizationService.English));
         Assert.Equal(thread, refreshedOn);
+        await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+        Assert.Equal(LocalizationService.Current["Widget.StatusActive"], widget.StatusText.Text);
         Directory.Delete(settings.DataDirectory, recursive: true);
     });
 
