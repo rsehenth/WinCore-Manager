@@ -137,3 +137,11 @@ piece with `render.mjs`, then:
 - `python compose_gaming.py <work folder> <obj folder> ../../src/WinCoreManager/Assets/Visual ../../src/WinCoreManager/Assets/Icons/gaming_boost.png`
   for the animated menu icon: top view shaded by `shade.py`, three layers (`gaming-pad`, `gaming-sticks`,
   `gaming-buttons`) in one frame, plus the static rest pose.
+
+## Step 02 (1.1.9) welcome board
+
+`models_121.py` writes the `.sculta` parts and `manifest-121.json` of six hero illustrations (`welcome-safety`, `-updates`,
+`-maintenance`, `-uninstall`, `-monitor` and `-settings`). Evaluate every part with
+`sculta eval --strict --scene --out obj/<part>.obj <part>.sculta`, then run `python shade_iso.py manifest-121.json obj <png>`
+(360 px) and copy the PNGs to `src/WinCoreManager/Assets/Visual/`. Theme keys: `WelcomeArt.*` (empty in Full White, Full Black
+and High Contrast, where the welcome board draws a vector symbol). The Gaming Boost screen reuses `gaming-session`.

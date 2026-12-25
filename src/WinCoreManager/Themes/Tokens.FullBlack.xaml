@@ -206,4 +206,12 @@
     <x:Null x:Key="HardwareArt.session" />
     <x:Null x:Key="HardwareArt.overlay" />
     <x:Null x:Key="HardwareArt.beforeafter" />
+    <!-- Welcome board hero art; empty skins show the vector symbol. -->
+    <DrawingImage x:Key="WelcomeArt.safety" />
+    <DrawingImage x:Key="WelcomeArt.updates" />
+    <DrawingImage x:Key="WelcomeArt.maintenance" />
+    <DrawingImage x:Key="WelcomeArt.uninstall" />
+    <DrawingImage x:Key="WelcomeArt.monitor" />
+    <DrawingImage x:Key="WelcomeArt.gaming" />
+    <DrawingImage x:Key="WelcomeArt.settings" />
 </ResourceDictionary>

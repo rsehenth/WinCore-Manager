@@ -281,4 +281,12 @@
     <BitmapImage x:Key="HardwareArt.session" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/gaming-session-light.png" />
     <BitmapImage x:Key="HardwareArt.overlay" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/gaming-overlay-light.png" />
     <BitmapImage x:Key="HardwareArt.beforeafter" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/gaming-beforeafter-light.png" />
+    <!-- Welcome board hero art; empty skins show the vector symbol. -->
+    <BitmapImage x:Key="WelcomeArt.safety" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/welcome-safety-light.png" />
+    <BitmapImage x:Key="WelcomeArt.updates" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/welcome-updates-light.png" />
+    <BitmapImage x:Key="WelcomeArt.maintenance" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/welcome-maintenance-light.png" />
+    <BitmapImage x:Key="WelcomeArt.uninstall" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/welcome-uninstall-light.png" />
+    <BitmapImage x:Key="WelcomeArt.monitor" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/welcome-monitor-light.png" />
+    <BitmapImage x:Key="WelcomeArt.gaming" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/gaming-session-light.png" />
+    <BitmapImage x:Key="WelcomeArt.settings" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/welcome-settings-light.png" />
 </ResourceDictionary>
