@@ -18,6 +18,7 @@ internal sealed class WinGetComponentMaintenance(WinGetInterruptionStore store,
     private static readonly TimeSpan PackageLimit = TimeSpan.FromMinutes(60);
     // A client that works must not hold the app scan while Microsoft Store does not answer.
     private static readonly TimeSpan UpdateCheckLimit = TimeSpan.FromSeconds(90);
+    private static readonly TimeSpan CheckSettleLimit = TimeSpan.FromSeconds(5);
     private readonly WinGetComponentState _state = new(store.ComponentStatePath);
     private readonly TimeProvider _clock = clock ?? TimeProvider.System;
     private readonly Func<long> _uptime = uptime ?? (() => Environment.TickCount64);
@@ -152,8 +153,11 @@ internal sealed class WinGetComponentMaintenance(WinGetInterruptionStore store,
                 report(new(!checking, Installing: register));
 
                 var transfer = new WinGetDownloadProgress();
-                var run = await (source is null ? change(register, Observe, control, token)
-                    : source.InstallAsync(Observe, control, token)).ConfigureAwait(false);
+                // A check that is stopped ends by itself in a moment; leaving it at once would keep a pending receipt for nothing.
+                using var leave = new CancellationTokenSource();
+                using var stopped = token.Register(() => leave.CancelAfter(checking ? CheckSettleLimit : TimeSpan.Zero));
+                var run = await (source is null ? change(register, Observe, control, leave.Token)
+                    : source.InstallAsync(Observe, control, leave.Token)).ConfigureAwait(false);
                 void Observe(string line)
                 {
                     if (token.IsCancellationRequested) return;

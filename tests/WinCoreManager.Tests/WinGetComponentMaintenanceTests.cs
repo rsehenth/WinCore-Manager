@@ -48,6 +48,20 @@ public sealed partial class WinGetComponentMaintenanceTests : IDisposable
         Assert.False(Store.HasReceipt);
     }
 
+    [Fact]
+    public async Task Cancelled_check_of_a_working_client_ends_without_a_pending_receipt()
+    {
+        using var stop = new CancellationTokenSource();
+        var maintenance = Create(_ => Task.FromResult(Available("v1.12.470")), (_, _, control, token) =>
+        {
+            stop.Cancel();
+            Assert.False(token.IsCancellationRequested);
+            return Task.FromResult(Completed(control, 0x8A15002Bu));
+        });
+        Assert.Equal(WinGetComponentOutcome.Cancelled, await maintenance.RunAsync(_ => { }, stop.Token, checkForUpdate: true));
+        Assert.False(Store.HasReceipt);
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
