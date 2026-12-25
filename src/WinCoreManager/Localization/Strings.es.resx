@@ -16637,7 +16637,9 @@ Se seleccionarán {1} elemento(s) elegible(s) con asociación no concluyente o d
   <data name="GamingBoost.Store.Windows" xml:space="preserve"><value>Instalado en Windows</value></data>
   <data name="GamingBoost.Action.OpenFolder" xml:space="preserve"><value>Abrir carpeta</value></data>
   <data name="Shutdown.OpGamingBoost" xml:space="preserve"><value>Restauración de una sesión de juego interrumpida</value></data>
-  <data name="GamingBoost.Subtitle" xml:space="preserve"><value>Biblioteca de juegos, perfiles por juego y sesiones que dejan todo como estaba.</value></data>
+  <data name="GamingBoost.Subtitle" xml:space="preserve">
+    <value>Biblioteca de juegos, perfiles y sesiones que devuelven la configuración de Windows al final.</value>
+  </data>
   <data name="GamingBoost.FolderUnknown" xml:space="preserve"><value>No se encontró ningún programa de juego en {0}. Elija la carpeta del propio juego o use Añadir juego para indicar el ejecutable.</value></data>
   <data name="GamingBoost.AddGame" xml:space="preserve"><value>Añadir juego</value></data>
   <data name="GamingBoost.PickExecutable" xml:space="preserve"><value>Elija el ejecutable del juego</value></data>
@@ -16688,7 +16690,9 @@ Se seleccionarán {1} elemento(s) elegible(s) con asociación no concluyente o d
   <data name="GamingBoost.Profile.Duplicate" xml:space="preserve"><value>Duplicar</value></data>
   <data name="GamingBoost.Profile.Delete" xml:space="preserve"><value>Eliminar perfil</value></data>
   <data name="GamingBoost.Profile.DeleteTitle" xml:space="preserve"><value>¿Eliminar el perfil {0}?</value></data>
-  <data name="GamingBoost.Profile.DeleteBody" xml:space="preserve"><value>Si el juego usa este perfil, vuelve a Predeterminado. Para conservar una copia, expórtelo antes.</value></data>
+  <data name="GamingBoost.Profile.DeleteBody" xml:space="preserve">
+    <value>Si el juego usa este perfil, vuelve a lo que se aplica sin una elección propia: el perfil global, si está activado, o el Predeterminado. Para guardar una copia, expórtelo antes.</value>
+  </data>
   <data name="GamingBoost.Profile.Name" xml:space="preserve"><value>Nombre del perfil</value></data>
   <data name="GamingBoost.Profile.InUse" xml:space="preserve"><value>En uso en este juego:</value></data>
   <data name="GamingBoost.Plan.Unchanged" xml:space="preserve"><value>No cambiar</value></data>
@@ -16790,7 +16794,9 @@ Se seleccionarán {1} elemento(s) elegible(s) con asociación no concluyente o d
   <data name="GamingBoost.Settings.NotOpened" xml:space="preserve"><value>No se pudo abrir la Configuración de Windows.</value></data>
   <data name="GamingBoost.History.Session" xml:space="preserve"><value>Sesión de juego</value></data>
   <data name="GamingBoost.History.Recovery" xml:space="preserve"><value>Recuperación de una sesión interrumpida</value></data>
-  <data name="GamingBoost.History.Empty" xml:space="preserve"><value>Nada registrado todavía. Las sesiones aparecen aquí y se quedan solo en este PC.</value></data>
+  <data name="GamingBoost.History.Empty" xml:space="preserve">
+    <value>Todavía no hay nada. Cuando termine una sesión de juego, aparecerá aquí con el tiempo jugado, lo que se hizo y lo que se devolvió.</value>
+  </data>
   <data name="Shutdown.OpGamingSession" xml:space="preserve"><value>sesión de juego activa, con configuraciones por restaurar</value></data>
   <data name="Notification.GamingSession.TitleFinished" xml:space="preserve"><value>Sesión de juego finalizada</value></data>
   <data name="Notification.GamingSession.SummaryFinished" xml:space="preserve"><value>Los cambios del perfil se deshicieron.</value></data>
@@ -17226,7 +17232,7 @@ Se seleccionarán {1} elemento(s) elegible(s) con asociación no concluyente o d
     <value>Texto</value>
   </data>
   <data name="GamingBoost.Overlay.Color.Accent" xml:space="preserve">
-    <value>Destaque</value>
+    <value>Acento</value>
   </data>
   <data name="GamingBoost.Overlay.Color.Graph" xml:space="preserve">
     <value>Gráficos</value>
@@ -17394,10 +17400,10 @@ Se seleccionarán {1} elemento(s) elegible(s) con asociación no concluyente o d
     <value>Atajo para mostrar y ocultar</value>
   </data>
   <data name="GamingBoost.Overlay.Editor.HotkeyNote" xml:space="preserve">
-    <value>Haga clic en el cuadro y pulse la combinación. El atajo solo existe durante una sesión.</value>
+    <value>Haga clic en el cuadro y pulse la nueva combinación. El atajo solo está activo mientras se sigue un juego.</value>
   </data>
   <data name="GamingBoost.Overlay.Editor.HotkeyReset" xml:space="preserve">
-    <value>Predeterminado</value>
+    <value>Restaurar predeterminado</value>
   </data>
   <data name="GamingBoost.Overlay.Editor.HotkeyClear" xml:space="preserve">
     <value>Sin atajo</value>
@@ -17472,7 +17478,7 @@ Se seleccionarán {1} elemento(s) elegible(s) con asociación no concluyente o d
     <value>Ajustes temporales de la sesión</value>
   </data>
   <data name="GamingBoost.Profile.TemporaryBody" xml:space="preserve">
-    <value>Se aplican al iniciar la sesión y se restauran al terminar.</value>
+    <value>Empieza con la sesión y se deshace al terminar. Los programas cerrados no se vuelven a abrir.</value>
   </data>
   <data name="GamingBoost.Profile.OverlayCapture" xml:space="preserve">
     <value>Overlay y captura</value>
@@ -17852,6 +17858,120 @@ Se seleccionarán {1} elemento(s) elegible(s) con asociación no concluyente o d
   <data name="Welcome.Card.Button" xml:space="preserve">
     <value>Abrir presentación</value>
   </data>
+  <data name="GamingBoost.Profile.Global" xml:space="preserve">
+    <value>Perfil global</value>
+  </data>
+  <data name="GamingBoost.Profile.Nothing" xml:space="preserve">
+    <value>No cambiar nada</value>
+  </data>
+  <data name="GamingBoost.Profile.GlobalBody" xml:space="preserve">
+    <value>Es el perfil de todos los juegos sin una elección propia. Para cambiar su contenido, use Todos los juegos.</value>
+  </data>
+  <data name="GamingBoost.Profile.NothingBody" xml:space="preserve">
+    <value>Deja este juego fuera del perfil global. La sesión solo sigue el juego y registra el tiempo.</value>
+  </data>
+  <data name="GamingBoost.Profile.Guide" xml:space="preserve">
+    <value>Un perfil indica qué ajusta WinCore Manager mientras usted juega. Guardar o ver un perfil no cambia nada en el PC: los cambios empiezan cuando usted inicia una sesión desde WinCore Manager.</value>
+  </data>
+  <data name="GamingBoost.Profile.Scope.All" xml:space="preserve">
+    <value>Todos los juegos</value>
+  </data>
+  <data name="GamingBoost.Profile.Scope.One" xml:space="preserve">
+    <value>Un juego</value>
+  </data>
+  <data name="GamingBoost.Global.Use" xml:space="preserve">
+    <value>Usar un perfil global</value>
+  </data>
+  <data name="GamingBoost.Global.Body" xml:space="preserve">
+    <value>Se aplica a todo juego sin una elección propia, incluidos los que añada después. Un perfil elegido para un juego sustituye por completo al global; los dos nunca se mezclan.</value>
+  </data>
+  <data name="GamingBoost.Global.Off" xml:space="preserve">
+    <value>Desactivado. Cada juego usa solo su propio perfil. Puede preparar las opciones de abajo antes de activarlo.</value>
+  </data>
+  <data name="GamingBoost.Global.Reach" xml:space="preserve">
+    <value>Activado. Juegos que siguen el perfil global: {0} de {1}.</value>
+  </data>
+  <data name="GamingBoost.Global.Own" xml:space="preserve">
+    <value>Con elección propia: {0}.</value>
+  </data>
+  <data name="GamingBoost.Global.Follows" xml:space="preserve">
+    <value>Este juego sigue el perfil global.</value>
+  </data>
+  <data name="GamingBoost.Global.Replaced" xml:space="preserve">
+    <value>Este juego tiene una elección propia, que sustituye al perfil global.</value>
+  </data>
+  <data name="GamingBoost.Global.Fill" xml:space="preserve">
+    <value>Usar los valores de Rendimiento</value>
+  </data>
+  <data name="GamingBoost.Global.Clear" xml:space="preserve">
+    <value>Borrar opciones</value>
+  </data>
+  <data name="GamingBoost.Reach.Windows" xml:space="preserve">
+    <value>Cambia Windows durante la sesión</value>
+  </data>
+  <data name="GamingBoost.Reach.Game" xml:space="preserve">
+    <value>Cambia solo el juego</value>
+  </data>
+  <data name="GamingBoost.Reach.Programs" xml:space="preserve">
+    <value>Cierra otros programas</value>
+  </data>
+  <data name="GamingBoost.Reach.Opens" xml:space="preserve">
+    <value>Solo abre una pantalla de Windows</value>
+  </data>
+  <data name="GamingBoost.Reach.App" xml:space="preserve">
+    <value>Solo en WinCore Manager</value>
+  </data>
+  <data name="GamingBoost.Reach.Measure" xml:space="preserve">
+    <value>Solo mide, no cambia nada</value>
+  </data>
+  <data name="GamingBoost.Overlay.Editor.LeavesGlobal" xml:space="preserve">
+    <value>Este juego sigue el perfil global. Al guardar un aspecto propio, obtiene un perfil propio, copiado del global, y deja de seguir los cambios futuros del global.</value>
+  </data>
+  <data name="GamingBoost.Overlay.Preset.Text" xml:space="preserve">
+    <value>Solo texto</value>
+  </data>
+  <data name="GamingBoost.Overlay.Preset.Text.Purpose" xml:space="preserve">
+    <value>Líneas por componente, sin panel detrás</value>
+  </data>
+  <data name="GamingBoost.Overlay.Editor.Outline" xml:space="preserve">
+    <value>Contorno en el texto</value>
+  </data>
+  <data name="GamingBoost.Overlay.Editor.OutlineTip" xml:space="preserve">
+    <value>Dibuja el color de fondo alrededor de las letras, para leerlas sobre cualquier escena.</value>
+  </data>
+  <data name="GamingBoost.Overlay.Editor.Discreet" xml:space="preserve">
+    <value>Aspecto discreto (un solo color, más tenue)</value>
+  </data>
+  <data name="GamingBoost.Overlay.Hotkey.Saved" xml:space="preserve">
+    <value>Atajo guardado: {0}. Está activo mientras se sigue un juego.</value>
+  </data>
+  <data name="GamingBoost.Overlay.Hotkey.Common" xml:space="preserve">
+    <value>Atajo guardado: {0}. Muchos programas usan esta combinación: mientras se sigue un juego, solo muestra u oculta el overlay.</value>
+  </data>
+  <data name="GamingBoost.Overlay.Hotkey.Off" xml:space="preserve">
+    <value>Sin atajo. Muestre u oculte el overlay desde la Vista general.</value>
+  </data>
+  <data name="GamingBoost.Overlay.Hotkey.Invalid" xml:space="preserve">
+    <value>{0} no puede ser un atajo: le quitaría la tecla al juego. Use Ctrl, Alt o Win con otra tecla, o una tecla de F1 a F24. El atajo anterior sigue vigente.</value>
+  </data>
+  <data name="GamingBoost.Overlay.Hotkey.Taken" xml:space="preserve">
+    <value>Windows u otro programa ya usa {0}. El atajo anterior sigue vigente.</value>
+  </data>
+  <data name="GamingBoost.Overlay.Detail.Off" xml:space="preserve">
+    <value>Desactivado, no se observa nada. Activado, el overlay aparece solo cuando se abre un juego reconocido y desaparece cuando se cierra.</value>
+  </data>
+  <data name="GamingBoost.Overlay.Detail.Waiting" xml:space="preserve">
+    <value>Solo comprueba qué programa está delante. No se mide nada hasta que se abre un juego reconocido. Sigue activado después de reiniciar WinCore Manager.</value>
+  </data>
+  <data name="GamingBoost.Overlay.Detail.Visible" xml:space="preserve">
+    <value>Está sobre el juego. Si no lo ve, el juego puede estar en pantalla completa exclusiva: use el modo de ventana sin bordes.</value>
+  </data>
+  <data name="GamingBoost.Overlay.Detail.Behind" xml:space="preserve">
+    <value>El juego fue reconocido, pero otro programa está delante. El overlay vuelve junto con el juego.</value>
+  </data>
+  <data name="GamingBoost.Overlay.Detail.Hidden" xml:space="preserve">
+    <value>Se está siguiendo el juego con el overlay oculto. Use el atajo para mostrarlo.</value>
+  </data>
   <data name="Widget.Customize" xml:space="preserve">
     <value>Personalizar el Widget</value>
   </data>
@@ -17923,6 +18043,78 @@ Se seleccionarán {1} elemento(s) elegible(s) con asociación no concluyente o d
   </data>
   <data name="Widget.VolumeShort" xml:space="preserve">
     <value>Disco {0}</value>
+  </data>
+  <data name="GamingBoost.Library.Guide" xml:space="preserve">
+    <value>Los juegos encontrados en este PC. Elija uno para ver su perfil, abrirlo con una sesión o corregir su nombre. Para un juego que no aparece, use Añadir juego.</value>
+  </data>
+  <data name="GamingBoost.History.Guide" xml:space="preserve">
+    <value>Sesiones terminadas, capturas hechas durante ellas y comparativas guardadas, de la más reciente a la más antigua. Se queda solo en este PC.</value>
+  </data>
+  <data name="GamingBoost.Tour.Title" xml:space="preserve">
+    <value>Qué hace cada pestaña</value>
+  </data>
+  <data name="GamingBoost.Tour.Library" xml:space="preserve">
+    <value>Reúne los juegos de este PC y muestra el perfil de cada uno.</value>
+  </data>
+  <data name="GamingBoost.Tour.Profiles" xml:space="preserve">
+    <value>Define qué cambia mientras juega, para todos los juegos o solo para uno. Al terminar la sesión, la configuración vuelve.</value>
+  </data>
+  <data name="GamingBoost.Tour.Overlay" xml:space="preserve">
+    <value>Muestra FPS, temperaturas y otros números sobre el juego.</value>
+  </data>
+  <data name="GamingBoost.Tour.Measure" xml:space="preserve">
+    <value>Lee la fluidez real del juego y puede guardar un tramo como captura.</value>
+  </data>
+  <data name="GamingBoost.Tour.Compare" xml:space="preserve">
+    <value>Pone capturas de antes y de después lado a lado para ver si algo cambió.</value>
+  </data>
+  <data name="GamingBoost.Tour.Diagnose" xml:space="preserve">
+    <value>Busca indicios de lo que puede estar frenando el juego. No es una conclusión.</value>
+  </data>
+  <data name="GamingBoost.Tour.History" xml:space="preserve">
+    <value>Guarda las sesiones, con el tiempo jugado y lo que se cambió.</value>
+  </data>
+  <data name="GamingBoost.Kind.Measure" xml:space="preserve">
+    <value>MEDICIÓN REAL</value>
+  </data>
+  <data name="GamingBoost.Kind.Measure.Body" xml:space="preserve">
+    <value>Números leídos del juego y del hardware mientras juega. Lo que no se pudo leer aparece como un guion, nunca como una estimación.</value>
+  </data>
+  <data name="GamingBoost.Kind.Compare" xml:space="preserve">
+    <value>COMPARACIÓN</value>
+  </data>
+  <data name="GamingBoost.Kind.Compare.Body" xml:space="preserve">
+    <value>Cálculos entre sus propias capturas. Dicen si el resultado cambió; no garantizan el motivo ni una mejora en otros juegos.</value>
+  </data>
+  <data name="GamingBoost.Kind.Diagnose" xml:space="preserve">
+    <value>POSIBLE INDICIO</value>
+  </data>
+  <data name="GamingBoost.Terms.Title" xml:space="preserve">
+    <value>Entienda los números</value>
+  </data>
+  <data name="GamingBoost.Terms.Fps" xml:space="preserve">
+    <value>FPS (fotogramas por segundo)</value>
+  </data>
+  <data name="GamingBoost.Terms.Fps.Body" xml:space="preserve">
+    <value>Cuántas imágenes muestra el juego por segundo. Más alto suele verse más fluido.</value>
+  </data>
+  <data name="GamingBoost.Terms.FrameTime" xml:space="preserve">
+    <value>Tiempo de fotograma (frametime)</value>
+  </data>
+  <data name="GamingBoost.Terms.FrameTime.Body" xml:space="preserve">
+    <value>Cuánto tarda en aparecer cada imagen, en milésimas de segundo. Más bajo y constante es mejor: 16,7 ms equivalen a 60 FPS.</value>
+  </data>
+  <data name="GamingBoost.Terms.Low" xml:space="preserve">
+    <value>1% low</value>
+  </data>
+  <data name="GamingBoost.Terms.Low.Body" xml:space="preserve">
+    <value>Los FPS en los peores momentos. Cerca del promedio, el juego va regular. Muy por debajo, se notan tirones.</value>
+  </data>
+  <data name="GamingBoost.Terms.Stutter" xml:space="preserve">
+    <value>Tirón</value>
+  </data>
+  <data name="GamingBoost.Terms.Stutter.Body" xml:space="preserve">
+    <value>Una imagen que tardó mucho más que las vecinas. Es el salto que se nota incluso con FPS altos.</value>
   </data>
   <data name="Message.WidgetSample" xml:space="preserve">
     <value>Ejemplo</value>

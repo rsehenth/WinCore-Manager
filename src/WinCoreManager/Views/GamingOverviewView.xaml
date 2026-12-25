@@ -26,6 +26,33 @@
             <Setter Property="Padding" Value="10,3" />
             <Setter Property="Margin" Value="0,0,6,6" />
         </Style>
+        <!-- One tab: its art, its name and what it is for (the tooltip text, always in sight). -->
+        <Style x:Key="Tour" TargetType="Button">
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+            <Setter Property="Margin" Value="0,0,10,10" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="tile" CornerRadius="12" BorderThickness="1" BorderBrush="Transparent" Background="{DynamicResource SubtleBgBrush}" Padding="12,10">
+                            <DockPanel>
+                                <c:HardwareGlyph DockPanel.Dock="Left" Kind="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" Width="40" Height="40" Margin="0,0,12,0" VerticalAlignment="Top" />
+                                <StackPanel>
+                                    <ContentPresenter TextElement.FontWeight="SemiBold" />
+                                    <TextBlock Text="{TemplateBinding AutomationProperties.HelpText}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </DockPanel>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="tile" Property="BorderBrush" Value="{DynamicResource BorderStrongBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
     </UserControl.Resources>
 
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
@@ -93,6 +120,7 @@
                                     <ComboBox ItemsSource="{Binding Profiles}" SelectedItem="{Binding AssignedProfile}" AutomationProperties.Name="{loc:Loc GamingBoost.Profile}" />
                                 </StackPanel>
                             </h:TileGrid>
+                            <TextBlock Text="{Binding ProfileReasonText}" Style="{StaticResource OptionalCaptionText}" TextWrapping="Wrap" Margin="0,-4,0,10" />
                             <ItemsControl ItemsSource="{Binding AssignedProfile.Changes}" Focusable="False" Margin="0,0,0,8"
                                           AutomationProperties.Name="{loc:Loc GamingBoost.Play.Changes}" Visibility="{Binding HasGame, Converter={StaticResource Show}}">
                                 <ItemsControl.ItemsPanel>
@@ -165,6 +193,31 @@
                     </StackPanel>
                 </Border>
             </h:TileGrid>
+
+            <!-- What each tab is for; open until the first result, so a newcomer meets it and a regular does not. -->
+            <Border Style="{StaticResource CardBorder}" Margin="0,0,12,12">
+                <Expander IsExpanded="{Binding HasNoLastResult, Mode=OneWay}" AutomationProperties.Name="{loc:Loc GamingBoost.Tour.Title}">
+                    <Expander.Header>
+                        <TextBlock Text="{loc:Loc GamingBoost.Tour.Title}" Style="{StaticResource CardTitleText}" AutomationProperties.HeadingLevel="Level2" />
+                    </Expander.Header>
+                    <h:TileGrid MinItemWidth="250" Margin="0,8,0,0">
+                        <Button Style="{StaticResource Tour}" Command="{Binding ShowSectionCommand}" CommandParameter="Library" Tag="gamepad" Content="{loc:Loc GamingBoost.Tab.Library}"
+                                AutomationProperties.HelpText="{loc:Loc GamingBoost.Tour.Library}" />
+                        <Button Style="{StaticResource Tour}" Command="{Binding ShowSectionCommand}" CommandParameter="Profiles" Tag="sliders" Content="{loc:Loc GamingBoost.Tab.Profiles}"
+                                AutomationProperties.HelpText="{loc:Loc GamingBoost.Tour.Profiles}" />
+                        <Button Style="{StaticResource Tour}" Command="{Binding ShowSectionCommand}" CommandParameter="Overlay" Tag="overlay" Content="{loc:Loc GamingBoost.Tab.Overlay}"
+                                AutomationProperties.HelpText="{loc:Loc GamingBoost.Tour.Overlay}" />
+                        <Button Style="{StaticResource Tour}" Command="{Binding ShowSectionCommand}" CommandParameter="Measure" Tag="perf" Content="{loc:Loc GamingBoost.Section.Measure}"
+                                AutomationProperties.HelpText="{loc:Loc GamingBoost.Tour.Measure}" />
+                        <Button Style="{StaticResource Tour}" Command="{Binding ShowSectionCommand}" CommandParameter="Compare" Tag="compare" Content="{loc:Loc GamingBoost.Tab.Comparison}"
+                                AutomationProperties.HelpText="{loc:Loc GamingBoost.Tour.Compare}" />
+                        <Button Style="{StaticResource Tour}" Command="{Binding ShowSectionCommand}" CommandParameter="Diagnose" Tag="diagnosis" Content="{loc:Loc GamingBoost.Tab.Diagnosis}"
+                                AutomationProperties.HelpText="{loc:Loc GamingBoost.Tour.Diagnose}" />
+                        <Button Style="{StaticResource Tour}" Command="{Binding ShowSectionCommand}" CommandParameter="History" Tag="session" Content="{loc:Loc GamingBoost.Tab.History}"
+                                AutomationProperties.HelpText="{loc:Loc GamingBoost.Tour.History}" />
+                    </h:TileGrid>
+                </Expander>
+            </Border>
         </StackPanel>
     </ScrollViewer>
 </UserControl>

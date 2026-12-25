@@ -12,10 +12,14 @@
 
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
         <StackPanel>
+            <DockPanel Margin="0,0,0,10">
+                <Border DockPanel.Dock="Left" Style="{StaticResource AccentBadge}" VerticalAlignment="Top" Margin="0,0,10,0">
+                    <TextBlock Text="{loc:Loc GamingBoost.Kind.Diagnose}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource AccentTextBrush}" />
+                </Border>
+                <TextBlock Text="{loc:Loc GamingBoost.Diagnosis.Body}" Style="{StaticResource TabGuide}" Margin="0" VerticalAlignment="Center" />
+            </DockPanel>
             <Border Style="{StaticResource CardBorder}" Margin="0,0,0,12">
                 <StackPanel>
-                    <TextBlock Text="{loc:Loc GamingBoost.Tab.Diagnosis}" Style="{StaticResource CardTitleText}" AutomationProperties.HeadingLevel="Level2" />
-                    <TextBlock Text="{loc:Loc GamingBoost.Diagnosis.Body}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,4,0,10" />
                     <TextBlock Text="{loc:Loc GamingBoost.Capture.Empty}" TextWrapping="Wrap" Visibility="{Binding IsEmpty, Converter={StaticResource Show}}" />
                     <h:TileGrid MinItemWidth="260" Visibility="{Binding IsEmpty, Converter={StaticResource Hide}}">
                         <StackPanel Margin="0,0,14,0">

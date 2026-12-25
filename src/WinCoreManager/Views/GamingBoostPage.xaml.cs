@@ -25,6 +25,8 @@ public partial class GamingBoostPage : UserControl
 
     private void OnConfigureProfile(object sender, RoutedEventArgs e)
     {
-        if (Page is { } page) page.SelectedTab = GamingBoostViewModel.ProfilesTab;
+        if (Page is not { } page) return;
+        page.ProfilesForAll = false;
+        page.SelectedTab = GamingBoostViewModel.ProfilesTab;
     }
 }

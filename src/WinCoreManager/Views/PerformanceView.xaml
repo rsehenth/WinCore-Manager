@@ -30,6 +30,12 @@
 
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
         <StackPanel>
+            <DockPanel Margin="0,0,0,10">
+                <Border DockPanel.Dock="Left" Style="{StaticResource AccentBadge}" VerticalAlignment="Top" Margin="0,0,10,0">
+                    <TextBlock Text="{loc:Loc GamingBoost.Kind.Measure}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource AccentTextBrush}" />
+                </Border>
+                <TextBlock Text="{loc:Loc GamingBoost.Kind.Measure.Body}" Style="{StaticResource TabGuide}" Margin="0" VerticalAlignment="Center" />
+            </DockPanel>
             <TextBlock Text="{Binding Notice}" Style="{StaticResource OptionalCaptionText}" Margin="0,0,0,8" AutomationProperties.LiveSetting="Polite" />
 
             <!-- Live monitoring: state and actions, the frame numbers, the hardware and the last two minutes. -->
@@ -79,10 +85,14 @@
                             <StackPanel>
                                 <TextBlock Text="{loc:Loc GamingBoost.Capture.Title}" FontWeight="SemiBold" />
                                 <TextBlock Text="{loc:Loc GamingBoost.Capture.Body}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,2,0,8" />
+                                <!-- Only what can be done now: starting, or ending the capture that runs. -->
                                 <WrapPanel>
-                                    <Button Content="{loc:Loc GamingBoost.Capture.Start}" Command="{Binding StartCaptureCommand}" Style="{StaticResource PrimaryButton}" Margin="0,0,8,6" />
-                                    <Button Content="{loc:Loc GamingBoost.Capture.Stop}" Command="{Binding StopCaptureCommand}" Style="{StaticResource RowButton}" ToolTip="{loc:Loc GamingBoost.Capture.StopTip}" />
-                                    <Button Content="{loc:Loc GamingBoost.Capture.Cancel}" Command="{Binding CancelCaptureCommand}" Style="{StaticResource RowButton}" ToolTip="{loc:Loc GamingBoost.Capture.CancelTip}" />
+                                    <Button Content="{loc:Loc GamingBoost.Capture.Start}" Command="{Binding StartCaptureCommand}" Style="{StaticResource PrimaryButton}" Margin="0,0,8,6"
+                                            Visibility="{Binding IsCapturing, Converter={StaticResource Hide}}" />
+                                    <Button Content="{loc:Loc GamingBoost.Capture.Stop}" Command="{Binding StopCaptureCommand}" Style="{StaticResource RowButton}" ToolTip="{loc:Loc GamingBoost.Capture.StopTip}"
+                                            Visibility="{Binding IsCapturing, Converter={StaticResource Show}}" />
+                                    <Button Content="{loc:Loc GamingBoost.Capture.Cancel}" Command="{Binding CancelCaptureCommand}" Style="{StaticResource RowButton}" ToolTip="{loc:Loc GamingBoost.Capture.CancelTip}"
+                                            Visibility="{Binding IsCapturing, Converter={StaticResource Show}}" />
                                 </WrapPanel>
                                 <WrapPanel>
                                     <c:WcSymbol Style="{StaticResource ToneSymbol}" Tag="{Binding CaptureTone}" Width="16" Height="16" Margin="0,0,5,0" />
@@ -150,9 +160,11 @@
                 </StackPanel>
             </Border>
 
+            <!-- Only while something is measured: a wall of dashes explains nothing. -->
+            <StackPanel Visibility="{Binding IsLive, Converter={StaticResource Show}}">
             <!-- Frames: one number leads, four support it. A dash means there is nothing measured. -->
             <h:TileGrid MinItemWidth="250" Margin="0,0,0,2">
-                <Border Style="{StaticResource CardBorder}" Margin="0,0,10,10" Padding="18,4">
+                <Border Style="{StaticResource CardBorder}" Margin="0,0,10,10" Padding="14,6">
                     <StackPanel VerticalAlignment="Center">
                         <TextBlock Text="{Binding Live[0].Name}" FontWeight="Bold" Foreground="{DynamicResource GamingAccentBrush}" />
                         <TextBlock Text="{Binding FpsNumber}" FontSize="52" FontWeight="Bold" Typography.NumeralAlignment="Tabular"
@@ -231,6 +243,30 @@
                     </StackPanel>
                 </Border>
             </h:TileGrid>
+            </StackPanel>
+
+            <Border Style="{StaticResource CardBorder}" Margin="0,0,0,12">
+                <Expander Header="{loc:Loc GamingBoost.Terms.Title}" AutomationProperties.Name="{loc:Loc GamingBoost.Terms.Title}">
+                    <h:TileGrid MinItemWidth="260" Margin="0,8,0,0">
+                        <StackPanel Margin="0,0,16,10">
+                            <TextBlock Text="{loc:Loc GamingBoost.Terms.Fps}" FontWeight="SemiBold" />
+                            <TextBlock Text="{loc:Loc GamingBoost.Terms.Fps.Body}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
+                        </StackPanel>
+                        <StackPanel Margin="0,0,16,10">
+                            <TextBlock Text="{loc:Loc GamingBoost.Terms.FrameTime}" FontWeight="SemiBold" />
+                            <TextBlock Text="{loc:Loc GamingBoost.Terms.FrameTime.Body}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
+                        </StackPanel>
+                        <StackPanel Margin="0,0,16,10">
+                            <TextBlock Text="{loc:Loc GamingBoost.Terms.Low}" FontWeight="SemiBold" />
+                            <TextBlock Text="{loc:Loc GamingBoost.Terms.Low.Body}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
+                        </StackPanel>
+                        <StackPanel Margin="0,0,16,10">
+                            <TextBlock Text="{loc:Loc GamingBoost.Terms.Stutter}" FontWeight="SemiBold" />
+                            <TextBlock Text="{loc:Loc GamingBoost.Terms.Stutter.Body}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </h:TileGrid>
+                </Expander>
+            </Border>
 
             <Border Style="{StaticResource CardBorder}" Margin="0,0,0,12">
                 <StackPanel>
@@ -241,8 +277,7 @@
                         <ListBox ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedCapture}" MaxHeight="230" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                                  VirtualizingPanel.VirtualizationMode="Recycling" AutomationProperties.Name="{loc:Loc GamingBoost.Capture.Stored}">
                             <ListBox.ItemContainerStyle>
-                                <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
-                                    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                <Style TargetType="ListBoxItem" BasedOn="{StaticResource ThemedRow}">
                                     <Setter Property="AutomationProperties.Name" Value="{Binding AccessibleName}" />
                                 </Style>
                             </ListBox.ItemContainerStyle>

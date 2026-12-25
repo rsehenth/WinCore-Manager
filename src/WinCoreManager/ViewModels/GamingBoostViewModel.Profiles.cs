@@ -7,7 +7,7 @@ using WinCoreManager.Services.GamingBoost;
 
 namespace WinCoreManager.ViewModels;
 
-/// <summary>One profile of the selected game. The two templates are read-only; every edit of the others is saved at once.</summary>
+/// <summary>One profile of the selected game, or the global one. Templates are read-only; every edit of the others is saved at once.</summary>
 public sealed class GameProfileRow : ObservableObject
 {
     private readonly GamingBoostViewModel _page;
@@ -16,7 +16,9 @@ public sealed class GameProfileRow : ObservableObject
 
     internal GameProfile Profile { get; set; }
     public bool IsTemplate => Profile.IsTemplate;
-    public bool CanEdit => !IsTemplate;
+    public bool IsGlobal => Profile.Id == GameProfile.GlobalId;
+    /// <summary>The global profile is also listed among the choices of a game. It is only edited in its own place.</summary>
+    public bool CanEdit => !IsTemplate && (!IsGlobal || _page.GlobalProfile == this);
 
     public string Name
     {
@@ -37,7 +39,7 @@ public sealed class GameProfileRow : ObservableObject
         set { if (value >= 0 && value != PriorityIndex) _page.SaveProfile(this, Profile with { Priority = (GamePriority)value }); }
     }
 
-    public string Art => Profile.Id switch { GameProfile.DefaultId => "gamepad", GameProfile.PerformanceId => "perf", _ => "sliders" };
+    public string Art => Profile.Id switch { GameProfile.DefaultId or GameProfile.NothingId => "gamepad", GameProfile.PerformanceId => "perf", GameProfile.GlobalId => "session", _ => "sliders" };
     public string GameText => _page.SelectedGame?.Name ?? "";
     public bool IsAssigned => _page.AssignedProfile == this;
     public bool CanUse => !IsAssigned;
@@ -48,6 +50,8 @@ public sealed class GameProfileRow : ObservableObject
     {
         GameProfile.DefaultId => "GamingBoost.Profile.DefaultBody",
         GameProfile.PerformanceId => "GamingBoost.Profile.PerformanceBody",
+        GameProfile.NothingId => "GamingBoost.Profile.NothingBody",
+        GameProfile.GlobalId => "GamingBoost.Profile.GlobalBody",
         _ => "GamingBoost.Profile.CustomBody",
     }];
     public override string ToString() => Name;
@@ -110,8 +114,69 @@ public sealed partial class GamingBoostViewModel
     public ObservableCollection<GameProfileRow> Profiles { get; } = [];
     public ObservableCollection<RunningAppRow> RunningApps { get; } = [];
 
+    /// <summary>The Profiles tab edits the profile of every game, or the ones of the chosen game.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(PlanOptions))]
+    [NotifyPropertyChangedFor(nameof(ProfilesForGame), nameof(EditedProfile), nameof(HasEditedProfile), nameof(PlanOptions), nameof(OverlayLookText), nameof(OverlayMeasureText))]
+    [NotifyCanExecuteChangedFor(nameof(AddCloseAppCommand))]
+    private bool _profilesForAll = true;
+    public bool ProfilesForGame { get => !ProfilesForAll; set => ProfilesForAll = !value; }
+
+    private GameProfileRow? _globalRow;
+    public GameProfileRow GlobalProfile => _globalRow ??= new(Library.Data.GlobalProfile ?? GameProfile.EmptyGlobal, this);
+    /// <summary>The profile whose options are on the page.</summary>
+    public GameProfileRow? EditedProfile => ProfilesForAll ? GlobalProfile : SelectedProfile;
+    public bool HasEditedProfile => EditedProfile is not null;
+
+    /// <summary>Only decides what the next sessions use. Nothing in Windows changes here.</summary>
+    public bool UseGlobalProfile
+    {
+        get => Library.Data.UseGlobalProfile;
+        set
+        {
+            if (value == UseGlobalProfile) return;
+            Library.Data.UseGlobalProfile = value;
+            SaveLibrary();
+            GlobalProfileChanged();
+        }
+    }
+
+    /// <summary>How many games the global profile reaches, and which ones have a choice that replaces it.</summary>
+    public string GlobalReachText
+    {
+        get
+        {
+            if (!UseGlobalProfile) return Text("GamingBoost.Global.Off");
+            var own = LibraryGames.Where(row => Library.ProfileOf(row.Game).Id != GameProfile.GlobalId).ToArray();
+            var reach = LocalizationService.Current.Format("GamingBoost.Global.Reach", LibraryGames.Count - own.Length, LibraryGames.Count);
+            return own.Length == 0 ? reach : reach + Environment.NewLine +
+                LocalizationService.Current.Format("GamingBoost.Global.Own", string.Join(", ", own.Select(row => $"{row.Name} ({row.ProfileText})")));
+        }
+    }
+
+    /// <summary>Why the chosen game uses the profile it uses. Without a global profile there is nothing to explain.</summary>
+    public string ProfileReasonText => SelectedGame is not { } game || !UseGlobalProfile ? ""
+        : Text(Library.ProfileOf(game.Game).Id == GameProfile.GlobalId ? "GamingBoost.Global.Follows" : "GamingBoost.Global.Replaced");
+
+    private void GlobalProfileChanged()
+    {
+        ShowProfiles(SelectedProfile?.Profile.Id);
+        foreach (var row in LibraryGames) row.RefreshText();
+        RefreshGlobalText();
+    }
+
+    private void RefreshGlobalText()
+    {
+        foreach (var name in new[] { nameof(UseGlobalProfile), nameof(GlobalReachText), nameof(ProfileReasonText) }) OnPropertyChanged(name);
+    }
+
+    [RelayCommand]
+    private void FillGlobalProfile() => SaveProfile(GlobalProfile,
+        GlobalProfile.Profile with { PowerPlan = GameProfile.Performance.PowerPlan, Priority = GameProfile.Performance.Priority });
+
+    [RelayCommand] private void ClearGlobalProfile() => SaveProfile(GlobalProfile, GameProfile.EmptyGlobal);
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PlanOptions), nameof(EditedProfile), nameof(HasEditedProfile))]
     [NotifyCanExecuteChangedFor(nameof(DuplicateProfileCommand), nameof(DeleteProfileCommand), nameof(UseProfileCommand), nameof(ExportProfileCommand), nameof(AddCloseAppCommand))]
     private GameProfileRow? _selectedProfile;
 
@@ -130,20 +195,22 @@ public sealed partial class GamingBoostViewModel
         get => SelectedGame is { } game ? Profiles.FirstOrDefault(row => row.Profile.Id == game.Game.ProfileId) ?? Profiles.FirstOrDefault() : null;
         set
         {
-            if (value is null || SelectedGame is not { } game || game.Game.ProfileId == value.Profile.Id) return;
-            game.Game.ProfileId = value.Profile.Id;
+            // Following the global profile is the absence of a choice, so turning it off later leaves nothing behind.
+            var id = value is { IsGlobal: true } ? GameProfile.DefaultId : value?.Profile.Id;
+            if (id is null || SelectedGame is not { } game || game.Game.ProfileId == id) return;
+            game.Game.ProfileId = id;
             SaveLibrary();
             game.RefreshText();
             foreach (var row in Profiles) row.RefreshText();
             OnPropertyChanged();
+            RefreshGlobalText();
         }
     }
 
-    public string OverlayLookText => SelectedGame is { } game ? OverlayOf(game.Game) is var look && _library?.Data.OverlayTemplates.FirstOrDefault(item => item.Id == look.Template) is { } own
-        ? own.Name : Text($"GamingBoost.Overlay.Preset.{OverlayOf(game.Game).Preset}") : "";
-
-    public string OverlayMeasureText => SelectedGame is { } game
-        ? Text(InGames(OverlayOf(game.Game)).MeasureInSession ? "GamingBoost.Profile.Measure.Auto" : "GamingBoost.Profile.Measure.Manual") : "";
+    private OverlaySettings EditedOverlay => ProfilesForGame && SelectedGame is { } game ? OverlayOf(game.Game) : DefaultOverlay;
+    public string OverlayLookText => Library.Data.OverlayTemplates.FirstOrDefault(item => item.Id == EditedOverlay.Template)?.Name ??
+        Text($"GamingBoost.Overlay.Preset.{EditedOverlay.Preset}");
+    public string OverlayMeasureText => Text(InGames(EditedOverlay).MeasureInSession ? "GamingBoost.Profile.Measure.Auto" : "GamingBoost.Profile.Measure.Manual");
 
     [RelayCommand]
     private void UseProfileRow(GameProfileRow? row)
@@ -156,7 +223,7 @@ public sealed partial class GamingBoostViewModel
     [RelayCommand(CanExecute = nameof(HasGame))]
     private void RestoreDefaultProfile()
     {
-        if (Profiles.FirstOrDefault(row => row.Profile.Id == GameProfile.DefaultId) is { } row) UseProfileRow(row);
+        if (Profiles.FirstOrDefault() is { } row) UseProfileRow(row);
     }
 
     public IReadOnlyList<GamingBoostOption> PlanOptions
@@ -166,13 +233,13 @@ public sealed partial class GamingBoostViewModel
             var options = new List<GamingBoostOption> { new("", Text("GamingBoost.Plan.Unchanged")) };
             options.AddRange((_plans ?? []).Select(plan => new GamingBoostOption(plan.Id.ToString("D"), plan.Name)));
             // A plan that is not on this PC stays visible, otherwise the list would look as if nothing were chosen.
-            if (SelectedProfile?.Profile.PowerPlan is { } wanted && options.All(option => option.Key != wanted.ToString("D")))
+            if (EditedProfile?.Profile.PowerPlan is { } wanted && options.All(option => option.Key != wanted.ToString("D")))
                 options.Add(new(wanted.ToString("D"), PlanName(wanted)));
             return options;
         }
     }
 
-    internal static string NameOf(GameProfile profile) => profile.IsTemplate ? Text(profile.Name) : profile.Name;
+    internal static string NameOf(GameProfile profile) => profile.IsNamedByApp ? Text(profile.Name) : profile.Name;
     internal string ProfileNameOf(LibraryGame game) => NameOf(Library.ProfileOf(game));
     internal string UniqueProfileName(LibraryGame game, string name) => GameProfile.UniqueName(name, Library.ProfilesFor(game).Select(NameOf));
 
@@ -210,10 +277,20 @@ public sealed partial class GamingBoostViewModel
         }
         OnPropertyChanged(nameof(PlanOptions));
         foreach (var row in Profiles) row.RefreshText();
+        GlobalProfile.RefreshText();
     }
 
     internal void SaveProfile(GameProfileRow row, GameProfile changed)
     {
+        if (!row.CanEdit) return;
+        if (row.IsGlobal)
+        {
+            Library.Data.GlobalProfile = row.Profile = changed;
+            SaveLibrary();
+            row.RefreshText();
+            GlobalProfileChanged();
+            return;
+        }
         var index = Library.Data.Profiles.FindIndex(profile => profile.Id == changed.Id);
         if (index < 0) return;
         Library.Data.Profiles[index] = row.Profile = changed;
@@ -225,7 +302,7 @@ public sealed partial class GamingBoostViewModel
     internal void RenameProfile(GameProfileRow row, string? name)
     {
         name = name?.Trim();
-        if (row.CanEdit && GameProfile.IsName(name) && name != row.Profile.Name)
+        if (row is { CanEdit: true, IsGlobal: false } && GameProfile.IsName(name) && name != row.Profile.Name)
             SaveProfile(row, row.Profile with
             {
                 Name = GameProfile.UniqueName(name!, Profiles.Where(other => other != row).Select(other => other.Name)),
@@ -251,11 +328,13 @@ public sealed partial class GamingBoostViewModel
     [RelayCommand(CanExecute = nameof(HasProfile))]
     private void DuplicateProfile()
     {
-        if (SelectedGame is { } game && SelectedProfile is { } row) AddProfile(game.Game, row.Profile with { Name = UniqueProfileName(game.Game, row.Name) });
+        if (SelectedGame is { } game && SelectedProfile is { } row) AddProfile(game.Game, row.Profile with
+            { Name = UniqueProfileName(game.Game, row.Profile.Id is GameProfile.GlobalId or GameProfile.NothingId ? Text("GamingBoost.Profile.Custom") : row.Name) });
     }
 
     private bool HasProfile => SelectedGame is not null && SelectedProfile is not null;
     private bool CanEditProfile => SelectedProfile?.CanEdit == true;
+    private bool CanEditOptions => EditedProfile?.CanEdit == true;
 
     [RelayCommand(CanExecute = nameof(CanEditProfile))]
     private void DeleteProfile()
@@ -268,6 +347,7 @@ public sealed partial class GamingBoostViewModel
         SaveLibrary();
         ShowProfiles();
         game.RefreshText();
+        RefreshGlobalText();
     }
 
     [RelayCommand(CanExecute = nameof(HasProfile))]
@@ -282,10 +362,10 @@ public sealed partial class GamingBoostViewModel
             RunningApps.Add(new(app));
     }
 
-    [RelayCommand(CanExecute = nameof(CanEditProfile))]
+    [RelayCommand(CanExecute = nameof(CanEditOptions))]
     private void AddCloseApp()
     {
-        if (SelectedProfile is not { IsTemplate: false } row || AppToClose is not { } app) return;
+        if (EditedProfile is not { CanEdit: true } row || AppToClose is not { } app) return;
         if (!GameProfile.IsAppName(app.Name) || row.CloseApps.Contains(app.Name, StringComparer.OrdinalIgnoreCase) ||
             row.CloseApps.Count >= GameProfile.MaximumApps) return;
         SaveProfile(row, row.Profile with { CloseApps = [.. row.CloseApps, app.Name] });
@@ -295,7 +375,7 @@ public sealed partial class GamingBoostViewModel
     [RelayCommand]
     private void RemoveCloseApp(string? app)
     {
-        if (SelectedProfile is { IsTemplate: false } row) SaveProfile(row, row.Profile with { CloseApps = [.. row.CloseApps.Where(item => item != app)] });
+        if (EditedProfile is { CanEdit: true } row) SaveProfile(row, row.Profile with { CloseApps = [.. row.CloseApps.Where(item => item != app)] });
     }
 
     [RelayCommand(CanExecute = nameof(HasProfile))]
@@ -344,6 +424,7 @@ public sealed partial class GamingBoostViewModel
     {
         if (Import is not { Target: { } target } preview) return;
         Import = null;
+        ProfilesForAll = false;
         SelectedGame = LibraryGames.FirstOrDefault(row => row.Game == target.Game) ?? SelectedGame;
         AddProfile(target.Game, preview.Imported.Profile with { Name = UniqueProfileName(target.Game, preview.Name) });
         ShowNotice("GamingBoost.Import.Done", target.Name);

@@ -36,17 +36,15 @@ public sealed partial class GamingBoostViewModel
     }
 
     internal OverlaySettings OverlayOf(LibraryGame game) =>
-        Library.ProfileOf(game).Overlay ?? Library.Data.Overlay ?? OverlaySettings.For(OverlayPreset.Performance);
+        Library.ProfileOf(game).Overlay ?? DefaultOverlay;
+    private OverlaySettings DefaultOverlay => Library.Data.Overlay ?? OverlaySettings.For(OverlayPreset.Performance);
 
-    /// <summary>Gives a game its own overlay, or takes it back. A template profile cannot be changed, so the game gets a copy.</summary>
+    /// <summary>Gives a game its own overlay, or takes it back. A template or the global profile is not this game's to change, so the game gets a copy.</summary>
     internal void SetOverlay(LibraryGameRow row, OverlaySettings? settings)
     {
         var profile = Library.ProfileOf(row.Game);
-        if (!profile.IsTemplate)
-        {
-            var index = Library.Data.Profiles.FindIndex(item => item.Id == profile.Id);
-            if (index >= 0) Library.Data.Profiles[index] = profile with { Overlay = settings };
-        }
+        var index = Library.Data.Profiles.FindIndex(item => item.Id == profile.Id);
+        if (index >= 0) Library.Data.Profiles[index] = profile with { Overlay = settings };
         else if (settings is not null)
         {
             var own = profile with
@@ -58,6 +56,7 @@ public sealed partial class GamingBoostViewModel
             row.Game.ProfileId = own.Id;
         }
         if (row == SelectedGame) ShowProfiles(row.Game.ProfileId);
+        RefreshGlobalText();
     }
 
     /// <summary>The user saved the overlay of a game or the default, or changed the shortcut.</summary>
@@ -80,7 +79,7 @@ public sealed partial class GamingBoostViewModel
         {
             if (_overlay?.Session is null)
                 return Text(OverlayInGames ? "GamingBoost.Overlay.State.Waiting" : SelectedGame is { } game && OverlayOf(game.Game).ShowInSession
-                    ? "GamingBoost.Overlay.State.Auto" : "GamingBoost.Overlay.State.Off");
+                    ? "GamingBoost.Overlay.State.Auto" : SelectedGame is null ? "GamingBoost.Overlay.State.Disabled" : "GamingBoost.Overlay.State.Off");
             var key = !_overlay.Requested ? "GamingBoost.Overlay.State.Hidden"
                 : _overlay.IsOnScreen ? "GamingBoost.Overlay.State.Visible" : "GamingBoost.Overlay.State.Behind";
             return Text(key);
@@ -117,7 +116,8 @@ public sealed partial class GamingBoostViewModel
     [RelayCommand]
     private void EditGameOverlay()
     {
-        if (SelectedGame is { } game)
+        if (ProfilesForAll) OverlayEditor.ForAllGames = true;
+        else if (SelectedGame is { } game)
         {
             OverlayEditor.Game = game;
             OverlayEditor.ForOneGame = true;

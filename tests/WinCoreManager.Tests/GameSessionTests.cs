@@ -467,6 +467,42 @@ public sealed class GameSessionTests : IDisposable
     });
 
     [Fact]
+    public Task Global_profile_acts_only_in_a_session_and_is_undone_at_the_end() => WpfTestThread.Run(async () =>
+    {
+        var settings = new TestSettings();
+        var history = new FakeHistoryService();
+        var folder = Directory.CreateDirectory(Path.Combine(_root, "Portal")).FullName;
+        File.WriteAllText(Path.Combine(folder, "portal.exe"), "exe");
+        var page = new GamingBoostViewModel(settings, history, new NoNavigation(),
+            new GameLocator { SteamRoots = () => [], OtherRecords = () => [new(folder, GameStore.Gog, "7", "Portal")] }, _system,
+            new GameSessionManager(_system, settings.DataDirectory) { PollInterval = TimeSpan.FromMilliseconds(10), RestartGrace = TimeSpan.FromMilliseconds(30) });
+        page.Open();
+        await page.Opening!;
+        var game = Assert.Single(page.LibraryGames);
+        var process = _system.Run(game.ExecutablePath!);
+
+        // Editing, switching on and looking at it leave Windows and the game alone.
+        page.EditedProfile!.PriorityIndex = 2;
+        page.UseGlobalProfile = true;
+        Assert.Equal((GameProfile.GlobalId, "Perfil global"), (page.AssignedProfile!.Profile.Id, page.AssignedProfile.Name));
+        Assert.Equal(["Perfil global", "Não alterar nada", "Desempenho"], page.Profiles.Select(row => row.Name));
+        Assert.Equal((FakeGamingSystem.Balanced, ProcessPriorityClass.Normal), (_system.Plan, process.Priority!.Value));
+
+        page.AttachSessionCommand.Execute(null);
+        var session = Assert.Single(page.Sessions);
+        await Until(() => session.Session.State == SessionState.Running);
+        Assert.Equal(ProcessPriorityClass.AboveNormal, process.Priority);
+        // Switched off in the middle of a session: what was applied is still known and given back.
+        page.UseGlobalProfile = false;
+        page.EndSessionCommand.Execute(session);
+        await Until(() => history.Records.Count == 1);
+        Assert.Equal(ProcessPriorityClass.Normal, process.Priority);
+        Assert.Contains("Profile: Global profile", PresentationText.Translate(history.Records[0].Message, System.Globalization.CultureInfo.GetCultureInfo("en-US")));
+        await page.ShutdownAsync();
+        Directory.Delete(settings.DataDirectory, recursive: true);
+    });
+
+    [Fact]
     public Task Page_detects_once_and_remembers_an_added_folder() => WpfTestThread.Run(async () =>
     {
         var settings = new TestSettings();

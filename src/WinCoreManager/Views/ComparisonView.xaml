@@ -21,6 +21,12 @@
 
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
         <StackPanel>
+            <DockPanel Margin="0,0,0,10">
+                <Border DockPanel.Dock="Left" Style="{StaticResource AccentBadge}" VerticalAlignment="Top" Margin="0,0,10,0">
+                    <TextBlock Text="{loc:Loc GamingBoost.Kind.Compare}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource AccentTextBrush}" />
+                </Border>
+                <TextBlock Text="{loc:Loc GamingBoost.Kind.Compare.Body}" Style="{StaticResource TabGuide}" Margin="0" VerticalAlignment="Center" />
+            </DockPanel>
             <TextBlock Text="{Binding Notice}" Style="{StaticResource OptionalCaptionText}" Margin="0,0,0,8" AutomationProperties.LiveSetting="Polite" />
 
             <Border Style="{StaticResource CardBorder}" Margin="0,0,0,12" Visibility="{Binding HasComparison, Converter={StaticResource Show}}">

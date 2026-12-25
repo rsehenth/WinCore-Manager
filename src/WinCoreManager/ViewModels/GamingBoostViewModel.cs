@@ -125,6 +125,7 @@ public sealed partial class GamingBoostViewModel : ViewModelBase, IModuleActivit
         OnPropertyChanged(string.Empty);
         StoreFilter = filter;
         foreach (var row in Profiles) row.RefreshText();
+        GlobalProfile.RefreshText();
         Performance.RefreshText();
         if (SelectedTab == HistoryTab) _ = LoadHistoryAsync();
     }

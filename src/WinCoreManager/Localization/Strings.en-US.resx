@@ -9847,7 +9847,9 @@ Select these items in this review?</value></data>
   <data name="GamingBoost.Store.Windows" xml:space="preserve"><value>Installed in Windows</value></data>
   <data name="GamingBoost.Action.OpenFolder" xml:space="preserve"><value>Open folder</value></data>
   <data name="Shutdown.OpGamingBoost" xml:space="preserve"><value>Restoring an interrupted game session</value></data>
-  <data name="GamingBoost.Subtitle" xml:space="preserve"><value>Game library, per-game profiles and sessions that put everything back as it was.</value></data>
+  <data name="GamingBoost.Subtitle" xml:space="preserve">
+    <value>Game library, profiles and sessions that give the Windows settings back at the end.</value>
+  </data>
   <data name="GamingBoost.FolderUnknown" xml:space="preserve"><value>No game program was found in {0}. Choose the folder of the game itself or use Add game to point at its executable.</value></data>
   <data name="GamingBoost.AddGame" xml:space="preserve"><value>Add game</value></data>
   <data name="GamingBoost.PickExecutable" xml:space="preserve"><value>Choose the game executable</value></data>
@@ -9898,7 +9900,9 @@ Select these items in this review?</value></data>
   <data name="GamingBoost.Profile.Duplicate" xml:space="preserve"><value>Duplicate</value></data>
   <data name="GamingBoost.Profile.Delete" xml:space="preserve"><value>Delete profile</value></data>
   <data name="GamingBoost.Profile.DeleteTitle" xml:space="preserve"><value>Delete the profile {0}?</value></data>
-  <data name="GamingBoost.Profile.DeleteBody" xml:space="preserve"><value>If the game uses this profile, it goes back to Default. To keep a copy, export it first.</value></data>
+  <data name="GamingBoost.Profile.DeleteBody" xml:space="preserve">
+    <value>If the game uses this profile, it goes back to what applies without its own choice: the global profile, if it is on, or Default. To keep a copy, export it first.</value>
+  </data>
   <data name="GamingBoost.Profile.Name" xml:space="preserve"><value>Profile name</value></data>
   <data name="GamingBoost.Profile.InUse" xml:space="preserve"><value>In use in this game:</value></data>
   <data name="GamingBoost.Plan.Unchanged" xml:space="preserve"><value>Do not change</value></data>
@@ -10000,7 +10004,9 @@ Select these items in this review?</value></data>
   <data name="GamingBoost.Settings.NotOpened" xml:space="preserve"><value>Windows Settings could not be opened.</value></data>
   <data name="GamingBoost.History.Session" xml:space="preserve"><value>Game session</value></data>
   <data name="GamingBoost.History.Recovery" xml:space="preserve"><value>Recovery of an interrupted session</value></data>
-  <data name="GamingBoost.History.Empty" xml:space="preserve"><value>Nothing recorded yet. Sessions appear here and stay on this PC only.</value></data>
+  <data name="GamingBoost.History.Empty" xml:space="preserve">
+    <value>Nothing here yet. When you end a game session, it appears here with the time played, what was done and what was put back.</value>
+  </data>
   <data name="Shutdown.OpGamingSession" xml:space="preserve"><value>active game session, with settings to restore</value></data>
   <data name="Notification.GamingSession.TitleFinished" xml:space="preserve"><value>Game session finished</value></data>
   <data name="Notification.GamingSession.SummaryFinished" xml:space="preserve"><value>The changes of the profile were undone.</value></data>
@@ -10421,7 +10427,7 @@ Select these items in this review?</value></data>
     <value>One discreet line</value>
   </data>
   <data name="GamingBoost.Overlay.Preset.Neon.Purpose" xml:space="preserve">
-    <value>Vivid colours and graphs</value>
+    <value>Vivid colors and graphs</value>
   </data>
   <data name="GamingBoost.Overlay.Preset.Competitive.Purpose" xml:space="preserve">
     <value>Only FPS, 1% low, frametime</value>
@@ -10604,10 +10610,10 @@ Select these items in this review?</value></data>
     <value>Shortcut to show and hide</value>
   </data>
   <data name="GamingBoost.Overlay.Editor.HotkeyNote" xml:space="preserve">
-    <value>Click the box and press the keys. The shortcut only exists during a session.</value>
+    <value>Click the box and press the new combination. The shortcut is only active while a game is being followed.</value>
   </data>
   <data name="GamingBoost.Overlay.Editor.HotkeyReset" xml:space="preserve">
-    <value>Default</value>
+    <value>Restore default</value>
   </data>
   <data name="GamingBoost.Overlay.Editor.HotkeyClear" xml:space="preserve">
     <value>No shortcut</value>
@@ -10664,7 +10670,7 @@ Select these items in this review?</value></data>
     <value>Open performance</value>
   </data>
   <data name="GamingBoost.Overview.Customize" xml:space="preserve">
-    <value>Customise</value>
+    <value>Customize</value>
   </data>
   <data name="GamingBoost.Overview.LastResult" xml:space="preserve">
     <value>LAST RESULT</value>
@@ -10682,7 +10688,7 @@ Select these items in this review?</value></data>
     <value>Temporary session adjustments</value>
   </data>
   <data name="GamingBoost.Profile.TemporaryBody" xml:space="preserve">
-    <value>Applied when the session starts and restored when it ends.</value>
+    <value>Starts with the session and is undone when it ends. Closed programs are not reopened.</value>
   </data>
   <data name="GamingBoost.Profile.OverlayCapture" xml:space="preserve">
     <value>Overlay and capture</value>
@@ -11062,6 +11068,120 @@ Select these items in this review?</value></data>
   <data name="Welcome.Card.Button" xml:space="preserve">
     <value>Open tour</value>
   </data>
+  <data name="GamingBoost.Profile.Global" xml:space="preserve">
+    <value>Global profile</value>
+  </data>
+  <data name="GamingBoost.Profile.Nothing" xml:space="preserve">
+    <value>Change nothing</value>
+  </data>
+  <data name="GamingBoost.Profile.GlobalBody" xml:space="preserve">
+    <value>The profile of every game without a choice of its own. To change what it does, use All games.</value>
+  </data>
+  <data name="GamingBoost.Profile.NothingBody" xml:space="preserve">
+    <value>Leaves this game out of the global profile. The session only follows the game and records the time.</value>
+  </data>
+  <data name="GamingBoost.Profile.Guide" xml:space="preserve">
+    <value>A profile says what WinCore Manager adjusts while you play. Saving or looking at a profile changes nothing on the PC: changes start when you start a session from WinCore Manager.</value>
+  </data>
+  <data name="GamingBoost.Profile.Scope.All" xml:space="preserve">
+    <value>All games</value>
+  </data>
+  <data name="GamingBoost.Profile.Scope.One" xml:space="preserve">
+    <value>One game</value>
+  </data>
+  <data name="GamingBoost.Global.Use" xml:space="preserve">
+    <value>Use a global profile</value>
+  </data>
+  <data name="GamingBoost.Global.Body" xml:space="preserve">
+    <value>Applies to every game without a choice of its own, including games you add later. A profile chosen for one game replaces the global one entirely; the two are never mixed.</value>
+  </data>
+  <data name="GamingBoost.Global.Off" xml:space="preserve">
+    <value>Off. Each game uses only its own profile. You can prepare the options below before turning it on.</value>
+  </data>
+  <data name="GamingBoost.Global.Reach" xml:space="preserve">
+    <value>On. Games that follow the global profile: {0} of {1}.</value>
+  </data>
+  <data name="GamingBoost.Global.Own" xml:space="preserve">
+    <value>With their own choice: {0}.</value>
+  </data>
+  <data name="GamingBoost.Global.Follows" xml:space="preserve">
+    <value>This game follows the global profile.</value>
+  </data>
+  <data name="GamingBoost.Global.Replaced" xml:space="preserve">
+    <value>This game has its own choice, which replaces the global profile.</value>
+  </data>
+  <data name="GamingBoost.Global.Fill" xml:space="preserve">
+    <value>Use the Performance values</value>
+  </data>
+  <data name="GamingBoost.Global.Clear" xml:space="preserve">
+    <value>Clear options</value>
+  </data>
+  <data name="GamingBoost.Reach.Windows" xml:space="preserve">
+    <value>Changes Windows during the session</value>
+  </data>
+  <data name="GamingBoost.Reach.Game" xml:space="preserve">
+    <value>Changes only the game</value>
+  </data>
+  <data name="GamingBoost.Reach.Programs" xml:space="preserve">
+    <value>Closes other programs</value>
+  </data>
+  <data name="GamingBoost.Reach.Opens" xml:space="preserve">
+    <value>Only opens a Windows screen</value>
+  </data>
+  <data name="GamingBoost.Reach.App" xml:space="preserve">
+    <value>Only in WinCore Manager</value>
+  </data>
+  <data name="GamingBoost.Reach.Measure" xml:space="preserve">
+    <value>Only measures, changes nothing</value>
+  </data>
+  <data name="GamingBoost.Overlay.Editor.LeavesGlobal" xml:space="preserve">
+    <value>This game follows the global profile. Saving a look of its own gives it its own profile, copied from the global one, and it no longer follows later changes to the global profile.</value>
+  </data>
+  <data name="GamingBoost.Overlay.Preset.Text" xml:space="preserve">
+    <value>Text only</value>
+  </data>
+  <data name="GamingBoost.Overlay.Preset.Text.Purpose" xml:space="preserve">
+    <value>Lines per component, no panel behind</value>
+  </data>
+  <data name="GamingBoost.Overlay.Editor.Outline" xml:space="preserve">
+    <value>Text outline</value>
+  </data>
+  <data name="GamingBoost.Overlay.Editor.OutlineTip" xml:space="preserve">
+    <value>Draws the background color around the letters, so they read over any scene.</value>
+  </data>
+  <data name="GamingBoost.Overlay.Editor.Discreet" xml:space="preserve">
+    <value>Discreet look (a single, fainter color)</value>
+  </data>
+  <data name="GamingBoost.Overlay.Hotkey.Saved" xml:space="preserve">
+    <value>Shortcut saved: {0}. It is active while a game is being followed.</value>
+  </data>
+  <data name="GamingBoost.Overlay.Hotkey.Common" xml:space="preserve">
+    <value>Shortcut saved: {0}. Many programs use this combination: while a game is being followed, it only shows or hides the overlay.</value>
+  </data>
+  <data name="GamingBoost.Overlay.Hotkey.Off" xml:space="preserve">
+    <value>No shortcut. Show or hide the overlay from the Overview.</value>
+  </data>
+  <data name="GamingBoost.Overlay.Hotkey.Invalid" xml:space="preserve">
+    <value>{0} cannot be a shortcut: it would take the key away from the game. Use Ctrl, Alt or Win with another key, or a key from F1 to F24. The previous shortcut still applies.</value>
+  </data>
+  <data name="GamingBoost.Overlay.Hotkey.Taken" xml:space="preserve">
+    <value>Windows or another program already uses {0}. The previous shortcut still applies.</value>
+  </data>
+  <data name="GamingBoost.Overlay.Detail.Off" xml:space="preserve">
+    <value>While off, nothing is watched. When on, the overlay appears by itself when a recognized game opens and goes away when it closes.</value>
+  </data>
+  <data name="GamingBoost.Overlay.Detail.Waiting" xml:space="preserve">
+    <value>It only checks which program is in front. Nothing is measured until a recognized game opens. It stays on after WinCore Manager restarts.</value>
+  </data>
+  <data name="GamingBoost.Overlay.Detail.Visible" xml:space="preserve">
+    <value>It is over the game. If you cannot see it, the game may be in exclusive full screen: use borderless window mode.</value>
+  </data>
+  <data name="GamingBoost.Overlay.Detail.Behind" xml:space="preserve">
+    <value>The game was recognized, but another program is in front. The overlay comes back with the game.</value>
+  </data>
+  <data name="GamingBoost.Overlay.Detail.Hidden" xml:space="preserve">
+    <value>The game is being followed with the overlay hidden. Use the shortcut to show it.</value>
+  </data>
   <data name="Widget.Customize" xml:space="preserve">
     <value>Customize the Widget</value>
   </data>
@@ -11133,6 +11253,78 @@ Select these items in this review?</value></data>
   </data>
   <data name="Widget.VolumeShort" xml:space="preserve">
     <value>Drive {0}</value>
+  </data>
+  <data name="GamingBoost.Library.Guide" xml:space="preserve">
+    <value>The games found on this PC. Choose one to see its profile, open it with a session or fix its name. For a game that is missing, use Add game.</value>
+  </data>
+  <data name="GamingBoost.History.Guide" xml:space="preserve">
+    <value>Finished sessions, the captures made during them and saved comparisons, newest first. It stays on this PC only.</value>
+  </data>
+  <data name="GamingBoost.Tour.Title" xml:space="preserve">
+    <value>What each tab does</value>
+  </data>
+  <data name="GamingBoost.Tour.Library" xml:space="preserve">
+    <value>Gathers the games of this PC and shows the profile of each one.</value>
+  </data>
+  <data name="GamingBoost.Tour.Profiles" xml:space="preserve">
+    <value>Sets what changes while you play, for all games or only one. When the session ends, the settings return.</value>
+  </data>
+  <data name="GamingBoost.Tour.Overlay" xml:space="preserve">
+    <value>Shows FPS, temperatures and other numbers over the game.</value>
+  </data>
+  <data name="GamingBoost.Tour.Measure" xml:space="preserve">
+    <value>Reads the real smoothness of the game and can save a stretch as a capture.</value>
+  </data>
+  <data name="GamingBoost.Tour.Compare" xml:space="preserve">
+    <value>Puts captures from before and after side by side to see whether anything changed.</value>
+  </data>
+  <data name="GamingBoost.Tour.Diagnose" xml:space="preserve">
+    <value>Looks for signs of what may be holding the game back. It is not a conclusion.</value>
+  </data>
+  <data name="GamingBoost.Tour.History" xml:space="preserve">
+    <value>Keeps the sessions, with the time played and what was changed.</value>
+  </data>
+  <data name="GamingBoost.Kind.Measure" xml:space="preserve">
+    <value>REAL MEASUREMENT</value>
+  </data>
+  <data name="GamingBoost.Kind.Measure.Body" xml:space="preserve">
+    <value>Numbers read from the game and the hardware while you play. What could not be read appears as a dash, never as an estimate.</value>
+  </data>
+  <data name="GamingBoost.Kind.Compare" xml:space="preserve">
+    <value>COMPARISON</value>
+  </data>
+  <data name="GamingBoost.Kind.Compare.Body" xml:space="preserve">
+    <value>Calculations between your own captures. They say whether the result changed; they do not prove the reason or promise a gain in other games.</value>
+  </data>
+  <data name="GamingBoost.Kind.Diagnose" xml:space="preserve">
+    <value>POSSIBLE SIGN</value>
+  </data>
+  <data name="GamingBoost.Terms.Title" xml:space="preserve">
+    <value>Understand the numbers</value>
+  </data>
+  <data name="GamingBoost.Terms.Fps" xml:space="preserve">
+    <value>FPS (frames per second)</value>
+  </data>
+  <data name="GamingBoost.Terms.Fps.Body" xml:space="preserve">
+    <value>How many images the game shows per second. Higher usually looks smoother.</value>
+  </data>
+  <data name="GamingBoost.Terms.FrameTime" xml:space="preserve">
+    <value>Frame time</value>
+  </data>
+  <data name="GamingBoost.Terms.FrameTime.Body" xml:space="preserve">
+    <value>How long each image takes to appear, in thousandths of a second. Lower and steady is better: 16.7 ms equals 60 FPS.</value>
+  </data>
+  <data name="GamingBoost.Terms.Low" xml:space="preserve">
+    <value>1% low</value>
+  </data>
+  <data name="GamingBoost.Terms.Low.Body" xml:space="preserve">
+    <value>The FPS in the worst moments. Close to the average, the game is steady. Far below, you feel stutters.</value>
+  </data>
+  <data name="GamingBoost.Terms.Stutter" xml:space="preserve">
+    <value>Stutter</value>
+  </data>
+  <data name="GamingBoost.Terms.Stutter.Body" xml:space="preserve">
+    <value>An image that took much longer than its neighbours. It is the hitch you notice even with high FPS.</value>
   </data>
   <data name="Message.WidgetSample" xml:space="preserve">
     <value>Example</value>

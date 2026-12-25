@@ -13,6 +13,8 @@ internal sealed record GameProfile
     internal const int MaximumApps = 20;
     internal const string DefaultId = "default";
     internal const string PerformanceId = "performance";
+    internal const string NothingId = "none";
+    internal const string GlobalId = "global";
     internal static readonly Guid HighPerformancePlan = new("8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c");
 
     internal static GameProfile Default { get; } = new() { Id = DefaultId, Name = "GamingBoost.Profile.Default" };
@@ -20,9 +22,13 @@ internal sealed record GameProfile
     {
         Id = PerformanceId, Name = "GamingBoost.Profile.Performance", PowerPlan = HighPerformancePlan, Priority = GamePriority.AboveNormal,
     };
+    /// <summary>A game the user leaves out of the global profile. A version without a global profile reads it as Default, which is the same.</summary>
+    internal static GameProfile Nothing { get; } = new() { Id = NothingId, Name = "GamingBoost.Profile.Nothing" };
+    /// <summary>The global profile before the user fills it in: it changes nothing.</summary>
+    internal static GameProfile EmptyGlobal { get; } = new() { Id = GlobalId, Name = "GamingBoost.Profile.Global" };
 
     public string Id { get; init; } = "";
-    /// <summary>Text of the user, or a localization key in the two templates.</summary>
+    /// <summary>Text of the user, or a localization key when <see cref="IsNamedByApp"/>.</summary>
     public string Name { get; init; } = "";
     /// <summary>The only game that uses this profile, so editing it never changes another game.</summary>
     public string? GameId { get; init; }
@@ -35,9 +41,12 @@ internal sealed record GameProfile
     public OverlaySettings? Overlay { get; init; }
     [JsonExtensionData] public Dictionary<string, JsonElement>? Unknown { get; init; }
 
-    [JsonIgnore] internal bool IsTemplate => Id is DefaultId or PerformanceId;
+    /// <summary>Read-only: it can be used and copied, not changed.</summary>
+    [JsonIgnore] internal bool IsTemplate => Id is DefaultId or PerformanceId or NothingId;
+    [JsonIgnore] internal bool IsNamedByApp => IsTemplate || Id == GlobalId;
     [JsonIgnore] internal bool ChangesNothing => PowerPlan is null && Priority == GamePriority.Unchanged && CloseApps.Count == 0;
-    [JsonIgnore] internal bool IsValid => Id.Length > 0 && !IsTemplate && IsName(Name) && GameId is { Length: > 0 } && Enum.IsDefined(Priority) &&
+    [JsonIgnore] internal bool IsValid => Id.Length > 0 && !IsNamedByApp && IsName(Name) && GameId is { Length: > 0 } && HasValidOptions;
+    [JsonIgnore] internal bool HasValidOptions => Enum.IsDefined(Priority) &&
         PowerPlan != Guid.Empty && CloseApps is not null && CloseApps.Count <= MaximumApps && CloseApps.All(IsAppName);
 
     internal static bool IsName(string? name) => !string.IsNullOrWhiteSpace(name) && name.Length <= MaximumName && !name.Any(char.IsControl);

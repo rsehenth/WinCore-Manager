@@ -32,12 +32,9 @@ public sealed partial class GamingBoostViewModel
     [RelayCommand]
     private void ShowSection(string section)
     {
-        if (section == "Overlay") SelectedTab = OverlayTab;
-        else
-        {
-            PerformanceSection = section == "Compare" ? ComparisonSection : MeasureSection;
-            SelectedTab = PerformanceTab;
-        }
+        SelectedTab = section switch { "Library" => LibraryTab, "Profiles" => ProfilesTab, "Overlay" => OverlayTab, "History" => HistoryTab, _ => PerformanceTab };
+        if (SelectedTab == PerformanceTab)
+            PerformanceSection = section switch { "Compare" => ComparisonSection, "Diagnose" => DiagnosisSection, _ => MeasureSection };
     }
 
     // The last stored result of the chosen game. Nothing is shown when there is none: no placeholder numbers.

@@ -110,6 +110,46 @@ public sealed class GameLibraryTests : IDisposable
     }
 
     [Fact]
+    public void Global_profile_reaches_only_games_without_a_choice_and_never_mixes_with_one()
+    {
+        var library = new GameLibrary(_root);
+        LibraryGame Add(string name, string profile)
+        {
+            var folder = Game("Manual", name);
+            var added = library.Add(folder, Path.Combine(folder, name + ".exe"));
+            added.ProfileId = profile;
+            return added;
+        }
+        var free = Add("Free", GameProfile.DefaultId);
+        var chosen = Add("Chosen", "p");
+        var left = Add("Left", GameProfile.NothingId);
+        var ready = Add("Ready", GameProfile.PerformanceId);
+        var own = Profile("p", chosen.Id) with { Priority = GamePriority.Unchanged, CloseApps = [] };
+        library.Data.Profiles.Add(own);
+        library.Data.GlobalProfile = GameProfile.EmptyGlobal with { Priority = GamePriority.AboveNormal, CloseApps = ["chat.exe"] };
+
+        // Prepared but off: every game stays as it was.
+        Assert.Equal([GameProfile.DefaultId, "p", GameProfile.NothingId, GameProfile.PerformanceId], Applied());
+        library.Data.UseGlobalProfile = true;
+        Assert.True(library.Save());
+
+        library = new GameLibrary(_root);
+        Assert.Equal([GameProfile.GlobalId, "p", GameProfile.NothingId, GameProfile.PerformanceId], Applied());
+        var global = library.ProfileOf(library.Data.Games[0]);
+        Assert.Equal(GamePriority.AboveNormal, global.Priority);
+        Assert.Equal(["chat.exe"], global.CloseApps);
+        var replaced = library.ProfileOf(library.Data.Games[1]);
+        Assert.Equal(GamePriority.Unchanged, replaced.Priority);
+        Assert.Empty(replaced.CloseApps);
+        Assert.Equal(GameProfile.DefaultId, library.Data.Games[0].ProfileId); // following is not written into the game
+
+        library.Data.UseGlobalProfile = false;
+        Assert.Equal([GameProfile.DefaultId, "p", GameProfile.NothingId, GameProfile.PerformanceId], Applied());
+
+        string[] Applied() => library.Data.Games.Select(game => library.ProfileOf(game).Id).ToArray();
+    }
+
+    [Fact]
     public void Same_game_is_one_entry_and_same_name_is_not_enough()
     {
         var library = new GameLibrary(_root);

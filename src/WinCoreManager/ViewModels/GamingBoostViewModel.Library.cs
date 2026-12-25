@@ -103,6 +103,7 @@ public sealed partial class GamingBoostViewModel
     partial void OnSelectedGameChanged(LibraryGameRow? value)
     {
         ShowProfiles();
+        OnPropertyChanged(nameof(ProfileReasonText));
         OnPropertyChanged(nameof(OverlaySummary));
         OnPropertyChanged(nameof(OverlayLookText));
         OnPropertyChanged(nameof(OverlayMeasureText));
@@ -126,6 +127,7 @@ public sealed partial class GamingBoostViewModel
         if (SelectedGame?.Game == select && Profiles.FirstOrDefault(row => row.Profile.Id == profile) is { } edited) SelectedProfile = edited;
         OnPropertyChanged(nameof(ShowEmptyLibrary));
         OnPropertyChanged(nameof(LibraryCountText));
+        OnPropertyChanged(nameof(GlobalReachText));
     }
 
     private async Task FindGamesAsync(CancellationToken cancellation)

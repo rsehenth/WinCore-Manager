@@ -41,6 +41,9 @@ internal sealed class GamingBoostData
     public int Schema { get; set; } = CurrentSchema;
     public List<LibraryGame> Games { get; set; } = [];
     public List<GameProfile> Profiles { get; set; } = [];
+    /// <summary>The profile of every game without a choice of its own. It stays here, unused, while the switch is off.</summary>
+    public GameProfile? GlobalProfile { get; set; }
+    public bool UseGlobalProfile { get; set; }
     /// <summary>Overlay of every game whose profile has none of its own.</summary>
     public OverlaySettings? Overlay { get; set; }
     /// <summary>Looks the user saved under a name.</summary>
@@ -84,6 +87,9 @@ internal sealed partial class GameLibrary
             }
             data.Games.RemoveAll(game => game is null || game.Id.Length == 0 || game.Name.Length == 0 || !Path.IsPathFullyQualified(game.Root));
             data.Profiles.RemoveAll(profile => profile is null || !profile.IsValid);
+            // Identity and overlay are not the file's to decide: the overlay of every game is the one of the library.
+            data.GlobalProfile = data.GlobalProfile is { HasValidOptions: true } global
+                ? global with { Id = GameProfile.GlobalId, Name = GameProfile.EmptyGlobal.Name, GameId = null, Overlay = null } : null;
             data.OverlayTemplates = [.. (data.OverlayTemplates ?? []).Where(template => template is { IsValid: true })
                 .Take(OverlayTemplate.Maximum).Select(template => template with { Settings = template.Settings.Normalized() })];
             data.Overlay = data.Overlay?.Normalized();
@@ -180,12 +186,25 @@ internal sealed partial class GameLibrary
         else game.Hidden = true;
     }
 
-    /// <summary>Templates every game can use, then the profiles that belong to this game.</summary>
-    internal IReadOnlyList<GameProfile> ProfilesFor(LibraryGame game) =>
-        [GameProfile.Default, GameProfile.Performance, .. Data.Profiles.Where(profile => profile.GameId == game.Id)];
+    /// <summary>The global profile, or null while it is off.</summary>
+    internal GameProfile? Global => Data.UseGlobalProfile ? Data.GlobalProfile ?? GameProfile.EmptyGlobal : null;
 
-    internal GameProfile ProfileOf(LibraryGame game) =>
-        ProfilesFor(game).FirstOrDefault(profile => profile.Id == game.ProfileId) ?? GameProfile.Default;
+    /// <summary>
+    /// What this game can use: first what applies when nothing was chosen for it, then the templates and its own profiles.
+    /// With the global profile on, "change nothing" becomes a choice of its own.
+    /// </summary>
+    internal IReadOnlyList<GameProfile> ProfilesFor(LibraryGame game) =>
+    [
+        Global ?? GameProfile.Default, .. Global is not null || game.ProfileId == GameProfile.NothingId ? [GameProfile.Nothing] : Array.Empty<GameProfile>(),
+        GameProfile.Performance, .. Data.Profiles.Where(profile => profile.GameId == game.Id),
+    ];
+
+    /// <summary>A choice made for the game replaces the global profile as a whole; the two are never mixed.</summary>
+    internal GameProfile ProfileOf(LibraryGame game)
+    {
+        var profiles = ProfilesFor(game);
+        return profiles.FirstOrDefault(profile => profile.Id == game.ProfileId) ?? profiles[0];
+    }
 
     internal static string IdOf(StoreRecord record) => record.StoreId is { Length: > 0 } id
         ? $"{record.Store.ToString().ToLowerInvariant()}:{id}"

@@ -42,11 +42,14 @@ public sealed class GameSessionRow : ObservableObject
 }
 
 /// <summary>One line of the history tab, taken from the history every module shares.</summary>
-public sealed record GamingBoostHistoryRow(string Target, string Details, string Message, string When, string Duration);
+public sealed record GamingBoostHistoryRow(string Target, string Details, string Message, string When, string Duration)
+{
+    public string Art => Details == LocalizationService.Source("GamingBoost.History.Comparison") ? "compare" : "session";
+}
 
 public sealed partial class GamingBoostViewModel
 {
-    internal const int ProfilesTab = 2, OverlayTab = 3, PerformanceTab = 4, HistoryTab = 5;
+    internal const int LibraryTab = 1, ProfilesTab = 2, OverlayTab = 3, PerformanceTab = 4, HistoryTab = 5;
     internal const int MeasureSection = 0, ComparisonSection = 1, DiagnosisSection = 2;
     private readonly IGamingSystem _system;
     private readonly GameSessionManager _sessions;
@@ -174,7 +177,8 @@ public sealed partial class GamingBoostViewModel
     // The entry carries the start of the session as its time. A later measurement can be matched to it by game and start.
     private async Task RecordAsync(string details, SessionRecord record, SessionState state, TimeSpan? played, bool cancelled, string? noteKey, IReadOnlyList<string>? captures = null)
     {
-        var profile = record.Profile is "GamingBoost.Profile.Default" or "GamingBoost.Profile.Performance" ? LocalizationService.Source(record.Profile) : record.Profile;
+        var profile = record.Profile is "GamingBoost.Profile.Default" or "GamingBoost.Profile.Performance" or "GamingBoost.Profile.Nothing" or "GamingBoost.Profile.Global"
+            ? LocalizationService.Source(record.Profile) : record.Profile;
         var lines = new List<string>
         {
             LocalizationService.Source("GamingBoost.Result.Final", LocalizationService.Source($"GamingBoost.Session.State.{state}")),
