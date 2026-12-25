@@ -350,6 +350,7 @@ internal static partial class Program
         await Show(main.Settings);
         await Task.Delay(2000);
         lines.Add($"idle-cpu-page-hidden-percent\t{await Cpu(10):F3}");
+        lines.Add($"idle-cpu-page-hidden-later-percent\t{await Cpu(10):F3}");
         lines.Add($"reopen-ms\t{await Show(page):F1}");
         var refresh = Stopwatch.StartNew();
         await page.RefreshCommand.ExecuteAsync(null);
@@ -377,7 +378,9 @@ internal static partial class Program
         steps.Sort();
         page.OverlayEditor.DiscardCommand.Execute(null);
         lines.Add($"overlay-editor-step-ms\t{steps[steps.Count / 2]:F1}\tmax={steps[^1]:F1}");
+        // Twice: work left over from the edits ends, a running timer or animation does not.
         lines.Add($"idle-cpu-overlay-editor-percent\t{await Cpu(10):F3}");
+        lines.Add($"idle-cpu-overlay-editor-later-percent\t{await Cpu(10):F3}");
         await ProfileGamingFixturesAsync(lines, process, Cpu);
         File.WriteAllLines(Path.Combine(directory, "gaming-boost-profile.tsv"), lines);
     }
