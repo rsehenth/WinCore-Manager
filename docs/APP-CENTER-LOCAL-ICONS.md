@@ -7,7 +7,8 @@ Step 08A of the 1.1.3 cycle added nine more files supplied by the project owner,
 including `windirstat.png`, kept under CC BY 3.0. The 1.1.7 cycle added two, bringing the set to 60. The 1.1.8 cycle
 removed `marktext.png` and added six logos (`markdown-core.png`, `argus.png`, `arke.png`, `prism.png`, `rustyrar.png` and
 `affine.png`), for a total of 65. The 1.1.9 cycle added `paperbat.png`, `madify.png` and `rscode.png`, for a total of 68. The
-1.1.10 cycle added `folio.png`, for the current total of 69. The Stirling PDF artwork remains in a separate resource, `src/WinCoreManager/Assets/Icons/stirling_pdf.png`.
+1.1.10 cycle added `folio.png`, for a total of 69. The 1.2.0 cycle added `shadetube.png`, `zapfast.png`, `rustdesk.png` and
+`skills-manager.png`, for the current total of 73. The Stirling PDF artwork remains in a separate resource, `src/WinCoreManager/Assets/Icons/stirling_pdf.png`.
 
 The table and notes below record Step 8B. The set includes seven IDs beyond the 40 recorded in that step: `framework35`,
 `klite`, `opera-gx`, `rufus`, `soulseek`, `vc-aio` and `ventoy`. The provenance and licensing of the historical images added or
@@ -173,6 +174,21 @@ Added on 2026-12-24 with the same normalization. Both sources are the original P
 
 `affine` uses the WinGet package `ToEverything.AFFiNE`, whose x64 installer is the one in the official release. `rustyrar` has no
 WinGet package and opens its official GitHub repository.
+
+## 1.2.0 cycle — ShadeTube, ZapFast, RustDesk and Skills Manager
+
+Retrieved on 2026-12-26 directly from each project's official GitHub repository and normalized as in the 1.1.8 cycle, without
+redrawing, recoloring or enlargement.
+
+| ID | Official repository source | Code license | Brand / logo terms | SHA-256 of the source file | SHA-256 of the embedded PNG |
+| --- | --- | --- | --- | --- | --- |
+| `shadetube` | `shadesofdeath/ShadeTube` — `assets/app.ico` (256×256), commit `7d83ced7cf28d5dcbce0e837e70bedd710733ba7` | BSD-4-Clause, reproduced in `THIRD-PARTY-NOTICES.md` | No separate trademark license was found; the mark belongs to shadesofdeath. | `788d555c981c49391a50473591361eb0365745b389d34874696aaa77882327a5` | `5dc97cb336707e12d042cb3286165bb361632da4e6a8b3efad99b844aaef6219` |
+| `zapfast` | `crmne/zapfast` — `packaging/macos/icon-1024.png` (1024×1024), commit `3e8b8629f231a0fcf161ad3fec517b315b9c02c4` | MIT | No separate trademark license was found; the project is not affiliated with WhatsApp or Meta. | `ca37ecd842122b8eb67da88027b32c4a43023b51a4d3871e92b9d516f1c96762` | `dbdf96d505962c92e40b6668f2732ad3cad1f7d8a5d814a38d32d19b2a6a55c1` |
+| `rustdesk` | `rustdesk/rustdesk` — `res/icon.png` (1024×1024), commit `ed3a5708764a053edf9906800aafa23fe88a3288` | AGPL-3.0 | No separate trademark license was found; the mark belongs to Purslane. | `9dc3ea42b25890c70a1b31d37e89c39a02a4f2bbc1a7d80cbbf6859a40bb4973` | `4313991f0eaac08226696b443574ce57284c757c5003f8be866f33d47bd88ca2` |
+| `skills-manager` | `xingkongliang/skills-manager` — `src-tauri/icons/128x128@2x.png` (256×256), commit `28c9f62effb865aeb22849f6d199db50769eb0c8` | MIT | No separate trademark license was found; the mark belongs to xingkongliang. | `2d0f0eda8fe747f6bac1ac08326b700f1cf356c9dda3c1029452a0600c1d8bec` | `5ae878924ab8b44b112b8c59311d96793978c63b89d6536132cb43c58e7067fd` |
+
+`skills-manager` uses the WinGet package `xingkongliang.SkillsManager`. The other three have no WinGet package and open their
+official GitHub repositories.
 
 ## MarkText — removed in 1.1.8 (previously added in Stable 1.0.0 Step 02)
 

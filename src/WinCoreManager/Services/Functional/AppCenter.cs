@@ -51,6 +51,7 @@ internal static class AppCenterCatalog
         ["ea"] = "ElectronicArts.EADesktop",
         ["uv"] = "astral-sh.uv",
         ["github-cli"] = "GitHub.cli",
+        ["skills-manager"] = "xingkongliang.SkillsManager",
         ["notepad-plus-plus"] = "Notepad++.Notepad++",
         ["vscodium"] = "VSCodium.VSCodium",
         ["postman"] = "Postman.Postman",

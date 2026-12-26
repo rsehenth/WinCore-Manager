@@ -61,11 +61,12 @@ public sealed partial class AppCenter2Tests
                 // MarkText was replaced by Markdown Core; Argus and AFFiNE install through WinGet; the other new apps open their official GitHub repository.
                 Assert.DoesNotContain(EssentialAppCatalog.Apps, app => app.Id == "marktext");
                 Assert.Null(AppCenterCatalog.PackageFor("marktext"));
-                Assert.Equal(97, EssentialAppCatalog.Apps.Count);
+                Assert.Equal(101, EssentialAppCatalog.Apps.Count);
                 Assert.Equal("Ray-lea.Argus", AppCenterCatalog.PackageFor("argus")?.Id);
                 Assert.Equal("winget", AppCenterCatalog.PackageFor("argus")?.Source);
                 Assert.Equal("ToEverything.AFFiNE", AppCenterCatalog.PackageFor("affine")?.Id);
                 Assert.Equal("winget", AppCenterCatalog.PackageFor("affine")?.Source);
+                Assert.Equal(("xingkongliang.SkillsManager", "winget"), (AppCenterCatalog.PackageFor("skills-manager")?.Id, AppCenterCatalog.PackageFor("skills-manager")?.Source));
                 foreach (var (id, search, page) in new[] { ("rustyfiles", "RustyFiles", "https://github.com/gelenmedya/rustyfiles"),
                     ("framerust", "frame rust", "https://github.com/aliumutidiz/frame-rust"),
                     ("markdown-core", "Markdown Core", "https://github.com/rsehenth/markdown-core"),
@@ -75,7 +76,10 @@ public sealed partial class AppCenter2Tests
                     ("paperbat", "paperbat", "https://github.com/TargetZero1/paperbat"),
                     ("madify", "Madify", "https://github.com/madriztra/Madify"),
                     ("rscode", "RSCode", "https://github.com/rokartur/rscode"),
-                    ("folio", "Folio Browser", "https://github.com/folio-browser/desktop") })
+                    ("folio", "Folio Browser", "https://github.com/folio-browser/desktop"),
+                    ("shadetube", "ShadeTube", "https://github.com/shadesofdeath/ShadeTube"),
+                    ("zapfast", "ZapFast", "https://github.com/crmne/zapfast"),
+                    ("rustdesk", "RustDesk", "https://github.com/rustdesk/rustdesk") })
                 {
                     model.SearchText = search;
                     var card = new AppHubCard(model, Assert.Single(model.Results));
