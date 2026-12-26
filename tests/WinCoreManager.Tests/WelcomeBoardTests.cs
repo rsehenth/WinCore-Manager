@@ -113,16 +113,19 @@ public sealed class WelcomeBoardTests
         host.Show();
         try
         {
-            var opened = false;
-            var close = page.Dispatcher.InvokeAsync(() =>
+            foreach (var (button, window) in new[] { (page.OpenWelcomeBoardButton, typeof(WelcomeBoardWindow)), (page.OpenWhatsNewButton, typeof(WhatsNewWindow)) })
             {
-                var board = host.OwnedWindows.OfType<WelcomeBoardWindow>().Single();
-                opened = true;
-                board.Close();
-            }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
-            Press(page.OpenWelcomeBoardButton);
-            await close;
-            Assert.True(opened);
+                var opened = false;
+                var close = page.Dispatcher.InvokeAsync(() =>
+                {
+                    var board = host.OwnedWindows.Cast<Window>().Single();
+                    opened = board.GetType() == window;
+                    board.Close();
+                }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+                Press(button);
+                await close;
+                Assert.True(opened, window.Name);
+            }
         }
         finally { host.Close(); }
     });

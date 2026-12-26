@@ -1,0 +1,143 @@
+[
+  {
+    "version": "1.2.0",
+    "items": [
+      {
+        "category": "New", "icon": "news-gift",
+        "title": { "pt-BR": "Um resumo a cada atualização", "en-US": "A summary after each update", "es-ES": "Un resumen en cada actualización" },
+        "text": {
+          "pt-BR": "Esta janela mostra uma única vez o que mudou. Ela funciona sem internet e pode ser reaberta em Configurações.",
+          "en-US": "This window shows what changed, only once per version. It works offline and can be reopened from Settings.",
+          "es-ES": "Esta ventana muestra una sola vez lo que cambió. Funciona sin internet y se puede volver a abrir en Configuración."
+        }
+      },
+      {
+        "category": "New", "icon": "news-apps",
+        "title": { "pt-BR": "Quatro novos aplicativos", "en-US": "Four new apps", "es-ES": "Cuatro aplicaciones nuevas" },
+        "text": {
+          "pt-BR": "ShadeTube, ZapFast, RustDesk e Skills Manager chegaram à Central de Apps, que agora tem 101 aplicativos.",
+          "en-US": "ShadeTube, ZapFast, RustDesk and Skills Manager are now in App Center, which lists 101 apps.",
+          "es-ES": "ShadeTube, ZapFast, RustDesk y Skills Manager llegaron a la Central de Apps, que ahora tiene 101 aplicaciones."
+        }
+      },
+      {
+        "category": "Performance", "icon": "news-rocket",
+        "title": { "pt-BR": "Abre mais rápido", "en-US": "Opens faster", "es-ES": "Se abre más rápido" },
+        "text": {
+          "pt-BR": "No computador de teste, o aplicativo ficou pronto para uso em 1,3 s, contra 1,9 s na versão 1.1.10. O ganho varia de um computador para outro.",
+          "en-US": "On the test computer, the app was ready to use in 1.3 s, down from 1.9 s in version 1.1.10. The gain varies from one computer to another.",
+          "es-ES": "En el equipo de prueba, la aplicación quedó lista para usar en 1,3 s, frente a 1,9 s en la versión 1.1.10. La mejora varía de un equipo a otro."
+        }
+      },
+      {
+        "category": "Performance", "icon": "news-moon",
+        "title": { "pt-BR": "Quase parado em segundo plano", "en-US": "Nearly idle in the background", "es-ES": "Casi en reposo en segundo plano" },
+        "text": {
+          "pt-BR": "Minimizado ou na bandeja, sem o widget, o uso medido caiu de mais de 2% para menos de 0,1% de um núcleo do processador.",
+          "en-US": "Minimized or in the tray, without the widget, measured usage fell from over 2% to under 0.1% of one processor core.",
+          "es-ES": "Minimizada o en la bandeja, sin el widget, el uso medido bajó de más del 2% a menos del 0,1% de un núcleo del procesador."
+        }
+      },
+      {
+        "category": "Performance", "icon": "news-chip",
+        "title": { "pt-BR": "Leitura mais leve da placa de vídeo", "en-US": "Lighter graphics card readings", "es-ES": "Lecturas más ligeras de la tarjeta gráfica" },
+        "text": {
+          "pt-BR": "Em um computador com placa NVIDIA, cada leitura passou de 464 ms para 2 ms.",
+          "en-US": "On a computer with an NVIDIA card, each reading went from 464 ms to 2 ms.",
+          "es-ES": "En un equipo con tarjeta NVIDIA, cada lectura pasó de 464 ms a 2 ms."
+        }
+      },
+      {
+        "category": "Improvement", "icon": "welcome-badge",
+        "title": { "pt-BR": "Boas-vindas só na primeira vez", "en-US": "A welcome only the first time", "es-ES": "Bienvenida solo la primera vez" },
+        "text": {
+          "pt-BR": "O quadro de boas-vindas aparece uma vez em instalações novas e não volta a cada atualização. Você pode abri-lo em Configurações.",
+          "en-US": "The Welcome Board appears once in new installations and no longer returns after each update. You can open it from Settings.",
+          "es-ES": "El cuadro de bienvenida aparece una vez en instalaciones nuevas y ya no vuelve en cada actualización. Puedes abrirlo en Configuración."
+        }
+      },
+      {
+        "category": "Improvement", "icon": "news-rocket",
+        "title": { "pt-BR": "Internet lenta não segura a abertura", "en-US": "A slow connection no longer holds the app", "es-ES": "Una conexión lenta ya no retrasa la apertura" },
+        "text": {
+          "pt-BR": "Se a busca por atualização demorar, o aplicativo abre normalmente e a oferta aparece dentro dele.",
+          "en-US": "If the update check takes too long, the app opens normally and the offer appears inside it.",
+          "es-ES": "Si la búsqueda de actualizaciones tarda, la aplicación se abre con normalidad y la oferta aparece dentro de ella."
+        }
+      },
+      {
+        "category": "Fix", "icon": "news-fix",
+        "title": { "pt-BR": "Animações pausadas de verdade", "en-US": "Animations that really pause", "es-ES": "Animaciones que se detienen de verdad" },
+        "text": {
+          "pt-BR": "As animações do Painel e o indicador de carregamento continuavam usando o processador com a janela minimizada. Agora eles param e continuam quando você volta.",
+          "en-US": "Dashboard animations and the loading indicator kept using the processor while the window was minimized. They now stop and continue when you return.",
+          "es-ES": "Las animaciones del Panel y el indicador de carga seguían usando el procesador con la ventana minimizada. Ahora se detienen y continúan cuando vuelves."
+        }
+      }
+    ]
+  },
+  {
+    "version": "1.1.10",
+    "items": [
+      {
+        "category": "New", "icon": "news-shield",
+        "title": { "pt-BR": "Iniciar como administrador", "en-US": "Start as administrator", "es-ES": "Iniciar como administrador" },
+        "text": {
+          "pt-BR": "O instalador tem uma opção para abrir o aplicativo sempre como administrador. Ela vem desmarcada e pode ser alterada em Configurações.",
+          "en-US": "Setup has an option to always open the app as administrator. It comes unselected and can be changed in Settings.",
+          "es-ES": "El instalador tiene una opción para abrir la aplicación siempre como administrador. Viene desmarcada y se puede cambiar en Configuración."
+        }
+      },
+      {
+        "category": "Fix", "icon": "news-cursor",
+        "title": { "pt-BR": "Cursor correto no Gaming Boost", "en-US": "The right cursor in Gaming Boost", "es-ES": "Cursor correcto en Gaming Boost" },
+        "text": {
+          "pt-BR": "O cursor de mão agora aparece somente sobre o que pode ser clicado.",
+          "en-US": "The hand cursor now appears only over what you can click.",
+          "es-ES": "El cursor de mano ahora aparece solo sobre lo que se puede pulsar."
+        }
+      }
+    ]
+  },
+  {
+    "version": "1.1.9",
+    "items": [
+      {
+        "category": "New", "icon": "news-widget",
+        "title": { "pt-BR": "Widget do seu jeito", "en-US": "A widget your way", "es-ES": "Un widget a tu manera" },
+        "text": {
+          "pt-BR": "O widget de monitoramento ganhou dois layouts e um painel para escolher informações, cores, tamanho e opacidade.",
+          "en-US": "The monitoring widget has two new layouts and a panel to choose the information, colors, size and opacity.",
+          "es-ES": "El widget de supervisión tiene dos diseños nuevos y un panel para elegir la información, los colores, el tamaño y la opacidad."
+        }
+      },
+      {
+        "category": "New", "icon": "news-gamepad",
+        "title": { "pt-BR": "Perfil global no Gaming Boost", "en-US": "Global profile in Gaming Boost", "es-ES": "Perfil global en Gaming Boost" },
+        "text": {
+          "pt-BR": "Um perfil para todos os jogos que não têm um perfil próprio. Ele vem desligado.",
+          "en-US": "One profile for every game without a profile of its own. It is off by default.",
+          "es-ES": "Un perfil para todos los juegos que no tienen uno propio. Viene desactivado."
+        }
+      },
+      {
+        "category": "Improvement", "icon": "news-apps",
+        "title": { "pt-BR": "WinGet preparado sozinho", "en-US": "WinGet prepared for you", "es-ES": "WinGet se prepara solo" },
+        "text": {
+          "pt-BR": "Atualizações e Central de Apps instalam, reparam ou atualizam o WinGet quando é preciso, mostram o andamento e permitem cancelar.",
+          "en-US": "Updates and App Center install, repair or update WinGet when needed, show the progress and let you cancel.",
+          "es-ES": "Actualizaciones y Central de Apps instalan, reparan o actualizan WinGet cuando hace falta, muestran el progreso y permiten cancelar."
+        }
+      },
+      {
+        "category": "Fix", "icon": "news-fix",
+        "title": { "pt-BR": "Opções do overlay mantidas", "en-US": "Overlay options are kept", "es-ES": "Las opciones del overlay se conservan" },
+        "text": {
+          "pt-BR": "Mostrar o overlay nos jogos e medir os quadros continuam como você escolheu depois de reiniciar o aplicativo.",
+          "en-US": "Showing the overlay in games and measuring frames stay as you chose after restarting the app.",
+          "es-ES": "Mostrar el overlay en los juegos y medir los fotogramas se mantienen como elegiste después de reiniciar la aplicación."
+        }
+      }
+    ]
+  }
+]

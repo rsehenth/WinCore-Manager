@@ -148,3 +148,8 @@ high contrast hides it. From a copy of this folder in a scratch directory with e
 1. `python models_121.py` writes the `.sculta` parts and `manifest-121.json`.
 2. `sculta eval --strict --scene --out obj/<part>.obj <part>.sculta` for each part.
 3. `python shade_welcome.py manifest-121.json obj png` renders the PNGs for `src/WinCoreManager/Assets/Visual`.
+
+## 1.2.0 news window
+
+`models_121.py` also writes the `news` scene (rocket, `back`, `hero` and `front` layers) and the `news-*` icons of the cards.
+Run the same three steps, with `news` as the fourth argument of `shade_welcome.py` to render only them.

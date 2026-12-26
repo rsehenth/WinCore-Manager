@@ -19,6 +19,9 @@ compatibility, requirements, digital signing, permissions and how the Advanced S
 FAQ. In the notes, keep the security warnings, relevant incompatibilities and essential migration instructions required for a safe
 installation or update.
 
+Each version also needs its entry in `src/WinCoreManager/Localization/WhatsNew.json`, the summary that the app shows once after an
+update: the main changes in plain language, in the three languages, with measured numbers only. The window needs no change.
+
 The menu publishes the notes file of the approved commit. Since 1.1.1, running `tools/Publish-GitHubRelease.ps1` directly requires
 `-NotesFile` with the content of the reviewed notes of the approved commit. The gate validates the titles, the language order and
 the categories in the notes and in the matching changelog entry. Human review confirms the languages, the equivalence of the

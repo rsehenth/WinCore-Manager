@@ -347,13 +347,108 @@ add("hero", GOLD, sphere(0.0, -0.20, 0.80, 0.09), metal=True)
 add = scene("bullet", stage=False)
 add("hero", CYAN, revolve([(0, -0.9), (0.72, 0.0), (0, 0.9)], 0.0, 0.0, 0.0, segs=4) + " | rot(0,0,18)", glow=0.25)
 
+# ---------------------------------------------------------------- 1.2.0 What's New: a launch, a gift and rising bars
+def lean(shape, turn, x, y, z):
+    """Tilts a shape built around the origin, then puts it in place."""
+    return f"{shape} | rot(0,{turn},0) | move({x:.4f},{y:.4f},{z:.4f})"
+
+
+def rocket(add, layer, turn, x, y, z, k=1.0):
+    def part(profile, segs=56):
+        return lean(revolve([(r*k, h*k) for r, h in profile], segs=segs), turn, x, y, z)
+
+    def plate(points, depth, off=0.0):
+        return lean(upright([(a*k, b*k) for a, b in points], off*k, depth*k, 0.02*k), turn, x, y, z)
+    add(layer, WHITE, part([(0, -0.40), (0.17, -0.40), (0.24, -0.22), (0.265, 0.02), (0.245, 0.24), (0.20, 0.38), (0, 0.38)]))
+    add(layer, BLUE, part([(0, 0.36), (0.206, 0.36), (0.15, 0.52), (0.07, 0.65), (0, 0.70)]))
+    add(layer, VIOLET, part([(0, -0.30), (0.222, -0.30), (0.243, -0.215), (0.25, -0.19), (0, -0.19)]))
+    add(layer, STEEL, part([(0, -0.49), (0.15, -0.49), (0.12, -0.39), (0, -0.39)]), metal=True)
+    add(layer, BLUE, [plate([(s*0.20, -0.06), (s*0.46, -0.34), (s*0.47, -0.58), (s*0.17, -0.36)], 0.07) for s in (-1, 1)]
+        + [plate([(0.035, -0.12), (0.035, -0.52), (-0.035, -0.52), (-0.035, -0.12)], 0.12, -0.25)])
+    add(layer, SKY, lean(f"cyl({0.125*k:.4f},{0.06*k:.4f},segs=48) | rot(90,0,0) | move(0,{-0.245*k:.4f},{0.10*k:.4f})", turn, x, y, z))
+    add(layer, INK, lean(f"cyl({0.088*k:.4f},{0.06*k:.4f},segs=48) | rot(90,0,0) | move(0,{-0.262*k:.4f},{0.10*k:.4f})", turn, x, y, z))
+    add(layer, ORANGE, part([(0, -0.98), (0.06, -0.80), (0.125, -0.60), (0.11, -0.49), (0, -0.49)]), glow=0.85)
+    add(layer, GOLD, part([(0, -0.84), (0.05, -0.68), (0.128, -0.55), (0.114, -0.488), (0, -0.488)]), glow=0.95)
+
+
+def gift(add, layer, x, y, z, s):
+    add(layer, PINK, [box(x, y, z + s*0.36, s, s, s*0.72, rot=(0, 0, 20), bevel=s*0.05),
+                      box(x, y, z + s*0.80, s*1.12, s*1.12, s*0.22, rot=(0, 0, 20), bevel=s*0.05)])
+    add(layer, GOLD, [box(x, y, z + s*0.455, s*0.22, s*1.15, s*0.94, rot=(0, 0, 20)),
+                      box(x, y, z + s*0.455, s*1.15, s*0.22, s*0.94, rot=(0, 0, 20))], metal=True)
+    add(layer, GOLD, [f"torus({s*0.20:.4f},{s*0.065:.4f},segs=40,rings=14) | rot(90,{side*38},20) | "
+                      f"move({x + side*s*0.22:.4f},{y:.4f},{z + s*1.08:.4f})" for side in (-1, 1)], metal=True)
+
+
+def bars(add, layer, x, y, z, k, tall=(0.20, 0.36, 0.54)):
+    for i, (h, colour) in enumerate(zip(tall, (SKY, CYAN, GREEN))):
+        add(layer, colour, box(x + 0.21*k*i, y, z + h*k/2, 0.155*k, 0.155*k, h*k, bevel=0.03*k), glow=0.15)
+
+
+add = scene("news")
+rocket(add, "hero", 17, 0.02, 0.0, 0.98, 1.05)
+add("back", WHITE, [sphere(a, b, c, r) for a, b, c, r in [(-0.30, 0.06, 0.12, 0.17), (-0.52, 0.10, 0.08, 0.12), (-0.08, 0.02, 0.10, 0.15),
+                                                      (-0.20, -0.16, 0.06, 0.13), (-0.42, -0.12, 0.05, 0.10), (0.12, 0.10, 0.06, 0.11)]])
+add("back", BLUE, torus(0, 0, 0.74, 1.00, 0.009, rot=(0, -15, 0), segs=140), glow=0.9)
+gift(add, "front", -0.72, -0.46, 0.0, 0.34)
+bars(add, "front", 0.46, -0.56, 0.0, 1.0)
+add("front", GOLD, upright(star(0.92, 1.28, 0.15, 0.46, 5), -0.10, 0.07, 0.015), glow=0.45)
+add("front", GREEN, cyl(-0.86, -0.20, 1.06, 0.17, 0.09, rot=(90, 0, 0)), glow=0.2)
+add("front", WHITE, rod([(-0.935, -0.265, 1.06), (-0.88, -0.265, 1.00), (-0.775, -0.265, 1.12)], 0.026))
+sparkles(add, [(-0.52, -0.2, 1.52, 0.13), (0.72, -0.3, 0.92, 0.08), (-1.04, -0.2, 0.62, 0.07), (0.62, -0.1, 1.62, 0.07)])
+motes(add, 9, 10, SKY)
+
+# Small art of the What's New cards.
+add = scene("news-rocket", stage=False)
+rocket(add, "hero", 32, 0, 0, 0.8)
+add = scene("news-gift", stage=False)
+gift(add, "hero", 0, 0, 0, 1.0)
+add = scene("news-moon", stage=False)
+crescent = [(0.72*math.cos(math.radians(a)), 0.8 + 0.72*math.sin(math.radians(a))) for a in range(62, 299, 6)]
+crescent += [(0.31 + 0.62*math.cos(math.radians(a)), 0.8 + 0.62*math.sin(math.radians(a))) for a in range(268, 91, -6)]
+add("hero", GOLD, upright(crescent, 0, 0.26, 0.05), glow=0.25)
+add("hero", CYAN, [upright(star(x, z, r), -0.02, 0.09, 0.0) for x, z, r in [(0.40, 1.06, 0.24), (0.66, 0.58, 0.15)]], glow=0.6)
+add = scene("news-chip", stage=False)
+add("hero", GREEN, upright(rrect(1.10, 1.10, 0.12, 0, 0.8), 0.04, 0.16, 0.035))
+add("hero", GOLD, [upright(rrect(w, h, 0.02, x, 0.8 + z), 0.05, 0.08, 0.012) for t in (-0.36, -0.12, 0.12, 0.36)
+                   for x, z, w, h in [(t, 0.62, 0.11, 0.18), (t, -0.62, 0.11, 0.18), (0.62, t, 0.18, 0.11), (-0.62, t, 0.18, 0.11)]], metal=True)
+add("hero", INK, upright(rrect(0.70, 0.70, 0.08, 0, 0.8), -0.07, 0.10, 0.025))
+add("hero", CYAN, upright([(0.10, 1.06), (-0.17, 0.77), (-0.02, 0.77), (-0.10, 0.54), (0.17, 0.84), (0.02, 0.84)], -0.14, 0.05, 0.0), glow=0.9)
+add = scene("news-apps", stage=False)
+for colour, x, z in [(BLUE, -0.36, 1.16), (VIOLET, 0.36, 1.16), (GREEN, -0.36, 0.44)]:
+    add("hero", colour, upright(rrect(0.62, 0.62, 0.15, x, z), 0, 0.22, 0.06))
+add("hero", ORANGE, upright(rrect(0.62, 0.62, 0.15, 0.36, 0.44), 0, 0.22, 0.06))
+add("hero", WHITE, [upright(rrect(0.34, 0.09, 0.04, 0.36, 0.44), -0.13, 0.06, 0.015), upright(rrect(0.09, 0.34, 0.04, 0.36, 0.44), -0.13, 0.06, 0.015)])
+add = scene("news-fix", stage=False)
+add("hero", STEEL, upright(cog(0.80, 9, 0, 0.8), 0.06, 0.24, 0.05), metal=True)
+add("hero", GREEN, upright(circle(0.50, 0, 0.8), -0.09, 0.12, 0.035))
+add("hero", WHITE, rod([(-0.23, -0.18, 0.80), (-0.06, -0.18, 0.63), (0.25, -0.18, 0.98)], 0.070))
+add = scene("news-cursor", stage=False)
+add("hero", SKY, upright([(-0.46, 1.56), (-0.46, 0.34), (-0.17, 0.60), (0.03, 0.14), (0.25, 0.24), (0.05, 0.69), (0.44, 0.69)], 0, 0.24, 0.05))
+add("hero", GOLD, rod([(0.20, 0.0, 1.30), (0.38, 0.0, 1.48)], 0.05) + rod([(0.02, 0.0, 1.46), (0.07, 0.0, 1.70)], 0.05)
+    + rod([(0.36, 0.0, 1.10), (0.60, 0.0, 1.15)], 0.05), glow=0.4)
+add = scene("news-shield", stage=False)
+add("hero", INK, upright(shield(1.0, 0, 0.8), 0.10, 0.18, 0.05))
+add("hero", BLUE, upright(shield(0.86, 0, 0.8), -0.02, 0.14, 0.06))
+add("hero", WHITE, rod([(-0.25, -0.13, 0.82), (-0.06, -0.13, 0.63), (0.29, -0.13, 1.03)], 0.075))
+add = scene("news-widget", stage=False)
+add("hero", INK, upright(rrect(1.50, 1.14, 0.16, 0, 0.8), 0.06, 0.18, 0.05))
+for z, w, colour in [(1.12, 0.92, CYAN), (0.80, 0.58, VIOLET), (0.48, 0.76, GREEN)]:
+    add("hero", STEEL, rod([(-0.52, -0.06, z), (0.52, -0.06, z)], 0.055))
+    add("hero", colour, rod([(-0.52, -0.085, z), (-0.52 + w, -0.085, z)], 0.075), glow=0.45)
+add = scene("news-gamepad", stage=False)
+add("hero", VIOLET, upright(smooth(pad_outline), 0.05, 0.26, 0.09))
+add("hero", WHITE, [upright(rrect(0.32, 0.11, 0.03, -0.46, 0.94), -0.11, 0.08, 0.015), upright(rrect(0.11, 0.32, 0.03, -0.46, 0.94), -0.11, 0.08, 0.015)])
+for colour, dx, dz in [(CYAN, 0.0, 0.15), (PINK, 0.15, 0.0), (GOLD, 0.0, -0.15), (GREEN, -0.15, 0.0)]:
+    add("hero", colour, sphere(0.48 + dx, -0.09, 0.94 + dz, 0.078), glow=0.2)
+
 manifest = {}
 for name, layers in SCENES.items():
     manifest[name] = {}
     for layer, parts in layers.items():
         entry = []
         for index, (colour, shapes, glow, metal) in enumerate(parts):
-            part = f"{name}_{layer}_{index}"
+            part = f"{name}_{layer}_{index}".replace("-", "_")
             body = "; ".join(f"_{part}_{i} = {shape}" for i, shape in enumerate(shapes))
             with open(part + ".sculta", "w") as source:
                 # Shapes stay separate meshes in one file: no boolean between pieces that only touch.

@@ -855,13 +855,13 @@ public partial class App : Application
         if (_updateSession is null)
         {
             StartOptionalSensorCheck();
-            OfferWelcomeBoard();
+            OfferOpeningBoard(updatedFrom);
         }
         else ConfirmUpdateSession(selfUpdate, updatedFrom);
     }
 
     /// <summary>After the window is revealed. A hidden or minimized window keeps the offer until the person brings it back.</summary>
-    private void OfferWelcomeBoard()
+    private void OfferOpeningBoard(UpdateVersion? updatedFrom)
     {
         _ = Dispatcher.InvokeAsync(() =>
         {
@@ -869,7 +869,8 @@ public partial class App : Application
             if (window is { IsVisible: true, WindowState: not WindowState.Minimized })
             {
                 if (Services.GetRequiredService<ISettingsService>() is SettingsService settings)
-                    settings.OfferWelcomeBoard(GitHubReleases.InstalledVersion, () => WelcomeBoardWindow.Open(window));
+                    settings.OfferOpeningBoard(GitHubReleases.InstalledVersion, updatedFrom, () => WelcomeBoardWindow.Open(window),
+                        () => WhatsNewWindow.Open(window, settings.Settings.UpdatedFromVersion));
             }
             else window.Activated += OfferOnReturn;
         }, DispatcherPriority.ApplicationIdle);
@@ -877,7 +878,7 @@ public partial class App : Application
         void OfferOnReturn(object? sender, EventArgs e)
         {
             ((Window)sender!).Activated -= OfferOnReturn;
-            OfferWelcomeBoard();
+            OfferOpeningBoard(updatedFrom);
         }
     }
 
@@ -1028,7 +1029,7 @@ public partial class App : Application
                 window.UpdateSessionPending = false;
                 if (updatedFrom is { } previous) selfUpdate.NotifyUpdatedFrom(previous);
                 StartOptionalSensorCheck();
-                OfferWelcomeBoard();
+                OfferOpeningBoard(updatedFrom);
             }
         }, DispatcherPriority.ContextIdle);
     }

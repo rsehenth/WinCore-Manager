@@ -21,6 +21,10 @@ public interface ISettingsService
 public sealed class SettingsService : ISettingsService
 {
     private const string SettingsFileName = "settings.json";
+    /// <summary>Welcome board state of a profile created by this app and not greeted yet.</summary>
+    internal const string NewProfile = "new";
+    /// <summary>Update source of a profile whose previous version was not recorded: 1.1.8 or older.</summary>
+    internal const string EarlierVersion = "earlier";
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -58,6 +62,7 @@ public sealed class SettingsService : ISettingsService
         Settings.PortableMode = portable;
         DataDirectory = portable ? Path.Combine(executableDirectory, "Data") : localDataDirectory;
         HistoryDatabasePath = Path.Combine(DataDirectory, "history.db");
+        if (NeedsInitialLanguageSelection) Settings.WelcomeBoardVersion = NewProfile;
     }
 
     public AppSettings Settings { get; }
@@ -97,27 +102,31 @@ public sealed class SettingsService : ISettingsService
     }
 
     /// <summary>
-    /// Shows the welcome board once per version, on a new or an updated profile. The version is saved before the board shows, so
-    /// finishing, skipping or closing it never brings it back. Without a saved version it stays closed: it would return at every start.
+    /// Shows one board at most: the welcome board once in a new profile, or the news once after an update. The version is saved before
+    /// the board shows, so closing it never brings it back. Without a saved version it stays closed: it would return at every start.
     /// </summary>
-    internal bool OfferWelcomeBoard(UpdateVersion version, Action show)
+    internal bool OfferOpeningBoard(UpdateVersion version, UpdateVersion? updatedFrom, Action welcome, Action whatsNew)
     {
-        var previous = Settings.WelcomeBoardVersion;
-        if (UpdateVersion.TryParse(previous, out var offered) && offered.CompareTo(version) >= 0) return false;
+        var (handled, source) = (Settings.WelcomeBoardVersion, Settings.UpdatedFromVersion);
+        var previous = UpdateVersion.TryParse(handled, out var parsed) ? parsed : null;
+        // Two copies can share these settings: the older one repeats nothing.
+        if (previous?.CompareTo(version) >= 0) return false;
+        var fresh = handled == NewProfile;
         Settings.WelcomeBoardVersion = version.ToString();
+        if (!fresh) Settings.UpdatedFromVersion = (previous ?? updatedFrom)?.ToString() ?? EarlierVersion;
         try { Save(); }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            Settings.WelcomeBoardVersion = previous;
-            DiagnosticTrace.Operation("startup.welcome", error, "welcome board not offered: its state was not saved");
+            (Settings.WelcomeBoardVersion, Settings.UpdatedFromVersion) = (handled, source);
+            DiagnosticTrace.Operation("startup.opening-board", error, "board not offered: its state was not saved");
             return false;
         }
-        try { show(); }
+        try { (fresh ? welcome : whatsNew)(); }
         catch (Exception error) when (error is not OutOfMemoryException)
         {
             // It never reached the screen: the next start offers it again.
-            DiagnosticTrace.Operation("startup.welcome", error, "welcome board not shown");
-            Settings.WelcomeBoardVersion = previous;
+            DiagnosticTrace.Operation("startup.opening-board", error, "board not shown");
+            (Settings.WelcomeBoardVersion, Settings.UpdatedFromVersion) = (handled, source);
             try { Save(); }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
             return false;
@@ -294,7 +303,10 @@ public sealed class SettingsService : ISettingsService
             if (root.TryGetProperty(nameof(AppSettings.SidebarCollapsed), out var sidebarCollapsed) &&
                 sidebarCollapsed.ValueKind is JsonValueKind.True or JsonValueKind.False)
                 loaded.SidebarCollapsed = sidebarCollapsed.GetBoolean();
-            loaded.WelcomeBoardVersion = ReadString(root, nameof(AppSettings.WelcomeBoardVersion));
+            // Only 1.1.9 wrote WelcomeBoardPending, so the key tells which version saved the file.
+            loaded.WelcomeBoardVersion = ReadString(root, nameof(AppSettings.WelcomeBoardVersion)) ??
+                (root.TryGetProperty("WelcomeBoardPending", out _) ? "1.1.9" : null);
+            loaded.UpdatedFromVersion = ReadString(root, nameof(AppSettings.UpdatedFromVersion));
             loaded.WidgetLayout = ReadString(root, nameof(AppSettings.WidgetLayout));
             loaded.WidgetColor = ReadString(root, nameof(AppSettings.WidgetColor));
             loaded.WidgetItems = ReadInt(root, nameof(AppSettings.WidgetItems)) ?? loaded.WidgetItems;

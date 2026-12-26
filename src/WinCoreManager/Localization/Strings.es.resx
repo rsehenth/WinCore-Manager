@@ -17857,7 +17857,7 @@ Se seleccionarán {1} elemento(s) elegible(s) con asociación no concluyente o d
     <value>Vuelve a ver la presentación de bienvenida. Abrirla no cambia ninguna configuración.</value>
   </data>
   <data name="Welcome.Card.Button" xml:space="preserve">
-    <value>Abrir presentación</value>
+    <value>Abrir cuadro de bienvenida</value>
   </data>
   <data name="GamingBoost.Profile.Global" xml:space="preserve">
     <value>Perfil global</value>
@@ -18119,5 +18119,53 @@ Se seleccionarán {1} elemento(s) elegible(s) con asociación no concluyente o d
   </data>
   <data name="Message.WidgetSample" xml:space="preserve">
     <value>Ejemplo</value>
+  </data>
+  <data name="WhatsNew.WindowTitle" xml:space="preserve">
+    <value>Novedades de la versión</value>
+  </data>
+  <data name="WhatsNew.PreviousVersion" xml:space="preserve">
+    <value>Versión anterior</value>
+  </data>
+  <data name="WhatsNew.NewVersion" xml:space="preserve">
+    <value>Nueva versión</value>
+  </data>
+  <data name="WhatsNew.InstalledVersion" xml:space="preserve">
+    <value>Versión instalada</value>
+  </data>
+  <data name="WhatsNew.LeadSince" xml:space="preserve">
+    <value>Un resumen de lo que cambió desde la versión {0}.</value>
+  </data>
+  <data name="WhatsNew.LeadFrom" xml:space="preserve">
+    <value>Un resumen de lo que cambió a partir de la versión {0}.</value>
+  </data>
+  <data name="WhatsNew.LeadCurrent" xml:space="preserve">
+    <value>Los principales cambios de esta versión.</value>
+  </data>
+  <data name="WhatsNew.Category.New" xml:space="preserve">
+    <value>Novedades</value>
+  </data>
+  <data name="WhatsNew.Category.Performance" xml:space="preserve">
+    <value>Rendimiento</value>
+  </data>
+  <data name="WhatsNew.Category.Improvement" xml:space="preserve">
+    <value>Mejoras</value>
+  </data>
+  <data name="WhatsNew.Category.Fix" xml:space="preserve">
+    <value>Correcciones</value>
+  </data>
+  <data name="WhatsNew.OfficialSite" xml:space="preserve">
+    <value>Sitio oficial</value>
+  </data>
+  <data name="WhatsNew.GitHub" xml:space="preserve">
+    <value>GitHub</value>
+  </data>
+  <data name="WhatsNew.Continue" xml:space="preserve">
+    <value>Continuar</value>
+  </data>
+  <data name="WhatsNew.Card.Description" xml:space="preserve">
+    <value>Vuelve a ver el resumen de los cambios. Está en la aplicación y funciona sin internet.</value>
+  </data>
+  <data name="WhatsNew.Card.Button" xml:space="preserve">
+    <value>Ver novedades de la versión</value>
   </data>
 </root>

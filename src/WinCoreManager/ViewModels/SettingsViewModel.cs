@@ -45,6 +45,8 @@ public partial class SettingsViewModel : ViewModelBase
 
     public SelfUpdateViewModel SelfUpdate { get; }
 
+    internal string? UpdatedFromVersion => _settings.Settings.UpdatedFromVersion;
+
     internal bool SidebarCollapsed => _settings.Settings.SidebarCollapsed;
 
     /// <summary>Grava a preferência do menu lateral sem nota na tela: uma falha de disco não pode desfazer o gesto do usuário.</summary>

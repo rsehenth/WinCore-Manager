@@ -196,53 +196,66 @@ public sealed class InitialLanguageTests : IDisposable
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void A_new_profile_is_offered_the_welcome_board_once_per_version(bool portable)
+    public void A_new_installation_gets_the_welcome_board_once_and_an_update_never_brings_it_back(bool portable)
     {
         if (portable) Write(PortableSettings, """{"PortableMode":true}""");
         Assert.True(Open().TrySaveInitialLanguage(LocalizationService.English));
 
         // Closing before the board shows keeps the offer for the next launch.
-        var next = Open();
-        Assert.Equal((1, 0), (Offers(next, "1.1.10"), Offers(next, "1.1.10")));
-        Assert.Equal(0, Offers(Open(), "1.1.10"));
-        Assert.Equal(1, Offers(Open(), "1.2.0"));
-        // Two copies can share these settings: the older one does not restart the tour.
-        Assert.Equal((0, 0), (Offers(Open(), "1.1.10"), Offers(Open(), "1.2.0")));
-        Assert.Equal(LocalizationService.English, Open().Settings.Language);
+        Assert.Equal("welcome", Offer("1.2.0"));
+        Assert.Equal("", Offer("1.2.0"));
+        // An update shows the news once, whether or not versions were skipped.
+        Assert.Equal("news from 1.2.0", Offer("1.4.0"));
+        Assert.Equal("", Offer("1.4.0"));
+        // Two copies can share these settings: the older one shows nothing and does not restart the news.
+        Assert.Equal(("", ""), (Offer("1.2.0"), Offer("1.4.0")));
+        Assert.Equal((LocalizationService.English, "1.2.0"), (Open().Settings.Language, Open().Settings.UpdatedFromVersion));
     }
 
+    // 1.1.10 saved the version of its board, 1.1.9 only a pending flag and the versions before it nothing.
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void A_profile_saved_by_an_earlier_version_is_offered_the_board_once_and_keeps_its_preferences(bool portable)
+    [InlineData(false, "\"WelcomeBoardVersion\":\"1.1.10\"", "1.1.10", "1.1.10")]
+    [InlineData(true, "\"WelcomeBoardVersion\":\"1.1.10\"", null, "1.1.10")]
+    [InlineData(false, "\"WelcomeBoardPending\":false", null, "1.1.9")]
+    [InlineData(true, "\"CheckUpdatesOnStartup\":false", null, SettingsService.EarlierVersion)]
+    [InlineData(false, "\"CheckUpdatesOnStartup\":false", "1.1.8", "1.1.8")]
+    [InlineData(false, "\"WelcomeBoardVersion\":\"damaged\"", null, SettingsService.EarlierVersion)]
+    public void A_profile_of_an_earlier_version_gets_the_news_instead_of_the_board_and_keeps_its_preferences(
+        bool portable, string saved, string? receipt, string from)
     {
         Write(portable ? PortableSettings : LocalSettings,
-            "{\"PortableMode\":" + (portable ? "true" : "false") + ",\"Theme\":\"Light\",\"Language\":\"es-ES\",\"WelcomeBoardPending\":false,\"GamingOverlayInGames\":true}");
+            "{\"PortableMode\":" + (portable ? "true" : "false") + ",\"Theme\":\"Light\",\"Language\":\"es-ES\",\"GamingOverlayInGames\":true," + saved + "}");
         Assert.False(Open().NeedsInitialLanguageSelection);
-        Assert.Equal((1, 0), (Offers(Open(), "1.1.10"), Offers(Open(), "1.1.10")));
-        var saved = Open().Settings;
-        Assert.Equal((portable, "Light", "es-ES", true), (saved.PortableMode, saved.Theme, saved.Language, saved.GamingOverlayInGames));
+        Assert.Equal("news from " + from, Offer("1.2.0", receipt));
+        Assert.Equal("", Offer("1.2.0", receipt));
+        var settings = Open().Settings;
+        Assert.Equal((portable, "Light", "es-ES", true, from),
+            (settings.PortableMode, settings.Theme, settings.Language, settings.GamingOverlayInGames, settings.UpdatedFromVersion));
     }
 
     [Fact]
-    public void A_board_that_cannot_be_remembered_stays_closed_and_one_that_failed_to_open_is_offered_again()
+    public void News_that_cannot_be_remembered_stay_closed_and_news_that_failed_to_open_are_offered_again()
     {
         const string damaged = "{ \"Theme\": ";
         Write(LocalSettings, damaged);
-        Assert.Equal(0, Offers(Open(), "1.1.10"));
+        Assert.Equal("", Offer("1.2.0"));
         Assert.Equal(damaged, File.ReadAllText(LocalSettings));
 
-        Write(LocalSettings, """{"Theme":"Light"}""");
-        Assert.False(Open().OfferWelcomeBoard(Version("1.1.10"), () => throw new InvalidOperationException()));
-        Assert.Equal((1, "Light"), (Offers(Open(), "1.1.10"), Open().Settings.Theme));
+        Write(LocalSettings, """{"Theme":"Light","WelcomeBoardVersion":"1.1.10"}""");
+        Assert.False(Open().OfferOpeningBoard(Version("1.2.0"), null, () => Assert.Fail(), () => throw new InvalidOperationException()));
+        Assert.Equal(("news from 1.1.10", "Light"), (Offer("1.2.0"), Open().Settings.Theme));
     }
 
     private static UpdateVersion Version(string text) => UpdateVersion.TryParse(text, out var version) ? version : throw new FormatException(text);
 
-    private static int Offers(SettingsService settings, string version)
+    /// <summary>One launch of <paramref name="version"/>: what opened on its own.</summary>
+    private string Offer(string version, string? updatedFrom = null)
     {
-        var shown = 0;
-        Assert.Equal(settings.OfferWelcomeBoard(Version(version), () => shown++), shown == 1);
+        var settings = Open();
+        var shown = "";
+        var offered = settings.OfferOpeningBoard(Version(version), updatedFrom is null ? null : Version(updatedFrom),
+            () => shown += "welcome", () => shown += "news from " + settings.Settings.UpdatedFromVersion);
+        Assert.Equal(offered, shown.Length > 0);
         return shown;
     }
 

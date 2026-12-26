@@ -54,8 +54,10 @@ public sealed class AppSettings
     public bool HardwareFullList { get; set; }
     /// <summary>Menu lateral recolhido. Ausente em configurações antigas: expandido, o padrão.</summary>
     public bool SidebarCollapsed { get; set; }
-    /// <summary>Last version whose welcome board was offered. Absent (new profile, or saved before 1.1.10) means not yet.</summary>
+    /// <summary>Last version that had its opening board handled, <see cref="Services.SettingsService.NewProfile"/> before the welcome board, or absent in a profile saved before 1.1.10.</summary>
     public string? WelcomeBoardVersion { get; set; }
+    /// <summary>What the last update replaced, so Settings reopens the same news. Absent in a profile that was never updated.</summary>
+    public string? UpdatedFromVersion { get; set; }
     public string? TweaksMode { get; set; }
     // Names, not enum values: an unknown one must not discard the other preferences. WidgetLook reads them.
     public string? WidgetLayout { get; set; }

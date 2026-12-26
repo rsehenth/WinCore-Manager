@@ -11,4 +11,7 @@ public partial class SettingsPage : UserControl
     }
 
     private void OpenWelcomeBoard(object sender, RoutedEventArgs e) => WelcomeBoardWindow.Open(Window.GetWindow(this));
+
+    private void OpenWhatsNew(object sender, RoutedEventArgs e) =>
+        WhatsNewWindow.Open(Window.GetWindow(this), (DataContext as ViewModels.SettingsViewModel)?.UpdatedFromVersion);
 }

@@ -11067,7 +11067,7 @@ Select these items in this review?</value></data>
     <value>See the welcome tour again. Opening it changes no setting.</value>
   </data>
   <data name="Welcome.Card.Button" xml:space="preserve">
-    <value>Open tour</value>
+    <value>Open Welcome Board</value>
   </data>
   <data name="GamingBoost.Profile.Global" xml:space="preserve">
     <value>Global profile</value>
@@ -11329,5 +11329,53 @@ Select these items in this review?</value></data>
   </data>
   <data name="Message.WidgetSample" xml:space="preserve">
     <value>Example</value>
+  </data>
+  <data name="WhatsNew.WindowTitle" xml:space="preserve">
+    <value>What's New</value>
+  </data>
+  <data name="WhatsNew.PreviousVersion" xml:space="preserve">
+    <value>Previous version</value>
+  </data>
+  <data name="WhatsNew.NewVersion" xml:space="preserve">
+    <value>New version</value>
+  </data>
+  <data name="WhatsNew.InstalledVersion" xml:space="preserve">
+    <value>Installed version</value>
+  </data>
+  <data name="WhatsNew.LeadSince" xml:space="preserve">
+    <value>A summary of what changed since version {0}.</value>
+  </data>
+  <data name="WhatsNew.LeadFrom" xml:space="preserve">
+    <value>A summary of what changed from version {0} onward.</value>
+  </data>
+  <data name="WhatsNew.LeadCurrent" xml:space="preserve">
+    <value>The main changes in this version.</value>
+  </data>
+  <data name="WhatsNew.Category.New" xml:space="preserve">
+    <value>New</value>
+  </data>
+  <data name="WhatsNew.Category.Performance" xml:space="preserve">
+    <value>Performance</value>
+  </data>
+  <data name="WhatsNew.Category.Improvement" xml:space="preserve">
+    <value>Improvements</value>
+  </data>
+  <data name="WhatsNew.Category.Fix" xml:space="preserve">
+    <value>Fixes</value>
+  </data>
+  <data name="WhatsNew.OfficialSite" xml:space="preserve">
+    <value>Official website</value>
+  </data>
+  <data name="WhatsNew.GitHub" xml:space="preserve">
+    <value>GitHub</value>
+  </data>
+  <data name="WhatsNew.Continue" xml:space="preserve">
+    <value>Continue</value>
+  </data>
+  <data name="WhatsNew.Card.Description" xml:space="preserve">
+    <value>See the summary of changes again. It is part of the app and works offline.</value>
+  </data>
+  <data name="WhatsNew.Card.Button" xml:space="preserve">
+    <value>View what's new</value>
   </data>
 </root>

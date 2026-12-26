@@ -94,7 +94,7 @@ internal partial class WelcomeBoardWindow : Window
     }
 
     // Loaded per screen and not kept in a resource dictionary, so closing the board releases the art.
-    private static BitmapImage Picture(string name) =>
+    internal static BitmapImage Picture(string name) =>
         new(new Uri($"pack://application:,,,/WinCoreManager;component/Assets/{name}"));
 
     /// <summary>Narrow windows stack the art above the text.</summary>
@@ -121,7 +121,7 @@ internal partial class WelcomeBoardWindow : Window
         else _float.Run(() => [Drift(Float, -4, 4, 2.8), Drift(FloatFront, 6, -6, 2.2)]);
     }
 
-    private static (IAnimatable, DependencyProperty, AnimationTimeline) Drift(
+    internal static (IAnimatable, DependencyProperty, AnimationTimeline) Drift(
         TranslateTransform layer, double from, double to, double seconds) =>
         (layer, TranslateTransform.YProperty, new DoubleAnimation(from, to, TimeSpan.FromSeconds(seconds))
         {
