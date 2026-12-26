@@ -104,9 +104,9 @@ ptbr.UnverifiedInstallation=Não foi possível comprovar que esta pasta pertence
 en.OpenWhenFinished=Open WinCore Manager when finished
 es.OpenWhenFinished=Abrir WinCore Manager al finalizar
 ptbr.OpenWhenFinished=Abrir o WinCore Manager ao finalizar
-en.StartAsAdministrator=Start as administrator whenever I open WinCore Manager%nSome features need administrator rights, and Windows may ask for confirmation each time. Starting with Windows stays in standard mode. You can change this later in Settings.
-es.StartAsAdministrator=Iniciar como administrador cada vez que abra WinCore Manager%nAlgunas funciones requieren permisos de administrador y Windows puede pedir confirmación cada vez. El inicio con Windows sigue en modo estándar. Puede cambiarlo después en Configuración.
-ptbr.StartAsAdministrator=Iniciar como administrador sempre que eu abrir o WinCore Manager%nAlgumas funções exigem administrador, e o Windows pode pedir confirmação a cada abertura. A inicialização com o Windows continua em modo padrão. Você pode mudar isso depois em Configurações.
+en.StartAsAdministrator=Always start as administrator%nWindows may ask to confirm. Change it in Settings.
+es.StartAsAdministrator=Iniciar siempre como administrador%nPuede pedir confirmación. Cámbielo en Configuración.
+ptbr.StartAsAdministrator=Iniciar sempre como administrador%nPode pedir confirmação. Altere em Configurações.
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
@@ -411,6 +411,12 @@ end;
 procedure DeinitializeUninstall;
 begin
   if Lease <> InvalidHandle then ReleaseLease(Lease);
+end;
+
+procedure InitializeWizard;
+begin
+  // Leaves room between the options of the final page.
+  WizardForm.RunList.MinItemHeight := ScaleY(44);
 end;
 
 [Registry]
