@@ -84,7 +84,7 @@ A medição de quadros usa o [PresentMon](https://github.com/GameTechDev/Present
   </tr>
 </table>
 
-<sub>Capturas em português (Brasil) da versão 1.1.9 em desenvolvimento, em modo de usuário padrão, com dados ilustrativos: hardware, aplicativos, processos, endereços de rede (faixas de documentação) e valores de disco não são reais, e as barras de título do Windows foram omitidas. O rótulo de versão na barra lateral mostra a última versão publicada, 1.1.8. Clique em uma imagem para vê-la em tamanho real.</sub>
+<sub>Capturas em português (Brasil) da versão 1.1.9, em modo de usuário padrão, com dados ilustrativos: hardware, aplicativos, processos, endereços de rede (faixas de documentação) e valores de disco não são reais, e as barras de título do Windows foram omitidas. Clique em uma imagem para vê-la em tamanho real.</sub>
 
 ## Funcionalidades
 
@@ -141,7 +141,7 @@ A última release oficial está na [página de Releases do GitHub](https://githu
 | **Instalador** | `WinCoreManager-<versão>-win-x64-setup.exe` | Você quer instalar para todos os usuários, com atalho no menu Iniciar e reparo/desinstalação pelo Windows. Cada conta mantém configurações e dados próprios. |
 | **ZIP portátil** | `WinCoreManager-<versão>-win-x64-portable.zip` | Você quer uma pasta autocontida, sem instalação. |
 
-As funcionalidades deste README que são novas na 1.1.9 (Boas-vindas, layouts do widget, perfil global, modelo de overlay só com texto e preparação automática do WinGet) ainda não estão na última versão publicada.
+As Boas-vindas, os layouts do widget, o perfil global, o modelo de overlay só com texto e a preparação automática do WinGet são novidades da 1.1.9 e exigem essa versão ou uma posterior. A página de Releases mostra qual é a última versão publicada.
 
 > **Antes de instalar**
 > - **Binários sem assinatura Authenticode:** Os executáveis publicados ainda **não possuem assinatura Authenticode**, portanto o Microsoft Defender SmartScreen pode avisar sobre editor desconhecido. As assinaturas ECDSA P-256 da distribuição são independentes do Authenticode. Consulte [SIGNING.md](SIGNING.md).

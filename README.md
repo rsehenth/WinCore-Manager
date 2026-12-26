@@ -84,7 +84,7 @@ Frame measurement uses [PresentMon](https://github.com/GameTechDev/PresentMon) 2
   </tr>
 </table>
 
-<sub>Captured in English (United States) from the 1.1.9 development build, in standard user mode, with synthetic demonstration data: hardware, apps, processes, network addresses (documentation ranges) and disk figures are not real, and Windows title bars are omitted. The version label in the sidebar shows the last published release, 1.1.8. Select an image to see it at full size.</sub>
+<sub>Captured in English (United States) from version 1.1.9, in standard user mode, with synthetic demonstration data: hardware, apps, processes, network addresses (documentation ranges) and disk figures are not real, and Windows title bars are omitted. Select an image to see it at full size.</sub>
 
 ## Features
 
@@ -141,7 +141,7 @@ The latest official release is on the [GitHub Releases page](https://github.com/
 | **Installer** | `WinCoreManager-<version>-win-x64-setup.exe` | You want a system-wide install with Start menu entry and Windows repair/uninstall. Each Windows user keeps separate settings and data. |
 | **Portable ZIP** | `WinCoreManager-<version>-win-x64-portable.zip` | You want a self-contained folder with no installation. |
 
-The features in this README that are new in 1.1.9 (Welcome Board, widget layouts, global profile, text-only overlay template and automatic WinGet preparation) are not in the latest published release yet.
+The Welcome Board, the widget layouts, the global profile, the text-only overlay template and the automatic WinGet preparation are new in 1.1.9 and need that version or a later one. The Releases page shows which version is the latest published.
 
 > **Before installing**
 > - **Unsigned Windows binaries:** Published executables are **not Authenticode-signed**, so Microsoft Defender SmartScreen may warn about an unknown publisher. The distribution ECDSA P-256 signatures are separate from Authenticode. See [docs/SIGNING.md](docs/SIGNING.md).
