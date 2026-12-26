@@ -80,11 +80,11 @@ Frame measurement uses [PresentMon](https://github.com/GameTechDev/PresentMon) 2
 <table>
   <tr>
     <td width="50%" valign="top" align="center"><a href="docs/assets/screenshots/en/widget-customization.webp"><img src="docs/assets/screenshots/en/widget-customization.webp" alt="Monitoring widget settings with the Orbit layout, the information shown, colours, size and opacity, and a preview with illustrative data"></a><br><b>Monitoring widget</b><br><sub>Cards, Discreet and Orbit layouts, with a preview before you apply</sub></td>
-    <td width="50%" valign="top" align="center"><a href="docs/assets/screenshots/en/app-center.webp"><img src="docs/assets/screenshots/en/app-center.webp" alt="App Center listing 96 recommended apps with category filters and the install selection"></a><br><b>App Center</b><br><sub>96 curated apps by category, with installed-status checks and saved kits</sub></td>
+    <td width="50%" valign="top" align="center"><a href="docs/assets/screenshots/en/app-center.webp"><img src="docs/assets/screenshots/en/app-center.webp" alt="App Center listing 97 recommended apps with category filters and the install selection"></a><br><b>App Center</b><br><sub>96 curated apps by category, with installed-status checks and saved kits</sub></td>
   </tr>
 </table>
 
-<sub>Captured in English (United States) from version 1.1.9, in standard user mode, with synthetic demonstration data: hardware, apps, processes, network addresses (documentation ranges) and disk figures are not real, and Windows title bars are omitted. Select an image to see it at full size.</sub>
+<sub>Captured in English (United States) from versions 1.1.9 and 1.1.10, in standard user mode, with synthetic demonstration data: hardware, apps, processes, network addresses (documentation ranges) and disk figures are not real, and Windows title bars are omitted. Select an image to see it at full size.</sub>
 
 ## Features
 
@@ -108,7 +108,7 @@ Frame measurement uses [PresentMon](https://github.com/GameTechDev/PresentMon) 2
 | **Advanced Uninstaller** | Uninstalls apps, then investigates leftover files and Registry keys for your review, with eligibility, confidence and reason per item. Quarantine and verified Registry backups allow recovery; access-denied and in-use items are reported as such. |
 | **Startup** | Registry Run keys, Startup folders, scheduled tasks and Store startup tasks, with their impact and staged apply or discard. |
 | **Cleanup & Space Analysis** | Category-based cleanup with preview and Recycle Bin handling; Advanced Space Analysis with a folder treemap and SHA-256 duplicate confirmation. |
-| **App Center** | 96 recommended apps installed through `winget`, `msstore` or the publisher's page (RustyFiles and Frame Rust among them), installed-status checks, saved kits and the `.NET Framework 3.5` toggle. |
+| **App Center** | 97 recommended apps installed through `winget`, `msstore` or the publisher's page (RustyFiles, Frame Rust and Folio Browser, a beta with an unsigned installer, among them), installed-status checks, saved kits and the `.NET Framework 3.5` toggle. |
 
 ### Configure and protect
 
@@ -116,7 +116,7 @@ Frame measurement uses [PresentMon](https://github.com/GameTechDev/PresentMon) 2
 | --- | --- |
 | **Tweaks** | Reversible Windows and Edge settings (power plan, timeouts, Explorer, notifications, hibernation, menu delay and more) showing the current value. |
 | **Privacy & Security** | Privacy policy controls, read-only Defender, SmartScreen, Firewall and UAC status, and a 15-service inspector that explains the impact of each one. |
-| **Welcome Board** | A short tour of the main areas. It only explains and changes nothing on the PC. It is shown to new users and can be reopened from **Settings**. |
+| **Welcome Board** | A short tour of the main areas. It only explains and changes nothing on the PC. It is shown once after a new installation and after each update, and can be reopened from **Settings**. |
 | **Settings & History** | Searchable local operation history; English, Português (Brasil) and Español; Light, Dark, Full Black, Full White and High Contrast themes; notification center, optional Windows notifications and sound effects. |
 
 <details>
@@ -141,7 +141,7 @@ The latest official release is on the [GitHub Releases page](https://github.com/
 | **Installer** | `WinCoreManager-<version>-win-x64-setup.exe` | You want a system-wide install with Start menu entry and Windows repair/uninstall. Each Windows user keeps separate settings and data. |
 | **Portable ZIP** | `WinCoreManager-<version>-win-x64-portable.zip` | You want a self-contained folder with no installation. |
 
-The Welcome Board, the widget layouts, the global profile, the text-only overlay template and the automatic WinGet preparation are new in 1.1.9 and need that version or a later one. The Releases page shows which version is the latest published.
+The Welcome Board, the widget layouts, the global profile, the text-only overlay template and the automatic WinGet preparation are new in 1.1.9 and need that version or a later one. Folio Browser, the Welcome Board after each update and the administrator option of the installer are new in 1.1.10. The Releases page shows which version is the latest published.
 
 > **Before installing**
 > - **Unsigned Windows binaries:** Published executables are **not Authenticode-signed**, so Microsoft Defender SmartScreen may warn about an unknown publisher. The distribution ECDSA P-256 signatures are separate from Authenticode. See [docs/SIGNING.md](docs/SIGNING.md).
@@ -170,7 +170,7 @@ On the first start of a fresh copy, a trilingual selector asks for **English**, 
 
 #### Administrator mode
 
-WinCore Manager starts with standard permissions and requests UAC elevation only when an operation requires it. In **Settings**, **Always run as administrator** (off by default) asks for elevation on manual launches. When elevated, WinGet still runs under your standard desktop account when Windows makes that session available.
+WinCore Manager starts with standard permissions and requests UAC elevation only when an operation requires it. In **Settings**, **Always run as administrator** (off by default) asks for elevation on manual launches. The last page of the installer offers the same choice, unselected. When elevated, WinGet still runs under your standard desktop account when Windows makes that session available.
 
 #### Moving from an older portable copy or `0.2.0-rc.5`
 

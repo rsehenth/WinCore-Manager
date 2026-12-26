@@ -80,11 +80,11 @@ A medição de quadros usa o [PresentMon](https://github.com/GameTechDev/Present
 <table>
   <tr>
     <td width="50%" valign="top" align="center"><a href="assets/screenshots/pt-BR/widget-customization.webp"><img src="assets/screenshots/pt-BR/widget-customization.webp" alt="Configurações do widget de monitoramento com o layout Órbita, as informações exibidas, cores, tamanho e opacidade, e uma prévia com dados ilustrativos"></a><br><b>Widget de monitoramento</b><br><sub>Layouts Cartões, Discreto e Órbita, com prévia antes de aplicar</sub></td>
-    <td width="50%" valign="top" align="center"><a href="assets/screenshots/pt-BR/app-center.webp"><img src="assets/screenshots/pt-BR/app-center.webp" alt="Central de Apps com 96 aplicativos recomendados, filtros por categoria e a seleção para instalação"></a><br><b>Central de Apps</b><br><sub>96 aplicativos selecionados por categoria, com verificação de instalados e kits salvos</sub></td>
+    <td width="50%" valign="top" align="center"><a href="assets/screenshots/pt-BR/app-center.webp"><img src="assets/screenshots/pt-BR/app-center.webp" alt="Central de Apps com 97 aplicativos recomendados, filtros por categoria e a seleção para instalação"></a><br><b>Central de Apps</b><br><sub>96 aplicativos selecionados por categoria, com verificação de instalados e kits salvos</sub></td>
   </tr>
 </table>
 
-<sub>Capturas em português (Brasil) da versão 1.1.9, em modo de usuário padrão, com dados ilustrativos: hardware, aplicativos, processos, endereços de rede (faixas de documentação) e valores de disco não são reais, e as barras de título do Windows foram omitidas. Clique em uma imagem para vê-la em tamanho real.</sub>
+<sub>Capturas em português (Brasil) das versões 1.1.9 e 1.1.10, em modo de usuário padrão, com dados ilustrativos: hardware, aplicativos, processos, endereços de rede (faixas de documentação) e valores de disco não são reais, e as barras de título do Windows foram omitidas. Clique em uma imagem para vê-la em tamanho real.</sub>
 
 ## Funcionalidades
 
@@ -108,7 +108,7 @@ A medição de quadros usa o [PresentMon](https://github.com/GameTechDev/Present
 | **Desinstalador Avançado** | Desinstala aplicativos e investiga arquivos e chaves do Registro remanescentes para sua revisão, com elegibilidade, confiança e justificativa por item. Quarentena e backups verificados do Registro permitem recuperar; itens com acesso negado ou em uso são informados como tais. |
 | **Inicializar** | Chaves Run do Registro, pastas de Inicialização, tarefas agendadas e tarefas da Store, com o impacto de cada uma e aplicação ou descarte em etapas. |
 | **Limpeza e Análise de Espaço** | Limpeza por categorias com prévia e tratamento da Lixeira; Análise Avançada de Espaço com mapa de pastas e confirmação de duplicados por SHA-256. |
-| **Central de Apps** | 96 aplicativos recomendados, instalados via `winget`, `msstore` ou pela página do fabricante (entre eles RustyFiles e Frame Rust), verificação de instalados, kits salvos e o recurso `.NET Framework 3.5`. |
+| **Central de Apps** | 97 aplicativos recomendados, instalados via `winget`, `msstore` ou pela página do fabricante (entre eles RustyFiles, Frame Rust e o Folio Browser, em versão beta e com instalador sem assinatura), verificação de instalados, kits salvos e o recurso `.NET Framework 3.5`. |
 
 ### Configurar e proteger
 
@@ -116,7 +116,7 @@ A medição de quadros usa o [PresentMon](https://github.com/GameTechDev/Present
 | --- | --- |
 | **Tweaks** | Ajustes reversíveis do Windows e do Edge (plano de energia, tempos limite, Explorador, notificações, hibernação, atraso dos menus e outros) mostrando o valor atual. |
 | **Privacidade e Segurança** | Controles de políticas de privacidade, estado somente leitura de Defender, SmartScreen, Firewall e UAC, e um inspetor de 15 serviços que explica o impacto de cada um. |
-| **Boas-vindas** | Um roteiro curto pelas áreas principais. Apenas explica e não altera nada no PC. Aparece para novos usuários e pode ser reaberto em **Configurações**. |
+| **Boas-vindas** | Um roteiro curto pelas áreas principais. Apenas explica e não altera nada no PC. Aparece uma vez após uma instalação nova e após cada atualização, e pode ser reaberto em **Configurações**. |
 | **Configurações e Histórico** | Histórico local pesquisável; português (Brasil), inglês e espanhol; temas Claro, Escuro, Full Black, Full White e Alto Contraste; central de notificações, notificações opcionais do Windows e efeitos sonoros. |
 
 <details>
@@ -141,7 +141,7 @@ A última release oficial está na [página de Releases do GitHub](https://githu
 | **Instalador** | `WinCoreManager-<versão>-win-x64-setup.exe` | Você quer instalar para todos os usuários, com atalho no menu Iniciar e reparo/desinstalação pelo Windows. Cada conta mantém configurações e dados próprios. |
 | **ZIP portátil** | `WinCoreManager-<versão>-win-x64-portable.zip` | Você quer uma pasta autocontida, sem instalação. |
 
-As Boas-vindas, os layouts do widget, o perfil global, o modelo de overlay só com texto e a preparação automática do WinGet são novidades da 1.1.9 e exigem essa versão ou uma posterior. A página de Releases mostra qual é a última versão publicada.
+As Boas-vindas, os layouts do widget, o perfil global, o modelo de overlay só com texto e a preparação automática do WinGet são novidades da 1.1.9 e exigem essa versão ou uma posterior. O Folio Browser, as Boas-vindas após cada atualização e a opção de administrador do instalador são novidades da 1.1.10. A página de Releases mostra qual é a última versão publicada.
 
 > **Antes de instalar**
 > - **Binários sem assinatura Authenticode:** Os executáveis publicados ainda **não possuem assinatura Authenticode**, portanto o Microsoft Defender SmartScreen pode avisar sobre editor desconhecido. As assinaturas ECDSA P-256 da distribuição são independentes do Authenticode. Consulte [SIGNING.md](SIGNING.md).
@@ -170,7 +170,7 @@ Na primeira abertura de uma cópia nova, uma janela trilíngue pede a escolha en
 
 #### Modo administrador
 
-O WinCore Manager abre com permissões padrão e pede elevação via UAC apenas quando necessário. Em **Configurações**, **Sempre executar como administrador** (desativada por padrão) solicita elevação nas aberturas manuais. Mesmo em sessão elevada, o WinGet roda na conta padrão da área de trabalho quando o Windows disponibiliza essa sessão.
+O WinCore Manager abre com permissões padrão e pede elevação via UAC apenas quando necessário. Em **Configurações**, **Sempre iniciar como administrador** (desativada por padrão) solicita elevação nas aberturas manuais. A última página do instalador oferece a mesma escolha, desmarcada. Mesmo em sessão elevada, o WinGet roda na conta padrão da área de trabalho quando o Windows disponibiliza essa sessão.
 
 #### Migração de uma cópia portátil antiga ou da `0.2.0-rc.5`
 
