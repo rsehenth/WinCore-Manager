@@ -146,7 +146,7 @@ internal static partial class Program
             if (Args.ContainsKey("maintenance-perf")) ConfigureMaintenancePerf(services);
             if (Args.ContainsKey("etapa04b")) ConfigureEtapa04B(services);
             if (Args.ContainsKey("gaming-boost")) ConfigureGamingBoost(services);
-            if (Args.ContainsKey("v119")) ConfigureV119(services);
+            if (Args.ContainsKey("v119") || Args.ContainsKey("whats-new")) ConfigureV119(services);
             if (Args.ContainsKey("v1110")) ConfigureV1110(services);
         });
         if (Args.GetValueOrDefault("welcome-offer") == "minimized")
@@ -198,6 +198,11 @@ internal static partial class Program
         if (Args.ContainsKey("v119"))
         {
             await CaptureV119Async(window, vm, outDir, scale);
+            return;
+        }
+        if (Args.ContainsKey("whats-new"))
+        {
+            await CaptureWhatsNewAsync(window, vm, outDir, scale);
             return;
         }
         if (Args.ContainsKey("welcome"))
