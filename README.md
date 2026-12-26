@@ -80,7 +80,7 @@ Frame measurement uses [PresentMon](https://github.com/GameTechDev/PresentMon) 2
 <table>
   <tr>
     <td width="50%" valign="top" align="center"><a href="docs/assets/screenshots/en/widget-customization.webp"><img src="docs/assets/screenshots/en/widget-customization.webp" alt="Monitoring widget settings with the Orbit layout, the information shown, colours, size and opacity, and a preview with illustrative data"></a><br><b>Monitoring widget</b><br><sub>Cards, Discreet and Orbit layouts, with a preview before you apply</sub></td>
-    <td width="50%" valign="top" align="center"><a href="docs/assets/screenshots/en/app-center.webp"><img src="docs/assets/screenshots/en/app-center.webp" alt="App Center listing 97 recommended apps with category filters and the install selection"></a><br><b>App Center</b><br><sub>96 curated apps by category, with installed-status checks and saved kits</sub></td>
+    <td width="50%" valign="top" align="center"><a href="docs/assets/screenshots/en/app-center.webp"><img src="docs/assets/screenshots/en/app-center.webp" alt="App Center listing 97 recommended apps with category filters and the install selection"></a><br><b>App Center</b><br><sub>97 curated apps by category, with installed-status checks and saved kits</sub></td>
   </tr>
 </table>
 

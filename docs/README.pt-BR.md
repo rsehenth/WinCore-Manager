@@ -80,7 +80,7 @@ A medição de quadros usa o [PresentMon](https://github.com/GameTechDev/Present
 <table>
   <tr>
     <td width="50%" valign="top" align="center"><a href="assets/screenshots/pt-BR/widget-customization.webp"><img src="assets/screenshots/pt-BR/widget-customization.webp" alt="Configurações do widget de monitoramento com o layout Órbita, as informações exibidas, cores, tamanho e opacidade, e uma prévia com dados ilustrativos"></a><br><b>Widget de monitoramento</b><br><sub>Layouts Cartões, Discreto e Órbita, com prévia antes de aplicar</sub></td>
-    <td width="50%" valign="top" align="center"><a href="assets/screenshots/pt-BR/app-center.webp"><img src="assets/screenshots/pt-BR/app-center.webp" alt="Central de Apps com 97 aplicativos recomendados, filtros por categoria e a seleção para instalação"></a><br><b>Central de Apps</b><br><sub>96 aplicativos selecionados por categoria, com verificação de instalados e kits salvos</sub></td>
+    <td width="50%" valign="top" align="center"><a href="assets/screenshots/pt-BR/app-center.webp"><img src="assets/screenshots/pt-BR/app-center.webp" alt="Central de Apps com 97 aplicativos recomendados, filtros por categoria e a seleção para instalação"></a><br><b>Central de Apps</b><br><sub>97 aplicativos selecionados por categoria, com verificação de instalados e kits salvos</sub></td>
   </tr>
 </table>
 
