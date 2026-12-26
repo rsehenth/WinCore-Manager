@@ -159,7 +159,7 @@ internal static class HardwareOverview
         return device.Fields.FirstOrDefault(f => f.Label == label && f.State == ReadingState.Available && f.Value is not null);
     }
 
-    private static string? Text(HardwareDevice device, string key) => InventoryText.Clean(Field(device, key)?.Value as string);
-    private static ulong? Number(HardwareDevice device, string key) => Field(device, key)?.Value is ulong value ? value : null;
-    private static ulong? Bytes(HardwareDevice device, string key) => Field(device, key) is { Unit: "B", Value: ulong value } ? value : null;
+    internal static string? Text(HardwareDevice device, string key) => InventoryText.Clean(Field(device, key)?.Value as string);
+    internal static ulong? Number(HardwareDevice device, string key) => Field(device, key)?.Value is ulong value ? value : null;
+    internal static ulong? Bytes(HardwareDevice device, string key) => Field(device, key) is { Unit: "B", Value: ulong value } ? value : null;
 }

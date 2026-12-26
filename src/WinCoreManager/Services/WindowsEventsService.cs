@@ -43,24 +43,36 @@ internal sealed class WindowsEventsService
         {
             try
             {
-                var query = new EventLogQuery(channel, PathType.LogName,
-                    "*[System[(Level=1 or Level=2 or Level=3) and TimeCreated[timediff(@SystemTime) <= 2592000000]]]") { ReverseDirection = true };
-                using var reader = new EventLogReader(query);
-                for (var count = 0; count <= LimitPerChannel; count++)
-                {
-                    using var record = reader.ReadEvent();
-                    if (record is null) break;
-                    if (count == LimitPerChannel) { limited = true; break; }
-                    string message;
-                    try { message = record.FormatDescription() ?? record.ToXml(); }
-                    catch (EventLogException) { message = record.ToXml(); }
-                    events.Add(new WindowsEvent(channel, record.ProviderName ?? "", record.Id,
-                        record.Level ?? 0, record.TimeCreated ?? DateTime.MinValue, message, ReadData(record), record.RecordId));
-                }
+                limited |= Query(channel, "*[System[(Level=1 or Level=2 or Level=3) and TimeCreated[timediff(@SystemTime) <= 2592000000]]]",
+                    LimitPerChannel, describe: true, events, CancellationToken.None);
             }
             catch (Exception ex) when (ex is EventLogException or UnauthorizedAccessException or System.Security.SecurityException)
             { unavailable.Add(channel); }
         }
         return new WindowsEventsResult(events.OrderByDescending(e => e.Time).ToArray(), unavailable, limited);
+    }
+
+    /// <summary>Newest events first, up to <paramref name="limit"/>; true when older ones were left out. The text of an event costs most
+    /// of the time, so a caller that only needs the structured fields does not ask for it.</summary>
+    internal static bool Query(string channel, string filter, int limit, bool describe, List<WindowsEvent> events, CancellationToken token)
+    {
+        var query = new EventLogQuery(channel, PathType.LogName, filter) { ReverseDirection = true };
+        using var reader = new EventLogReader(query);
+        for (var count = 0; count <= limit; count++)
+        {
+            token.ThrowIfCancellationRequested();
+            using var record = reader.ReadEvent();
+            if (record is null) break;
+            if (count == limit) return true;
+            var message = "";
+            if (describe)
+            {
+                try { message = record.FormatDescription() ?? record.ToXml(); }
+                catch (EventLogException) { message = record.ToXml(); }
+            }
+            events.Add(new WindowsEvent(channel, record.ProviderName ?? "", record.Id,
+                record.Level ?? 0, record.TimeCreated ?? DateTime.MinValue, message, ReadData(record), record.RecordId));
+        }
+        return false;
     }
 }
