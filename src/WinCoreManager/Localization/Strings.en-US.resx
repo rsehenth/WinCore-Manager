@@ -11378,4 +11378,925 @@ Select these items in this review?</value></data>
   <data name="WhatsNew.Card.Button" xml:space="preserve">
     <value>View what's new</value>
   </data>
+  <data name="Diagnosis.DiagnosticCategory.Processor" xml:space="preserve">
+    <value>Processor</value>
+  </data>
+  <data name="Diagnosis.DiagnosticCategory.Graphics" xml:space="preserve">
+    <value>Graphics card</value>
+  </data>
+  <data name="Diagnosis.DiagnosticCategory.Memory" xml:space="preserve">
+    <value>RAM</value>
+  </data>
+  <data name="Diagnosis.DiagnosticCategory.Storage" xml:space="preserve">
+    <value>Storage</value>
+  </data>
+  <data name="Diagnosis.DiagnosticCategory.Board" xml:space="preserve">
+    <value>Motherboard and firmware</value>
+  </data>
+  <data name="Diagnosis.DiagnosticCategory.Cooling" xml:space="preserve">
+    <value>Cooling</value>
+  </data>
+  <data name="Diagnosis.DiagnosticCategory.Stability" xml:space="preserve">
+    <value>Stability</value>
+  </data>
+  <data name="Diagnosis.DiagnosticState.Normal" xml:space="preserve">
+    <value>Normal</value>
+  </data>
+  <data name="Diagnosis.DiagnosticState.Attention" xml:space="preserve">
+    <value>Needs attention</value>
+  </data>
+  <data name="Diagnosis.DiagnosticState.Indication" xml:space="preserve">
+    <value>Sign of a problem</value>
+  </data>
+  <data name="Diagnosis.DiagnosticState.Confirmed" xml:space="preserve">
+    <value>Confirmed problem</value>
+  </data>
+  <data name="Diagnosis.DiagnosticState.Inconclusive" xml:space="preserve">
+    <value>Inconclusive</value>
+  </data>
+  <data name="Diagnosis.DiagnosticState.Unavailable" xml:space="preserve">
+    <value>Unavailable</value>
+  </data>
+  <data name="Diagnosis.DiagnosticState.NotApplicable" xml:space="preserve">
+    <value>Not applicable</value>
+  </data>
+  <data name="Diagnosis.DiagnosticSeverity.None" xml:space="preserve">
+    <value>None</value>
+  </data>
+  <data name="Diagnosis.DiagnosticSeverity.Low" xml:space="preserve">
+    <value>Low</value>
+  </data>
+  <data name="Diagnosis.DiagnosticSeverity.Moderate" xml:space="preserve">
+    <value>Moderate</value>
+  </data>
+  <data name="Diagnosis.DiagnosticSeverity.High" xml:space="preserve">
+    <value>High</value>
+  </data>
+  <data name="Diagnosis.DiagnosticSeverity.Critical" xml:space="preserve">
+    <value>Critical</value>
+  </data>
+  <data name="Diagnosis.DiagnosticConfidence.None" xml:space="preserve">
+    <value>No conclusion</value>
+  </data>
+  <data name="Diagnosis.DiagnosticConfidence.Low" xml:space="preserve">
+    <value>Low</value>
+  </data>
+  <data name="Diagnosis.DiagnosticConfidence.Medium" xml:space="preserve">
+    <value>Medium</value>
+  </data>
+  <data name="Diagnosis.DiagnosticConfidence.High" xml:space="preserve">
+    <value>High</value>
+  </data>
+  <data name="Diagnosis.DiagnosticProfile.Quick" xml:space="preserve">
+    <value>Quick analysis</value>
+  </data>
+  <data name="Diagnosis.DiagnosticProfile.Detailed" xml:space="preserve">
+    <value>Detailed analysis</value>
+  </data>
+  <data name="Diagnosis.DiagnosticOutcome.Completed" xml:space="preserve">
+    <value>Completed</value>
+  </data>
+  <data name="Diagnosis.DiagnosticOutcome.Partial" xml:space="preserve">
+    <value>Completed with partial data</value>
+  </data>
+  <data name="Diagnosis.DiagnosticOutcome.Cancelled" xml:space="preserve">
+    <value>Canceled</value>
+  </data>
+  <data name="Diagnosis.DiagnosticSourceKind.Processor" xml:space="preserve">
+    <value>Processor data</value>
+  </data>
+  <data name="Diagnosis.DiagnosticSourceKind.Graphics" xml:space="preserve">
+    <value>Graphics card data</value>
+  </data>
+  <data name="Diagnosis.DiagnosticSourceKind.Memory" xml:space="preserve">
+    <value>Memory data</value>
+  </data>
+  <data name="Diagnosis.DiagnosticSourceKind.Board" xml:space="preserve">
+    <value>Motherboard data</value>
+  </data>
+  <data name="Diagnosis.DiagnosticSourceKind.Disks" xml:space="preserve">
+    <value>Drive health</value>
+  </data>
+  <data name="Diagnosis.DiagnosticSourceKind.Volumes" xml:space="preserve">
+    <value>Volumes</value>
+  </data>
+  <data name="Diagnosis.DiagnosticSourceKind.Devices" xml:space="preserve">
+    <value>Windows devices</value>
+  </data>
+  <data name="Diagnosis.DiagnosticSourceKind.Events" xml:space="preserve">
+    <value>Windows events</value>
+  </data>
+  <data name="Diagnosis.DiagnosticSourceKind.Sensors" xml:space="preserve">
+    <value>Sensors</value>
+  </data>
+  <data name="Diagnosis.Yes" xml:space="preserve">
+    <value>Yes</value>
+  </data>
+  <data name="Diagnosis.No" xml:space="preserve">
+    <value>No</value>
+  </data>
+  <data name="Diagnosis.Physical" xml:space="preserve">
+    <value>Only a physical or technical inspection can confirm the cause.</value>
+  </data>
+  <data name="Diagnosis.Common.Unavailable" xml:space="preserve">
+    <value>The computer did not provide the data for this check. That does not mean a fault.</value>
+  </data>
+  <data name="Diagnosis.Common.NeedsElevation" xml:space="preserve">
+    <value>Windows only gives this data to an app opened as administrator. That does not mean a fault.</value>
+  </data>
+  <data name="Diagnosis.Common.NeedsElevation.Advice" xml:space="preserve">
+    <value>To include this check, open WinCore Manager as administrator and run the analysis again.</value>
+  </data>
+  <data name="Diagnosis.Common.Failed" xml:space="preserve">
+    <value>An internal error kept this check from finishing. The others remain valid.</value>
+  </data>
+  <data name="Diagnosis.Common.NotApplicable" xml:space="preserve">
+    <value>This check does not apply to this component, or the component does not offer the information in a standard way.</value>
+  </data>
+  <data name="Diagnosis.Evidence.Cores" xml:space="preserve">
+    <value>Cores</value>
+  </data>
+  <data name="Diagnosis.Evidence.Threads" xml:space="preserve">
+    <value>Logical processors</value>
+  </data>
+  <data name="Diagnosis.Evidence.BaseClock" xml:space="preserve">
+    <value>Reported base clock</value>
+  </data>
+  <data name="Diagnosis.Evidence.DedicatedMemory" xml:space="preserve">
+    <value>Dedicated video memory</value>
+  </data>
+  <data name="Diagnosis.Evidence.Installed" xml:space="preserve">
+    <value>Installed memory</value>
+  </data>
+  <data name="Diagnosis.Evidence.Modules" xml:space="preserve">
+    <value>Modules</value>
+  </data>
+  <data name="Diagnosis.Evidence.MemoryType" xml:space="preserve">
+    <value>Memory type</value>
+  </data>
+  <data name="Diagnosis.Evidence.MemorySpeed" xml:space="preserve">
+    <value>Configured speed</value>
+  </data>
+  <data name="Diagnosis.Evidence.Manufacturer" xml:space="preserve">
+    <value>Manufacturer</value>
+  </data>
+  <data name="Diagnosis.Evidence.Chipset" xml:space="preserve">
+    <value>Chipset</value>
+  </data>
+  <data name="Diagnosis.Evidence.FirmwareVersion" xml:space="preserve">
+    <value>Firmware version</value>
+  </data>
+  <data name="Diagnosis.Evidence.FirmwareDate" xml:space="preserve">
+    <value>Firmware date</value>
+  </data>
+  <data name="Diagnosis.Evidence.Capacity" xml:space="preserve">
+    <value>Capacity</value>
+  </data>
+  <data name="Diagnosis.Evidence.DiskType" xml:space="preserve">
+    <value>Drive type</value>
+  </data>
+  <data name="Diagnosis.Evidence.LoadMedian" xml:space="preserve">
+    <value>Typical usage</value>
+  </data>
+  <data name="Diagnosis.Evidence.LoadMax" xml:space="preserve">
+    <value>Highest usage</value>
+  </data>
+  <data name="Diagnosis.Evidence.TemperatureMedian" xml:space="preserve">
+    <value>Typical temperature</value>
+  </data>
+  <data name="Diagnosis.Evidence.TemperatureMax" xml:space="preserve">
+    <value>Highest temperature</value>
+  </data>
+  <data name="Diagnosis.Evidence.TemperatureLimit" xml:space="preserve">
+    <value>Limit reported by the component</value>
+  </data>
+  <data name="Diagnosis.Evidence.ObservedFor" xml:space="preserve">
+    <value>Time observed</value>
+  </data>
+  <data name="Diagnosis.Evidence.PerformanceLimitMin" xml:space="preserve">
+    <value>Lowest performance guaranteed by the platform</value>
+  </data>
+  <data name="Diagnosis.Evidence.ClockMedian" xml:space="preserve">
+    <value>Typical effective clock</value>
+  </data>
+  <data name="Diagnosis.Evidence.ClockReasons" xml:space="preserve">
+    <value>Slowdown reasons reported by the driver</value>
+  </data>
+  <data name="Diagnosis.Evidence.VideoMemoryUsed" xml:space="preserve">
+    <value>Highest video memory usage</value>
+  </data>
+  <data name="Diagnosis.Evidence.VideoMemoryTotal" xml:space="preserve">
+    <value>Total video memory</value>
+  </data>
+  <data name="Diagnosis.Evidence.VideoMemoryShared" xml:space="preserve">
+    <value>System memory used by the card</value>
+  </data>
+  <data name="Diagnosis.Evidence.FanMax" xml:space="preserve">
+    <value>Highest fan speed</value>
+  </data>
+  <data name="Diagnosis.Evidence.MemoryLoadMax" xml:space="preserve">
+    <value>Highest memory usage</value>
+  </data>
+  <data name="Diagnosis.Evidence.MemoryAvailableMin" xml:space="preserve">
+    <value>Lowest available memory</value>
+  </data>
+  <data name="Diagnosis.Evidence.Committed" xml:space="preserve">
+    <value>Committed memory</value>
+  </data>
+  <data name="Diagnosis.Evidence.PageReadsMedian" xml:space="preserve">
+    <value>Typical page reads</value>
+  </data>
+  <data name="Diagnosis.Evidence.LowMemory" xml:space="preserve">
+    <value>Windows reported low memory</value>
+  </data>
+  <data name="Diagnosis.Evidence.WindowsHealth" xml:space="preserve">
+    <value>Health according to Windows (0 is healthy)</value>
+  </data>
+  <data name="Diagnosis.Evidence.PredictsFailure" xml:space="preserve">
+    <value>The drive predicts a failure</value>
+  </data>
+  <data name="Diagnosis.Evidence.NvmeWarning" xml:space="preserve">
+    <value>NVMe critical warning (0x00 is none)</value>
+  </data>
+  <data name="Diagnosis.Evidence.NvmeUnreliable" xml:space="preserve">
+    <value>The SSD reports reduced reliability</value>
+  </data>
+  <data name="Diagnosis.Evidence.MediaErrors" xml:space="preserve">
+    <value>Integrity errors</value>
+  </data>
+  <data name="Diagnosis.Evidence.Reallocated" xml:space="preserve">
+    <value>Reallocated sectors</value>
+  </data>
+  <data name="Diagnosis.Evidence.Pending" xml:space="preserve">
+    <value>Pending sectors</value>
+  </data>
+  <data name="Diagnosis.Evidence.Uncorrectable" xml:space="preserve">
+    <value>Uncorrectable sectors</value>
+  </data>
+  <data name="Diagnosis.Evidence.Wear" xml:space="preserve">
+    <value>Reported wear</value>
+  </data>
+  <data name="Diagnosis.Evidence.Spare" xml:space="preserve">
+    <value>Available spare</value>
+  </data>
+  <data name="Diagnosis.Evidence.NvmeHeat" xml:space="preserve">
+    <value>The SSD warns of temperature beyond its limit</value>
+  </data>
+  <data name="Diagnosis.Evidence.VolumeFree" xml:space="preserve">
+    <value>Free space</value>
+  </data>
+  <data name="Diagnosis.Evidence.VolumeSize" xml:space="preserve">
+    <value>Volume size</value>
+  </data>
+  <data name="Diagnosis.Evidence.VolumeCodes" xml:space="preserve">
+    <value>Volume status codes</value>
+  </data>
+  <data name="Diagnosis.Evidence.StopCodes" xml:space="preserve">
+    <value>With a recorded stop code</value>
+  </data>
+  <data name="Diagnosis.Evidence.DeviceCode" xml:space="preserve">
+    <value>Device code</value>
+  </data>
+  <data name="Diagnosis.Evidence.DeviceCount" xml:space="preserve">
+    <value>Devices</value>
+  </data>
+  <data name="Diagnosis.Evidence.Incidents" xml:space="preserve">
+    <value>Incidents</value>
+  </data>
+  <data name="Diagnosis.Evidence.Events" xml:space="preserve">
+    <value>Recorded events</value>
+  </data>
+  <data name="Diagnosis.Evidence.LastEvent" xml:space="preserve">
+    <value>Last record</value>
+  </data>
+  <data name="Diagnosis.cpu.identity.Title" xml:space="preserve">
+    <value>Processor identification</value>
+  </data>
+  <data name="Diagnosis.cpu.identity.Normal" xml:space="preserve">
+    <value>The processor was identified.</value>
+  </data>
+  <data name="Diagnosis.cpu.identity.Unknown" xml:space="preserve">
+    <value>Windows did not report enough data to identify this component.</value>
+  </data>
+  <data name="Diagnosis.cpu.load.Title" xml:space="preserve">
+    <value>Processor usage</value>
+  </data>
+  <data name="Diagnosis.cpu.load.Limits" xml:space="preserve">
+    <value>High usage shows that work is in progress. It is not a sign of a fault.</value>
+  </data>
+  <data name="Diagnosis.cpu.load.Normal" xml:space="preserve">
+    <value>Processor usage did not stay high.</value>
+  </data>
+  <data name="Diagnosis.cpu.load.Busy" xml:space="preserve">
+    <value>The processor stayed almost fully busy during the analysis. The computer may respond more slowly meanwhile.</value>
+  </data>
+  <data name="Diagnosis.cpu.load.Busy.Advice" xml:space="preserve">
+    <value>If you did not start a heavy task, see in the Process Monitor which program is using the processor.</value>
+  </data>
+  <data name="Diagnosis.cpu.thermal.Title" xml:space="preserve">
+    <value>Processor temperature</value>
+  </data>
+  <data name="Diagnosis.cpu.thermal.Limits" xml:space="preserve">
+    <value>The limit used is the one the processor itself reports. Temperature alone does not show the cause: load, room, dust, assembly and airflow have the same effect.</value>
+  </data>
+  <data name="Diagnosis.cpu.thermal.Normal" xml:space="preserve">
+    <value>The processor stayed below the temperature limit it reports.</value>
+  </data>
+  <data name="Diagnosis.cpu.thermal.NoLimit" xml:space="preserve">
+    <value>The temperature was read, but the processor did not report its limit. Without it, there is no way to say whether it is high.</value>
+  </data>
+  <data name="Diagnosis.cpu.thermal.AtLimitBriefly" xml:space="preserve">
+    <value>The processor touched its own temperature limit for a moment. Short peaks under load are common.</value>
+  </data>
+  <data name="Diagnosis.cpu.thermal.AtLimitBriefly.Advice" xml:space="preserve">
+    <value>Run the detailed analysis during the use in which you notice the problem.</value>
+  </data>
+  <data name="Diagnosis.cpu.thermal.AtLimit" xml:space="preserve">
+    <value>The processor stayed at its own temperature limit. In that condition it usually slows down to protect itself.</value>
+  </data>
+  <data name="Diagnosis.cpu.thermal.AtLimit.Advice" xml:space="preserve">
+    <value>Check that the air intakes and outlets are clear and that the fans turn. Run the analysis again with less load to compare.</value>
+  </data>
+  <data name="Diagnosis.cpu.thermal.AtLimitIdle" xml:space="preserve">
+    <value>The processor stayed at its own temperature limit even with little use. That is not expected and suggests that heat is not being removed well.</value>
+  </data>
+  <data name="Diagnosis.cpu.thermal.AtLimitIdle.Advice" xml:space="preserve">
+    <value>Check that the fans turn and that the airflow is clear. If it continues, have the cooling inspected.</value>
+  </data>
+  <data name="Diagnosis.cpu.limit.Title" xml:space="preserve">
+    <value>Processor performance limit</value>
+  </data>
+  <data name="Diagnosis.cpu.limit.Limits" xml:space="preserve">
+    <value>Windows reports that there is a limit, but not why. Power plan, battery, the power budget of the board and temperature give the same signal.</value>
+  </data>
+  <data name="Diagnosis.cpu.limit.Normal" xml:space="preserve">
+    <value>The platform is not holding the processor back.</value>
+  </data>
+  <data name="Diagnosis.cpu.limit.Limited" xml:space="preserve">
+    <value>The platform kept the processor below its nominal performance during the analysis.</value>
+  </data>
+  <data name="Diagnosis.cpu.limit.Limited.Advice" xml:space="preserve">
+    <value>See whether the computer is on battery or in a power saving plan. On laptops, also check that the charger is the one the manufacturer indicates.</value>
+  </data>
+  <data name="Diagnosis.cpu.limit.LimitedBefore" xml:space="preserve">
+    <value>Windows recorded several times that the firmware limited the processor. It did not happen during this analysis.</value>
+  </data>
+  <data name="Diagnosis.cpu.limit.LimitedBefore.Advice" xml:space="preserve">
+    <value>If you notice slowness, run the detailed analysis during the use in which it appears.</value>
+  </data>
+  <data name="Diagnosis.gpu.identity.Title" xml:space="preserve">
+    <value>Graphics card identification</value>
+  </data>
+  <data name="Diagnosis.gpu.identity.Limits" xml:space="preserve">
+    <value>Windows does not reliably report whether a card is integrated or dedicated, so WinCore does not say it.</value>
+  </data>
+  <data name="Diagnosis.gpu.identity.Normal" xml:space="preserve">
+    <value>The graphics card was identified.</value>
+  </data>
+  <data name="Diagnosis.gpu.identity.Unknown" xml:space="preserve">
+    <value>Windows did not report enough data to identify this component.</value>
+  </data>
+  <data name="Diagnosis.gpu.thermal.Title" xml:space="preserve">
+    <value>Graphics card temperature</value>
+  </data>
+  <data name="Diagnosis.gpu.thermal.Limits" xml:space="preserve">
+    <value>Only NVIDIA cards report the reason for a slowdown. For the others, the check depends on the card reporting its temperature and limit.</value>
+  </data>
+  <data name="Diagnosis.gpu.thermal.Normal" xml:space="preserve">
+    <value>The graphics card did not slow down because of temperature during the analysis.</value>
+  </data>
+  <data name="Diagnosis.gpu.thermal.NoLimit" xml:space="preserve">
+    <value>The temperature was read, but the card did not report its limit nor the reason for slowdowns. There is no way to say whether it is high.</value>
+  </data>
+  <data name="Diagnosis.gpu.thermal.LimitedBriefly" xml:space="preserve">
+    <value>The driver slowed the card down because of temperature for a moment. Short slowdowns under load are normal protection.</value>
+  </data>
+  <data name="Diagnosis.gpu.thermal.LimitedBriefly.Advice" xml:space="preserve">
+    <value>If performance drops in games, run the detailed analysis with the game open.</value>
+  </data>
+  <data name="Diagnosis.gpu.thermal.Limited" xml:space="preserve">
+    <value>The driver reported that it is continuously slowing the card down because of temperature. Performance in games and video drops meanwhile.</value>
+  </data>
+  <data name="Diagnosis.gpu.thermal.Limited.Advice" xml:space="preserve">
+    <value>Check that the card fans turn and that air flows through the case. Compare the analysis with the side panel open or with less load.</value>
+  </data>
+  <data name="Diagnosis.gpu.thermal.AtLimitBriefly" xml:space="preserve">
+    <value>The graphics card touched the temperature limit it reports for a moment.</value>
+  </data>
+  <data name="Diagnosis.gpu.thermal.AtLimitBriefly.Advice" xml:space="preserve">
+    <value>Run the detailed analysis during the use in which you notice the problem.</value>
+  </data>
+  <data name="Diagnosis.gpu.thermal.AtLimit" xml:space="preserve">
+    <value>The graphics card stayed at the temperature limit it reports.</value>
+  </data>
+  <data name="Diagnosis.gpu.thermal.AtLimit.Advice" xml:space="preserve">
+    <value>Check that the card fans turn and that air flows through the case.</value>
+  </data>
+  <data name="Diagnosis.gpu.slowdown.Title" xml:space="preserve">
+    <value>Slowdown requested by the graphics hardware</value>
+  </data>
+  <data name="Diagnosis.gpu.slowdown.Limits" xml:space="preserve">
+    <value>The signal can come from the power delivery of the card or from another of its protections. It does not prove a faulty power supply.</value>
+  </data>
+  <data name="Diagnosis.gpu.slowdown.Normal" xml:space="preserve">
+    <value>The card hardware did not request a slowdown.</value>
+  </data>
+  <data name="Diagnosis.gpu.slowdown.Briefly" xml:space="preserve">
+    <value>The card hardware requested a slowdown for a moment, without pointing to temperature.</value>
+  </data>
+  <data name="Diagnosis.gpu.slowdown.Briefly.Advice" xml:space="preserve">
+    <value>Repeat with the detailed analysis during the use in which you notice the problem.</value>
+  </data>
+  <data name="Diagnosis.gpu.slowdown.Held" xml:space="preserve">
+    <value>The card hardware kept the speed reduced, without pointing to temperature. The power delivery of the card is one possible origin.</value>
+  </data>
+  <data name="Diagnosis.gpu.slowdown.Held.Advice" xml:space="preserve">
+    <value>With the computer off, check that the card power cables are firmly connected. If it continues, ask for a technical inspection.</value>
+  </data>
+  <data name="Diagnosis.gpu.memory.Title" xml:space="preserve">
+    <value>Video memory</value>
+  </data>
+  <data name="Diagnosis.gpu.memory.Limits" xml:space="preserve">
+    <value>Games usually reserve all the video memory they find. High usage alone does not mean a shortage.</value>
+  </data>
+  <data name="Diagnosis.gpu.memory.Normal" xml:space="preserve">
+    <value>There is free video memory.</value>
+  </data>
+  <data name="Diagnosis.gpu.memory.Full" xml:space="preserve">
+    <value>Video memory stayed almost full, without relevant use of system memory. That is common in games.</value>
+  </data>
+  <data name="Diagnosis.gpu.memory.Pressure" xml:space="preserve">
+    <value>Video memory stayed almost full and the card also used system memory, which is slower. Stutters may happen.</value>
+  </data>
+  <data name="Diagnosis.gpu.memory.Pressure.Advice" xml:space="preserve">
+    <value>If there are stutters, lower the texture quality or the resolution of the game and close other programs that use video.</value>
+  </data>
+  <data name="Diagnosis.gpu.driver.Title" xml:space="preserve">
+    <value>Graphics driver recoveries</value>
+  </data>
+  <data name="Diagnosis.gpu.driver.Limits" xml:space="preserve">
+    <value>Windows restarts the driver when it stops responding. The driver, a game, overclocking, power and the card can cause it; the record does not say which.</value>
+  </data>
+  <data name="Diagnosis.gpu.driver.Normal" xml:space="preserve">
+    <value>There are no graphics driver recoveries recorded in the last 30 days.</value>
+  </data>
+  <data name="Diagnosis.gpu.driver.Old" xml:space="preserve">
+    <value>The graphics driver recovered in the period, but not in the last 7 days.</value>
+  </data>
+  <data name="Diagnosis.gpu.driver.Recent" xml:space="preserve">
+    <value>The graphics driver stopped responding and recovered recently. An isolated case does not mean a faulty card.</value>
+  </data>
+  <data name="Diagnosis.gpu.driver.Recent.Advice" xml:space="preserve">
+    <value>Watch whether it happens again and in which program.</value>
+  </data>
+  <data name="Diagnosis.gpu.driver.Recurring" xml:space="preserve">
+    <value>The graphics driver stopped responding and recovered on different days. That freezes or blanks the screen for moments.</value>
+  </data>
+  <data name="Diagnosis.gpu.driver.Recurring.Advice" xml:space="preserve">
+    <value>Check the manufacturer website for a newer driver. If you overclock, go back to the factory values and watch.</value>
+  </data>
+  <data name="Diagnosis.ram.identity.Title" xml:space="preserve">
+    <value>Memory configuration</value>
+  </data>
+  <data name="Diagnosis.ram.identity.Limits" xml:space="preserve">
+    <value>The data comes from the firmware. Different modules or speeds are not a problem by themselves.</value>
+  </data>
+  <data name="Diagnosis.ram.identity.Normal" xml:space="preserve">
+    <value>The installed memory was identified.</value>
+  </data>
+  <data name="Diagnosis.ram.identity.Unknown" xml:space="preserve">
+    <value>Windows did not report enough data to identify this component.</value>
+  </data>
+  <data name="Diagnosis.ram.pressure.Title" xml:space="preserve">
+    <value>Memory pressure</value>
+  </data>
+  <data name="Diagnosis.ram.pressure.Limits" xml:space="preserve">
+    <value>Heavily used memory is not a physical fault. The check only speaks about the programs open during the analysis.</value>
+  </data>
+  <data name="Diagnosis.ram.pressure.Normal" xml:space="preserve">
+    <value>There is enough memory for the open programs.</value>
+  </data>
+  <data name="Diagnosis.ram.pressure.Now" xml:space="preserve">
+    <value>Memory is almost fully used right now. That does not mean a fault.</value>
+  </data>
+  <data name="Diagnosis.ram.pressure.Now.Advice" xml:space="preserve">
+    <value>Run the detailed analysis to see whether the condition persists.</value>
+  </data>
+  <data name="Diagnosis.ram.pressure.Pressure" xml:space="preserve">
+    <value>Memory stayed almost fully used during the analysis. Opening more programs may slow the computer down.</value>
+  </data>
+  <data name="Diagnosis.ram.pressure.Pressure.Advice" xml:space="preserve">
+    <value>See in the Process Monitor which programs use the most memory and close those you do not need.</value>
+  </data>
+  <data name="Diagnosis.ram.pressure.Paging" xml:space="preserve">
+    <value>Memory was not enough for the open programs: Windows had to read data back from the disk often. That causes slowness and does not mean a fault.</value>
+  </data>
+  <data name="Diagnosis.ram.pressure.Paging.Advice" xml:space="preserve">
+    <value>Close the programs that use the most memory. If this load is usual for you, more memory may help.</value>
+  </data>
+  <data name="Diagnosis.ram.test.Title" xml:space="preserve">
+    <value>Windows Memory Diagnostic</value>
+  </data>
+  <data name="Diagnosis.ram.test.Limits" xml:space="preserve">
+    <value>WinCore only reads results from the last 90 days. It does not start the test or restart the computer.</value>
+  </data>
+  <data name="Diagnosis.ram.test.Normal" xml:space="preserve">
+    <value>The last Windows memory test found no errors.</value>
+  </data>
+  <data name="Diagnosis.ram.test.NoTest" xml:space="preserve">
+    <value>No Windows memory test is recorded. Without one, a physical fault can be neither ruled out nor stated.</value>
+  </data>
+  <data name="Diagnosis.ram.test.Incomplete" xml:space="preserve">
+    <value>The Windows memory test was started but did not finish.</value>
+  </data>
+  <data name="Diagnosis.ram.test.Incomplete.Advice" xml:space="preserve">
+    <value>If the computer crashes, repeat the test when you can leave it busy.</value>
+  </data>
+  <data name="Diagnosis.ram.test.Mixed" xml:space="preserve">
+    <value>One memory test found errors and a later one did not. Intermittent memory faults behave like that.</value>
+  </data>
+  <data name="Diagnosis.ram.test.Mixed.Advice" xml:space="preserve">
+    <value>If you did not replace or reseat modules between the tests, repeat the test with the extended option.</value>
+  </data>
+  <data name="Diagnosis.ram.test.Errors" xml:space="preserve">
+    <value>The last Windows memory test found hardware errors. Data may be corrupted and the computer may crash.</value>
+  </data>
+  <data name="Diagnosis.ram.test.Errors.Advice" xml:space="preserve">
+    <value>Back up your important files. If the memory uses an accelerated profile, go back to the default and repeat the test. If the errors continue, a technician can test one module at a time.</value>
+  </data>
+  <data name="Diagnosis.ram.errors.Title" xml:space="preserve">
+    <value>Recorded memory errors</value>
+  </data>
+  <data name="Diagnosis.ram.errors.Limits" xml:space="preserve">
+    <value>Windows only records these errors when the platform reports them. On many home computers they never appear.</value>
+  </data>
+  <data name="Diagnosis.ram.errors.Normal" xml:space="preserve">
+    <value>The hardware recorded no memory errors in the last 30 days.</value>
+  </data>
+  <data name="Diagnosis.ram.errors.Old" xml:space="preserve">
+    <value>There is a memory error recorded in the period, but not in the last 7 days.</value>
+  </data>
+  <data name="Diagnosis.ram.errors.Recent" xml:space="preserve">
+    <value>The hardware corrected a memory error recently. An isolated case does not mean a fault.</value>
+  </data>
+  <data name="Diagnosis.ram.errors.Recent.Advice" xml:space="preserve">
+    <value>Watch whether it happens again.</value>
+  </data>
+  <data name="Diagnosis.ram.errors.Recurring" xml:space="preserve">
+    <value>The hardware corrected memory errors on different days. The repetition suggests a problem in the memory or in its connection to the motherboard.</value>
+  </data>
+  <data name="Diagnosis.ram.errors.Recurring.Advice" xml:space="preserve">
+    <value>Back up your important files and run the Windows Memory Diagnostic when you can restart.</value>
+  </data>
+  <data name="Diagnosis.ram.errors.Fatal" xml:space="preserve">
+    <value>The hardware recorded a memory error that could not be corrected. This kind of error can crash the computer.</value>
+  </data>
+  <data name="Diagnosis.ram.errors.Fatal.Advice" xml:space="preserve">
+    <value>Back up your important files and run the Windows Memory Diagnostic when you can restart.</value>
+  </data>
+  <data name="Diagnosis.disk.status.Title" xml:space="preserve">
+    <value>Status reported by the drive</value>
+  </data>
+  <data name="Diagnosis.disk.status.Limits" xml:space="preserve">
+    <value>A drive can fail without warning. A normal result does not replace a backup.</value>
+  </data>
+  <data name="Diagnosis.disk.status.Normal" xml:space="preserve">
+    <value>Neither the drive nor Windows reports a failure.</value>
+  </data>
+  <data name="Diagnosis.disk.status.Warning" xml:space="preserve">
+    <value>Windows marks this drive with a warning. The drive gave no detail of a failure.</value>
+  </data>
+  <data name="Diagnosis.disk.status.Warning.Advice" xml:space="preserve">
+    <value>Back up your important files and see the details in Disk Health.</value>
+  </data>
+  <data name="Diagnosis.disk.status.Failing" xml:space="preserve">
+    <value>The drive itself or Windows reports that it is failing or close to failing. The data is at risk.</value>
+  </data>
+  <data name="Diagnosis.disk.status.Failing.Advice" xml:space="preserve">
+    <value>Back up your important files now, before any other check. Then plan to replace the drive.</value>
+  </data>
+  <data name="Diagnosis.disk.status.ReadOnly" xml:space="preserve">
+    <value>The SSD reports that it entered read-only mode to protect the data. It no longer accepts writes.</value>
+  </data>
+  <data name="Diagnosis.disk.status.ReadOnly.Advice" xml:space="preserve">
+    <value>Back up your important files now, before any other check. Then plan to replace the drive.</value>
+  </data>
+  <data name="Diagnosis.disk.integrity.Title" xml:space="preserve">
+    <value>Data integrity on the drive</value>
+  </data>
+  <data name="Diagnosis.disk.integrity.Limits" xml:space="preserve">
+    <value>The counters add up the whole life of the drive. They do not say when the damage happened. In SATA SSDs these attributes change with the manufacturer and are not interpreted.</value>
+  </data>
+  <data name="Diagnosis.disk.integrity.Normal" xml:space="preserve">
+    <value>The drive reports no damaged sectors or integrity errors.</value>
+  </data>
+  <data name="Diagnosis.disk.integrity.Defects" xml:space="preserve">
+    <value>The drive reports damaged sectors or integrity errors. A stable number may be old; a growing one means the drive is getting worse.</value>
+  </data>
+  <data name="Diagnosis.disk.integrity.Defects.Advice" xml:space="preserve">
+    <value>Back up your important files and compare the number in a few days.</value>
+  </data>
+  <data name="Diagnosis.disk.wear.Title" xml:space="preserve">
+    <value>SSD wear</value>
+  </data>
+  <data name="Diagnosis.disk.wear.Limits" xml:space="preserve">
+    <value>The value is what the SSD reports. It refers to the write endurance rated by the manufacturer, not to a failure date.</value>
+  </data>
+  <data name="Diagnosis.disk.wear.Normal" xml:space="preserve">
+    <value>The reported wear is within what the manufacturer planned.</value>
+  </data>
+  <data name="Diagnosis.disk.wear.Spent" xml:space="preserve">
+    <value>The SSD reports that it reached the writes rated by the manufacturer or that its spare is below the minimum. It may keep working, at more risk.</value>
+  </data>
+  <data name="Diagnosis.disk.wear.Spent.Advice" xml:space="preserve">
+    <value>Keep your backup up to date and plan the replacement.</value>
+  </data>
+  <data name="Diagnosis.disk.thermal.Title" xml:space="preserve">
+    <value>Drive temperature</value>
+  </data>
+  <data name="Diagnosis.disk.thermal.Limits" xml:space="preserve">
+    <value>Drive temperature is read every 45 seconds, so short peaks may not show.</value>
+  </data>
+  <data name="Diagnosis.disk.thermal.Normal" xml:space="preserve">
+    <value>The drive is below its temperature limit and gave no heat warning.</value>
+  </data>
+  <data name="Diagnosis.disk.thermal.NoLimit" xml:space="preserve">
+    <value>The temperature was read, but the drive did not report its limit. There is no way to say whether it is high.</value>
+  </data>
+  <data name="Diagnosis.disk.thermal.AtLimitBriefly" xml:space="preserve">
+    <value>The drive reached the temperature limit it reports in one reading.</value>
+  </data>
+  <data name="Diagnosis.disk.thermal.AtLimitBriefly.Advice" xml:space="preserve">
+    <value>Run the detailed analysis during a large copy or the use in which you notice slowness.</value>
+  </data>
+  <data name="Diagnosis.disk.thermal.AtLimit" xml:space="preserve">
+    <value>The drive stayed at the temperature limit it reports. SSDs slow down in that condition.</value>
+  </data>
+  <data name="Diagnosis.disk.thermal.AtLimit.Advice" xml:space="preserve">
+    <value>Check the airflow near the drive and that its heatsink, if any, is well seated.</value>
+  </data>
+  <data name="Diagnosis.disk.events.Title" xml:space="preserve">
+    <value>Recorded storage errors</value>
+  </data>
+  <data name="Diagnosis.disk.events.Limits" xml:space="preserve">
+    <value>Windows renumbers the drives at each start. Errors from before the last start are not assigned to a drive. Cables, USB ports and removal without ejecting leave the same records.</value>
+  </data>
+  <data name="Diagnosis.disk.events.Normal" xml:space="preserve">
+    <value>There are no storage errors recorded in the last 30 days.</value>
+  </data>
+  <data name="Diagnosis.disk.events.Old" xml:space="preserve">
+    <value>There are storage errors in the period, but not in the last 7 days.</value>
+  </data>
+  <data name="Diagnosis.disk.events.Recent" xml:space="preserve">
+    <value>Windows recorded a storage error recently. An isolated case is common when an external drive is removed.</value>
+  </data>
+  <data name="Diagnosis.disk.events.Recent.Advice" xml:space="preserve">
+    <value>Watch whether it happens again without a drive being removed.</value>
+  </data>
+  <data name="Diagnosis.disk.events.Recurring" xml:space="preserve">
+    <value>Windows recorded storage errors on different days. A cable, port, controller or drive can cause it.</value>
+  </data>
+  <data name="Diagnosis.disk.events.Recurring.Advice" xml:space="preserve">
+    <value>Keep your backup up to date. For external drives, change the cable and the port and watch.</value>
+  </data>
+  <data name="Diagnosis.disk.events.BadBlocks" xml:space="preserve">
+    <value>Windows found a block that could not be read. The file at that point may be lost.</value>
+  </data>
+  <data name="Diagnosis.disk.events.BadBlocks.Advice" xml:space="preserve">
+    <value>Back up your important files and see the counters in Disk Health.</value>
+  </data>
+  <data name="Diagnosis.disk.events.Predicted" xml:space="preserve">
+    <value>A drive told Windows that it predicts a failure. Its data is at risk.</value>
+  </data>
+  <data name="Diagnosis.disk.events.Predicted.Advice" xml:space="preserve">
+    <value>Back up the important files of all drives and see in Disk Health which one has the warning.</value>
+  </data>
+  <data name="Diagnosis.volume.space.Title" xml:space="preserve">
+    <value>Free space</value>
+  </data>
+  <data name="Diagnosis.volume.space.Limits" xml:space="preserve">
+    <value>Little space is not a fault of the drive.</value>
+  </data>
+  <data name="Diagnosis.volume.space.Normal" xml:space="preserve">
+    <value>There is enough free space in this volume.</value>
+  </data>
+  <data name="Diagnosis.volume.space.LowSystem" xml:space="preserve">
+    <value>There are less than 20 GB free in the Windows volume. Large Windows updates may fail and the page file may be unable to grow.</value>
+  </data>
+  <data name="Diagnosis.volume.space.LowSystem.Advice" xml:space="preserve">
+    <value>See in Advanced Space Analysis what takes the most space and move or remove what you do not need.</value>
+  </data>
+  <data name="Diagnosis.volume.space.Low" xml:space="preserve">
+    <value>Less than 10% and less than 20 GB are free in this volume.</value>
+  </data>
+  <data name="Diagnosis.volume.space.Low.Advice" xml:space="preserve">
+    <value>See in Advanced Space Analysis what takes the most space and move or remove what you do not need.</value>
+  </data>
+  <data name="Diagnosis.volume.state.Title" xml:space="preserve">
+    <value>File system state</value>
+  </data>
+  <data name="Diagnosis.volume.state.Limits" xml:space="preserve">
+    <value>This is the state Windows already recorded. WinCore does not scan or repair the volume.</value>
+  </data>
+  <data name="Diagnosis.volume.state.Normal" xml:space="preserve">
+    <value>Windows records no file system problems in this volume.</value>
+  </data>
+  <data name="Diagnosis.volume.state.Scan" xml:space="preserve">
+    <value>Windows asks for a scan of this volume. That does not confirm an error yet.</value>
+  </data>
+  <data name="Diagnosis.volume.state.Scan.Advice" xml:space="preserve">
+    <value>Open the volume properties in File Explorer, Tools tab, and use error checking.</value>
+  </data>
+  <data name="Diagnosis.volume.state.Warning" xml:space="preserve">
+    <value>Windows marks this volume with a warning, without giving the reason.</value>
+  </data>
+  <data name="Diagnosis.volume.state.Warning.Advice" xml:space="preserve">
+    <value>Back up your important files and use error checking in the volume properties.</value>
+  </data>
+  <data name="Diagnosis.volume.state.Repair" xml:space="preserve">
+    <value>Windows recorded file system errors and asks for a repair. It is a problem in how the files are organized, not necessarily in the drive.</value>
+  </data>
+  <data name="Diagnosis.volume.state.Repair.Advice" xml:space="preserve">
+    <value>Back up your important files before repairing. Also see the status reported by the drive.</value>
+  </data>
+  <data name="Diagnosis.volume.events.Title" xml:space="preserve">
+    <value>Recorded file system errors</value>
+  </data>
+  <data name="Diagnosis.volume.events.Limits" xml:space="preserve">
+    <value>A sudden shutdown, the drive and memory can corrupt files. The record does not say which was the cause.</value>
+  </data>
+  <data name="Diagnosis.volume.events.Normal" xml:space="preserve">
+    <value>There is no file system corruption recorded in the last 30 days.</value>
+  </data>
+  <data name="Diagnosis.volume.events.Old" xml:space="preserve">
+    <value>There is corruption recorded in the period, but not in the last 7 days.</value>
+  </data>
+  <data name="Diagnosis.volume.events.Recent" xml:space="preserve">
+    <value>Windows found file system corruption recently.</value>
+  </data>
+  <data name="Diagnosis.volume.events.Recent.Advice" xml:space="preserve">
+    <value>Back up your important files and use error checking in the volume properties.</value>
+  </data>
+  <data name="Diagnosis.volume.events.Recurring" xml:space="preserve">
+    <value>Windows found file system corruption on different days. The repetition suggests a cause that is still present.</value>
+  </data>
+  <data name="Diagnosis.volume.events.Recurring.Advice" xml:space="preserve">
+    <value>Back up your important files and also see the drive and memory results.</value>
+  </data>
+  <data name="Diagnosis.board.identity.Title" xml:space="preserve">
+    <value>Motherboard and firmware</value>
+  </data>
+  <data name="Diagnosis.board.identity.Limits" xml:space="preserve">
+    <value>The firmware date does not show whether it is outdated. WinCore does not recommend updating the BIOS.</value>
+  </data>
+  <data name="Diagnosis.board.identity.Normal" xml:space="preserve">
+    <value>The motherboard and the firmware were identified.</value>
+  </data>
+  <data name="Diagnosis.board.identity.Unknown" xml:space="preserve">
+    <value>Windows did not report enough data to identify this component.</value>
+  </data>
+  <data name="Diagnosis.cooling.fans.Title" xml:space="preserve">
+    <value>Fans</value>
+  </data>
+  <data name="Diagnosis.cooling.fans.Limits" xml:space="preserve">
+    <value>Only the fans of NVIDIA cards are read. A stopped fan on a cool card is normal in many models.</value>
+  </data>
+  <data name="Diagnosis.cooling.fans.Normal" xml:space="preserve">
+    <value>The graphics card reports the speed of its fans.</value>
+  </data>
+  <data name="Diagnosis.system.fatal.Title" xml:space="preserve">
+    <value>Serious hardware errors</value>
+  </data>
+  <data name="Diagnosis.system.fatal.Limits" xml:space="preserve">
+    <value>The record says which component reported the error, not which caused it. Processor, motherboard, memory, power and overclocking may be involved.</value>
+  </data>
+  <data name="Diagnosis.system.fatal.Normal" xml:space="preserve">
+    <value>The hardware recorded no serious errors in the last 30 days.</value>
+  </data>
+  <data name="Diagnosis.system.fatal.Old" xml:space="preserve">
+    <value>The hardware recorded a serious error in the period, but not in the last 7 days.</value>
+  </data>
+  <data name="Diagnosis.system.fatal.Old.Advice" xml:space="preserve">
+    <value>Watch for new crashes or restarts.</value>
+  </data>
+  <data name="Diagnosis.system.fatal.Recent" xml:space="preserve">
+    <value>The hardware recorded a serious error recently. This kind of error usually freezes or restarts the computer.</value>
+  </data>
+  <data name="Diagnosis.system.fatal.Recent.Advice" xml:space="preserve">
+    <value>If you overclock or use an accelerated memory profile, go back to the factory values and watch.</value>
+  </data>
+  <data name="Diagnosis.system.fatal.Recurring" xml:space="preserve">
+    <value>The hardware recorded serious errors on different days. There is a problem in the hardware or in its settings; the component responsible was not identified.</value>
+  </data>
+  <data name="Diagnosis.system.fatal.Recurring.Advice" xml:space="preserve">
+    <value>Back up your important files. Go back to the factory values if you overclock. If it continues, ask for a technical inspection.</value>
+  </data>
+  <data name="Diagnosis.system.corrected.Title" xml:space="preserve">
+    <value>Corrected hardware errors</value>
+  </data>
+  <data name="Diagnosis.system.corrected.Limits" xml:space="preserve">
+    <value>The record says which component reported the error, not which caused it. Processor, motherboard, memory, power and overclocking may be involved.</value>
+  </data>
+  <data name="Diagnosis.system.corrected.Normal" xml:space="preserve">
+    <value>There are no corrected errors recorded in the last 30 days.</value>
+  </data>
+  <data name="Diagnosis.system.corrected.Old" xml:space="preserve">
+    <value>There are corrected errors in the period, but not in the last 7 days.</value>
+  </data>
+  <data name="Diagnosis.system.corrected.Recent" xml:space="preserve">
+    <value>The hardware corrected an error by itself. An isolated case needs no action.</value>
+  </data>
+  <data name="Diagnosis.system.corrected.Recurring" xml:space="preserve">
+    <value>The hardware corrects errors often. No data was lost, but the repetition is worth watching.</value>
+  </data>
+  <data name="Diagnosis.system.corrected.Recurring.Advice" xml:space="preserve">
+    <value>If there are crashes or you overclock, go back to the factory values and watch. Without symptoms, just keep an eye on it.</value>
+  </data>
+  <data name="Diagnosis.system.shutdown.Title" xml:space="preserve">
+    <value>Unexpected shutdowns</value>
+  </data>
+  <data name="Diagnosis.system.shutdown.Limits" xml:space="preserve">
+    <value>A power cut, a held power button, a freeze and a Windows error leave the same record. It does not prove a faulty power supply.</value>
+  </data>
+  <data name="Diagnosis.system.shutdown.Normal" xml:space="preserve">
+    <value>There are no unexpected shutdowns recorded in the last 30 days.</value>
+  </data>
+  <data name="Diagnosis.system.shutdown.Old" xml:space="preserve">
+    <value>There was an unexpected shutdown in the period, but not in the last 7 days.</value>
+  </data>
+  <data name="Diagnosis.system.shutdown.Recent" xml:space="preserve">
+    <value>Windows stopped a few days ago without shutting down properly.</value>
+  </data>
+  <data name="Diagnosis.system.shutdown.Recent.Advice" xml:space="preserve">
+    <value>If it was neither a power cut nor the power button, watch whether it happens again.</value>
+  </data>
+  <data name="Diagnosis.system.shutdown.Recurring" xml:space="preserve">
+    <value>Windows stopped without shutting down properly on different days.</value>
+  </data>
+  <data name="Diagnosis.system.shutdown.Recurring.Advice" xml:space="preserve">
+    <value>If there are records with a stop code, there was a blue screen: see Windows Events in Maintenance. Without a code, check the outlet, power strip and power cable.</value>
+  </data>
+  <data name="Diagnosis.system.devices.Title" xml:space="preserve">
+    <value>Devices with a problem in Windows</value>
+  </data>
+  <data name="Diagnosis.system.devices.Limits" xml:space="preserve">
+    <value>For privacy, WinCore only shows the class of the device. The name is in Device Manager.</value>
+  </data>
+  <data name="Diagnosis.system.devices.Normal" xml:space="preserve">
+    <value>Windows reports no devices with a problem.</value>
+  </data>
+  <data name="Diagnosis.system.devices.NoDriver" xml:space="preserve">
+    <value>There is a device without an installed driver. It does not work until it gets one, but that is not a fault.</value>
+  </data>
+  <data name="Diagnosis.system.devices.NoDriver.Advice" xml:space="preserve">
+    <value>Open Device Manager to see which one it is and look for the driver on the website of the computer or motherboard manufacturer.</value>
+  </data>
+  <data name="Diagnosis.system.devices.NotWorking" xml:space="preserve">
+    <value>Windows could not get a device to work properly. The driver, the settings or the device itself may be the cause.</value>
+  </data>
+  <data name="Diagnosis.system.devices.NotWorking.Advice" xml:space="preserve">
+    <value>Open Device Manager and look up the code shown in the device properties.</value>
+  </data>
+  <data name="Diagnosis.system.devices.Reported" xml:space="preserve">
+    <value>The driver of a device reported that it failed, and Windows stopped it.</value>
+  </data>
+  <data name="Diagnosis.system.devices.Reported.Advice" xml:space="preserve">
+    <value>Unplug and plug the device again, if external, and restart. If it continues, test it on another computer or reinstall the driver.</value>
+  </data>
+  <data name="Diagnosis.alert.cpu-throttling.Title" xml:space="preserve">
+    <value>Processor limited by temperature</value>
+  </data>
+  <data name="Diagnosis.alert.cpu-throttling.Alert" xml:space="preserve">
+    <value>The processor stayed at its own temperature limit and, at the same moments, the platform reduced its performance. Together, the two signals point to thermal limiting.</value>
+  </data>
+  <data name="Diagnosis.alert.cpu-throttling.Alert.Advice" xml:space="preserve">
+    <value>Check the airflow and the fans. Run the analysis again with the same load to compare.</value>
+  </data>
+  <data name="Diagnosis.alert.gpu-cooling.Title" xml:space="preserve">
+    <value>Hot graphics card with stopped fans</value>
+  </data>
+  <data name="Diagnosis.alert.gpu-cooling.Alert" xml:space="preserve">
+    <value>The driver slowed the card down because of temperature and none of its fans turned during the analysis.</value>
+  </data>
+  <data name="Diagnosis.alert.gpu-cooling.Alert.Advice" xml:space="preserve">
+    <value>Look whether the card fans turn. Fan control programs can also keep them stopped. If the card is liquid cooled, the result may not apply.</value>
+  </data>
+  <data name="Diagnosis.alert.ram-faulty.Title" xml:space="preserve">
+    <value>Memory fault</value>
+  </data>
+  <data name="Diagnosis.alert.ram-faulty.Alert" xml:space="preserve">
+    <value>The Windows test found errors and the hardware also recorded memory errors. Two independent sources reach the same conclusion.</value>
+  </data>
+  <data name="Diagnosis.alert.ram-faulty.Alert.Advice" xml:space="preserve">
+    <value>Back up your important files and avoid critical tasks. A technician can test one module at a time to locate the fault.</value>
+  </data>
+  <data name="Diagnosis.alert.disk-failing.Title" xml:space="preserve">
+    <value>Drive with signs of failure</value>
+  </data>
+  <data name="Diagnosis.alert.disk-failing.Alert" xml:space="preserve">
+    <value>The drive reports damage and Windows recorded errors of this same drive since the last start. Together, the two signals raise the risk of data loss.</value>
+  </data>
+  <data name="Diagnosis.alert.disk-failing.Alert.Advice" xml:space="preserve">
+    <value>Back up your important files now, before any other check. Then plan to replace the drive.</value>
+  </data>
 </root>

@@ -8,6 +8,7 @@ internal sealed record ProcessGpuSample(DateTimeOffset At, IReadOnlyDictionary<i
     IReadOnlyDictionary<int, ProcessGpuMemory>? Memory = null)
 {
     internal IReadOnlyDictionary<string, ulong> AdapterDedicated { get; init; } = new Dictionary<string, ulong>();
+    internal IReadOnlyDictionary<string, ulong> AdapterShared { get; init; } = new Dictionary<string, ulong>();
     internal ReadingState EngineState { get; init; } = ReadingState.Available;
 }
 
@@ -49,6 +50,7 @@ internal sealed class WindowsGpuEngineSensors(IGraphicsAdapters graphics, IHardw
         var notices = new List<SensorNotice>();
         var dedicated = perProcess && adapters.Length != 0 ? ReadAdapterMemory(token) : [];
         var adapterMemory = new Dictionary<string, ulong>(StringComparer.Ordinal);
+        var adapterShared = new Dictionary<string, ulong>(StringComparer.Ordinal);
         foreach (var adapter in adapters)
         {
             token.ThrowIfCancellationRequested();
@@ -65,7 +67,10 @@ internal sealed class WindowsGpuEngineSensors(IGraphicsAdapters graphics, IHardw
                         LocalizationService.Source("Sensors.GpuUsageMissing")));
             }
             if (dedicated.TryGetValue(adapter.Luid, out var bytes))
-                adapterMemory[adapter.InventoryId] = bytes;
+            {
+                adapterMemory[adapter.InventoryId] = bytes.Dedicated;
+                if (bytes.Shared is { } shared) adapterShared[adapter.InventoryId] = shared;
+            }
             if (values.Count > 0) groups.Add(new(adapter.InventoryId, name, values));
         }
         var memory = perProcess ? ReadProcessMemory(token) : null;
@@ -73,17 +78,17 @@ internal sealed class WindowsGpuEngineSensors(IGraphicsAdapters graphics, IHardw
             counters.State == ReadingState.Available && loads?.Count == 0 ? ReadingState.NoReading : counters.State;
         return new(groups, notices)
         {
-            ProcessGpu = perProcess ? new(at, loads ?? [], memory) { EngineState = state, AdapterDedicated = adapterMemory } : null
+            ProcessGpu = perProcess ? new(at, loads ?? [], memory) { EngineState = state, AdapterDedicated = adapterMemory, AdapterShared = adapterShared } : null
         };
     }
 
-    private Dictionary<long, ulong> ReadAdapterMemory(CancellationToken token)
+    private Dictionary<long, (ulong Dedicated, ulong? Shared)> ReadAdapterMemory(CancellationToken token)
     {
         const string memoryClass = "Win32_PerfFormattedData_GPUPerformanceCounters_GPUAdapterMemory";
-        var counters = wmi.Read(HardwareWmi.Cim, memoryClass, "Name,DedicatedUsage", token);
+        var counters = wmi.Read(HardwareWmi.Cim, memoryClass, "Name,DedicatedUsage,SharedUsage", token);
         if (counters.Truncated || counters.State != ReadingState.Available) return [];
 
-        var memory = new Dictionary<long, ulong>();
+        var memory = new Dictionary<long, (ulong Dedicated, ulong? Shared)>();
         var ambiguous = new HashSet<long>();
         foreach (var row in counters.Rows)
         {
@@ -92,7 +97,7 @@ internal sealed class WindowsGpuEngineSensors(IGraphicsAdapters graphics, IHardw
                 !Hex(high, out var highBits) || !Hex(low, out var lowBits)) continue;
             var luid = unchecked((long)(((ulong)highBits << 32) | lowBits));
             // Multiple physical nodes under one LUID can report overlapping allocations.
-            if (physical != "0" || row.Number("DedicatedUsage") is not { } bytes || !memory.TryAdd(luid, bytes))
+            if (physical != "0" || row.Number("DedicatedUsage") is not { } bytes || !memory.TryAdd(luid, (bytes, row.Number("SharedUsage"))))
                 ambiguous.Add(luid);
         }
         foreach (var luid in ambiguous) memory.Remove(luid);

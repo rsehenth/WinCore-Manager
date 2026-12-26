@@ -1,4 +1,5 @@
 using WinCoreManager.Localization;
+using WinCoreManager.Services.HardwareDiagnosis;
 using System.Runtime.CompilerServices;
 
 namespace WinCoreManager.Services.Hardware;
@@ -8,6 +9,8 @@ public sealed record SensorGroup(string Id, string Name, IReadOnlyList<HardwareR
     public override string ToString() => Localization.PresentationText.Translate(Name, Localization.LocalizationService.Current.Culture);
     public string Condition { get; init; } = "Unknown";
     public string ConditionLabel { get; init; } = "";
+    /// <summary>Why the graphics driver holds the clock down now, as the NVML bit mask. Read only for a diagnosis.</summary>
+    internal ulong? ClockReasons { get; init; }
     public IReadOnlyList<HardwareReading> CpuCoreReadings { get; init; } = [];
     public IReadOnlyList<HardwareReading> TechnicalReadings { get; init; } = [];
     public bool HasTechnicalReadings => TechnicalReadings.Count > 0;
@@ -26,6 +29,7 @@ public sealed record SensorBatch(IReadOnlyList<SensorGroup> Groups, IReadOnlyLis
     internal TimedMemorySample? Memory { get; init; }
     internal ProcessGpuSample? ProcessGpu { get; init; }
     internal WindowsVolumeSample? WindowsVolume { get; init; }
+    internal SystemCounters? Counters { get; init; }
     public static SensorBatch Empty { get; } = new([], []);
 }
 public sealed record SensorSnapshot(DateTimeOffset UpdatedAt, IReadOnlyList<SensorGroup> Groups, IReadOnlyList<SensorNotice> Notices)
@@ -34,10 +38,11 @@ public sealed record SensorSnapshot(DateTimeOffset UpdatedAt, IReadOnlyList<Sens
     internal TimedMemorySample? Memory { get; init; }
     internal ProcessGpuSample? ProcessGpu { get; init; }
     internal WindowsVolumeSample? WindowsVolume { get; init; }
+    internal SystemCounters? Counters { get; init; }
 }
 
 [Flags]
-internal enum SensorDemand { Common = 1, Full = 2, Widget = 4, Processes = 8 }
+internal enum SensorDemand { Common = 1, Full = 2, Widget = 4, Processes = 8, Diagnosis = 16 }
 
 internal interface ISensorProvider : IDisposable
 {
@@ -127,6 +132,7 @@ internal sealed class SensorScheduler(ISensorProviderFactory factory, TimeProvid
                     Host = slots.Select(s => s.Batch.Host).FirstOrDefault(h => h is not null),
                     Memory = memory,
                     WindowsVolume = volume,
+                    Counters = slots.Select(s => s.Batch.Counters).FirstOrDefault(c => c is not null),
                     ProcessGpu = (consumers & SensorDemand.Processes) == 0 ? null :
                         slots.Select(s => s.Batch.ProcessGpu).FirstOrDefault(gpu => gpu is not null)
                 };
@@ -185,7 +191,7 @@ internal sealed class WindowsSensorFactory(IMemoryFacts memory, IGraphicsAdapter
 
     public IReadOnlyList<ISensorProvider> Create() =>
         [new WindowsPerformanceSensors(memory), CpuTemperature(advanced, Environment.IsPrivilegedProcess),
-            new NvidiaSensors(graphics), new WindowsGpuEngineSensors(graphics, new PdhGpuCounters(wmi)), _storage, new WindowsVolumeSensor()];
+            new NvidiaSensors(graphics), new WindowsGpuEngineSensors(graphics, new PdhGpuCounters(wmi)), _storage, new WindowsVolumeSensor(), new SystemCounterSensor()];
 
     // An elevated session reads the CPU through an already installed PawnIO driver, as rc.4 did; a standard session
     // needs the SensorHost service, which stays gated until its binaries carry a production signature.

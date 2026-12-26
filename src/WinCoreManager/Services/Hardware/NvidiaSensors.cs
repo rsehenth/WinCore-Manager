@@ -33,7 +33,8 @@ internal sealed unsafe class NvidiaSensors(IGraphicsAdapters graphics) : ISensor
         {
             token.ThrowIfCancellationRequested();
             var readings = ReadGpu(gpu, time, (demand & (SensorDemand.Full | SensorDemand.Processes)) != 0);
-            if (readings.Count > 0) groups.Add(new(gpu.Id, gpu.Name, readings));
+            if (readings.Count > 0)
+                groups.Add(new(gpu.Id, gpu.Name, readings) { ClockReasons = (demand & SensorDemand.Diagnosis) != 0 ? ClockReasons(gpu.Handle) : null });
             else notices.Add(new(gpu.Name, ReadingState.Unsupported, LocalizationService.Source("Message.TheDriverDidNotExposeCompatibleReadings")));
         }
         return new(groups, notices);
@@ -129,6 +130,10 @@ internal sealed unsafe class NvidiaSensors(IGraphicsAdapters graphics) : ISensor
     private int? Threshold(nint device, uint type) =>
         Export<Selector>("nvmlDeviceGetTemperatureThreshold") is { } read && read(device, type, out var value) == 0 &&
         value <= 150 ? (int)value : null;
+
+    private ulong? ClockReasons(nint device) =>
+        (Export<ReadULong>("nvmlDeviceGetCurrentClocksEventReasons") ?? Export<ReadULong>("nvmlDeviceGetCurrentClocksThrottleReasons")) is { } read &&
+        read(device, out var reasons) == 0 ? reasons : null;
 
     private List<HardwareReading> ReadGpu(Gpu gpu, DateTimeOffset time, bool full)
     {
@@ -247,6 +252,7 @@ internal sealed unsafe class NvidiaSensors(IGraphicsAdapters graphics) : ISensor
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)] private delegate int ReadPci(nint device, out NvmlPci value);
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)] private delegate int ReadName(nint device, byte* name, uint size);
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)] private delegate int ReadUInt(nint device, out uint value);
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)] private delegate int ReadULong(nint device, out ulong value);
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)] private delegate int Selector(nint device, uint selector, out uint value);
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)] private delegate int ReadFan(nint device, ref FanSpeed fan);
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)] private delegate int ReadUtilization(nint device, out Utilization value);

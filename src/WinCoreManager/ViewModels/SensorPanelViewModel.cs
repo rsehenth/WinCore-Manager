@@ -58,6 +58,7 @@ public sealed partial class SensorPanelViewModel : ViewModelBase
     private int _holds;
     private Action<SensorSnapshot>? _widgetSample;
     private Action<SensorSnapshot>? _processSample;
+    private Action<SensorSnapshot>? _diagnosisSample;
     private int _demand;
     private bool FullMonitoring => (!_pausedByUser && _active) || _holds > 0;
 
@@ -84,6 +85,19 @@ public sealed partial class SensorPanelViewModel : ViewModelBase
             if (_widgetSample != sample) return;
             _widgetSample = null;
             if (!_closed) ApplyState();
+        });
+    }
+
+    /// <summary>Every snapshot of the shared session for a hardware diagnosis, which also keeps the monitoring on meanwhile.</summary>
+    internal IDisposable SubscribeDiagnosis(Action<SensorSnapshot> sample)
+    {
+        if (_closed || _diagnosisSample is not null) throw new InvalidOperationException();
+        _diagnosisSample = sample;
+        var hold = HoldMonitoring();
+        return new Releaser(() =>
+        {
+            if (_diagnosisSample == sample) _diagnosisSample = null;
+            hold.Dispose();
         });
     }
 
@@ -155,6 +169,7 @@ public sealed partial class SensorPanelViewModel : ViewModelBase
         _closed = true;
         _processSample = null;
         _widgetSample = null;
+        _diagnosisSample = null;
         _monitor?.Cancel();
         return _running;
     }
@@ -177,7 +192,8 @@ public sealed partial class SensorPanelViewModel : ViewModelBase
         if (full && !wasFull) { _warmupSnapshots = 0; IsWarmingUp = true; }
         else if (!full) IsWarmingUp = false;
         Volatile.Write(ref _demand, (int)(SensorDemand.Common | (full ? SensorDemand.Full : 0) |
-            (widget ? SensorDemand.Widget : 0) | (processes ? SensorDemand.Processes : 0)));
+            (widget ? SensorDemand.Widget : 0) | (processes ? SensorDemand.Processes : 0) |
+            (_diagnosisSample is not null ? SensorDemand.Processes | SensorDemand.Diagnosis : 0)));
         if (!full)
         {
             if (!widget && !processes) _monitor?.Cancel();
@@ -214,6 +230,7 @@ public sealed partial class SensorPanelViewModel : ViewModelBase
                 if (token.IsCancellationRequested) break;
                 _widgetSample?.Invoke(snapshot.ProcessGpu is null ? snapshot : snapshot with { ProcessGpu = null });
                 _processSample?.Invoke(snapshot);
+                _diagnosisSample?.Invoke(snapshot);
                 if (!FullMonitoring) continue;
                 SnapshotAt = snapshot.UpdatedAt;
                 if (IsWarmingUp && ++_warmupSnapshots >= WarmupSnapshotLimit) IsWarmingUp = false;

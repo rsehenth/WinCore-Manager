@@ -29,7 +29,7 @@ internal sealed class PdhGpuCounters(IHardwareWmi wmi) : IHardwareWmi, IDisposab
             _sets[className] = set = className[ClassPrefix.Length..] switch
             {
                 "GPUEngine" => Set.Open("GPU Engine", ("UtilizationPercentage", "Utilization Percentage")),
-                "GPUAdapterMemory" => Set.Open("GPU Adapter Memory", ("DedicatedUsage", "Dedicated Usage")),
+                "GPUAdapterMemory" => Set.Open("GPU Adapter Memory", ("DedicatedUsage", "Dedicated Usage"), ("SharedUsage", "Shared Usage")),
                 "GPUProcessMemory" => Set.Open("GPU Process Memory", ("DedicatedUsage", "Dedicated Usage"), ("SharedUsage", "Shared Usage")),
                 _ => null,
             };

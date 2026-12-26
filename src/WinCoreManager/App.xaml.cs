@@ -11,6 +11,7 @@ using WinCoreManager.Services;
 using WinCoreManager.Services.GamingBoost;
 using WinCoreManager.Services.Benchmark;
 using WinCoreManager.Services.Hardware;
+using WinCoreManager.Services.HardwareDiagnosis;
 using WinCoreManager.Models.Network;
 using WinCoreManager.Services.Network;
 using WinCoreManager.Services.Network.Scanner;
@@ -509,6 +510,11 @@ public partial class App : Application
             return new SensorScheduler(sp.GetRequiredService<ISensorProviderFactory>(), TimeProvider.System,
                 TimeSpan.FromSeconds(2), () => TimeSpan.FromMilliseconds(advanced.Preference.PollInterval));
         });
+        // Nothing runs until someone asks for a diagnosis. The sensors are the ones of the open window, whose session has one reader.
+        services.AddSingleton(sp => new HardwareDiagnosisService(sp.GetRequiredService<ICpuProvider>(), sp.GetRequiredService<IGpuProvider>(),
+            sp.GetRequiredService<IRamProvider>(), sp.GetRequiredService<IBoardProvider>(), sp.GetRequiredService<DiskHealthService>(),
+            sp.GetRequiredService<IHardwareWmi>(), HardwareDiagnosisService.ReadEvents,
+            () => new SensorPanelDiagnosis(sp.GetRequiredService<MainViewModel>().Sensors, Current.Dispatcher)));
         services.AddSingleton(sp => new HardwareViewModel(
             sp.GetRequiredService<IHardwareInventory>(),
             sp.GetRequiredService<ISensorScheduler>(),
