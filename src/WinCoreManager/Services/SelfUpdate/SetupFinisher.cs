@@ -24,4 +24,19 @@ internal static class SetupFinisher
             return SetupFinish.OpenFromStart;
         }
     }
+
+    /// <summary>Applies the administrator option of the final page. Returns the notice to show when it stays off.</summary>
+    internal static string? EnableAdministratorStartup(SettingsService settings, bool available, bool canElevate, string? account)
+    {
+        // The elevated instance only accepts the same account: a standard user, or Administrator Protection, would get a prompt that changes nothing.
+        if (!canElevate || AdministratorProtection.IsEnabled()) return "Administrator.DifferentAccountNotice";
+        if (!available || account is null) return "Administrator.SetupNotSaved";
+        try { settings.EnableAdministratorStartup(account); }
+        catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException)
+        {
+            DiagnosticTrace.Operation("startup.setup-administrator", ex, "administrator preference was not saved");
+            return "Administrator.SetupNotSaved";
+        }
+        return null;
+    }
 }

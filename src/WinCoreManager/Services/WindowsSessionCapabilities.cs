@@ -60,6 +60,15 @@ internal static class WindowsSessionCapabilities
         { return false; }
     }
 
+    /// <summary>UAC elevates into this same account: it is already elevated, or it is an administrator with a filtered token.</summary>
+    internal static bool CanElevateThisAccount()
+    {
+        const int elevationType = 18, limitedToken = 3;
+        if (IsAdministrator) return true;
+        using var identity = WindowsIdentity.GetCurrent();
+        return GetTokenInformation(identity.AccessToken, elevationType, out var type, sizeof(int), out _) && type == limitedToken;
+    }
+
     internal static SafeAccessTokenHandle OpenDesktopToken(uint access)
     {
         var window = GetShellWindow();

@@ -106,20 +106,31 @@ public partial class App : Application
             return;
         }
 
-        if (e.Args is [SetupInstallation.FinishArgument])
+        if (e.Args is [SetupInstallation.FinishArgument or SetupInstallation.AdministratorArgument])
         {
+            var argument = e.Args[0];
+            var saving = argument == SetupInstallation.AdministratorArgument;
             var finish = SetupFinisher.Open(Environment.IsPrivilegedProcess, WindowsSessionCapabilities.IsDesktopAlwaysPrivileged,
-                static () => WindowsSessionCapabilities.LaunchStandardProcess(Environment.ProcessPath!, SetupInstallation.FinishArgument,
-                    AppContext.BaseDirectory).Dispose());
+                () =>
+                {
+                    using var child = WindowsSessionCapabilities.LaunchStandardProcess(Environment.ProcessPath!, argument, AppContext.BaseDirectory);
+                    // Setup opens the app only after the preference is on disk.
+                    if (saving) child.WaitForExit();
+                });
             if (finish != SetupFinish.OpenHere)
             {
                 // This process can belong to another administrator account: say it without reading or creating a profile.
                 if (finish == SetupFinish.OpenFromStart)
                 {
                     LocalizationService.Current.Apply(System.Globalization.CultureInfo.CurrentUICulture.Name);
-                    SingleInstanceNoticeDialog(LocalizationService.Current["Updater.Installed.OpenFromStart"]);
+                    SingleInstanceNoticeDialog(LocalizationService.Current[saving ? "Administrator.SetupNotSaved" : "Updater.Installed.OpenFromStart"]);
                 }
                 ShutdownApplication(finish == SetupFinish.HandedOver ? 0 : 1);
+                return;
+            }
+            if (saving)
+            {
+                ShutdownApplication(SaveAdministratorChoice() ? 0 : 1);
                 return;
             }
         }
@@ -222,7 +233,21 @@ public partial class App : Application
                 DiagnosticTrace.Operation("startup.administrator", ex, "preference kept after a different-account elevation");
             }
         }
-        SingleInstanceNoticeDialog(LocalizationService.Current["Administrator.ProtectionStartupNotice"]);
+        SingleInstanceNoticeDialog(LocalizationService.Current[AdministratorProtection.IsEnabled()
+            ? "Administrator.ProtectionStartupNotice" : "Administrator.DifferentAccountNotice"]);
+    }
+
+    /// <summary>Setup's administrator option, already running as the desktop user: saves the preference of this account and ends.</summary>
+    private static bool SaveAdministratorChoice()
+    {
+        // A running app would write its own copy of the settings over this change.
+        using var instance = WinCoreInstanceLease.TryAcquire(AppContext.BaseDirectory, transition: false);
+        var settings = new SettingsService();
+        LocalizationService.Current.Apply(settings.Settings.Language ?? System.Globalization.CultureInfo.CurrentUICulture.Name);
+        var problem = SetupFinisher.EnableAdministratorStartup(settings, settings.IsInstalled && instance is not null,
+            WindowsSessionCapabilities.CanElevateThisAccount(), AdministratorStartupPreference.CurrentAccountKey());
+        if (problem is not null) SingleInstanceNoticeDialog(LocalizationService.Current[problem]);
+        return problem is null;
     }
 
     private async Task StartInterfaceAsync(StartupEventArgs e, AdministratorHandoff? handoff, WinCoreInstanceLease? transition)
@@ -820,6 +845,12 @@ public partial class App : Application
             }
             else window.Activated += OfferOnReturn;
         }, DispatcherPriority.ApplicationIdle);
+
+        void OfferOnReturn(object? sender, EventArgs e)
+        {
+            ((Window)sender!).Activated -= OfferOnReturn;
+            OfferWelcomeBoard();
+        }
     }
 
     private async Task MaintainWinGetOnStartupAsync(SplashHost splash, CancellationToken token)
@@ -845,12 +876,6 @@ public partial class App : Application
         {
             _startupUpdateCancellation?.Cancel();
             _ = run.ContinueWith(fault => DiagnosticTrace.Operation("startup.winget", fault.Exception!, "maintenance observation ended"),
-
-        void OfferOnReturn(object? sender, EventArgs e)
-        {
-            ((Window)sender!).Activated -= OfferOnReturn;
-            OfferWelcomeBoard();
-        }
                 CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted, TaskScheduler.Default);
             System.Diagnostics.Trace.TraceInformation("WinGet startup maintenance wait ended after {0} ms", watch.ElapsedMilliseconds);
         }
@@ -963,6 +988,7 @@ public partial class App : Application
                 window.UpdateSessionPending = false;
                 if (updatedFrom is { } previous) selfUpdate.NotifyUpdatedFrom(previous);
                 StartOptionalSensorCheck();
+                OfferWelcomeBoard();
             }
         }, DispatcherPriority.ContextIdle);
     }
@@ -988,7 +1014,6 @@ public partial class App : Application
     private void AbandonUpdateSession()
     {
         var session = _updateSession;
-                OfferWelcomeBoard();
         _updateSession = null;
         session?.Dispose();
     }

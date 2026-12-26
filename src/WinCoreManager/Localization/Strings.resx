@@ -8292,7 +8292,7 @@ Deseja selecionar este item nesta revisão?</value></data>
   <data name="Administrator.PreferenceHint" xml:space="preserve"><value>Você pode desativar essa preferência em Configurações.</value></data>
   <data name="Administrator.PreferenceSaveFailed" xml:space="preserve"><value>Não foi possível salvar a preferência. O WinCore Manager continua em modo padrão.</value></data>
   <data name="Settings.AlwaysRunAsAdministrator" xml:space="preserve"><value>Sempre iniciar como administrador</value></data>
-  <data name="Settings.AlwaysRunAsAdministratorDescription" xml:space="preserve"><value>Solicitar privilégios administrativos automaticamente ao abrir o WinCore Manager.</value></data>
+  <data name="Settings.AlwaysRunAsAdministratorDescription" xml:space="preserve"><value>Solicitar privilégios administrativos automaticamente ao abrir o WinCore Manager. A inicialização com o Windows continua em modo padrão.</value></data>
   <data name="Message.Updater.InstalledRecovery" xml:space="preserve">
     <value>A instalação está em manutenção ou foi interrompida. Aguarde o instalador terminar. Se foi interrompido, execute de novo o instalador oficial.</value>
   </data>
@@ -8301,6 +8301,12 @@ Deseja selecionar este item nesta revisão?</value></data>
   </data>
   <data name="Updater.Installed.Confirm" xml:space="preserve">
     <value>O instalador da versão {0} foi verificado. O WinCore Manager será fechado para que o instalador possa atualizar os arquivos. Para reabrir o aplicativo ao terminar, mantenha marcada a opção “Abrir o WinCore Manager ao finalizar” na última tela.</value>
+  </data>
+  <data name="Administrator.DifferentAccountNotice" xml:space="preserve">
+    <value>Nesta conta do Windows, a elevação usa outra conta de administrador, e o WinCore Manager não pode transferir esta sessão para ela. A opção “Sempre iniciar como administrador” ficou desativada nesta conta. O aplicativo continua em modo padrão.</value>
+  </data>
+  <data name="Administrator.SetupNotSaved" xml:space="preserve">
+    <value>Não foi possível ativar “Sempre iniciar como administrador” nesta conta do Windows. Abra o WinCore Manager e ative a opção em Configurações.</value>
   </data>
   <data name="Administrator.ProtectionStartupNotice" xml:space="preserve">
     <value>A Proteção de Administrador do Windows está ativa. Com ela, a elevação usa uma conta administrativa separada, e o WinCore Manager não pode transferir esta sessão para essa conta. A opção “Sempre iniciar como administrador” foi desativada nesta conta para evitar pedidos de elevação sem efeito. O aplicativo continua em modo padrão.</value>
@@ -9712,13 +9718,13 @@ Reduz o tempo de espera dos submenus compatíveis. Não aumenta o desempenho do 
   <data name="Essentials.App.rustyrar" xml:space="preserve"><value>Gerenciador de arquivos compactados de código aberto, escrito em Rust. Abre e extrai ZIP, 7Z, RAR, TAR, GZ e ZST e cria os mesmos formatos, exceto RAR. Só para Windows de 64 bits (x64); o instalador ainda não tem assinatura de código.</value></data>
   <data name="Essentials.App.affine" xml:space="preserve"><value>Espaço de trabalho de código aberto que reúne documentos, quadros brancos e bancos de dados, com os dados salvos no computador. Sincronização na nuvem, colaboração e IA são serviços on-line opcionais e podem exigir conta ou plano pago.</value></data>
   <data name="Essentials.App.paperbat" xml:space="preserve"><value>Editor de PDF de código aberto que funciona sem internet, escrito em Rust. Lê, edita, une, divide, compacta, assina, protege e exporta PDFs. Só para Windows de 64 bits (x64); o instalador ainda não tem assinatura de código.</value></data>
+  <data name="Essentials.App.folio" xml:space="preserve"><value>Navegador baseado no Firefox para Windows 10 e 11 (64 bits), com barra lateral, espaços e bloqueador de anúncios integrado. Versão beta: o instalador não tem assinatura digital, e o Windows pode exibir um aviso do SmartScreen.</value></data>
   <data name="Essentials.App.madify" xml:space="preserve"><value>Navegador leve para Windows 10 e 11 (64 bits), escrito em Rust. Usa o WebView2 da Microsoft e oferece temas, DNS criptografado, bloqueio de anúncios e abas privadas. Não tem interface em português e o instalador ainda não tem assinatura de código.</value></data>
   <data name="Essentials.App.rscode" xml:space="preserve"><value>Editor de código aberto baseado no Visual Studio Code e reescrito em Rust. Aproveita configurações, atalhos e extensões do VS Code e busca extensões no Open VSX. Projeto independente, sem vínculo com a Microsoft.</value></data>
   <data name="UpdatesList.IgnoreVersion" xml:space="preserve"><value>Ignorar esta versão</value></data>
   <data name="UpdatesList.IgnoreVersionOf" xml:space="preserve"><value>Ignorar esta versão de {0}</value></data>
   <data name="UpdatesList.IgnoreVersionHelp" xml:space="preserve"><value>Oculta somente a versão oferecida agora. Qualquer outra versão volta a aparecer. Isso não confirma que o aplicativo está atualizado.</value></data>
   <data name="UpdatesList.VersionIgnored" xml:space="preserve"><value>A versão {0} de {1} foi ignorada. Para desfazer, abra Gerenciar ocultos.</value></data>
-  <data name="Essentials.App.folio" xml:space="preserve"><value>Navegador baseado no Firefox para Windows 10 e 11 (64 bits), com barra lateral, espaços e bloqueador de anúncios integrado. Versão beta: o instalador não tem assinatura digital, e o Windows pode exibir um aviso do SmartScreen.</value></data>
   <data name="UpdatesList.IgnoreUnknownVersion" xml:space="preserve"><value>O WinGet não informou uma versão confiável, então não há uma oferta específica para ignorar.</value></data>
   <data name="UpdatesList.ActionHeader" xml:space="preserve"><value>Ação</value></data>
   <data name="UpdatesList.ScopeHeader" xml:space="preserve"><value>O que está oculto</value></data>

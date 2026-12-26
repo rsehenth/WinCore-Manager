@@ -26,6 +26,9 @@ public sealed partial class AdministratorRestartTests : IDisposable
         Assert.False(Request([], false, Account));
         settings.AdministratorStartupAccounts.Add(Account);
         Assert.True(Request([], false, Account));
+        Assert.True(Request([SetupInstallation.FinishArgument], false, Account)); // opened from the final page of Setup
+        Assert.False(Request([SetupInstallation.FinishArgument], true, Account));
+        Assert.False(Request([SetupInstallation.AdministratorArgument], false, Account));
         Assert.False(Request([], true, Account));
         Assert.False(Request([], false, Other));
         Assert.False(Request([], false, null));
@@ -108,6 +111,45 @@ public sealed partial class AdministratorRestartTests : IDisposable
     }
 
     [Fact]
+    public void Setup_saves_the_choice_without_skipping_the_first_run_or_touching_other_preferences()
+    {
+        var application = Directory.CreateDirectory(Path.Combine(_root, "installed")).FullName;
+        File.WriteAllText(Path.Combine(application, SetupInstallation.Marker), "");
+        var file = Path.Combine(_root, "profile", "Installed", "settings.json");
+        SettingsService Open() => new(application, Path.Combine(_root, "profile"));
+        var probe = AdministratorProtection.Probe;
+        try
+        {
+            AdministratorProtection.Probe = () => false;
+            // Another account would answer the prompt, or the app is running: nothing is written.
+            Assert.Equal("Administrator.DifferentAccountNotice", SetupFinisher.EnableAdministratorStartup(Open(), true, false, Account));
+            Assert.Equal("Administrator.SetupNotSaved", SetupFinisher.EnableAdministratorStartup(Open(), false, true, Account));
+            AdministratorProtection.Probe = () => true;
+            Assert.Equal("Administrator.DifferentAccountNotice", SetupFinisher.EnableAdministratorStartup(Open(), true, true, Account));
+            Assert.False(File.Exists(file));
+            AdministratorProtection.Probe = () => false;
+
+            Assert.Null(SetupFinisher.EnableAdministratorStartup(Open(), true, true, Account));
+            var first = Open();
+            Assert.True(first.NeedsInitialLanguageSelection);
+            Assert.True(AdministratorStartupPreference.IsEnabled(first.Settings, Account));
+            Assert.True(first.TrySaveInitialLanguage(LocalizationService.Spanish));
+
+            first.Settings.Theme = "Light";
+            first.Settings.AdministratorStartupAccounts.Clear(); // turned off in Settings
+            first.Save();
+            Assert.Null(SetupFinisher.EnableAdministratorStartup(Open(), true, true, Account));
+            var saved = Open().Settings;
+            Assert.Equal(("Light", LocalizationService.Spanish, Account), (saved.Theme, saved.Language, Assert.Single(saved.AdministratorStartupAccounts)));
+
+            File.WriteAllText(file, "{ damaged");
+            Assert.Equal("Administrator.SetupNotSaved", SetupFinisher.EnableAdministratorStartup(Open(), true, true, Account));
+            Assert.Equal("{ damaged", File.ReadAllText(file));
+        }
+        finally { AdministratorProtection.Probe = probe; }
+    }
+
+    [Fact]
     public void Administrator_protection_turns_the_preference_off_once_and_never_back_on()
     {
         var account = AdministratorStartupPreference.CurrentAccountKey()!;
@@ -159,10 +201,10 @@ public sealed partial class StartupPresentationTests
 {
     [Theory]
     [InlineData("pt-BR", AppTheme.Dark, "Sempre iniciar como administrador",
-        "Solicitar privilégios administrativos automaticamente ao abrir o WinCore Manager.",
+        "Solicitar privilégios administrativos automaticamente ao abrir o WinCore Manager. A inicialização com o Windows continua em modo padrão.",
         "Sempre iniciar o WinCore Manager como administrador.")]
     [InlineData("en-US", AppTheme.Light, "Always run as administrator",
-        "Automatically request administrative privileges when opening WinCore Manager.",
+        "Automatically request administrative privileges when opening WinCore Manager. Starting with Windows stays in standard mode.",
         "Always start WinCore Manager as administrator.")]
     public Task Administrator_opt_in_is_localized_explicit_and_independent_of_windows_startup(
         string language, AppTheme theme, string label, string description, string rememberLabel) => WpfTestThread.Run(async () =>

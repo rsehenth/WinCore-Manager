@@ -31,7 +31,7 @@ public sealed class SettingsService : ISettingsService
     private readonly string _localSettingsPath;
     private readonly IOException? _portableLoadError;
     private readonly IOException? _localLoadError;
-    // The file holds only the portable marker: the first run still has to happen.
+    // The file holds only the portable marker or Setup's administrator choice: the first run still has to happen.
     private readonly bool _seedOnly;
     private bool _hasUserSettings;
     private bool _portableMarkerActive;
@@ -83,7 +83,7 @@ public sealed class SettingsService : ISettingsService
         try
         {
             // Cópias instaladas em diretórios diferentes podem compartilhar as preferências locais.
-            // Permita substituir apenas o marcador portátil, protegido pela instância dessa cópia.
+            // Permita substituir apenas o marcador portátil ou a escolha do instalador, protegidos pela instância dessa cópia.
             SaveAtomically(_portableMarkerActive ? _portableSettingsPath : _localSettingsPath, overwrite: _seedOnly);
             _hasUserSettings = true;
             return true;
@@ -125,6 +125,17 @@ public sealed class SettingsService : ISettingsService
         return true;
     }
 
+    /// <summary>
+    /// The choice made on the final page of Setup. A profile that never opened the app receives only this value, so its first run
+    /// still asks for the language.
+    /// </summary>
+    internal void EnableAdministratorStartup(string account)
+    {
+        if (!Settings.AdministratorStartupAccounts.Add(account)) return;
+        if (_hasUserSettings) Save();
+        else SaveAtomically(_localSettingsPath, new { Settings.AdministratorStartupAccounts });
+    }
+
     public void Save()
     {
         if (IsInstalled) Settings.PortableMode = false;
@@ -157,7 +168,7 @@ public sealed class SettingsService : ISettingsService
         _hasUserSettings = true;
     }
 
-    private void SaveAtomically(string path, bool overwrite = true)
+    private void SaveAtomically(string path, object? content = null, bool overwrite = true)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         var temporaryPath = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
@@ -166,7 +177,7 @@ public sealed class SettingsService : ISettingsService
         {
             using (var stream = new FileStream(temporaryPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
             {
-                JsonSerializer.Serialize(stream, Settings, JsonOptions);
+                JsonSerializer.Serialize(stream, content ?? Settings, JsonOptions);
                 stream.Flush(flushToDisk: true);
             }
 
@@ -200,7 +211,8 @@ public sealed class SettingsService : ISettingsService
             {
                 loaded.PortableMode = mode.GetBoolean();
             }
-            seedOnly = root.GetPropertyCount() == 1 && defaultPortableMode && mode.ValueKind == JsonValueKind.True;
+            seedOnly = root.GetPropertyCount() == 1 && (defaultPortableMode
+                ? mode.ValueKind == JsonValueKind.True : root.TryGetProperty(nameof(AppSettings.AdministratorStartupAccounts), out _));
 
             if (root.TryGetProperty(nameof(AppSettings.HistoryRetentionDays), out var retention)
                 && retention.ValueKind == JsonValueKind.Number && retention.TryGetInt32(out var days))

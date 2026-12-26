@@ -104,6 +104,9 @@ ptbr.UnverifiedInstallation=Não foi possível comprovar que esta pasta pertence
 en.OpenWhenFinished=Open WinCore Manager when finished
 es.OpenWhenFinished=Abrir WinCore Manager al finalizar
 ptbr.OpenWhenFinished=Abrir o WinCore Manager ao finalizar
+en.StartAsAdministrator=Start as administrator whenever I open WinCore Manager%nSome features need administrator rights, and Windows may ask for confirmation each time. Starting with Windows stays in standard mode. You can change this later in Settings.
+es.StartAsAdministrator=Iniciar como administrador cada vez que abra WinCore Manager%nAlgunas funciones requieren permisos de administrador y Windows puede pedir confirmación cada vez. El inicio con Windows sigue en modo estándar. Puede cambiarlo después en Configuración.
+ptbr.StartAsAdministrator=Iniciar como administrador sempre que eu abrir o WinCore Manager%nAlgumas funções exigem administrador, e o Windows pode pedir confirmação a cada abertura. A inicialização com o Windows continua em modo padrão. Você pode mudar isso depois em Configurações.
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
@@ -123,6 +126,9 @@ Type: files; Name: "{app}\WinCoreManager.installed"
 Type: dirifempty; Name: "{app}"
 
 [Run]
+; Saves the existing Settings preference of the desktop user and ends; unselected, it changes nothing. Setup waits for it, so the
+; app opened by the next entry already reads the choice.
+Filename: "{app}\{#AppExe}"; Parameters: "--setup-administrator"; WorkingDir: "{app}"; Description: "{cm:StartAsAdministrator}"; Flags: postinstall unchecked skipifsilent runasoriginaluser
 ; An elevated Setup, such as the one started by the app update, cannot drop its rights here. --setup-finish then hands the
 ; start over to the standard desktop user and ends, so the app never stays elevated because of Setup.
 Filename: "{app}\{#AppExe}"; Parameters: "--setup-finish"; WorkingDir: "{app}"; Description: "{cm:OpenWhenFinished}"; Flags: nowait postinstall skipifsilent runasoriginaluser

@@ -15077,7 +15077,7 @@ También puede buscar WinPE Sergei Strelec con su motor de búsqueda preferido.
     <value>Ejecutar siempre como administrador</value>
   </data>
   <data name="Settings.AlwaysRunAsAdministratorDescription" xml:space="preserve">
-    <value>Solicitar automáticamente privilegios de administrador al abrir WinCore Manager.</value>
+    <value>Solicitar automáticamente privilegios de administrador al abrir WinCore Manager. El inicio con Windows sigue en modo estándar.</value>
   </data>
   <data name="Message.Updater.InstalledRecovery" xml:space="preserve">
     <value>Hay una instalación en curso o se interrumpió. Espere a que finalice Setup. Si se interrumpió, ejecute el instalador oficial de nuevo.</value>
@@ -15087,6 +15087,12 @@ También puede buscar WinPE Sergei Strelec con su motor de búsqueda preferido.
   </data>
   <data name="Updater.Installed.Confirm" xml:space="preserve">
     <value>Se verificó el instalador de la versión {0}. WinCore Manager se cerrará para que Setup pueda actualizar los archivos. Para volver a abrir la aplicación al terminar, deje marcada la opción «Abrir WinCore Manager al finalizar» en la última página.</value>
+  </data>
+  <data name="Administrator.DifferentAccountNotice" xml:space="preserve">
+    <value>En esta cuenta de Windows, la elevación usa otra cuenta de administrador y WinCore Manager no puede transferirle esta sesión. «Ejecutar siempre como administrador» queda desactivado en esta cuenta. La aplicación sigue en modo estándar.</value>
+  </data>
+  <data name="Administrator.SetupNotSaved" xml:space="preserve">
+    <value>No se pudo activar «Ejecutar siempre como administrador» en esta cuenta de Windows. Abra WinCore Manager y active la opción en Configuración.</value>
   </data>
   <data name="Administrator.ProtectionStartupNotice" xml:space="preserve">
     <value>La Protección de administrador de Windows está activa. Con ella, la elevación usa una cuenta de administrador independiente y WinCore Manager no puede transferir esta sesión a esa cuenta. Se desactivó «Ejecutar siempre como administrador» en esta cuenta para evitar solicitudes de elevación sin efecto. La aplicación sigue en modo estándar.</value>
@@ -16502,13 +16508,13 @@ Reduce el tiempo de espera de los submenús compatibles. No aumenta el rendimien
   <data name="Essentials.App.rustyrar" xml:space="preserve"><value>Gestor de archivos comprimidos de código abierto, escrito en Rust. Abre y extrae ZIP, 7Z, RAR, TAR, GZ y ZST, y crea los mismos formatos excepto RAR. Solo para Windows de 64 bits (x64); su instalador aún no tiene firma de código.</value></data>
   <data name="Essentials.App.affine" xml:space="preserve"><value>Espacio de trabajo de código abierto que reúne documentos, pizarras y bases de datos, con los datos guardados en el equipo. La sincronización en la nube, la colaboración y la IA son servicios en línea opcionales y pueden requerir una cuenta o un plan de pago.</value></data>
   <data name="Essentials.App.paperbat" xml:space="preserve"><value>Editor de PDF de código abierto que funciona sin conexión, escrito en Rust. Lee, edita, une, divide, comprime, firma, protege y exporta PDF. Solo para Windows de 64 bits (x64); su instalador aún no tiene firma de código.</value></data>
+  <data name="Essentials.App.folio" xml:space="preserve"><value>Navegador basado en Firefox para Windows 10 y 11 (64 bits), con barra lateral, espacios y bloqueador de anuncios integrado. Versión beta: el instalador no tiene firma digital y Windows puede mostrar un aviso de SmartScreen.</value></data>
   <data name="Essentials.App.madify" xml:space="preserve"><value>Navegador ligero para Windows 10 y 11 (64 bits), escrito en Rust. Usa WebView2 de Microsoft y ofrece temas, DNS cifrado, bloqueo de anuncios y pestañas privadas. Su instalador aún no tiene firma de código.</value></data>
   <data name="Essentials.App.rscode" xml:space="preserve"><value>Editor de código abierto basado en Visual Studio Code y reescrito en Rust. Aprovecha la configuración, los atajos y las extensiones de VS Code y obtiene extensiones de Open VSX. Proyecto independiente, sin relación con Microsoft.</value></data>
   <data name="UpdatesList.IgnoreVersion" xml:space="preserve"><value>Ignorar esta versión</value></data>
   <data name="UpdatesList.IgnoreVersionOf" xml:space="preserve"><value>Ignorar esta versión de {0}</value></data>
   <data name="UpdatesList.IgnoreVersionHelp" xml:space="preserve"><value>Oculta solo la versión ofrecida ahora. Cualquier otra versión volverá a aparecer. Esto no confirma que la aplicación esté actualizada.</value></data>
   <data name="UpdatesList.VersionIgnored" xml:space="preserve"><value>Se ignoró la versión {0} de {1}. Para deshacerlo, abre la administración de elementos ocultos.</value></data>
-  <data name="Essentials.App.folio" xml:space="preserve"><value>Navegador basado en Firefox para Windows 10 y 11 (64 bits), con barra lateral, espacios y bloqueador de anuncios integrado. Versión beta: el instalador no tiene firma digital y Windows puede mostrar un aviso de SmartScreen.</value></data>
   <data name="UpdatesList.IgnoreUnknownVersion" xml:space="preserve"><value>WinGet no indicó una versión fiable, así que no hay una oferta concreta que ignorar.</value></data>
   <data name="UpdatesList.ActionHeader" xml:space="preserve"><value>Acción</value></data>
   <data name="UpdatesList.ScopeHeader" xml:space="preserve"><value>Qué está oculto</value></data>

@@ -12,6 +12,7 @@ internal static class SetupInstallation
     internal const string Marker = "WinCoreManager.installed";
     internal const string Pending = "WinCoreManager.installing";
     internal const string FinishArgument = "--setup-finish";
+    internal const string AdministratorArgument = "--setup-administrator";
 
     internal static bool IsInstalled(string directory)
     {

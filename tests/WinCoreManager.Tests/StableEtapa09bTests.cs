@@ -23,8 +23,15 @@ public sealed partial class DualDistributionTests
         // The final page offers to open the app, selected by default, never elevated and never in silent runs.
         var launch = Assert.Single(script.Split('\n'), line => line.Contains("\"--setup-finish\"", StringComparison.Ordinal));
         Assert.EndsWith("Flags: nowait postinstall skipifsilent runasoriginaluser", launch.TrimEnd());
+        // The administrator option comes first, waits and starts unselected; it is independent and also absent from silent runs.
+        var administrator = Assert.Single(script.Split('\n'), line => line.Contains("\"--setup-administrator\"", StringComparison.Ordinal));
+        Assert.EndsWith("Flags: postinstall unchecked skipifsilent runasoriginaluser", administrator.TrimEnd());
+        Assert.True(script.IndexOf(administrator, StringComparison.Ordinal) < script.IndexOf(launch, StringComparison.Ordinal));
         foreach (var language in new[] { "en", "es", "ptbr" })
+        {
             Assert.Matches($@"(?m)^{language}\.OpenWhenFinished=.+", script);
+            Assert.Matches($@"(?m)^{language}\.StartAsAdministrator=.+%n.+", script);
+        }
     }
 
     [Theory]
