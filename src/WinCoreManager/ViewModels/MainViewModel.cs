@@ -295,7 +295,7 @@ public partial class MainViewModel : ObservableObject
             Cleanup.EmptyNativeCommand.IsRunning || Tweaks.IsChanging ||
             Essentials.InstallSelectedAppsCommand.IsRunning || Privacy?.IsChanging == true || WindowsApps?.IsRemoving == true ||
             Settings.Advanced?.IsBusy == true || Settings.ClearHistoryCommand.IsRunning || Benchmark?.IsBusy == true ||
-            GamingBoost?.IsChanging == true;
+            GamingBoost?.IsChanging == true || FixMyPc?.IsRunning == true;
         ServicingGate.Changed += () =>
         {
             Maintenance.NotifyPackageChangeState();

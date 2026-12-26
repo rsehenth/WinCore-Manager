@@ -12299,4 +12299,275 @@ Deseja selecionar estes itens nesta revisão?</value></data>
   <data name="Diagnosis.alert.disk-failing.Alert.Advice" xml:space="preserve">
     <value>Faça backup dos arquivos importantes agora, antes de qualquer outra verificação. Depois, planeje a substituição do disco.</value>
   </data>
+  <data name="FixMyPc.Title" xml:space="preserve"><value>FixMyPC</value></data>
+  <data name="Shutdown.OpFixMyPcAnalysis" xml:space="preserve"><value>analisando o computador</value></data>
+  <data name="Shutdown.OpFixMyPcRun" xml:space="preserve"><value>executando as ações escolhidas no FixMyPC</value></data>
+  <data name="FixMyPc.FixProfile.Quick" xml:space="preserve"><value>Análise rápida</value></data>
+  <data name="FixMyPc.FixProfile.Complete" xml:space="preserve"><value>Análise completa</value></data>
+  <data name="FixMyPc.FixArea.Hardware" xml:space="preserve"><value>Hardware</value></data>
+  <data name="FixMyPc.FixArea.Storage" xml:space="preserve"><value>Armazenamento</value></data>
+  <data name="FixMyPc.FixArea.WindowsHealth" xml:space="preserve"><value>Integridade do Windows</value></data>
+  <data name="FixMyPc.FixArea.Updates" xml:space="preserve"><value>Atualizações</value></data>
+  <data name="FixMyPc.FixArea.Startup" xml:space="preserve"><value>Inicialização</value></data>
+  <data name="FixMyPc.FixArea.Performance" xml:space="preserve"><value>Desempenho</value></data>
+  <data name="FixMyPc.FixArea.Network" xml:space="preserve"><value>Rede</value></data>
+  <data name="FixMyPc.FixArea.Security" xml:space="preserve"><value>Segurança</value></data>
+  <data name="FixMyPc.FixArea.Privacy" xml:space="preserve"><value>Privacidade</value></data>
+  <data name="FixMyPc.FixArea.Settings" xml:space="preserve"><value>Configurações</value></data>
+  <data name="FixMyPc.FixArea.Programs" xml:space="preserve"><value>Programas</value></data>
+  <data name="FixMyPc.FixLevel.ConfirmedProblem" xml:space="preserve"><value>Problema confirmado</value></data>
+  <data name="FixMyPc.FixLevel.Indication" xml:space="preserve"><value>Indício que exige investigação</value></data>
+  <data name="FixMyPc.FixLevel.Opportunity" xml:space="preserve"><value>Oportunidade de otimização</value></data>
+  <data name="FixMyPc.FixLevel.Prevention" xml:space="preserve"><value>Recomendação preventiva</value></data>
+  <data name="FixMyPc.FixLevel.Optional" xml:space="preserve"><value>Ação adicional opcional</value></data>
+  <data name="FixMyPc.FixLevel.Unavailable" xml:space="preserve"><value>Informação indisponível</value></data>
+  <data name="FixMyPc.FixSourceKind.Hardware" xml:space="preserve"><value>Diagnóstico de hardware</value></data>
+  <data name="FixMyPc.FixSourceKind.Cleanup" xml:space="preserve"><value>Limpeza</value></data>
+  <data name="FixMyPc.FixSourceKind.Startup" xml:space="preserve"><value>Programas de inicialização</value></data>
+  <data name="FixMyPc.FixSourceKind.Updates" xml:space="preserve"><value>Atualizações de aplicativos</value></data>
+  <data name="FixMyPc.FixSourceKind.UpdateHistory" xml:space="preserve"><value>Histórico de atualizações</value></data>
+  <data name="FixMyPc.FixSourceKind.Network" xml:space="preserve"><value>Adaptadores de rede</value></data>
+  <data name="FixMyPc.FixSourceKind.Connectivity" xml:space="preserve"><value>Teste de internet</value></data>
+  <data name="FixMyPc.FixSourceKind.Protections" xml:space="preserve"><value>Proteções do Windows</value></data>
+  <data name="FixMyPc.FixSourceKind.Privacy" xml:space="preserve"><value>Privacidade</value></data>
+  <data name="FixMyPc.FixSourceKind.FileExtensions" xml:space="preserve"><value>Extensões de arquivo</value></data>
+  <data name="FixMyPc.FixSourceKind.RestorePoint" xml:space="preserve"><value>Restauração do sistema</value></data>
+  <data name="FixMyPc.FixSourceKind.Processes" xml:space="preserve"><value>Processos em execução</value></data>
+  <data name="FixMyPc.FixSourceKind.Programs" xml:space="preserve"><value>Programas instalados</value></data>
+  <data name="FixMyPc.FixOutcome.Completed" xml:space="preserve"><value>Análise concluída</value></data>
+  <data name="FixMyPc.FixOutcome.Partial" xml:space="preserve"><value>Análise concluída com informações faltando</value></data>
+  <data name="FixMyPc.FixOutcome.Cancelled" xml:space="preserve"><value>Análise cancelada</value></data>
+  <data name="FixMyPc.FixPage.MyComputer" xml:space="preserve"><value>Meu Computador</value></data>
+  <data name="FixMyPc.FixPage.DiskHealth" xml:space="preserve"><value>Saúde dos discos</value></data>
+  <data name="FixMyPc.FixPage.Updates" xml:space="preserve"><value>Atualizações</value></data>
+  <data name="FixMyPc.FixPage.Maintenance" xml:space="preserve"><value>Manutenção</value></data>
+  <data name="FixMyPc.FixPage.Uninstaller" xml:space="preserve"><value>Desinstalador</value></data>
+  <data name="FixMyPc.FixPage.Startup" xml:space="preserve"><value>Inicializar</value></data>
+  <data name="FixMyPc.FixPage.Cleanup" xml:space="preserve"><value>Limpeza</value></data>
+  <data name="FixMyPc.FixPage.Tweaks" xml:space="preserve"><value>Tweaks</value></data>
+  <data name="FixMyPc.FixPage.ProcessMonitor" xml:space="preserve"><value>Monitor de Processos</value></data>
+  <data name="FixMyPc.FixPage.Privacy" xml:space="preserve"><value>Privacidade e Segurança</value></data>
+  <data name="FixMyPc.FixPage.Network" xml:space="preserve"><value>Rede e Internet</value></data>
+  <data name="FixMyPc.FixRisk.None" xml:space="preserve"><value>Sem risco conhecido</value></data>
+  <data name="FixMyPc.FixRisk.Low" xml:space="preserve"><value>Risco baixo</value></data>
+  <data name="FixMyPc.FixRisk.Moderate" xml:space="preserve"><value>Risco moderado</value></data>
+  <data name="FixMyPc.FixUndo.Nothing" xml:space="preserve"><value>Não há nada para desfazer</value></data>
+  <data name="FixMyPc.FixUndo.Automatic" xml:space="preserve"><value>Pode ser desfeita</value></data>
+  <data name="FixMyPc.FixUndo.Impossible" xml:space="preserve"><value>Não pode ser desfeita</value></data>
+  <data name="FixMyPc.FixVerification.ToolReport" xml:space="preserve"><value>Conferida pela resposta da própria ferramenta do Windows</value></data>
+  <data name="FixMyPc.FixVerification.ItemsLeft" xml:space="preserve"><value>Conferida contando os itens que restaram</value></data>
+  <data name="FixMyPc.FixVerification.SettingReadBack" xml:space="preserve"><value>Conferida lendo a configuração de novo</value></data>
+  <data name="FixMyPc.FixCancel.Anytime" xml:space="preserve"><value>Pode ser cancelada a qualquer momento</value></data>
+  <data name="FixMyPc.FixCancel.BetweenItems" xml:space="preserve"><value>Só pode ser cancelada antes de começar</value></data>
+  <data name="FixMyPc.FixCancel.Interrupting" xml:space="preserve"><value>Cancelar no meio pode deixar o reparo incompleto</value></data>
+  <data name="FixMyPc.FixCancel.Never" xml:space="preserve"><value>Não pode ser cancelada depois de começar</value></data>
+  <data name="FixMyPc.FixStepPhase.Checking" xml:space="preserve"><value>Verificando se ainda pode ser feita</value></data>
+  <data name="FixMyPc.FixStepPhase.AwaitingPermission" xml:space="preserve"><value>Aguardando a sua permissão no Windows</value></data>
+  <data name="FixMyPc.FixStepPhase.Running" xml:space="preserve"><value>Em execução</value></data>
+  <data name="FixMyPc.FixStepPhase.Finished" xml:space="preserve"><value>Encerrada</value></data>
+  <data name="FixMyPc.FixStepState.Verified" xml:space="preserve"><value>Concluída e verificada</value></data>
+  <data name="FixMyPc.FixStepState.Unverified" xml:space="preserve"><value>Concluída sem verificação suficiente</value></data>
+  <data name="FixMyPc.FixStepState.Partial" xml:space="preserve"><value>Parcialmente concluída</value></data>
+  <data name="FixMyPc.FixStepState.Failed" xml:space="preserve"><value>Falhou</value></data>
+  <data name="FixMyPc.FixStepState.Cancelled" xml:space="preserve"><value>Cancelada</value></data>
+  <data name="FixMyPc.FixStepState.RestartRequired" xml:space="preserve"><value>Requer reinicialização</value></data>
+  <data name="FixMyPc.FixStepState.ProblemPersists" xml:space="preserve"><value>O problema persiste</value></data>
+  <data name="FixMyPc.FixStepState.NotRun" xml:space="preserve"><value>Não executada</value></data>
+  <data name="FixMyPc.FixReason.None" xml:space="preserve"><value>Sem observações</value></data>
+  <data name="FixMyPc.FixReason.NotConfirmed" xml:space="preserve"><value>O plano não foi confirmado.</value></data>
+  <data name="FixMyPc.FixReason.PlanChanged" xml:space="preserve"><value>O plano ou a análise mudou depois da confirmação. Revise e confirme de novo.</value></data>
+  <data name="FixMyPc.FixReason.AlreadyUsed" xml:space="preserve"><value>Este plano já foi executado. Crie outro para repetir.</value></data>
+  <data name="FixMyPc.FixReason.Busy" xml:space="preserve"><value>Outra operação do WinCore Manager está em andamento.</value></data>
+  <data name="FixMyPc.FixReason.PackageChange" xml:space="preserve"><value>Uma instalação, atualização ou remoção está em andamento ou espera recuperação.</value></data>
+  <data name="FixMyPc.FixReason.DependencyFailed" xml:space="preserve"><value>Uma etapa anterior, necessária para esta, não foi concluída.</value></data>
+  <data name="FixMyPc.FixReason.DiskAtRisk" xml:space="preserve"><value>Há sinais de falha em um disco. Faça backup antes de qualquer reparo.</value></data>
+  <data name="FixMyPc.FixReason.ScopeChanged" xml:space="preserve"><value>O item mudou desde a análise. Analise de novo.</value></data>
+  <data name="FixMyPc.FixReason.Protected" xml:space="preserve"><value>Este item está protegido contra alterações.</value></data>
+  <data name="FixMyPc.FixReason.PermissionRefused" xml:space="preserve"><value>A permissão de administrador não foi concedida.</value></data>
+  <data name="FixMyPc.FixReason.AccessDenied" xml:space="preserve"><value>O Windows negou o acesso.</value></data>
+  <data name="FixMyPc.FixReason.Stopped" xml:space="preserve"><value>A execução foi interrompida a pedido.</value></data>
+  <data name="FixMyPc.FixReason.ItemsLeft" xml:space="preserve"><value>Alguns itens estavam em uso ou mudaram e foram mantidos.</value></data>
+  <data name="FixMyPc.FixReason.ToolFailed" xml:space="preserve"><value>A ferramenta não conseguiu terminar. Veja os detalhes no Histórico.</value></data>
+  <data name="FixMyPc.FixReason.Inconclusive" xml:space="preserve"><value>A ferramenta terminou sem uma resposta clara.</value></data>
+  <data name="FixMyPc.FixReason.ProblemFound" xml:space="preserve"><value>A ferramenta encontrou um problema. Veja as novas recomendações.</value></data>
+  <data name="FixMyPc.Evidence.Checks" xml:space="preserve"><value>Verificações</value></data>
+  <data name="FixMyPc.Evidence.Items" xml:space="preserve"><value>Itens</value></data>
+  <data name="FixMyPc.Evidence.Size" xml:space="preserve"><value>Tamanho estimado</value></data>
+  <data name="FixMyPc.Evidence.Recovered" xml:space="preserve"><value>Espaço recuperado</value></data>
+  <data name="FixMyPc.Evidence.Updates" xml:space="preserve"><value>Atualizações</value></data>
+  <data name="FixMyPc.Evidence.HiddenUpdates" xml:space="preserve"><value>Atualizações ocultas por você</value></data>
+  <data name="FixMyPc.Evidence.Failures" xml:space="preserve"><value>Falhas seguidas</value></data>
+  <data name="FixMyPc.Evidence.StartupCpu" xml:space="preserve"><value>Processador ao iniciar</value></data>
+  <data name="FixMyPc.Evidence.StartupDisk" xml:space="preserve"><value>Disco ao iniciar</value></data>
+  <data name="FixMyPc.Evidence.Startups" xml:space="preserve"><value>Inicializações medidas</value></data>
+  <data name="FixMyPc.Evidence.Entries" xml:space="preserve"><value>Entradas</value></data>
+  <data name="FixMyPc.Evidence.Programs" xml:space="preserve"><value>Programas registrados</value></data>
+  <data name="FixMyPc.Evidence.ProcessCpu" xml:space="preserve"><value>Uso médio do processador</value></data>
+  <data name="FixMyPc.Evidence.ProcessGpu" xml:space="preserve"><value>Uso médio da placa de vídeo</value></data>
+  <data name="FixMyPc.Evidence.ProcessDisk" xml:space="preserve"><value>Atividade média de disco</value></data>
+  <data name="FixMyPc.Evidence.ProcessMemory" xml:space="preserve"><value>Memória usada</value></data>
+  <data name="FixMyPc.Evidence.Observed" xml:space="preserve"><value>Tempo observado</value></data>
+  <data name="FixMyPc.Evidence.PacketLoss" xml:space="preserve"><value>Perda de pacotes</value></data>
+  <data name="FixMyPc.Evidence.FirewallProfiles" xml:space="preserve"><value>Perfis do firewall desativados</value></data>
+  <data name="FixMyPc.Evidence.PrivacyOn" xml:space="preserve"><value>Opções ativadas</value></data>
+  <data name="FixMyPc.Evidence.Enabled" xml:space="preserve"><value>Ativado</value></data>
+  <data name="FixMyPc.sources.coverage.Title" xml:space="preserve"><value>O que não pôde ser verificado</value></data>
+  <data name="FixMyPc.sources.coverage.Missing" xml:space="preserve"><value>Parte das informações não estava disponível neste computador ou não respondeu a tempo.</value></data>
+  <data name="FixMyPc.sources.coverage.NeedsElevation" xml:space="preserve"><value>Parte das informações só aparece com o aplicativo aberto como administrador.</value></data>
+  <data name="FixMyPc.sources.coverage.NeedsElevation.Advice" xml:space="preserve"><value>Isso é opcional. A falta dessas informações não indica problema.</value></data>
+  <data name="FixMyPc.sources.coverage.Undetermined" xml:space="preserve"><value>Algumas verificações não tiveram dados suficientes para uma resposta.</value></data>
+  <data name="FixMyPc.windows.check.Title" xml:space="preserve"><value>Arquivos do Windows</value></data>
+  <data name="FixMyPc.windows.check.Limits" xml:space="preserve"><value>Estas verificações só leem. Elas podem levar vários minutos.</value></data>
+  <data name="FixMyPc.windows.check.Suggested" xml:space="preserve"><value>Houve desligamentos inesperados ou erros no sistema de arquivos. Isso pode danificar arquivos do Windows, mas não há prova de que aconteceu.</value></data>
+  <data name="FixMyPc.windows.check.Suggested.Advice" xml:space="preserve"><value>Se quiser confirmar, execute a verificação. Só repare se ela encontrar um problema.</value></data>
+  <data name="FixMyPc.windows.files.Title" xml:space="preserve"><value>Arquivos do Windows</value></data>
+  <data name="FixMyPc.windows.files.Damaged" xml:space="preserve"><value>O verificador do Windows encontrou arquivos de sistema danificados.</value></data>
+  <data name="FixMyPc.windows.files.Damaged.Advice" xml:space="preserve"><value>Repare primeiro a imagem do Windows e depois os arquivos. O reparo usa essa imagem.</value></data>
+  <data name="FixMyPc.windows.files.Repaired" xml:space="preserve"><value>O Windows informou que reparou os arquivos danificados.</value></data>
+  <data name="FixMyPc.windows.files.Repaired.Advice" xml:space="preserve"><value>Verifique mais uma vez para confirmar.</value></data>
+  <data name="FixMyPc.windows.image.Title" xml:space="preserve"><value>Imagem do Windows</value></data>
+  <data name="FixMyPc.windows.image.Damaged" xml:space="preserve"><value>A imagem que o Windows usa para se reparar está danificada e pode ser reparada.</value></data>
+  <data name="FixMyPc.windows.image.Damaged.Advice" xml:space="preserve"><value>O reparo pode baixar arquivos do Windows Update.</value></data>
+  <data name="FixMyPc.windows.image.RepairFailed" xml:space="preserve"><value>A imagem do Windows continua danificada.</value></data>
+  <data name="FixMyPc.windows.image.RepairFailed.Advice" xml:space="preserve"><value>Veja o resultado em Manutenção. Pode ser necessário reinstalar o Windows mantendo os arquivos. Faça backup antes.</value></data>
+  <data name="FixMyPc.windows.image.Repaired" xml:space="preserve"><value>O Windows informou que reparou a imagem.</value></data>
+  <data name="FixMyPc.windows.image.Repaired.Advice" xml:space="preserve"><value>Verifique mais uma vez para confirmar.</value></data>
+  <data name="FixMyPc.windows.wmi.Title" xml:space="preserve"><value>Repositório de informações do Windows</value></data>
+  <data name="FixMyPc.windows.wmi.Damaged" xml:space="preserve"><value>O Windows informou que o repositório WMI está inconsistente.</value></data>
+  <data name="FixMyPc.windows.wmi.Damaged.Advice" xml:space="preserve"><value>O FixMyPC não repara o WMI, porque isso pode afetar outros programas. Procure avaliação técnica.</value></data>
+  <data name="FixMyPc.volume.scan.Title" xml:space="preserve"><value>Verificação da unidade</value></data>
+  <data name="FixMyPc.volume.scan.Problems" xml:space="preserve"><value>A verificação encontrou erros que o Windows não corrige com a unidade em uso.</value></data>
+  <data name="FixMyPc.volume.scan.Problems.Advice" xml:space="preserve"><value>Faça backup e veja o resultado em Manutenção. A correção exige reiniciar o computador.</value></data>
+  <data name="FixMyPc.volume.scan.Repaired" xml:space="preserve"><value>O Windows informou que corrigiu erros da unidade.</value></data>
+  <data name="FixMyPc.volume.scan.Repaired.Advice" xml:space="preserve"><value>Verifique mais uma vez para confirmar.</value></data>
+  <data name="FixMyPc.cleanup.files.Title" xml:space="preserve"><value>Arquivos que podem ser limpos</value></data>
+  <data name="FixMyPc.cleanup.files.Limits" xml:space="preserve"><value>O tamanho é uma estimativa. Arquivos em uso são mantidos. A análise rápida não olha a pasta temporária nem os caches de ferramentas de desenvolvimento.</value></data>
+  <data name="FixMyPc.cleanup.files.NeedsSpace" xml:space="preserve"><value>A unidade do Windows tem pouco espaço e esta categoria ocupa parte dele.</value></data>
+  <data name="FixMyPc.cleanup.files.NeedsSpace.Advice" xml:space="preserve"><value>Limpar libera espaço, mas os arquivos não podem ser recuperados.</value></data>
+  <data name="FixMyPc.cleanup.files.Available" xml:space="preserve"><value>Esta categoria tem arquivos que podem ser limpos. Não há necessidade de fazer isso agora.</value></data>
+  <data name="FixMyPc.cleanup.files.Available.Advice" xml:space="preserve"><value>Limpar libera espaço, mas os arquivos não podem ser recuperados.</value></data>
+  <data name="FixMyPc.cleanup.recycle-bin.Title" xml:space="preserve"><value>Lixeira</value></data>
+  <data name="FixMyPc.cleanup.recycle-bin.Large" xml:space="preserve"><value>A Lixeira ocupa bastante espaço.</value></data>
+  <data name="FixMyPc.cleanup.recycle-bin.Large.Advice" xml:space="preserve"><value>Confira o conteúdo antes de esvaziar. Depois disso, os arquivos não voltam.</value></data>
+  <data name="FixMyPc.updates.winget.Title" xml:space="preserve"><value>WinGet</value></data>
+  <data name="FixMyPc.updates.winget.NotReady" xml:space="preserve"><value>O WinGet não está disponível ou não respondeu. As atualizações de aplicativos não foram verificadas.</value></data>
+  <data name="FixMyPc.updates.winget.NotReady.Advice" xml:space="preserve"><value>Abra Atualizações para preparar o WinGet.</value></data>
+  <data name="FixMyPc.updates.available.Title" xml:space="preserve"><value>Atualizações de aplicativos</value></data>
+  <data name="FixMyPc.updates.available.Pending" xml:space="preserve"><value>Há aplicativos com atualização disponível.</value></data>
+  <data name="FixMyPc.updates.available.Pending.Advice" xml:space="preserve"><value>Revise e escolha em Atualizações. Nada é atualizado sem a sua confirmação.</value></data>
+  <data name="FixMyPc.updates.unknown.Title" xml:space="preserve"><value>Atualizações com versão desconhecida</value></data>
+  <data name="FixMyPc.updates.unknown.Version" xml:space="preserve"><value>O WinGet não sabe a versão instalada destes aplicativos. Eles podem já estar atualizados.</value></data>
+  <data name="FixMyPc.updates.unknown.Version.Advice" xml:space="preserve"><value>Confira a versão no próprio aplicativo.</value></data>
+  <data name="FixMyPc.updates.failing.Title" xml:space="preserve"><value>Atualização que falha</value></data>
+  <data name="FixMyPc.updates.failing.Repeated" xml:space="preserve"><value>A atualização deste aplicativo falhou mais de uma vez nos últimos 30 dias.</value></data>
+  <data name="FixMyPc.updates.failing.Repeated.Advice" xml:space="preserve"><value>Veja o motivo em Atualizações antes de tentar de novo.</value></data>
+  <data name="FixMyPc.startup.impact.Title" xml:space="preserve"><value>Programa que inicia com o Windows</value></data>
+  <data name="FixMyPc.startup.impact.Limits" xml:space="preserve"><value>O impacto é o que o Windows mediu nas últimas inicializações. Ele não diz se você precisa do programa.</value></data>
+  <data name="FixMyPc.startup.impact.High" xml:space="preserve"><value>O Windows mediu um impacto alto deste programa na inicialização.</value></data>
+  <data name="FixMyPc.startup.impact.High.Advice" xml:space="preserve"><value>Se não precisar dele logo ao ligar o computador, você pode desativar o início automático. O programa continua instalado.</value></data>
+  <data name="FixMyPc.startup.missing.Title" xml:space="preserve"><value>Entrada de inicialização sem programa</value></data>
+  <data name="FixMyPc.startup.missing.NoProgram" xml:space="preserve"><value>Esta entrada aponta para um programa que não existe mais.</value></data>
+  <data name="FixMyPc.startup.missing.NoProgram.Advice" xml:space="preserve"><value>Desativar a entrada não afeta nenhum programa instalado e pode ser desfeito.</value></data>
+  <data name="FixMyPc.startup.duplicate.Title" xml:space="preserve"><value>Entradas de inicialização repetidas</value></data>
+  <data name="FixMyPc.startup.duplicate.SameCommand" xml:space="preserve"><value>O mesmo programa, com as mesmas opções, inicia mais de uma vez.</value></data>
+  <data name="FixMyPc.startup.duplicate.SameCommand.Advice" xml:space="preserve"><value>Revise em Inicializar e mantenha apenas uma entrada.</value></data>
+  <data name="FixMyPc.process.load.Title" xml:space="preserve"><value>Programa com uso alto</value></data>
+  <data name="FixMyPc.process.load.Limits" xml:space="preserve"><value>Uso alto não é defeito: o programa pode estar trabalhando.</value></data>
+  <data name="FixMyPc.process.load.Cpu" xml:space="preserve"><value>Este programa usou bastante o processador durante toda a observação.</value></data>
+  <data name="FixMyPc.process.load.Cpu.Advice" xml:space="preserve"><value>Se isso não era esperado, veja o programa no Monitor de Processos.</value></data>
+  <data name="FixMyPc.process.load.Memory" xml:space="preserve"><value>Este programa ocupa sozinho uma parte grande da memória.</value></data>
+  <data name="FixMyPc.process.load.Memory.Advice" xml:space="preserve"><value>Se isso não era esperado, veja o programa no Monitor de Processos.</value></data>
+  <data name="FixMyPc.process.load.Disk" xml:space="preserve"><value>Este programa leu ou gravou bastante durante toda a observação.</value></data>
+  <data name="FixMyPc.process.load.Disk.Advice" xml:space="preserve"><value>Se isso não era esperado, veja o programa no Monitor de Processos.</value></data>
+  <data name="FixMyPc.process.load.Gpu" xml:space="preserve"><value>Este programa usou bastante a placa de vídeo durante toda a observação.</value></data>
+  <data name="FixMyPc.process.load.Gpu.Advice" xml:space="preserve"><value>Se isso não era esperado, veja o programa no Monitor de Processos.</value></data>
+  <data name="FixMyPc.network.connection.Title" xml:space="preserve"><value>Conexão de rede</value></data>
+  <data name="FixMyPc.network.connection.Disconnected" xml:space="preserve"><value>Nenhum adaptador de rede está conectado.</value></data>
+  <data name="FixMyPc.network.connection.Disconnected.Advice" xml:space="preserve"><value>Se isso não era esperado, confira o cabo ou o Wi-Fi.</value></data>
+  <data name="FixMyPc.network.connection.NoAddress" xml:space="preserve"><value>O adaptador está conectado, mas não recebeu um endereço da rede.</value></data>
+  <data name="FixMyPc.network.connection.NoAddress.Advice" xml:space="preserve"><value>Reinicie o roteador e confira a conexão em Rede e Internet.</value></data>
+  <data name="FixMyPc.network.connection.NoGateway" xml:space="preserve"><value>A rede não informou um caminho para a internet. Isso é normal em uma rede só local.</value></data>
+  <data name="FixMyPc.network.connection.NoGateway.Advice" xml:space="preserve"><value>Se deveria haver internet, confira o roteador.</value></data>
+  <data name="FixMyPc.network.connection.NoDns" xml:space="preserve"><value>Nenhum servidor DNS está configurado. Sem ele, os sites não abrem pelo nome.</value></data>
+  <data name="FixMyPc.network.connection.NoDns.Advice" xml:space="preserve"><value>Confira a configuração do adaptador no Windows.</value></data>
+  <data name="FixMyPc.network.internet.Title" xml:space="preserve"><value>Teste de internet</value></data>
+  <data name="FixMyPc.network.internet.Limits" xml:space="preserve"><value>O teste mostra só o momento em que foi feito e não mede a velocidade.</value></data>
+  <data name="FixMyPc.network.internet.DnsFailing" xml:space="preserve"><value>A internet responde, mas o nome dos sites não está sendo resolvido.</value></data>
+  <data name="FixMyPc.network.internet.DnsFailing.Advice" xml:space="preserve"><value>Limpe o cache DNS. Se continuar, compare servidores no Benchmark DNS. O WinCore Manager não troca o DNS por você.</value></data>
+  <data name="FixMyPc.network.internet.NoInternet" xml:space="preserve"><value>O computador está na rede, mas a internet não respondeu.</value></data>
+  <data name="FixMyPc.network.internet.NoInternet.Advice" xml:space="preserve"><value>Confira o roteador e o provedor.</value></data>
+  <data name="FixMyPc.network.internet.Unstable" xml:space="preserve"><value>A conexão falhou por alguns instantes durante o teste.</value></data>
+  <data name="FixMyPc.network.internet.Unstable.Advice" xml:space="preserve"><value>Repita o teste em Rede e Internet, com cabo se puder.</value></data>
+  <data name="FixMyPc.security.protection.Title" xml:space="preserve"><value>Proteções do Windows</value></data>
+  <data name="FixMyPc.security.protection.Limits" xml:space="preserve"><value>Esta verificação só vê se as proteções estão ativas. Ela não procura vírus nem garante que o computador está livre deles.</value></data>
+  <data name="FixMyPc.security.protection.Defender" xml:space="preserve"><value>A proteção em tempo real do Microsoft Defender está desativada. Isso é normal se outro antivírus estiver ativo.</value></data>
+  <data name="FixMyPc.security.protection.Defender.Advice" xml:space="preserve"><value>Confira na Segurança do Windows se há um antivírus ativo.</value></data>
+  <data name="FixMyPc.security.protection.Firewall" xml:space="preserve"><value>O firewall do Windows está desativado em pelo menos um tipo de rede. Isso é normal se outro firewall estiver ativo.</value></data>
+  <data name="FixMyPc.security.protection.Firewall.Advice" xml:space="preserve"><value>Se você não usa outro firewall, ative o do Windows.</value></data>
+  <data name="FixMyPc.security.protection.Uac" xml:space="preserve"><value>O Controle de Conta de Usuário está desativado. Programas podem alterar o Windows sem pedir permissão.</value></data>
+  <data name="FixMyPc.security.protection.Uac.Advice" xml:space="preserve"><value>Ative o recurso nas configurações do Windows.</value></data>
+  <data name="FixMyPc.security.protection.SmartScreen" xml:space="preserve"><value>O SmartScreen está desativado. Ele avisa sobre arquivos e sites suspeitos.</value></data>
+  <data name="FixMyPc.security.protection.SmartScreen.Advice" xml:space="preserve"><value>Considere ativar o recurso na Segurança do Windows.</value></data>
+  <data name="FixMyPc.security.protection.MemoryIntegrity" xml:space="preserve"><value>A integridade da memória não está em execução. Ela é uma proteção adicional do Windows.</value></data>
+  <data name="FixMyPc.security.protection.MemoryIntegrity.Advice" xml:space="preserve"><value>Ative apenas se os seus drivers forem compatíveis. Ela pode reduzir um pouco o desempenho em jogos.</value></data>
+  <data name="FixMyPc.security.protection.Unknown" xml:space="preserve"><value>O estado de algumas proteções não pôde ser lido.</value></data>
+  <data name="FixMyPc.security.protection.Unknown.Advice" xml:space="preserve"><value>Confira na Segurança do Windows.</value></data>
+  <data name="FixMyPc.privacy.sharing.Title" xml:space="preserve"><value>Compartilhamento de dados</value></data>
+  <data name="FixMyPc.privacy.sharing.Review" xml:space="preserve"><value>Várias opções que enviam dados para anúncios, sugestões ou diagnóstico opcional estão ativadas.</value></data>
+  <data name="FixMyPc.privacy.sharing.Review.Advice" xml:space="preserve"><value>Isso é uma escolha sua, não um problema. Revise em Privacidade e Segurança.</value></data>
+  <data name="FixMyPc.settings.extensions.Title" xml:space="preserve"><value>Extensões de arquivo</value></data>
+  <data name="FixMyPc.settings.extensions.Hidden" xml:space="preserve"><value>O Windows está ocultando a extensão dos arquivos.</value></data>
+  <data name="FixMyPc.settings.extensions.Hidden.Advice" xml:space="preserve"><value>Mostrar a extensão ajuda a perceber um programa disfarçado de documento, como "foto.jpg.exe".</value></data>
+  <data name="FixMyPc.settings.restore.Title" xml:space="preserve"><value>Restauração do sistema</value></data>
+  <data name="FixMyPc.settings.restore.Disabled" xml:space="preserve"><value>A Restauração do sistema está desativada.</value></data>
+  <data name="FixMyPc.settings.restore.Disabled.Advice" xml:space="preserve"><value>Ative para poder voltar atrás depois de uma mudança ruim. Ela não substitui o backup dos arquivos.</value></data>
+  <data name="FixMyPc.settings.restore.Empty" xml:space="preserve"><value>Não há nenhum ponto de restauração.</value></data>
+  <data name="FixMyPc.settings.restore.Empty.Advice" xml:space="preserve"><value>Crie um antes de fazer mudanças importantes no Windows.</value></data>
+  <data name="FixMyPc.programs.entries.Title" xml:space="preserve"><value>Programas registrados</value></data>
+  <data name="FixMyPc.programs.entries.MissingFolder" xml:space="preserve"><value>Alguns programas da lista apontam para uma pasta que não existe mais. Eles podem ter sido removidos sem o desinstalador.</value></data>
+  <data name="FixMyPc.programs.entries.MissingFolder.Advice" xml:space="preserve"><value>Confira no Desinstalador antes de remover qualquer entrada.</value></data>
+  <data name="FixMyPc.Action.windows.check-image.Name" xml:space="preserve"><value>Consultar a imagem do Windows</value></data>
+  <data name="FixMyPc.Action.windows.check-image.Changes" xml:space="preserve"><value>Só lê. Nada é alterado.</value></data>
+  <data name="FixMyPc.Action.windows.check-image.Benefit" xml:space="preserve"><value>Mostra em segundos se o Windows já registrou algum dano.</value></data>
+  <data name="FixMyPc.Action.windows.check-image.Risk" xml:space="preserve"><value>Nenhum risco conhecido.</value></data>
+  <data name="FixMyPc.Action.windows.scan-image.Name" xml:space="preserve"><value>Verificar a imagem do Windows</value></data>
+  <data name="FixMyPc.Action.windows.scan-image.Changes" xml:space="preserve"><value>Só lê. Nada é alterado.</value></data>
+  <data name="FixMyPc.Action.windows.scan-image.Benefit" xml:space="preserve"><value>Procura danos na imagem que o Windows usa para se reparar.</value></data>
+  <data name="FixMyPc.Action.windows.scan-image.Risk" xml:space="preserve"><value>Pode levar vários minutos e usar bastante o disco.</value></data>
+  <data name="FixMyPc.Action.windows.verify-files.Name" xml:space="preserve"><value>Verificar os arquivos do Windows</value></data>
+  <data name="FixMyPc.Action.windows.verify-files.Changes" xml:space="preserve"><value>Só lê. Nada é alterado.</value></data>
+  <data name="FixMyPc.Action.windows.verify-files.Benefit" xml:space="preserve"><value>Mostra se há arquivos de sistema danificados.</value></data>
+  <data name="FixMyPc.Action.windows.verify-files.Risk" xml:space="preserve"><value>Pode levar vários minutos e usar bastante o disco.</value></data>
+  <data name="FixMyPc.Action.windows.verify-wmi.Name" xml:space="preserve"><value>Verificar o repositório WMI</value></data>
+  <data name="FixMyPc.Action.windows.verify-wmi.Changes" xml:space="preserve"><value>Só lê. Nada é alterado.</value></data>
+  <data name="FixMyPc.Action.windows.verify-wmi.Benefit" xml:space="preserve"><value>Mostra se o Windows consegue informar os dados do computador.</value></data>
+  <data name="FixMyPc.Action.windows.verify-wmi.Risk" xml:space="preserve"><value>Nenhum risco conhecido.</value></data>
+  <data name="FixMyPc.Action.volume.scan.Name" xml:space="preserve"><value>Verificar a unidade</value></data>
+  <data name="FixMyPc.Action.volume.scan.Changes" xml:space="preserve"><value>Verifica a unidade em uso. O Windows pode corrigir pequenos erros durante a verificação.</value></data>
+  <data name="FixMyPc.Action.volume.scan.Benefit" xml:space="preserve"><value>Encontra erros no sistema de arquivos.</value></data>
+  <data name="FixMyPc.Action.volume.scan.Risk" xml:space="preserve"><value>Não pode ser cancelada depois de começar. Faça backup antes se o disco der sinais de falha.</value></data>
+  <data name="FixMyPc.Action.windows.repair-image.Name" xml:space="preserve"><value>Reparar a imagem do Windows</value></data>
+  <data name="FixMyPc.Action.windows.repair-image.Changes" xml:space="preserve"><value>Substitui componentes danificados do Windows. Pode baixar arquivos do Windows Update.</value></data>
+  <data name="FixMyPc.Action.windows.repair-image.Benefit" xml:space="preserve"><value>Permite que os arquivos do Windows sejam reparados.</value></data>
+  <data name="FixMyPc.Action.windows.repair-image.Risk" xml:space="preserve"><value>Pode levar bastante tempo. Interromper no meio pode deixar o reparo incompleto. Não pode ser desfeito.</value></data>
+  <data name="FixMyPc.Action.windows.repair-files.Name" xml:space="preserve"><value>Reparar os arquivos do Windows</value></data>
+  <data name="FixMyPc.Action.windows.repair-files.Changes" xml:space="preserve"><value>Substitui arquivos de sistema danificados por cópias íntegras.</value></data>
+  <data name="FixMyPc.Action.windows.repair-files.Benefit" xml:space="preserve"><value>Corrige falhas causadas por arquivos danificados.</value></data>
+  <data name="FixMyPc.Action.windows.repair-files.Risk" xml:space="preserve"><value>Pode levar bastante tempo. Interromper no meio pode deixar o reparo incompleto. Não pode ser desfeito.</value></data>
+  <data name="FixMyPc.Action.network.flush-dns.Name" xml:space="preserve"><value>Limpar o cache DNS</value></data>
+  <data name="FixMyPc.Action.network.flush-dns.Changes" xml:space="preserve"><value>Apaga os endereços de sites que o Windows guardou. Ele os consulta de novo quando precisar. O servidor DNS não muda.</value></data>
+  <data name="FixMyPc.Action.network.flush-dns.Benefit" xml:space="preserve"><value>Pode resolver sites que pararam de abrir.</value></data>
+  <data name="FixMyPc.Action.network.flush-dns.Risk" xml:space="preserve"><value>Nenhum risco conhecido.</value></data>
+  <data name="FixMyPc.Action.startup.disable.Name" xml:space="preserve"><value>Desativar o início automático</value></data>
+  <data name="FixMyPc.Action.startup.disable.Changes" xml:space="preserve"><value>O programa deixa de iniciar com o Windows. Ele continua instalado e pode ser aberto normalmente.</value></data>
+  <data name="FixMyPc.Action.startup.disable.Benefit" xml:space="preserve"><value>Pode deixar o início do Windows mais leve.</value></data>
+  <data name="FixMyPc.Action.startup.disable.Risk" xml:space="preserve"><value>Funções que dependem do início automático, como avisos e sincronização, só voltam ao abrir o programa. Pode ser desfeito.</value></data>
+  <data name="FixMyPc.Action.settings.show-extensions.Name" xml:space="preserve"><value>Mostrar as extensões de arquivo</value></data>
+  <data name="FixMyPc.Action.settings.show-extensions.Changes" xml:space="preserve"><value>O Explorador passa a mostrar a extensão no nome dos arquivos.</value></data>
+  <data name="FixMyPc.Action.settings.show-extensions.Benefit" xml:space="preserve"><value>Facilita perceber um programa disfarçado de documento.</value></data>
+  <data name="FixMyPc.Action.settings.show-extensions.Risk" xml:space="preserve"><value>Ao renomear, cuidado para não apagar a extensão. Pode ser desfeito.</value></data>
+  <data name="FixMyPc.Action.cleanup.files.Name" xml:space="preserve"><value>Limpar os arquivos desta categoria</value></data>
+  <data name="FixMyPc.Action.cleanup.files.Changes" xml:space="preserve"><value>Apaga somente os arquivos encontrados na análise. O que mudou ou está em uso é mantido.</value></data>
+  <data name="FixMyPc.Action.cleanup.files.Benefit" xml:space="preserve"><value>Libera espaço em disco.</value></data>
+  <data name="FixMyPc.Action.cleanup.files.Risk" xml:space="preserve"><value>Os arquivos não vão para a Lixeira e não podem ser recuperados. Alguns serão criados de novo com o uso.</value></data>
 </root>

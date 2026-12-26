@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using WinCoreManager.Services.Hardware;
 
 namespace WinCoreManager.Services.HardwareDiagnosis;
@@ -51,4 +52,5 @@ internal sealed record DiagnosticProgress(int FinishedSources, int TotalSources,
 /// </summary>
 internal sealed record DiagnosticSession(Guid Id, DiagnosticProfile Profile, DiagnosticOutcome Outcome, DateTimeOffset StartedAt,
     DateTimeOffset FinishedAt, IReadOnlyList<DiagnosticComponent> Inventory, IReadOnlyList<DiagnosticResult> Results,
-    IReadOnlyList<DiagnosticAlert> Alerts, IReadOnlyList<DiagnosticSource> Sources, HardwareFacts Facts);
+    IReadOnlyList<DiagnosticAlert> Alerts, IReadOnlyList<DiagnosticSource> Sources,
+    [property: JsonIgnore] HardwareFacts Facts);

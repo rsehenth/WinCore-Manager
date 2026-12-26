@@ -8,6 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 using WinCoreManager.Helpers;
 using WinCoreManager.Localization;
 using WinCoreManager.Services;
+using WinCoreManager.Services.FixMyPc;
 using WinCoreManager.Services.GamingBoost;
 using WinCoreManager.Services.Benchmark;
 using WinCoreManager.Services.Hardware;
@@ -672,6 +673,25 @@ public partial class App : Application
         services.AddSingleton(sp => new GamingBoostViewModel(sp.GetRequiredService<ISettingsService>(),
             sp.GetRequiredService<IHistoryService>(), sp.GetRequiredService<IExternalNavigation>()));
         services.AddSingleton<MainViewModel>();
+        // Built only when the assistant is opened. Every source and every action is a service registered above.
+        services.AddSingleton(sp => sp.GetRequiredService<MainViewModel>().Attach(new FixMyPcEngine(new()
+        {
+            Hardware = sp.GetRequiredService<HardwareDiagnosisService>().RunAsync,
+            Cleanup = (categories, token) => sp.GetRequiredService<CleanupService>().ReadAsync(token, null, only: categories),
+            Startup = sp.GetRequiredService<IStartupInventory>().LoadAsync,
+            WinGet = sp.GetRequiredService<IWinGetService>(),
+            UpdateHistory = () => sp.GetRequiredService<IHistoryService>().QueryAsync(new() { Type = Models.HistoryType.Update }),
+            Adapters = sp.GetRequiredService<NetworkAdapterCatalogService>().GetAdapters,
+            Connectivity = (adapter, token) => sp.GetRequiredService<WinCoreManager.Services.Network.Diagnostics.ConnectivityDiagnosticEngine>().RunAsync(adapter, cancellationToken: token),
+            Protections = WindowsProtectionInventory.ReadAsync,
+            Privacy = async token => (await new PrivacyControlsService(new WindowsPrivacyControls(sp.GetRequiredService<IOptimizationPlatform>()),
+                sp.GetRequiredService<OptimizationService>(), shareEnvironment: true).ReadAsync(token).ConfigureAwait(false)).Readings,
+            FolderOptions = sp.GetRequiredService<TweakService>().ReadFolderOptionsAsync,
+            RestorePoint = sp.GetRequiredService<RestorePointService>().ReadAsync,
+            Processes = new Services.ProcessMonitor.WindowsProcessInventory(),
+            Programs = sp.GetRequiredService<IProgramInventoryService>().GetInstalledProgramsAsync,
+        }, new(sp.GetRequiredService<MaintenanceService>(), sp.GetRequiredService<CleanupService>(), sp.GetRequiredService<IStartupInventory>(),
+            sp.GetRequiredService<IStartupChanges>(), sp.GetRequiredService<TweakService>()))));
 
         services.AddSingleton<MainWindow>();
         _configureServices?.Invoke(services);

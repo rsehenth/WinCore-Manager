@@ -69,6 +69,15 @@ public partial class MainWindow
             () => maintenance.IsAdvancedStartupPending,
             criticalReason: loc["Shutdown.CriticalReason.SystemTransaction"]);
 
+        Add("fixmypc.analysis", "FixMyPc.Title", loc["Shutdown.OpFixMyPcAnalysis"], ShutdownBehavior.Query,
+            () => vm.FixMyPc?.IsAnalyzing == true, () => vm.FixMyPc?.Cancel());
+        Add("fixmypc.repair", "FixMyPc.Title", loc["Shutdown.OpFixMyPcRun"], ShutdownBehavior.Critical,
+            () => vm.FixMyPc?.IsRepairing == true, () => vm.FixMyPc?.Cancel(),
+            criticalReason: loc["Shutdown.CriticalReason.MaintenanceRepair"]);
+        // Closing leaves out the steps that did not start and waits for the one in progress.
+        Add("fixmypc.run", "FixMyPc.Title", loc["Shutdown.OpFixMyPcRun"], ShutdownBehavior.Cancellable,
+            () => vm.FixMyPc is { IsRunning: true, IsRepairing: false }, () => vm.FixMyPc?.Cancel());
+
         var uninstallers = vm.Uninstallers;
         Add("uninstaller.run", "Message.Uninstaller", uninstallers.CurrentOperation.Length > 0
                 ? T(uninstallers.CurrentOperation) : loc["Shutdown.OpUninstall"],
@@ -148,7 +157,7 @@ public partial class MainWindow
 
         // A package reservation or local write no module above claims keeps the guarantee: wait for it.
         var hasClaimedPackageReservation = operations.Any(op =>
-            op.Id is "updates.queue" or "updates.recovery" or "appcenter.install" or "uninstaller.run" or "maintenance.repair" or "windowsapps.remove");
+            op.Id is "updates.queue" or "updates.recovery" or "appcenter.install" or "uninstaller.run" or "maintenance.repair" or "windowsapps.remove" or "fixmypc.repair");
         if (!hasClaimedPackageReservation)
             Add("unknown.reservation", "Shutdown.ModuleApp", loc["Shutdown.OpUnknown"], ShutdownBehavior.Critical,
                 () => updates.HasExternalReservation,

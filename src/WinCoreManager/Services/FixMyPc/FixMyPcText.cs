@@ -1,0 +1,30 @@
+using System.Globalization;
+using WinCoreManager.Localization;
+using WinCoreManager.Services.HardwareDiagnosis;
+
+namespace WinCoreManager.Services.FixMyPc;
+
+/// <summary>The words of FixMyPC. The engine only produces codes; what the hardware diagnosis concluded keeps the words it already has.</summary>
+internal static class FixMyPcText
+{
+    internal static string Title(FixRecommendation item, CultureInfo culture) => item.Hardware is null ? Text($"FixMyPc.{item.RuleId}.Title", culture) : DiagnosisText.Title(item.RuleId, culture);
+    internal static string Finding(FixRecommendation item, CultureInfo culture) => item.Hardware is { } verdict ? DiagnosisText.Finding(item.RuleId, verdict, culture)
+        : Text($"FixMyPc.{item.RuleId}.{item.Answer.Name}", culture);
+    /// <summary>Why it is worth it and what to do.</summary>
+    internal static string? Advice(FixRecommendation item, CultureInfo culture) => item.Hardware is { } verdict ? DiagnosisText.Advice(item.RuleId, verdict, culture)
+        : Optional($"FixMyPc.{item.RuleId}.{item.Answer.Name}.Advice", culture);
+    /// <summary>What this check cannot say.</summary>
+    internal static string? Limits(FixRecommendation item, CultureInfo culture) => item.Hardware is null ? Optional($"FixMyPc.{item.RuleId}.Limits", culture) : DiagnosisText.Limits(item.RuleId, culture);
+
+    internal static string Name(FixAction action, CultureInfo culture) => Text($"FixMyPc.Action.{action.Id}.Name", culture);
+    internal static string Changes(FixAction action, CultureInfo culture) => Text($"FixMyPc.Action.{action.Id}.Changes", culture);
+    internal static string Benefit(FixAction action, CultureInfo culture) => Text($"FixMyPc.Action.{action.Id}.Benefit", culture);
+    internal static string Risk(FixAction action, CultureInfo culture) => Text($"FixMyPc.Action.{action.Id}.Risk", culture);
+    internal static string Name<T>(T value, CultureInfo culture) where T : struct, Enum => Text($"FixMyPc.{typeof(T).Name}.{value}", culture);
+
+    internal static string Label(DiagnosticEvidence evidence, CultureInfo culture) => Optional($"FixMyPc.Evidence.{evidence.Key}", culture) ?? DiagnosisText.Label(evidence, culture);
+    internal static string Value(DiagnosticEvidence evidence, CultureInfo culture) => DiagnosisText.Value(evidence, culture);
+
+    private static string Text(string key, CultureInfo culture) => Optional(key, culture) ?? key;
+    private static string? Optional(string key, CultureInfo culture) => LocalizationService.Resources.GetString(key, culture);
+}

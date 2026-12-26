@@ -46,7 +46,7 @@ public partial class MainWindow : Window
         viewModel.Settings.Advanced?.IsChanging != true &&
         !viewModel.Tweaks.IsChanging && viewModel.Benchmark?.IsBusy != true &&
         !viewModel.Settings.ClearHistoryCommand.IsRunning && !viewModel.Essentials.InstallSelectedAppsCommand.IsRunning &&
-        viewModel.Privacy?.IsChanging != true && viewModel.WindowsApps?.IsRemoving != true;
+        viewModel.Privacy?.IsChanging != true && viewModel.WindowsApps?.IsRemoving != true && viewModel.FixMyPc?.IsRunning != true;
 
     internal bool CanCloseNormally => OperationsIdle
         && DataContext is MainViewModel viewModel && !viewModel.Settings.SelfUpdate.IsApplying && !viewModel.ProcessMonitor.ActionInProgress;
