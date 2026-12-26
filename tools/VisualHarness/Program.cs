@@ -38,6 +38,8 @@ internal static partial class Program
             }
         }
         if (Args.TryGetValue("overlay-seed", out var preset)) return OverlayLab.Seed(preset, Args["out"]);
+        if (Args.TryGetValue("diagnose", out var diagnosis)) return DiagnosisLab.Run(diagnosis, Args["out"], Args.GetValueOrDefault("language", "pt-BR"),
+            Args.TryGetValue("cancel-after", out var after) ? double.Parse(after, System.Globalization.CultureInfo.InvariantCulture) : null, int.Parse(Args.GetValueOrDefault("runs", "1")));
         if (Args.TryGetValue("overlay-lab", out var lab)) return OverlayLab.Run(lab, Args["out"], Args.ContainsKey("overhead"));
         if (Args.TryGetValue("maintenance-emit", out var rate)) return EmitMaintenanceOutput(int.Parse(rate), int.Parse(Args["seconds"]));
         if (Args.ContainsKey("update-lab")) return RunUpdateLab();
