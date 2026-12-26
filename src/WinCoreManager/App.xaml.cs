@@ -47,6 +47,10 @@ public partial class App : Application
     private bool _startupSoundAllowed;
     private bool _asksInstalledUpdate;
     private CancellationTokenSource? _startupUpdateCancellation;
+    private (WinGetComponentMaintenance Maintenance, Task<WinGetComponentOutcome> Run)? _winGetStartup;
+    private WinGetComponentProgress _winGetProgress;
+    // After the interface is ready. A late answer from GitHub becomes the usual offer inside the window.
+    private static readonly TimeSpan UpdateAnswerLimit = TimeSpan.FromSeconds(1);
     private bool CanContinueStartup => !_shuttingDown && !Dispatcher.HasShutdownStarted;
     // F2: set only for the instance the update helper launched; cleared once it confirms or abandons the session.
     private UpdateReadiness.Session? _updateSession;
@@ -305,7 +309,7 @@ public partial class App : Application
             _splash = SplashHost.Start(() => new SplashWindow(theme, tagline, version, status)
             {
                 CancelStartupUpdate = () => Dispatcher.BeginInvoke(() => _startupUpdateCancellation?.Cancel()),
-            });
+            }, wait: false);
         }
 
         DiagnosticTrace.SetStage("startup.services");
@@ -543,16 +547,17 @@ public partial class App : Application
         services.AddSingleton<MaintenanceViewModel>();
         services.AddSingleton<HistoryViewModel>();
         services.AddSingleton<IWindowsStartupRegistration, WindowsStartupRegistration>();
+        services.AddSingleton(sp => new SelfUpdateViewModel(sp.GetRequiredService<ISettingsService>())
+        {
+            PackageChangeStore = sp.GetRequiredService<WinGetInterruptionStore>(),
+        });
         services.AddSingleton(sp => new SettingsViewModel(
             sp.GetRequiredService<ISettingsService>(),
             sp.GetRequiredService<IHistoryService>(),
             sp.GetRequiredService<IWinGetService>(),
             sp.GetService<IThemeService>(),
             sp.GetService<AdvancedSensorsViewModel>(),
-            new SelfUpdateViewModel(sp.GetRequiredService<ISettingsService>())
-            {
-                PackageChangeStore = sp.GetRequiredService<WinGetInterruptionStore>(),
-            },
+            sp.GetRequiredService<SelfUpdateViewModel>(),
             sp.GetRequiredService<IWindowsStartupRegistration>(),
             sp.GetRequiredService<IWindowsTools>()));
         services.AddSingleton(sp => new BenchmarkHistory(
@@ -678,6 +683,22 @@ public partial class App : Application
         AppDomain.CurrentDomain.UnhandledException += OnDomainUnhandledException;
         TaskScheduler.UnobservedTaskException += OnUnobservedTaskException;
 
+        var startupChecks = (handoff is null or { IsStartup: true }) && StartupUpdateAllowed(e.Args);
+        if (_splash is not null)
+        {
+            // The splash is still loading its own XAML and images: until it appears, do only the work that needs neither.
+            DiagnosticTrace.SetStage("startup.view-models");
+            if (startupChecks)
+            {
+                _startupUpdateCancellation = new();
+                Services.GetRequiredService<SelfUpdateViewModel>().BeginStartupCheck();
+            }
+            Services.GetRequiredService<MainViewModel>();
+            // WinGet maintenance can change packages: after a handoff it waits until this process owns the instance.
+            if (startupChecks && handoff is null) BeginWinGetMaintenance(_splash, _startupUpdateCancellation!.Token);
+            _splash.WaitUntilShown();
+        }
+
         DiagnosticTrace.SetStage("startup.theme");
         _splash?.Report(LocalizationService.Current["Splash.Interface"]);
         WindowEffects.Initialize();
@@ -701,6 +722,7 @@ public partial class App : Application
             }
             StartActivationServer();
             transition?.Dispose();
+            if (startupChecks && _splash is { } splash) BeginWinGetMaintenance(splash, _startupUpdateCancellation!.Token);
             ((MainViewModel)mainWindow.DataContext).OpenAdministratorPage(handoff.Page);
             if (handoff.ResidueSelection is { } residueSelection && handoff.Page == AdministratorPage.ResidueCleanup)
             {
@@ -747,7 +769,7 @@ public partial class App : Application
         }
 
         DiagnosticTrace.SetStage("startup.dashboard");
-        var startupUpdate = (handoff is null or { IsStartup: true }) && StartupUpdateAllowed(e.Args) ? selfUpdate : null;
+        var startupUpdate = startupChecks ? selfUpdate : null;
         _ = Dispatcher.InvokeAsync(() => FinishStartupAsync(startupUpdate, selfUpdate, updatedFrom), DispatcherPriority.Background);
     }
 
@@ -786,24 +808,29 @@ public partial class App : Application
     private async Task FinishStartupAsync(SelfUpdateViewModel? startupUpdate, SelfUpdateViewModel selfUpdate, UpdateVersion? updatedFrom)
     {
         if (!CanContinueStartup) return;
+        var offerLater = false;
         try
         {
             await InitializeDashboardAsync();
             if (CanContinueStartup && startupUpdate is not null && _cloaked is not null &&
                 _splash is { IsAvailable: true } splash)
             {
-                using var cancel = new CancellationTokenSource();
-                _startupUpdateCancellation = cancel;
+                using var cancel = _startupUpdateCancellation ??= new();
                 if (!splash.IsAvailable) cancel.Cancel();
                 try
                 {
                     await MaintainWinGetOnStartupAsync(splash, cancel.Token);
                     if (CanContinueStartup && !cancel.IsCancellationRequested && startupUpdate.CheckOnStartup)
-                        await startupUpdate.UpdateOnStartupAsync(splash.ReportUpdate, cancel.Token,
-                            _asksInstalledUpdate ? splash.ConfirmInstalledUpdateAsync : null);
+                    {
+                        if (await startupUpdate.WaitForStartupCheckAsync(splash.ReportUpdate, UpdateAnswerLimit, cancel.Token))
+                            await startupUpdate.UpdateOnStartupAsync(splash.ReportUpdate, cancel.Token,
+                                _asksInstalledUpdate ? splash.ConfirmInstalledUpdateAsync : null);
+                        else offerLater = true;
+                    }
                 }
                 finally { _startupUpdateCancellation = null; }
             }
+            else _startupUpdateCancellation?.Cancel();
         }
         catch (Exception error) when (error is not OutOfMemoryException)
         {
@@ -821,6 +848,7 @@ public partial class App : Application
         if (!CanContinueStartup) return;
         _startupReady = true;
         EndSplash();
+        if (offerLater) _ = startupUpdate!.UpdateOnStartupAsync(static _ => { }, CancellationToken.None, offerOnly: true);
         // A interface já está pronta; a reprodução é assíncrona e nunca atrasa a abertura.
         if (_startupSoundAllowed && MainWindow is { IsVisible: true })
             Services.GetRequiredService<ISoundService>().PlayStartup();
@@ -853,14 +881,26 @@ public partial class App : Application
         }
     }
 
+    private void BeginWinGetMaintenance(SplashHost splash, CancellationToken token)
+    {
+        if (_winGetStartup is not null || Services.GetRequiredService<IWinGetService>() is not WinGetService winGet) return;
+        var maintenance = WinGetComponentMaintenance.ForWindows(winGet, Services.GetRequiredService<WinGetInterruptionStore>());
+        _winGetStartup = (maintenance, Task.Run(() => maintenance.RunAsync(step =>
+        {
+            _winGetProgress = step;
+            splash.ReportComponents(step);
+        }, token)));
+    }
+
     private async Task MaintainWinGetOnStartupAsync(SplashHost splash, CancellationToken token)
     {
-        if (Services.GetRequiredService<IWinGetService>() is not WinGetService winGet) return;
+        BeginWinGetMaintenance(splash, token);
+        if (Services.GetRequiredService<IWinGetService>() is not WinGetService winGet || _winGetStartup is not var (maintenance, run)) return;
         DiagnosticTrace.SetStage("startup.winget");
         var watch = System.Diagnostics.Stopwatch.StartNew();
         var store = Services.GetRequiredService<WinGetInterruptionStore>();
-        var maintenance = WinGetComponentMaintenance.ForWindows(winGet, store);
-        var run = Task.Run(() => maintenance.RunAsync(splash.ReportComponents, token));
+        // The stages of the window replaced the text of the work that is still running.
+        if (!run.IsCompleted) splash.ReportComponents(_winGetProgress);
         try
         {
             var result = await run.WaitAsync(WinGetComponentMaintenance.StartupLimit + TimeSpan.FromSeconds(2), token);

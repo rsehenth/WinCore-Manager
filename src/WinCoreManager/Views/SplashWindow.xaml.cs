@@ -264,11 +264,13 @@ public partial class SplashWindow : Window
 internal sealed class SplashHost
 {
     private readonly Thread _thread;
+    private readonly ManualResetEventSlim _ready;
     private SplashWindow? _window;
     private int _closed;
 
     private SplashHost(Func<SplashWindow> create, ManualResetEventSlim ready)
     {
+        _ready = ready;
         _thread = new Thread(() =>
         {
             try
@@ -307,15 +309,17 @@ internal sealed class SplashHost
     internal SplashWindow? Window => _window;
     internal bool IsAvailable => Volatile.Read(ref _closed) == 0 && Volatile.Read(ref _window) is { Dispatcher.HasShutdownStarted: false };
 
-    internal static SplashHost Start(Func<SplashWindow> create)
+    /// <param name="wait">False: the caller works without WPF resources meanwhile and calls <see cref="WaitUntilShown"/> before using any.</param>
+    internal static SplashHost Start(Func<SplashWindow> create, bool wait = true)
     {
-        var ready = new ManualResetEventSlim();
-        var host = new SplashHost(create, ready);
+        var host = new SplashHost(create, new ManualResetEventSlim());
         host._thread.Start();
-        // Espera só a construção (XAML e imagens), para as duas threads não carregarem recursos ao mesmo tempo.
-        ready.Wait(TimeSpan.FromSeconds(3));
+        if (wait) host.WaitUntilShown();
         return host;
     }
+
+    // Duas threads não carregam XAML e imagens ao mesmo tempo.
+    internal void WaitUntilShown() => _ready.Wait(TimeSpan.FromSeconds(3));
 
     internal void Report(string status) => Post(window => window.StatusText = status);
     internal void ReportUpdate(StartupUpdateStatus update) => Post(window => window.ShowUpdate(update));

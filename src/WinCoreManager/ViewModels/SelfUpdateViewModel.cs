@@ -40,6 +40,7 @@ public sealed partial class SelfUpdateViewModel : ObservableObject
     private UpdateChannel _channel;
     private bool _checkOnStartup;
     private bool _startupAttempted;
+    private Task<UpdateCheck>? _startupCheck;
     private bool _bannerDismissed;
     private bool _hasStartupNotice;
     private string? _updatedFrom;
@@ -125,8 +126,26 @@ public sealed partial class SelfUpdateViewModel : ObservableObject
 
     internal WinGetInterruptionStore? PackageChangeStore { get; init; }
 
+    /// <summary>Asks GitHub early, while the window is still being built. It only reads; <see cref="UpdateOnStartupAsync"/> uses the answer.</summary>
+    internal void BeginStartupCheck()
+    {
+        var channel = _channel;
+        if (CheckOnStartup) _startupCheck ??= Task.Run(() => _releases.CheckAsync(_installed, channel, CancellationToken.None, _distribution));
+    }
+
+    /// <summary>False when the answer is late: the window opens and the offer appears inside it.</summary>
+    internal async Task<bool> WaitForStartupCheckAsync(Action<StartupUpdateStatus> report, TimeSpan limit, CancellationToken token)
+    {
+        BeginStartupCheck();
+        if (_startupCheck is not { IsCompleted: false } check) return true;
+        report(new(StartupUpdatePhase.Checking));
+        await Task.WhenAny(check, Task.Delay(limit, token));
+        return check.IsCompleted || token.IsCancellationRequested;
+    }
+
+    /// <param name="offerOnly">The window is already in use: shows what was found and leaves the installation to the person.</param>
     internal async Task UpdateOnStartupAsync(Action<StartupUpdateStatus> report, CancellationToken token,
-        Func<string, CancellationToken, Task<bool>>? confirmInstalled = null)
+        Func<string, CancellationToken, Task<bool>>? confirmInstalled = null, bool offerOnly = false)
     {
         if (_startupAttempted || !CheckOnStartup || HasStartupNotice || !CanCheck() || token.IsCancellationRequested) return;
         _startupAttempted = true;
@@ -147,7 +166,7 @@ public sealed partial class SelfUpdateViewModel : ObservableObject
             default:
                 if (HasNewerRelease)
                     report(new(StartupUpdatePhase.Available, AvailableVersion));
-                if (State == UpdateState.Available &&
+                if (State == UpdateState.Available && !offerOnly &&
                     (_distribution == DistributionKind.Portable || confirmInstalled is not null))
                     await ApplyCoreAsync(token, report, confirmInstalled);
                 if (State != UpdateState.Ready && !token.IsCancellationRequested) ShowStartupNotice();
@@ -285,9 +304,9 @@ public sealed partial class SelfUpdateViewModel : ObservableObject
         try
         {
             var channel = _channel;
-            var result = startup
-                ? await Task.Run(() => _releases.CheckAsync(_installed, channel, token, TimeSpan.FromSeconds(3), _distribution), token)
-                : await _releases.CheckAsync(_installed, channel, token, distribution: _distribution);
+            if (startup) BeginStartupCheck();
+            var result = startup ? await _startupCheck!.WaitAsync(token)
+                : await _releases.CheckAsync(_installed, channel, token, _distribution);
             _lastCheck = DateTimeOffset.UtcNow;
             if (result.Offer is not null) _bannerDismissed = false;
             _sessionBlock = result.Release?.Version.CompareTo(_installed) > 0 ? _session.GetBlock() : null;

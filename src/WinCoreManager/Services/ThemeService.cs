@@ -20,7 +20,8 @@ public interface IThemeService
 /// <summary>Troca os dicionários de tokens (Tokens.Dark/Light.xaml) em tempo de execução; os estilos usam DynamicResource.</summary>
 public sealed class ThemeService(ISettingsService settings, Application application) : IThemeService
 {
-    public AppTheme Current { get; private set; } = AppTheme.Light;
+    // Known before Initialize: the view models are created while the splash still loads its resources.
+    public AppTheme Current { get; private set; } = Parse(settings.Settings.Theme);
 
     public event Action<AppTheme>? ThemeChanged;
 
