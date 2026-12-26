@@ -6,6 +6,7 @@ using Microsoft.Win32.SafeHandles;
 using WinCoreManager.Services.Benchmark;
 using WinCoreManager.Services.Hardware;
 using WinCoreManager.Services.ProcessMonitor;
+using static WinCoreManager.Services.Hardware.PdhNative;
 
 namespace WinCoreManager.Services.GamingBoost;
 
@@ -212,15 +213,7 @@ internal sealed class SystemLoad : IDisposable
     }
 
     [DllImport("pdh.dll"), DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-    private static extern int PdhOpenQueryW(nint source, nint user, out nint query);
-    [DllImport("pdh.dll", CharSet = CharSet.Unicode, ExactSpelling = true), DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-    private static extern int PdhAddEnglishCounterW(nint query, string path, nint user, out nint counter);
-    [DllImport("pdh.dll"), DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-    private static extern int PdhCollectQueryData(nint query);
-    [DllImport("pdh.dll"), DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     private static extern int PdhGetFormattedCounterValue(nint counter, uint format, nint type, out CounterValue value);
-    [DllImport("pdh.dll"), DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-    private static extern int PdhCloseQuery(nint query);
 }
 
 /// <summary>

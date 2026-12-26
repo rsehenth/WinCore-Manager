@@ -152,5 +152,5 @@ internal sealed class WindowsGpuEngineSensors(IGraphicsAdapters graphics, IHardw
             && uint.TryParse(text.AsSpan(2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out value);
     }
 
-    public void Dispose() { }
+    public void Dispose() => (wmi as IDisposable)?.Dispose();
 }

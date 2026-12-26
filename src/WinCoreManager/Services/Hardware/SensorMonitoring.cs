@@ -185,7 +185,7 @@ internal sealed class WindowsSensorFactory(IMemoryFacts memory, IGraphicsAdapter
 
     public IReadOnlyList<ISensorProvider> Create() =>
         [new WindowsPerformanceSensors(memory), CpuTemperature(advanced, Environment.IsPrivilegedProcess),
-            new NvidiaSensors(graphics), new WindowsGpuEngineSensors(graphics, wmi), _storage, new WindowsVolumeSensor()];
+            new NvidiaSensors(graphics), new WindowsGpuEngineSensors(graphics, new PdhGpuCounters(wmi)), _storage, new WindowsVolumeSensor()];
 
     // An elevated session reads the CPU through an already installed PawnIO driver, as rc.4 did; a standard session
     // needs the SensorHost service, which stays gated until its binaries carry a production signature.

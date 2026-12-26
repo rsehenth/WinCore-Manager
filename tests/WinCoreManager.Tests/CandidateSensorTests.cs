@@ -103,6 +103,26 @@ public sealed class CandidateSensorTests
         Assert.False(gpu.AdapterDedicated.ContainsKey(second.InventoryId));
     }
 
+    [Fact]
+    public void Pdh_gpu_rows_match_the_wmi_contract_and_other_classes_still_use_wmi()
+    {
+        const string engine = "pid_70_luid_0x00000000_0x0000007b_phys_0_eng_0_engtype_3D";
+        var rows = PdhGpuCounters.Rows([("UtilizationPercentage", engine, 30.6), ("UtilizationPercentage", engine + "#1", 4),
+            ("UtilizationPercentage", "pid_80_luid_0x00000000_0x0000007b_phys_0_eng_0_engtype_3D", null)]);
+        Assert.Equal(ReadingState.Available, rows.State);
+        Assert.Equal([engine, engine], rows.Rows.Take(2).Select(row => row.Text("Name")));
+        Assert.Equal([31UL, 4UL, null], rows.Rows.Select(row => row.Number("UtilizationPercentage")));
+        var memory = Assert.Single(PdhGpuCounters.Rows([("DedicatedUsage", "pid_70_luid_0x00000000_0x0000007b_phys_0", 8192),
+            ("SharedUsage", "pid_70_luid_0x00000000_0x0000007b_phys_0", 0)]).Rows);
+        Assert.Equal((8192UL, 0UL), (memory.Number("DedicatedUsage"), memory.Number("SharedUsage")));
+        Assert.Equal(ReadingState.NoReading, PdhGpuCounters.Rows([]).State);
+
+        var wmi = new TestHardwareWmi();
+        wmi.Add("Win32_VideoController", R(("Name", "Fixture GPU")));
+        using var counters = new PdhGpuCounters(wmi);
+        Assert.Equal("Fixture GPU", Assert.Single(counters.Read(HardwareWmi.Cim, "Win32_VideoController", "Name", default).Rows).Text("Name"));
+    }
+
     [Theory]
     [InlineData("pt-BR", AppTheme.Light, 1.25)]
     [InlineData("en-US", AppTheme.Dark, 2)]
