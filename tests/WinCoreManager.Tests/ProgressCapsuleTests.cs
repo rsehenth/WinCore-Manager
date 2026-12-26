@@ -35,12 +35,12 @@ public partial class ThemeTests
         Assert.True(host.Capsule.IsAnimating);
         host.Bar.IsIndeterminate = false;
         host.Bar.Value = 100;
-        Assert.Null(host.Capsule.ShiftClock);
+        Assert.Equal(MotionLoopState.Stopped, host.Capsule.LoopState);
         host.Bar.IsIndeterminate = true;
         Assert.True(host.Capsule.IsAnimating);
         host.Bar.Visibility = Visibility.Collapsed;
         await host.SettleAsync();
-        Assert.Null(host.Capsule.ShiftClock);
+        Assert.Equal(MotionLoopState.Stopped, host.Capsule.LoopState);
     });
 
     [Theory]
@@ -54,7 +54,7 @@ public partial class ThemeTests
         WinCoreMarquee.SetCanceled(host.Bar, canceled);
         WinCoreMarquee.SetFailed(host.Bar, failed);
         await host.SettleAsync();
-        Assert.Null(host.Capsule.ShiftClock);
+        Assert.Equal(MotionLoopState.Stopped, host.Capsule.LoopState);
         Assert.False(host.Capsule.IsCompleted);
         Assert.Contains(Application.Current.FindResource(brush), Brushes(VisualTreeHelper.GetDrawing(host.Capsule)));
     });
@@ -93,7 +93,7 @@ public partial class ThemeTests
     {
         using var host = new Host(new ProgressBar { IsIndeterminate = true }, system: false);
         await host.SettleAsync();
-        Assert.Null(host.Capsule.ShiftClock);
+        Assert.Equal(MotionLoopState.Stopped, host.Capsule.LoopState);
     });
 
     [Theory]

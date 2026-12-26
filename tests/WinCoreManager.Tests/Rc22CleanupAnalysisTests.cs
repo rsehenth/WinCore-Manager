@@ -177,7 +177,7 @@ public sealed partial class CleanupTests
 
             shell.AboutNavItem.IsSelected = true;
             await PumpLayout();
-            Assert.Null(marquee.ShiftClock);
+            Assert.Equal(MotionLoopState.Stopped, marquee.LoopState);
             var hidden = notifications;
             clock.Advance(6);
             await Task.Delay(650);

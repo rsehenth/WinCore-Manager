@@ -3,6 +3,7 @@ using WinCoreManager.Models;
 using WinCoreManager.Services.WindowsFeatures;
 using WinCoreManager.Views;
 using WinCoreManager.Components;
+using WinCoreManager.Helpers;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -52,7 +53,7 @@ public sealed partial class CleanupTests
             await task;
             Assert.False(page.IsAnalyzing);
             Assert.Equal(Visibility.Collapsed, loading.Visibility);
-            Assert.Null(marquee.ShiftClock);
+            Assert.Equal(MotionLoopState.Stopped, marquee.LoopState);
             Assert.False(marquee.HasAnimatedProperties);
             Assert.NotEmpty(page.Categories);
         }
