@@ -82,7 +82,7 @@ try {
 using System.Reflection;
 var version = Assembly.GetExecutingAssembly().GetName().Version!.ToString(3);
 var data = Path.Combine(AppContext.BaseDirectory, "Data");
-if (args is ["--verify-wincore-package", var expected])
+if (args is ["--verify-wincore-package", var expected, ..])
 {
     File.WriteAllText(Path.Combine(data, "verified"), version);
     return version == expected && !File.Exists(Path.Combine(data, "fail-probe")) ? 0 : 4;
@@ -92,6 +92,17 @@ if (args is ["--fixture-parent"])
     File.WriteAllText(Path.Combine(data, "parent-started"), version);
     for (var i = 0; i < 250 && !File.Exists(Path.Combine(data, "release-parent")); i++) Thread.Sleep(100);
     return 0;
+}
+// The updater only commits after the reopened app answers the readiness handshake (UpdateReadiness).
+if (args is ["--wincore-update-session", var pipeName, var job, _])
+{
+    using var pipe = new System.IO.Pipes.NamedPipeClientStream(".", pipeName, System.IO.Pipes.PipeDirection.InOut);
+    pipe.Connect(20000);
+    using var reader = new StreamReader(pipe);
+    using var writer = new StreamWriter(pipe) { NewLine = "\n", AutoFlush = true };
+    var nonce = reader.ReadLine()!.Split(' ')[3];
+    writer.WriteLine($"READY {job} {Environment.ProcessId} {version} {nonce}");
+    if (reader.ReadLine() != $"COMMITTED {job} {nonce}") return 5;
 }
 File.WriteAllText(Path.Combine(data, "restarted"), version);
 return 0;
@@ -117,6 +128,13 @@ return 0;
         Copy-Payload "$lab/app-0.2.0" $app
         $null = New-Item -ItemType Directory -Path "$app/Recovery","$app/Data"
         Copy-Item -LiteralPath "$helper/$updater" -Destination "$app/Recovery/WinCoreManager.Recover.exe"
+        # The updater requires the publisher-signed recoverer declaration (RecoveryDeclaration.Expected).
+        $keySha = [Security.Cryptography.SHA256]::Create()
+        try { $keyDigest = [BitConverter]::ToString($keySha.ComputeHash([Convert]::FromBase64String($labKey))).Replace('-', '') }
+        finally { $keySha.Dispose() }
+        $declaration = "$app/Recovery/WinCoreManager.Recover.declaration"
+        [IO.File]::WriteAllText($declaration, "wincore-recovery-declaration/1`nexecutable=Recovery/WinCoreManager.Recover.exe`nsha256=$(Hash "$app/Recovery/WinCoreManager.Recover.exe")`nrecovery-contract=1`npublisher-key-sha256=$keyDigest`n", $utf8)
+        Sign $declaration
         $data = "$app/Data"
         [IO.File]::WriteAllText("$app/settings.json", '{"PortableMode":true,"Language":"pt-BR"}', $utf8)
         [IO.File]::WriteAllText("$data/history.db", 'disposable sentinel', $utf8)
