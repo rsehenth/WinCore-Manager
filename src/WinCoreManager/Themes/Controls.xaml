@@ -1492,12 +1492,12 @@
     <Style TargetType="TabItem">
         <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
         <Setter Property="Padding" Value="16,9" />
-        <Setter Property="Cursor" Value="Hand" />
         <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="TabItem">
-                    <Border x:Name="root" Background="Transparent" BorderThickness="0,0,0,2" BorderBrush="Transparent"
+                    <!-- The hand stays on the header: the tab content is a logical child of the TabItem and would inherit it. -->
+                    <Border x:Name="root" Cursor="Hand" Background="Transparent" BorderThickness="0,0,0,2" BorderBrush="Transparent"
                             CornerRadius="9,9,0,0" Padding="{TemplateBinding Padding}" Margin="0,0,4,0">
                         <ContentPresenter ContentSource="Header" HorizontalAlignment="Center" VerticalAlignment="Center"
                                           RecognizesAccessKey="True" />

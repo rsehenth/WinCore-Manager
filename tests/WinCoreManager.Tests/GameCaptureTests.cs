@@ -3,6 +3,12 @@ using System.IO;
 using System.IO.Pipes;
 using System.Text;
 using System.Text.Json;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Threading;
 using WinCoreManager.Localization;
 using WinCoreManager.Models;
 using WinCoreManager.Services;
@@ -10,6 +16,7 @@ using WinCoreManager.Services.GamingBoost;
 using WinCoreManager.Services.ProcessMonitor;
 using WinCoreManager.Services.SelfUpdate;
 using WinCoreManager.ViewModels;
+using WinCoreManager.Views;
 
 namespace WinCoreManager.Tests;
 
@@ -386,6 +393,75 @@ public sealed class GameCaptureTests : IDisposable
     }
 
     // ------------------------------------------------------------------ page
+
+    /// <summary>The content of a tab is a logical child of its TabItem, so a cursor set there used to reach every empty area.</summary>
+    [Fact]
+    public Task The_hand_appears_only_over_what_acts_in_every_tab() => WpfTestThread.Run(async () =>
+    {
+        var folder = Directory.CreateDirectory(Path.Combine(_root, "Portal")).FullName;
+        File.WriteAllText(Path.Combine(folder, "portal.exe"), "exe");
+        var settings = new TestSettings();
+        var model = new GamingBoostViewModel(settings, new FakeHistoryService(), new NoNavigation(),
+            new GameLocator { SteamRoots = () => [], OtherRecords = () => [new(folder, GameStore.Gog, "7", "Portal")] }, _system);
+        model.Open();
+        await model.Opening!;
+        var window = new Window { Content = new GamingBoostPage { DataContext = model }, Background = Brushes.Black, Width = 1200, Height = 900, ShowActivated = false, ShowInTaskbar = false, Opacity = 0 };
+        try
+        {
+            window.Show();
+            var seen = new HashSet<Type>();
+            var tabs = Tree(window).OfType<TabControl>().First();
+            for (var tab = 0; tab < tabs.Items.Count; tab++)
+            {
+                tabs.SelectedIndex = tab;
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                var inner = Tree(window).OfType<TabControl>().FirstOrDefault(control => control != tabs);
+                for (var part = 0; part < (inner?.Items.Count ?? 1); part++)
+                {
+                    if (inner is not null) inner.SelectedIndex = part;
+                    await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                    window.UpdateLayout();
+                    var empty = 0;
+                    for (var y = 4d; y < window.ActualHeight; y += 8)
+                        for (var x = 4d; x < window.ActualWidth; x += 8)
+                        {
+                            if (window.InputHitTest(new(x, y)) is not UIElement hit) continue;
+                            var query = new QueryCursorEventArgs(Mouse.PrimaryDevice, 0) { RoutedEvent = Mouse.QueryCursorEvent };
+                            hit.RaiseEvent(query);
+                            var owner = Owner(hit);
+                            var place = $"tab {tab}.{part} at {x},{y}: {hit.GetType().Name} in {owner?.GetType().Name ?? "nothing"}";
+                            if (owner is TextBox) Assert.True(query.Cursor == Cursors.IBeam, place);
+                            else Assert.True(query.Cursor == Cursors.Hand == owner is not null, place);
+                            if (owner is null) empty++;
+                            else seen.Add(owner.GetType());
+                        }
+                    Assert.True(empty > 100, $"tab {tab}.{part}");
+                }
+            }
+            Assert.Superset(new HashSet<Type> { typeof(TabItem), typeof(Button), typeof(ListBoxItem), typeof(TextBox), typeof(CheckBox) }, seen);
+        }
+        finally { window.Close(); }
+
+        // What a click acts on. A history row only shows text, and scroll bars and sliders keep the system arrow.
+        static Control? Owner(DependencyObject? element)
+        {
+            for (; element is not null; element = VisualTreeHelper.GetParent(element))
+                switch (element)
+                {
+                    case RepeatButton: return null;
+                    case ListBoxItem { DataContext: GamingBoostHistoryRow }: return null;
+                    case ButtonBase or ListBoxItem or ComboBox or TabItem or TextBox: return (Control)element;
+                }
+            return null;
+        }
+
+        static IEnumerable<DependencyObject> Tree(DependencyObject root)
+        {
+            yield return root;
+            for (var index = 0; index < VisualTreeHelper.GetChildrenCount(root); index++)
+                foreach (var child in Tree(VisualTreeHelper.GetChild(root, index))) yield return child;
+        }
+    });
 
     [Fact]
     public Task Page_measures_compares_diagnoses_exports_and_writes_history() => WpfTestThread.Run(async () =>

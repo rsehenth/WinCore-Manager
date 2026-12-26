@@ -11,6 +11,7 @@
         </DataTemplate>
         <Style x:Key="ListRow" TargetType="ListBoxItem" BasedOn="{StaticResource ThemedRow}">
             <Setter Property="AutomationProperties.Name" Value="{Binding AccessibleName}" />
+            <Setter Property="Cursor" Value="Hand" />
         </Style>
         <!-- What an option reaches: Windows, the game, other programs or only this application. -->
         <Style x:Key="ReachBadge" TargetType="Border" BasedOn="{StaticResource AccentBadge}">
