@@ -44,6 +44,8 @@ reference for each subject remains in the specialized documents listed at the en
 - **Benchmark:** WCS-1 is the active methodology; WCS-2 remains experimental, with 19 `Preliminary` slots and a single-machine
   candidate. The history is filtered by methodology and hardware. See [BENCHMARK.md](../BENCHMARK.md),
   [BENCHMARK-CALIBRATION.md](../BENCHMARK-CALIBRATION.md) and the [hardware index](../BENCHMARK-ESTIMATION.md).
+- **Hardware diagnosis:** a local, read-only rule engine without a screen yet. It starts only on request, reuses the open sensor session
+  and keeps recommendations tied to evidence. See [HARDWARE-DIAGNOSIS.md](../HARDWARE-DIAGNOSIS.md).
 - **Network and Internet:** Scanner, DNS Benchmark, Network Diagnostics and Driver Information share mutual exclusion through
   `NetworkOperationGate`, with no automatic operation, own telemetry, packet capture, or changes to DNS/DHCP/adapters/routes/firewall.
   See [Network and Internet](NETWORK-DIAGNOSTICS.md).
