@@ -27,6 +27,9 @@ public sealed partial class DualDistributionTests
         var administrator = Assert.Single(script.Split('\n'), line => line.Contains("\"--setup-administrator\"", StringComparison.Ordinal));
         Assert.EndsWith("Flags: postinstall unchecked skipifsilent runasoriginaluser", administrator.TrimEnd());
         Assert.True(script.IndexOf(administrator, StringComparison.Ordinal) < script.IndexOf(launch, StringComparison.Ordinal));
+        // The keyboard starts on opening the app, the last option, so a stray Space cannot select the administrator one.
+        Assert.Contains("WizardForm.RunList.ItemIndex := WizardForm.RunList.Items.Count - 1;", script);
+        Assert.Contains("WizardForm.RunList.OnEnter := @RunListEnter;", script);
         foreach (var language in new[] { "en", "es", "ptbr" })
         {
             Assert.Matches($@"(?m)^{language}\.OpenWhenFinished=.+", script);

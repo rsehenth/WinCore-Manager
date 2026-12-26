@@ -413,10 +413,18 @@ begin
   if Lease <> InvalidHandle then ReleaseLease(Lease);
 end;
 
+procedure RunListEnter(Sender: TObject);
+begin
+  // The list selects its first option whenever the keyboard enters it. Move to the last one, opening the app,
+  // so a stray Space never selects the administrator option. Up or Shift+Tab reaches it.
+  WizardForm.RunList.ItemIndex := WizardForm.RunList.Items.Count - 1;
+end;
+
 procedure InitializeWizard;
 begin
   // Leaves room between the options of the final page.
   WizardForm.RunList.MinItemHeight := ScaleY(44);
+  WizardForm.RunList.OnEnter := @RunListEnter;
 end;
 
 [Registry]
