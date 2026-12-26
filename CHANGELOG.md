@@ -1,5 +1,69 @@
 # Changelog
 
+## 1.1.9 - Stable
+
+### English (EN-US)
+
+#### What's New
+
+- Welcome Board: a tour of eight screens that presents the main areas to new users. It only explains, changes nothing on the PC and can be reopened from Settings.
+- Monitoring widget: two new layouts, Discreet and Orbit, next to the existing Cards layout.
+- A customization panel for the widget: choose the layout, the information shown, colors, size and opacity, and see a preview before applying.
+- Gaming Boost global profile: one profile for every game without a choice of its own. A profile chosen for one game replaces it entirely. It is off by default.
+- A new text-only overlay template, for a total of eleven, with optional letter outline and a discreet appearance.
+- You can now choose the shortcut that shows and hides the overlay. Invalid combinations and ones already in use are refused.
+- In Updates, you can ignore one specific version of an app. Newer versions are still offered.
+- App Center now lists 96 apps. New: Paperbat, Madify and RSCode, which open their official pages for manual installation.
+
+#### Improvements
+
+- Updates and App Center now prepare WinGet, the Windows app installer, on their own: they install, repair or update it, show the progress and let you cancel. A WinGet that works is checked at most once a day.
+- Gaming Boost tabs explain what they are for and show the next step. Performance results are labeled as a measurement, a comparison or a possible sign.
+- Setup offers to open WinCore Manager when it finishes, including after an update started from the app.
+- The first window now opens large enough to show the whole menu when the screen allows it, and the scroll bars were redesigned.
+- In App Center, recommended apps whose name matches your search are listed first.
+
+#### Bug Fixes
+
+- The options to show the overlay in games and to measure frames are now kept after restarting the app.
+- Fixed Portuguese texts in the Uninstaller and History that showed question marks instead of accented letters.
+- A pending WinGet operation warning left behind by a stalled component check now clears once that check has ended and WinGet responds.
+
+#### Security
+
+- If Windows has no App Installer, opening Updates or App Center downloads the package Microsoft publishes on GitHub (about 300 MB), checks its SHA-256 and Microsoft signature, and installs it for the current user only.
+
+### Português Brasil (PT-BR)
+
+#### Novidades
+
+- Boas-vindas: um passeio de oito telas que apresenta as principais áreas a quem é novo no app. Ele só explica, não altera nada no PC e pode ser reaberto em Configurações.
+- Widget de monitoramento: dois layouts novos, Discreto e Órbita, além do layout Cartões que já existia.
+- Painel de personalização do widget: escolha o layout, as informações exibidas, as cores, o tamanho e a opacidade, e veja uma prévia antes de aplicar.
+- Perfil global no Gaming Boost: um perfil para todos os jogos sem escolha própria. Um perfil escolhido para um jogo substitui o global por inteiro. Vem desligado.
+- Novo modelo de overlay somente com texto, totalizando onze, com contorno das letras e aparência discreta opcionais.
+- Agora você pode escolher o atalho que mostra e oculta o overlay. Combinações inválidas ou já em uso são recusadas.
+- Em Atualizações, é possível ignorar uma versão específica de um aplicativo. Versões mais novas continuam sendo oferecidas.
+- A Central de Apps agora tem 96 aplicativos. Novos: Paperbat, Madify e RSCode, que abrem a página oficial para instalação manual.
+
+#### Melhorias
+
+- Atualizações e Central de Apps agora preparam sozinhas o WinGet, o instalador de aplicativos do Windows: instalam, reparam ou atualizam, mostram o andamento e permitem cancelar. Um WinGet que funciona é verificado no máximo uma vez por dia.
+- As abas do Gaming Boost explicam para que servem e mostram o próximo passo. Os resultados de desempenho são identificados como medição, comparação ou possível indício.
+- O instalador oferece abrir o WinCore Manager ao terminar, inclusive após uma atualização iniciada pelo aplicativo.
+- A primeira janela agora abre em tamanho suficiente para mostrar o menu inteiro quando a tela permite, e as barras de rolagem foram redesenhadas.
+- Na Central de Apps, os aplicativos recomendados cujo nome corresponde à busca aparecem primeiro.
+
+#### Correções
+
+- As opções de mostrar o overlay nos jogos e de medir os quadros agora são mantidas depois de reiniciar o aplicativo.
+- Corrigidos textos em português no Desinstalador e no Histórico que mostravam pontos de interrogação no lugar de letras acentuadas.
+- Um aviso de operação pendente do WinGet, deixado por uma verificação de componente travada, agora sai quando essa verificação termina e o WinGet responde.
+
+#### Segurança
+
+- Se o Windows não tiver o Instalador de Aplicativo, abrir Atualizações ou Central de Apps baixa o pacote que a Microsoft publica no GitHub (cerca de 300 MB), confere o SHA-256 e a assinatura da Microsoft e instala apenas para o usuário atual.
+
 ## 1.1.8 - Stable
 
 ### English (EN-US)
