@@ -40,6 +40,11 @@ internal static partial class Program
         if (Args.TryGetValue("overlay-seed", out var preset)) return OverlayLab.Seed(preset, Args["out"]);
         if (Args.TryGetValue("diagnose", out var diagnosis)) return DiagnosisLab.Run(diagnosis, Args["out"], Args.GetValueOrDefault("language", "pt-BR"),
             Args.TryGetValue("cancel-after", out var after) ? double.Parse(after, System.Globalization.CultureInfo.InvariantCulture) : null, int.Parse(Args.GetValueOrDefault("runs", "1")));
+        if (Args.TryGetValue("fixmypc", out var fix))
+        {
+            Args["out"] = Path.GetFullPath(Args["out"]);
+            if (fix is "catalog" or "scenarios" or "simulate") return FixMyPcLab.RunOffline(fix, Args["out"], Args.GetValueOrDefault("language", "pt-BR"));
+        }
         if (Args.TryGetValue("overlay-lab", out var lab)) return OverlayLab.Run(lab, Args["out"], Args.ContainsKey("overhead"));
         if (Args.TryGetValue("maintenance-emit", out var rate)) return EmitMaintenanceOutput(int.Parse(rate), int.Parse(Args["seconds"]));
         if (Args.ContainsKey("update-lab")) return RunUpdateLab();
@@ -76,7 +81,7 @@ internal static partial class Program
         }
         var app = new App(services =>
         {
-            if (!Args.ContainsKey("functional-nebula"))
+            if (!Args.ContainsKey("functional-nebula") && !Args.ContainsKey("fixmypc"))
                 services.AddSingleton<IWinGetService, FixtureWinGet>();
             if (Args.ContainsKey("rc3"))
             {
@@ -86,7 +91,7 @@ internal static partial class Program
                     Path.Combine(Args["out"], "isolated-quarantine"), sp.GetRequiredService<IResidueRegistryReader>(),
                     sp.GetRequiredService<IResidueRegistryWriter>(), sp.GetRequiredService<ResiduePathRules>()));
             }
-            if (!Args.ContainsKey("startup-readonly") && !Args.ContainsKey("functional-nebula")) services.AddSingleton<IStartupInventory, FixtureStartup>();
+            if (!Args.ContainsKey("startup-readonly") && !Args.ContainsKey("functional-nebula") && !Args.ContainsKey("fixmypc")) services.AddSingleton<IStartupInventory, FixtureStartup>();
             services.AddSingleton(_ => new WinGetInterruptionStore(Path.Combine(Args["out"], "isolated-receipts"), () => null));
             services.AddSingleton<ISettingsService>(_ =>
             {
@@ -95,7 +100,7 @@ internal static partial class Program
                 return settings;
             });
             services.AddSingleton<IWindowsStartupRegistration, InMemoryVisualStartupRegistration>();
-            if (!Args.ContainsKey("programs-readonly")) services.AddSingleton<IProgramInventoryService, FixturePrograms>();
+            if (!Args.ContainsKey("programs-readonly") && !Args.ContainsKey("fixmypc")) services.AddSingleton<IProgramInventoryService, FixturePrograms>();
             if (Args.ContainsKey("background-fixture"))
             {
                 services.AddSingleton<IBackgroundAppsPlatform, FixtureBackgroundApps>();
@@ -190,6 +195,11 @@ internal static partial class Program
         if (Args.ContainsKey("welcome-offer"))
         {
             await CaptureWelcomeOfferAsync(window, (SettingsService)App.Services.GetRequiredService<ISettingsService>(), outDir, scale);
+            return;
+        }
+        if (Args.ContainsKey("fixmypc"))
+        {
+            await FixMyPcLab.RunRealAsync(window, Args);
             return;
         }
         if (Args.ContainsKey("v1110"))
