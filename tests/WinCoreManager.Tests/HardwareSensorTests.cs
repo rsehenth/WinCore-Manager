@@ -238,7 +238,8 @@ public sealed partial class HardwareSensorTests
             "GetFirmwareType", "GetSystemFirmwareTable", "GetPhysicallyInstalledSystemMemory", "GlobalMemoryStatusEx", "CreateDXGIFactory1",
             "EnumDisplayDevicesW", "EnumDisplaySettingsW", "GetSystemTimes", "GetActiveProcessorGroupCount",
             "GetActiveProcessorCount", "CallNtPowerInformation", "LoadLibraryExW", "CreateFileW", "DeviceIoControl",
-            "CreateEventW", "WaitForSingleObject", "GetOverlappedResult", "CancelIoEx"
+            "CreateEventW", "WaitForSingleObject", "GetOverlappedResult", "CancelIoEx",
+            "PdhOpenQueryW", "PdhAddEnglishCounterW", "PdhCollectQueryData", "PdhGetFormattedCounterArrayW", "PdhCloseQuery"
         ];
         Assert.NotEmpty(imports);
         Assert.All(imports, import => Assert.Contains(import, approved));
