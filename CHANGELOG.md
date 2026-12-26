@@ -1,5 +1,37 @@
 # Changelog
 
+## 1.1.10 - Stable
+
+### English (EN-US)
+
+#### What's New
+
+- App Center now lists 97 apps. New: Folio Browser, which opens its official page for manual installation. It is a beta version and its installer has no digital signature.
+- The last page of Setup has a new option to always start WinCore Manager as administrator. It comes unselected, applies to your Windows account when you open the app yourself, and can be changed at any time in Settings. Windows may ask for confirmation.
+
+#### Improvements
+
+- The Welcome Board now appears once after a new installation and once after each update. You can still reopen it from Settings.
+
+#### Bug Fixes
+
+- In Gaming Boost, the hand cursor appeared over the whole screen. It now appears only over what you can click. The other screens with tabs received the same correction.
+
+### Português Brasil (PT-BR)
+
+#### Novidades
+
+- A Central de Apps agora tem 97 aplicativos. Novo: Folio Browser, que abre a página oficial para instalação manual. Ele está em versão beta, e o instalador não tem assinatura digital.
+- A última página do instalador tem uma nova opção para iniciar o WinCore Manager sempre como administrador. Ela vem desmarcada, vale para a sua conta do Windows quando você mesmo abre o aplicativo e pode ser alterada quando quiser em Configurações. O Windows pode pedir confirmação.
+
+#### Melhorias
+
+- O quadro de Boas-vindas agora aparece uma vez após uma instalação nova e uma vez após cada atualização. Você ainda pode reabri-lo em Configurações.
+
+#### Correções
+
+- No Gaming Boost, o cursor de mão aparecia sobre a tela inteira. Agora aparece somente sobre o que pode ser clicado. As outras telas com abas receberam a mesma correção.
+
 ## 1.1.9 - Stable
 
 ### English (EN-US)
