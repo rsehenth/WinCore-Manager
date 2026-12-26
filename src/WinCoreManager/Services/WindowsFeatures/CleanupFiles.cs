@@ -87,13 +87,13 @@ internal sealed class CleanupFiles
             new(resolveTemp ?? (() => UserTempAccess.Resolve("fixture", local))));
 
     internal IReadOnlyList<CleanupCategory> Scan(CancellationToken token, CleanupAnalysis? analysis = null,
-        bool deferUserTemp = false, bool onlyUserTemp = false)
+        bool deferUserTemp = false, bool onlyUserTemp = false, IReadOnlyCollection<string>? only = null)
     {
         token.ThrowIfCancellationRequested();
         var definitions = CleanupCatalog.Definitions.Where(item => _userTemp is not null && item.Id == UserTemp
             || _rules.Any(rule => rule.Category == item.Id)
             || _explicitRoots.Any(root => root.Category == item.Id))
-            .Where(item => !onlyUserTemp || item.Id == UserTemp).ToArray();
+            .Where(item => (!onlyUserTemp || item.Id == UserTemp) && only?.Contains(item.Id) != false).ToArray();
         analysis?.SetTotal(definitions.Count(item => !deferUserTemp || item.Id != UserTemp));
         var byCategory = definitions.ToDictionary(item => item.Id, _ => new List<CleanupRoot>(), StringComparer.Ordinal);
         var partial = new HashSet<string>(StringComparer.Ordinal);
@@ -122,7 +122,7 @@ internal sealed class CleanupFiles
         foreach (var root in _explicitRoots) Add(root);
         foreach (var rule in _rules)
         {
-            if (onlyUserTemp && rule.Category != UserTemp) continue;
+            if (!byCategory.ContainsKey(rule.Category)) continue;
             token.ThrowIfCancellationRequested();
             CleanupCatalog.Resolve(rule, token, Add, () => partial.Add(rule.Category));
         }
