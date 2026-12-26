@@ -74,7 +74,7 @@ function Close-App([Diagnostics.Process] $Process) {
 
 function Write-Settings([string[]] $Accounts) {
     $null = New-Item -ItemType Directory -Force -Path $data
-    $settings = [ordered]@{ Language = 'en-US'; Theme = 'Light'; CheckUpdatesOnStartup = $false; AskBeforeClosing = $false }
+    $settings = [ordered]@{ Language = 'en-US'; Theme = 'Light'; CheckUpdatesOnStartup = $false; AskBeforeClosing = $false; WelcomeBoardVersion = '999.0.0' }
     if ($Accounts) { $settings.AdministratorStartupAccounts = $Accounts }
     [IO.File]::WriteAllText((Join-Path $data 'settings.json'), ($settings | ConvertTo-Json), $utf8)
 }

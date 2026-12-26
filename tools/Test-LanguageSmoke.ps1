@@ -104,7 +104,7 @@ foreach ($language in @('pt-BR', 'en-US', 'es-ES')) {
     $current = $labels[$language]
     $target = $current.Next
     [IO.File]::WriteAllText($settingsPath,
-        ('{"PortableMode":true,"Language":"' + $language + '","Theme":"Light","CheckUpdatesOnStartup":false,"AskBeforeClosing":false}'),
+        ('{"PortableMode":true,"Language":"' + $language + '","Theme":"Light","CheckUpdatesOnStartup":false,"AskBeforeClosing":false,"WelcomeBoardVersion":"999.0.0"}'),
         $encoder)
     $info = [Diagnostics.ProcessStartInfo]::new($image)
     $info.WorkingDirectory = $portable

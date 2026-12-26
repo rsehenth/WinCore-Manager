@@ -54,8 +54,8 @@ public sealed class AppSettings
     public bool HardwareFullList { get; set; }
     /// <summary>Menu lateral recolhido. Ausente em configurações antigas: expandido, o padrão.</summary>
     public bool SidebarCollapsed { get; set; }
-    /// <summary>Set only by a proven first run. Absent means "not a new user": the welcome board stays closed.</summary>
-    public bool WelcomeBoardPending { get; set; }
+    /// <summary>Last version whose welcome board was offered. Absent (new profile, or saved before 1.1.10) means not yet.</summary>
+    public string? WelcomeBoardVersion { get; set; }
     public string? TweaksMode { get; set; }
     // Names, not enum values: an unknown one must not discard the other preferences. WidgetLook reads them.
     public string? WidgetLayout { get; set; }

@@ -86,8 +86,12 @@ internal static partial class Program
             }
             if (!Args.ContainsKey("startup-readonly") && !Args.ContainsKey("functional-nebula")) services.AddSingleton<IStartupInventory, FixtureStartup>();
             services.AddSingleton(_ => new WinGetInterruptionStore(Path.Combine(Args["out"], "isolated-receipts"), () => null));
-            services.AddSingleton<ISettingsService>(_ => new SettingsService(Path.Combine(Args["out"], "isolated-settings"),
-                Path.Combine(Args["out"], "isolated-local")));
+            services.AddSingleton<ISettingsService>(_ =>
+            {
+                var settings = new SettingsService(Path.Combine(Args["out"], "isolated-settings"), Path.Combine(Args["out"], "isolated-local"));
+                if (!Args.ContainsKey("welcome-offer")) settings.Settings.WelcomeBoardVersion = "999.0.0";
+                return settings;
+            });
             services.AddSingleton<IWindowsStartupRegistration, InMemoryVisualStartupRegistration>();
             if (!Args.ContainsKey("programs-readonly")) services.AddSingleton<IProgramInventoryService, FixturePrograms>();
             if (Args.ContainsKey("background-fixture"))
@@ -143,7 +147,11 @@ internal static partial class Program
             if (Args.ContainsKey("etapa04b")) ConfigureEtapa04B(services);
             if (Args.ContainsKey("gaming-boost")) ConfigureGamingBoost(services);
             if (Args.ContainsKey("v119")) ConfigureV119(services);
+            if (Args.ContainsKey("v1110")) ConfigureV1110(services);
         });
+        if (Args.GetValueOrDefault("welcome-offer") == "minimized")
+            EventManager.RegisterClassHandler(typeof(MainWindow), FrameworkElement.LoadedEvent,
+                new RoutedEventHandler((sender, _) => ((MainWindow)sender).WindowState = WindowState.Minimized));
         app.InitializeComponent();
         app.Startup += (_, _) => app.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(async () =>
         {
@@ -177,6 +185,16 @@ internal static partial class Program
             ?? throw new InvalidOperationException("The application did not open its main window.");
         var vm = (MainViewModel)window.DataContext;
 
+        if (Args.ContainsKey("welcome-offer"))
+        {
+            await CaptureWelcomeOfferAsync(window, (SettingsService)App.Services.GetRequiredService<ISettingsService>(), outDir, scale);
+            return;
+        }
+        if (Args.ContainsKey("v1110"))
+        {
+            await CaptureV1110Async(window, vm, outDir, scale);
+            return;
+        }
         if (Args.ContainsKey("v119"))
         {
             await CaptureV119Async(window, vm, outDir, scale);

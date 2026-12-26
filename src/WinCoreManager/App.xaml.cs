@@ -802,19 +802,23 @@ public partial class App : Application
         if (_updateSession is null)
         {
             StartOptionalSensorCheck();
-            ShowWelcomeBoardToNewProfile();
+            OfferWelcomeBoard();
         }
         else ConfirmUpdateSession(selfUpdate, updatedFrom);
     }
 
-    /// <summary>After the window is revealed. A hidden or minimized window keeps the offer for a later launch.</summary>
-    private void ShowWelcomeBoardToNewProfile()
+    /// <summary>After the window is revealed. A hidden or minimized window keeps the offer until the person brings it back.</summary>
+    private void OfferWelcomeBoard()
     {
         _ = Dispatcher.InvokeAsync(() =>
         {
-            if (!CanContinueStartup || MainWindow is not { IsVisible: true, WindowState: not WindowState.Minimized } window) return;
-            if (Services.GetRequiredService<ISettingsService>() is SettingsService settings && settings.TryTakeWelcomeBoard())
-                WelcomeBoardWindow.Open(window);
+            if (!CanContinueStartup || MainWindow is not { } window) return;
+            if (window is { IsVisible: true, WindowState: not WindowState.Minimized })
+            {
+                if (Services.GetRequiredService<ISettingsService>() is SettingsService settings)
+                    settings.OfferWelcomeBoard(GitHubReleases.InstalledVersion, () => WelcomeBoardWindow.Open(window));
+            }
+            else window.Activated += OfferOnReturn;
         }, DispatcherPriority.ApplicationIdle);
     }
 
@@ -841,6 +845,12 @@ public partial class App : Application
         {
             _startupUpdateCancellation?.Cancel();
             _ = run.ContinueWith(fault => DiagnosticTrace.Operation("startup.winget", fault.Exception!, "maintenance observation ended"),
+
+        void OfferOnReturn(object? sender, EventArgs e)
+        {
+            ((Window)sender!).Activated -= OfferOnReturn;
+            OfferWelcomeBoard();
+        }
                 CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted, TaskScheduler.Default);
             System.Diagnostics.Trace.TraceInformation("WinGet startup maintenance wait ended after {0} ms", watch.ElapsedMilliseconds);
         }
@@ -978,6 +988,7 @@ public partial class App : Application
     private void AbandonUpdateSession()
     {
         var session = _updateSession;
+                OfferWelcomeBoard();
         _updateSession = null;
         session?.Dispose();
     }

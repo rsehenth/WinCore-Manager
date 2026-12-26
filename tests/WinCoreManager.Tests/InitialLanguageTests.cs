@@ -5,6 +5,7 @@ using System.Windows.Threading;
 using WinCoreManager.Localization;
 using WinCoreManager.Models;
 using WinCoreManager.Services;
+using WinCoreManager.Services.SelfUpdate;
 using WinCoreManager.Views;
 
 namespace WinCoreManager.Tests;
@@ -195,44 +196,54 @@ public sealed class InitialLanguageTests : IDisposable
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void A_new_profile_is_offered_the_welcome_board_exactly_once(bool portable)
+    public void A_new_profile_is_offered_the_welcome_board_once_per_version(bool portable)
     {
         if (portable) Write(PortableSettings, """{"PortableMode":true}""");
-        var settings = Open();
-        Assert.False(settings.TryTakeWelcomeBoard());
-        Assert.True(settings.TrySaveInitialLanguage(LocalizationService.English));
+        Assert.True(Open().TrySaveInitialLanguage(LocalizationService.English));
 
-        // Closing the app before the board shows keeps the offer for the next launch.
+        // Closing before the board shows keeps the offer for the next launch.
         var next = Open();
-        Assert.True(next.TryTakeWelcomeBoard());
-        Assert.False(next.TryTakeWelcomeBoard());
-        Assert.False(Open().TryTakeWelcomeBoard());
+        Assert.Equal((1, 0), (Offers(next, "1.1.10"), Offers(next, "1.1.10")));
+        Assert.Equal(0, Offers(Open(), "1.1.10"));
+        Assert.Equal(1, Offers(Open(), "1.2.0"));
+        // Two copies can share these settings: the older one does not restart the tour.
+        Assert.Equal((0, 0), (Offers(Open(), "1.1.10"), Offers(Open(), "1.2.0")));
         Assert.Equal(LocalizationService.English, Open().Settings.Language);
     }
 
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void Saved_preferences_without_the_welcome_field_never_open_the_board(bool portable)
+    public void A_profile_saved_by_an_earlier_version_is_offered_the_board_once_and_keeps_its_preferences(bool portable)
     {
         Write(portable ? PortableSettings : LocalSettings,
-            "{\"PortableMode\":" + (portable ? "true" : "false") + ",\"Theme\":\"Dark\"}");
-        Assert.False(Open().TryTakeWelcomeBoard());
+            "{\"PortableMode\":" + (portable ? "true" : "false") + ",\"Theme\":\"Light\",\"Language\":\"es-ES\",\"WelcomeBoardPending\":false,\"GamingOverlayInGames\":true}");
+        Assert.False(Open().NeedsInitialLanguageSelection);
+        Assert.Equal((1, 0), (Offers(Open(), "1.1.10"), Offers(Open(), "1.1.10")));
+        var saved = Open().Settings;
+        Assert.Equal((portable, "Light", "es-ES", true), (saved.PortableMode, saved.Theme, saved.Language, saved.GamingOverlayInGames));
     }
 
-    [Theory]
-    [InlineData("settings.json")]
-    [InlineData("history.db")]
-    [InlineData("winget-component-maintenance.json")]
-    public void A_windows_account_that_already_used_wincore_is_not_offered_the_board(string trace)
+    [Fact]
+    public void A_board_that_cannot_be_remembered_stays_closed_and_one_that_failed_to_open_is_offered_again()
     {
-        // A new portable folder: its own data is empty, but this account has used WinCore before.
-        Write(PortableSettings, """{"PortableMode":true}""");
-        Write(Path.Combine(LocalData, trace), "{}");
-        var settings = Open();
-        Assert.True(settings.NeedsInitialLanguageSelection);
-        Assert.True(settings.TrySaveInitialLanguage(LocalizationService.English));
-        Assert.False(Open().TryTakeWelcomeBoard());
+        const string damaged = "{ \"Theme\": ";
+        Write(LocalSettings, damaged);
+        Assert.Equal(0, Offers(Open(), "1.1.10"));
+        Assert.Equal(damaged, File.ReadAllText(LocalSettings));
+
+        Write(LocalSettings, """{"Theme":"Light"}""");
+        Assert.False(Open().OfferWelcomeBoard(Version("1.1.10"), () => throw new InvalidOperationException()));
+        Assert.Equal((1, "Light"), (Offers(Open(), "1.1.10"), Open().Settings.Theme));
+    }
+
+    private static UpdateVersion Version(string text) => UpdateVersion.TryParse(text, out var version) ? version : throw new FormatException(text);
+
+    private static int Offers(SettingsService settings, string version)
+    {
+        var shown = 0;
+        Assert.Equal(settings.OfferWelcomeBoard(Version(version), () => shown++), shown == 1);
+        return shown;
     }
 
     private SettingsService Open() => new(Executable, LocalData);

@@ -214,7 +214,7 @@ function Start-InstalledApp($Account, [switch] $PreserveSettings) {
         $data = Get-AccountData $Account
         $null = New-Item -ItemType Directory -Force -Path $data
         [IO.File]::WriteAllText((Join-Path $data 'settings.json'),
-            '{"Language":"en-US","Theme":"Light","CheckUpdatesOnStartup":false,"AskBeforeClosing":true}', $utf8)
+            '{"Language":"en-US","Theme":"Light","CheckUpdatesOnStartup":false,"AskBeforeClosing":true,"WelcomeBoardVersion":"999.0.0"}', $utf8)
     }
     # Own the launch handle through shutdown. A process looked up by PID can lose its exit code.
     $start = [Diagnostics.ProcessStartInfo]::new($appExe)

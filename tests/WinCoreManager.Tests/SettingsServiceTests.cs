@@ -156,7 +156,8 @@ public class SettingsServiceTests
         changed.HiddenUpdates.Add(new("App", "Fixture.App", "winget"));
         changed.IgnoredUpdateVersions.Add(new("App", "Fixture.App", "winget", "1.2"));
         changed.UpdatesListRatio = 0.4;
-        changed.HardwareFullList = changed.SidebarCollapsed = changed.WelcomeBoardPending = true;
+        changed.HardwareFullList = changed.SidebarCollapsed = true;
+        changed.WelcomeBoardVersion = "1.1.10";
         changed.TweaksMode = "Advanced";
         (changed.WidgetLayout, changed.WidgetColor, changed.WidgetItems, changed.WidgetSize) = ("Orbit", "Teal", 21, 120);
         changed.WidgetOpacity = 70;

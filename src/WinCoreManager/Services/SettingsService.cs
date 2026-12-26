@@ -31,7 +31,8 @@ public sealed class SettingsService : ISettingsService
     private readonly string _localSettingsPath;
     private readonly IOException? _portableLoadError;
     private readonly IOException? _localLoadError;
-    private readonly bool _accountUsedBefore;
+    // The file holds only the portable marker: the first run still has to happen.
+    private readonly bool _seedOnly;
     private bool _hasUserSettings;
     private bool _portableMarkerActive;
     public bool IsInstalled { get; }
@@ -45,17 +46,14 @@ public sealed class SettingsService : ISettingsService
     {
         // Modo portátil: settings.json junto ao executável.
         IsInstalled = SetupInstallation.IsInstalled(executableDirectory);
-        // Read before this launch writes anything: any trace here means this Windows account already ran WinCore.
-        _accountUsedBefore = HasContent(localDataDirectory);
         localDataDirectory = SetupInstallation.UserDataDirectory(executableDirectory, localDataDirectory);
         _portableSettingsPath = Path.Combine(executableDirectory, SettingsFileName);
         _localSettingsPath = Path.Combine(localDataDirectory, SettingsFileName);
-        var markerOnly = false;
-        var portableSettings = IsInstalled ? null : Load(_portableSettingsPath, defaultPortableMode: true, out _portableLoadError, out markerOnly);
+        var portableSettings = IsInstalled ? null : Load(_portableSettingsPath, defaultPortableMode: true, out _portableLoadError, out _seedOnly);
         var portable = portableSettings?.PortableMode == true;
         _portableMarkerActive = portable;
-        var saved = portable ? portableSettings : Load(_localSettingsPath, defaultPortableMode: false, out _localLoadError, out _);
-        _hasUserSettings = saved is not null && !(portable && markerOnly);
+        var saved = portable ? portableSettings : Load(_localSettingsPath, defaultPortableMode: false, out _localLoadError, out _seedOnly);
+        _hasUserSettings = saved is not null && !_seedOnly;
         Settings = saved ?? new AppSettings();
         Settings.PortableMode = portable;
         DataDirectory = portable ? Path.Combine(executableDirectory, "Data") : localDataDirectory;
@@ -82,44 +80,49 @@ public sealed class SettingsService : ISettingsService
 
         var previous = Settings.Language;
         Settings.Language = language;
-        Settings.WelcomeBoardPending = !_accountUsedBefore;
         try
         {
             // Cópias instaladas em diretórios diferentes podem compartilhar as preferências locais.
             // Permita substituir apenas o marcador portátil, protegido pela instância dessa cópia.
-            SaveAtomically(_portableMarkerActive ? _portableSettingsPath : _localSettingsPath, overwrite: _portableMarkerActive);
+            SaveAtomically(_portableMarkerActive ? _portableSettingsPath : _localSettingsPath, overwrite: _seedOnly);
             _hasUserSettings = true;
             return true;
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
             Settings.Language = previous;
-            Settings.WelcomeBoardPending = false;
             DiagnosticTrace.Operation("startup.language", error, "language preference was not saved");
             return false;
         }
     }
 
     /// <summary>
-    /// True once, for a new profile. The offer is consumed before the board shows, so finishing, skipping or closing it
-    /// (or the process ending meanwhile) never brings it back on its own.
+    /// Shows the welcome board once per version, on a new or an updated profile. The version is saved before the board shows, so
+    /// finishing, skipping or closing it never brings it back. Without a saved version it stays closed: it would return at every start.
     /// </summary>
-    internal bool TryTakeWelcomeBoard()
+    internal bool OfferWelcomeBoard(UpdateVersion version, Action show)
     {
-        if (!Settings.WelcomeBoardPending) return false;
-        Settings.WelcomeBoardPending = false;
+        var previous = Settings.WelcomeBoardVersion;
+        if (UpdateVersion.TryParse(previous, out var offered) && offered.CompareTo(version) >= 0) return false;
+        Settings.WelcomeBoardVersion = version.ToString();
         try { Save(); }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            DiagnosticTrace.Operation("startup.welcome", error, "welcome board state was not saved");
+            Settings.WelcomeBoardVersion = previous;
+            DiagnosticTrace.Operation("startup.welcome", error, "welcome board not offered: its state was not saved");
+            return false;
+        }
+        try { show(); }
+        catch (Exception error) when (error is not OutOfMemoryException)
+        {
+            // It never reached the screen: the next start offers it again.
+            DiagnosticTrace.Operation("startup.welcome", error, "welcome board not shown");
+            Settings.WelcomeBoardVersion = previous;
+            try { Save(); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+            return false;
         }
         return true;
-    }
-
-    private static bool HasContent(string directory)
-    {
-        try { return Directory.Exists(directory) && Directory.EnumerateFileSystemEntries(directory).Any(); }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return true; }
     }
 
     public void Save()
@@ -182,10 +185,10 @@ public sealed class SettingsService : ISettingsService
         }
     }
 
-    private static AppSettings? Load(string path, bool defaultPortableMode, out IOException? loadError, out bool markerOnly)
+    private static AppSettings? Load(string path, bool defaultPortableMode, out IOException? loadError, out bool seedOnly)
     {
         loadError = null;
-        markerOnly = false;
+        seedOnly = false;
         try
         {
             using var document = JsonDocument.Parse(File.ReadAllText(path));
@@ -196,8 +199,8 @@ public sealed class SettingsService : ISettingsService
                 && mode.ValueKind is JsonValueKind.True or JsonValueKind.False)
             {
                 loaded.PortableMode = mode.GetBoolean();
-                markerOnly = loaded.PortableMode && root.GetPropertyCount() == 1;
             }
+            seedOnly = root.GetPropertyCount() == 1 && defaultPortableMode && mode.ValueKind == JsonValueKind.True;
 
             if (root.TryGetProperty(nameof(AppSettings.HistoryRetentionDays), out var retention)
                 && retention.ValueKind == JsonValueKind.Number && retention.TryGetInt32(out var days))
@@ -279,9 +282,7 @@ public sealed class SettingsService : ISettingsService
             if (root.TryGetProperty(nameof(AppSettings.SidebarCollapsed), out var sidebarCollapsed) &&
                 sidebarCollapsed.ValueKind is JsonValueKind.True or JsonValueKind.False)
                 loaded.SidebarCollapsed = sidebarCollapsed.GetBoolean();
-            if (root.TryGetProperty(nameof(AppSettings.WelcomeBoardPending), out var welcome) &&
-                welcome.ValueKind is JsonValueKind.True or JsonValueKind.False)
-                loaded.WelcomeBoardPending = welcome.GetBoolean();
+            loaded.WelcomeBoardVersion = ReadString(root, nameof(AppSettings.WelcomeBoardVersion));
             loaded.WidgetLayout = ReadString(root, nameof(AppSettings.WidgetLayout));
             loaded.WidgetColor = ReadString(root, nameof(AppSettings.WidgetColor));
             loaded.WidgetItems = ReadInt(root, nameof(AppSettings.WidgetItems)) ?? loaded.WidgetItems;
