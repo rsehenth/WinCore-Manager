@@ -96,6 +96,7 @@ internal static class EssentialAppCatalog
         new("opera-gx", "Opera GX", AppCategory.Browser, new("https://www.opera.com/gx"), AppOrigin.Vendor, AppNote.Optional, Publisher: "Opera"),
         new("librewolf", "LibreWolf", AppCategory.Browser, new("https://librewolf.net/"), AppOrigin.Vendor, AppNote.Optional, Publisher: "LibreWolf"),
         new("madify", "Madify", AppCategory.Browser, new("https://github.com/madriztra/Madify"), AppOrigin.GitHub, AppNote.Optional, Publisher: "Madriztra"),
+        new("folio", "Folio Browser", AppCategory.Browser, new("https://github.com/folio-browser/desktop"), AppOrigin.GitHub, AppNote.Experimental, Publisher: "Folio"),
         new("zen", "Zen Browser", AppCategory.Browser, new("https://zen-browser.app/"), AppOrigin.Vendor, AppNote.Optional, Publisher: "Zen Browser"),
         new("tor-browser", "Tor Browser", AppCategory.Browser, new("https://www.torproject.org/download/"), AppOrigin.Vendor, AppNote.Optional, Publisher: "The Tor Project"),
         new("discord", "Discord", AppCategory.Communication, new("https://discord.com/download"), AppOrigin.Vendor, AppNote.Optional, Publisher: "Discord Inc."),

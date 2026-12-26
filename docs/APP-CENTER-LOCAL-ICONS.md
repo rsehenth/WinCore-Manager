@@ -6,8 +6,8 @@ Step 08B, eight of them were removed for lack of documented redistribution permi
 Step 08A of the 1.1.3 cycle added nine more files supplied by the project owner, bringing the set to 58 PNG files,
 including `windirstat.png`, kept under CC BY 3.0. The 1.1.7 cycle added two, bringing the set to 60. The 1.1.8 cycle
 removed `marktext.png` and added six logos (`markdown-core.png`, `argus.png`, `arke.png`, `prism.png`, `rustyrar.png` and
-`affine.png`), for a total of 65. The 1.1.9 cycle added `paperbat.png`, `madify.png` and `rscode.png`, for the current total of
-68. The Stirling PDF artwork remains in a separate resource, `src/WinCoreManager/Assets/Icons/stirling_pdf.png`.
+`affine.png`), for a total of 65. The 1.1.9 cycle added `paperbat.png`, `madify.png` and `rscode.png`, for a total of 68. The
+1.1.10 cycle added `folio.png`, for the current total of 69. The Stirling PDF artwork remains in a separate resource, `src/WinCoreManager/Assets/Icons/stirling_pdf.png`.
 
 The table and notes below record Step 8B. The set includes seven IDs beyond the 40 recorded in that step: `framework35`,
 `klite`, `opera-gx`, `rufus`, `soulseek`, `vc-aio` and `ventoy`. The provenance and licensing of the historical images added or
@@ -116,6 +116,19 @@ centering, without recoloring, distorting or redrawing the mark.
 `rustyfiles` (MIT, category Utilities) and `framerust` (published as `frame-rust`, GPL-3.0-only, category Utilities) have no
 WinGet package, so their cards open the official GitHub repository. The licenses cover the applications; the marks belong to
 their holders.
+
+## 1.1.10 cycle — Folio Browser
+
+Added on 2026-12-26 from the project's official GitHub repository, with the 1.1.8 normalization below. The source is the original
+PNG file, without redrawing or recoloring.
+
+| ID | Official repository source | Code license | Brand / logo terms | SHA-256 of the source file | SHA-256 of the embedded PNG |
+| --- | --- | --- | --- | --- | --- |
+| `folio` | `folio-browser/desktop` — `source/browser/branding/folio/default256.png` (256×256), commit `ffa691d2a13ba113bca661733a8ed7602be7201f` | MPL-2.0 | The README states that "Folio" and the F mark identify the project and asks forks to use another name and logo; MPL-2.0 does not grant trademark rights. | `63ab0e3de7c7226641bc36a2a7d21f64018020ddab7b15805b71bee1c5e76242` | `46523a72121f5f932c0ce3f21cc86bc08a928d1c29625e2a69f2077abff5fc45` |
+
+On 2026-12-26 the WinGet community source had no package for this browser (`WeiyiShi.Folio` is an unrelated terminal), every
+release was a pre-release and the project states that its Windows installer is not signed. The card opens the official GitHub
+repository. The mark is used only to identify the official product in the App Center.
 
 ## 1.1.9 cycle — Paperbat, Madify and RSCode
 

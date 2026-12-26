@@ -61,7 +61,7 @@ public sealed partial class AppCenter2Tests
                 // MarkText was replaced by Markdown Core; Argus and AFFiNE install through WinGet; the other new apps open their official GitHub repository.
                 Assert.DoesNotContain(EssentialAppCatalog.Apps, app => app.Id == "marktext");
                 Assert.Null(AppCenterCatalog.PackageFor("marktext"));
-                Assert.Equal(96, EssentialAppCatalog.Apps.Count);
+                Assert.Equal(97, EssentialAppCatalog.Apps.Count);
                 Assert.Equal("Ray-lea.Argus", AppCenterCatalog.PackageFor("argus")?.Id);
                 Assert.Equal("winget", AppCenterCatalog.PackageFor("argus")?.Source);
                 Assert.Equal("ToEverything.AFFiNE", AppCenterCatalog.PackageFor("affine")?.Id);
@@ -74,7 +74,8 @@ public sealed partial class AppCenter2Tests
                     ("rustyrar", "RustyRAR", "https://github.com/Sujalx77/Rustyrar"),
                     ("paperbat", "paperbat", "https://github.com/TargetZero1/paperbat"),
                     ("madify", "Madify", "https://github.com/madriztra/Madify"),
-                    ("rscode", "RSCode", "https://github.com/rokartur/rscode") })
+                    ("rscode", "RSCode", "https://github.com/rokartur/rscode"),
+                    ("folio", "Folio Browser", "https://github.com/folio-browser/desktop") })
                 {
                     model.SearchText = search;
                     var card = new AppHubCard(model, Assert.Single(model.Results));

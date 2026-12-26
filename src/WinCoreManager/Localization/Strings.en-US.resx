@@ -9718,6 +9718,7 @@ Reduces the wait time for compatible submenus. It does not increase processor or
   <data name="UpdatesList.IgnoreVersionOf" xml:space="preserve"><value>Ignore this version of {0}</value></data>
   <data name="UpdatesList.IgnoreVersionHelp" xml:space="preserve"><value>Hides only the version offered now. Any other version will appear again. It does not confirm that the app is up to date.</value></data>
   <data name="UpdatesList.VersionIgnored" xml:space="preserve"><value>Version {0} of {1} is now ignored. To undo, open Manage hidden updates.</value></data>
+  <data name="Essentials.App.folio" xml:space="preserve"><value>Firefox-based browser for 64-bit Windows 10 and 11, with a sidebar, spaces and a built-in ad blocker. Beta version: the installer has no digital signature, and Windows may show a SmartScreen warning.</value></data>
   <data name="UpdatesList.IgnoreUnknownVersion" xml:space="preserve"><value>WinGet did not provide a reliable version, so there is no specific offer to ignore.</value></data>
   <data name="UpdatesList.ActionHeader" xml:space="preserve"><value>Action</value></data>
   <data name="UpdatesList.ScopeHeader" xml:space="preserve"><value>What is hidden</value></data>

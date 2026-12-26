@@ -9718,6 +9718,7 @@ Reduz o tempo de espera dos submenus compatíveis. Não aumenta o desempenho do 
   <data name="UpdatesList.IgnoreVersionOf" xml:space="preserve"><value>Ignorar esta versão de {0}</value></data>
   <data name="UpdatesList.IgnoreVersionHelp" xml:space="preserve"><value>Oculta somente a versão oferecida agora. Qualquer outra versão volta a aparecer. Isso não confirma que o aplicativo está atualizado.</value></data>
   <data name="UpdatesList.VersionIgnored" xml:space="preserve"><value>A versão {0} de {1} foi ignorada. Para desfazer, abra Gerenciar ocultos.</value></data>
+  <data name="Essentials.App.folio" xml:space="preserve"><value>Navegador baseado no Firefox para Windows 10 e 11 (64 bits), com barra lateral, espaços e bloqueador de anúncios integrado. Versão beta: o instalador não tem assinatura digital, e o Windows pode exibir um aviso do SmartScreen.</value></data>
   <data name="UpdatesList.IgnoreUnknownVersion" xml:space="preserve"><value>O WinGet não informou uma versão confiável, então não há uma oferta específica para ignorar.</value></data>
   <data name="UpdatesList.ActionHeader" xml:space="preserve"><value>Ação</value></data>
   <data name="UpdatesList.ScopeHeader" xml:space="preserve"><value>O que está oculto</value></data>

@@ -165,4 +165,5 @@
     <BitmapImage x:Key="Art.app.paperbat" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/paperbat.png" />
     <BitmapImage x:Key="Art.app.madify" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/madify.png" />
     <BitmapImage x:Key="Art.app.rscode" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/rscode.png" />
+    <BitmapImage x:Key="Art.app.folio" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/folio.png" />
 </ResourceDictionary>
