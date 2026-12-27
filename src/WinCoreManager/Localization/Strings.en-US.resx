@@ -11000,6 +11000,21 @@ Select these items in this review?</value></data>
   <data name="Welcome.Maintenance.Point3" xml:space="preserve">
     <value>In Cleanup, use Analyze to see how much space can be freed. What gets deleted may not come back.</value>
   </data>
+  <data name="Welcome.FixMyPc.Title" xml:space="preserve">
+    <value>FixMyPC</value>
+  </data>
+  <data name="Welcome.FixMyPc.Lead" xml:space="preserve">
+    <value>See how your computer is doing, in plain words.</value>
+  </data>
+  <data name="Welcome.FixMyPc.Point1" xml:space="preserve">
+    <value>Analyzes the hardware and Windows on this computer. Anything that uses the internet is optional and labelled.</value>
+  </data>
+  <data name="Welcome.FixMyPc.Point2" xml:space="preserve">
+    <value>Explains what it found and what can be done. Nothing comes selected.</value>
+  </data>
+  <data name="Welcome.FixMyPc.Point3" xml:space="preserve">
+    <value>It only runs what you review and confirm.</value>
+  </data>
   <data name="Welcome.Uninstaller.Title" xml:space="preserve">
     <value>Advanced uninstaller</value>
   </data>

@@ -17790,6 +17790,21 @@ Se seleccionarán {1} elemento(s) elegible(s) con asociación no concluyente o d
   <data name="Welcome.Maintenance.Point3" xml:space="preserve">
     <value>En Limpieza, usa Analizar para ver el espacio que se puede liberar. Lo que se borre puede no volver.</value>
   </data>
+  <data name="Welcome.FixMyPc.Title" xml:space="preserve">
+    <value>FixMyPC</value>
+  </data>
+  <data name="Welcome.FixMyPc.Lead" xml:space="preserve">
+    <value>Vea cómo está el equipo, con explicaciones sencillas.</value>
+  </data>
+  <data name="Welcome.FixMyPc.Point1" xml:space="preserve">
+    <value>Analiza el hardware y Windows en este equipo. Lo que usa internet es opcional y está identificado.</value>
+  </data>
+  <data name="Welcome.FixMyPc.Point2" xml:space="preserve">
+    <value>Explica lo que encontró y lo que se puede hacer. Nada viene marcado.</value>
+  </data>
+  <data name="Welcome.FixMyPc.Point3" xml:space="preserve">
+    <value>Solo ejecuta lo que usted revise y confirme.</value>
+  </data>
   <data name="Welcome.Uninstaller.Title" xml:space="preserve">
     <value>Desinstalador avanzado</value>
   </data>

@@ -6,9 +6,9 @@
         "category": "New", "icon": "news-fixmypc",
         "title": { "pt-BR": "FixMyPC", "en-US": "FixMyPC", "es-ES": "FixMyPC" },
         "text": {
-          "pt-BR": "Analisa o hardware e o Windows neste computador, explica o que encontrou e sugere o que fazer. Nada é executado sem a sua confirmação.",
-          "en-US": "Analyzes the hardware and Windows on this computer, explains what it found and suggests what to do. Nothing runs without your confirmation.",
-          "es-ES": "Analiza el hardware y Windows en este equipo, explica lo que encontró y sugiere qué hacer. Nada se ejecuta sin su confirmación."
+          "pt-BR": "Analisa o hardware e o Windows neste computador, explica o que encontrou e sugere o que fazer. Nada é executado sem a sua confirmação. Guarda o histórico das análises e gera relatório em HTML ou TXT.",
+          "en-US": "Analyzes the hardware and Windows on this computer, explains what it found and suggests what to do. Nothing runs without your confirmation. It keeps a history of analyses and saves reports as HTML or TXT.",
+          "es-ES": "Analiza el hardware y Windows en este equipo, explica lo que encontró y sugiere qué hacer. Nada se ejecuta sin su confirmación. Guarda el historial de análisis y genera informes en HTML o TXT."
         }
       },
       {
@@ -72,6 +72,15 @@
           "pt-BR": "Se a busca por atualização demorar, o aplicativo abre normalmente e a oferta aparece dentro dele.",
           "en-US": "If the update check takes too long, the app opens normally and the offer appears inside it.",
           "es-ES": "Si la búsqueda de actualizaciones tarda, la aplicación se abre con normalidad y la oferta aparece dentro de ella."
+        }
+      },
+      {
+        "category": "Improvement", "icon": "news-chip",
+        "title": { "pt-BR": "Memória em GiB", "en-US": "Memory in GiB", "es-ES": "Memoria en GiB" },
+        "text": {
+          "pt-BR": "RAM e memória de vídeo aparecem em GiB, a unidade em que são fabricadas: 32 GiB em vez de 34,36 GB. Discos e arquivos continuam em GB.",
+          "en-US": "RAM and video memory are shown in GiB, the unit they are built in: 32 GiB instead of 34.36 GB. Disks and files stay in GB.",
+          "es-ES": "La RAM y la memoria de vídeo se muestran en GiB, la unidad en la que se fabrican: 32 GiB en lugar de 34,36 GB. Los discos y archivos siguen en GB."
         }
       },
       {

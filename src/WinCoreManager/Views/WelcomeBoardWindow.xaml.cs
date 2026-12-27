@@ -26,6 +26,7 @@ internal partial class WelcomeBoardWindow : Window
         new("Safety", "safety"),
         new("Updates", "updates"),
         new("Maintenance", "maintenance"),
+        new("FixMyPc", "fixmypc"),
         new("Uninstaller", "uninstall"),
         new("Monitor", "monitor"),
         new("Gaming", "gaming", 4),
@@ -73,11 +74,14 @@ internal partial class WelcomeBoardWindow : Window
         Lead.Text = text[$"Welcome.{slide.Key}.Lead"];
         Points.ItemsSource = Enumerable.Range(1, slide.Points).Select(point => text[$"Welcome.{slide.Key}.Point{point}"]).ToArray();
         var intro = slide.Art == "intro";
-        ArtBack.Source = Picture($"Visual/welcome-{slide.Art}-back.png");
-        Art.Source = Picture(intro ? "logo.png" : $"Visual/welcome-{slide.Art}-hero.png");
+        // FixMyPC reuses the art of its own page, where the lens is the layer in front.
+        var fixMyPc = slide.Art == "fixmypc";
+        var scene = fixMyPc ? "fixmypc" : $"welcome-{slide.Art}";
+        ArtBack.Source = Picture($"Visual/{scene}-back.png");
+        Art.Source = Picture(intro ? "logo.png" : $"Visual/{scene}-{(fixMyPc ? "front" : "hero")}.png");
         // The logo sits above the pedestal of its scene; the other heroes already fill the shared frame.
         Art.Margin = intro ? new Thickness(83, 56, 83, 110) : default;
-        ArtFront.Source = Picture($"Visual/welcome-{slide.Art}-front.png");
+        ArtFront.Source = Picture($"Visual/{scene}-{(fixMyPc ? "hero" : "front")}.png");
 
         var last = index == Slides.Length - 1;
         BackButton.IsEnabled = index > 0;

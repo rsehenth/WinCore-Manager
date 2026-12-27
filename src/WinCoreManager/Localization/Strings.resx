@@ -11000,6 +11000,21 @@ Deseja selecionar estes itens nesta revisão?</value></data>
   <data name="Welcome.Maintenance.Point3" xml:space="preserve">
     <value>Em Limpeza, use Analisar para ver o espaço que pode ser liberado. O que for apagado pode não voltar.</value>
   </data>
+  <data name="Welcome.FixMyPc.Title" xml:space="preserve">
+    <value>FixMyPC</value>
+  </data>
+  <data name="Welcome.FixMyPc.Lead" xml:space="preserve">
+    <value>Veja como está o computador, com explicações simples.</value>
+  </data>
+  <data name="Welcome.FixMyPc.Point1" xml:space="preserve">
+    <value>Analisa o hardware e o Windows neste computador. O que usa internet é opcional e identificado.</value>
+  </data>
+  <data name="Welcome.FixMyPc.Point2" xml:space="preserve">
+    <value>Explica o que encontrou e o que pode ser feito. Nada vem marcado.</value>
+  </data>
+  <data name="Welcome.FixMyPc.Point3" xml:space="preserve">
+    <value>Só executa o que você revisar e confirmar.</value>
+  </data>
   <data name="Welcome.Uninstaller.Title" xml:space="preserve">
     <value>Desinstalador avançado</value>
   </data>
