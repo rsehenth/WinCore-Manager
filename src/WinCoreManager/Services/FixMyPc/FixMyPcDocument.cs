@@ -44,7 +44,7 @@ internal sealed record FixDocument(string Title, string Overall, string Tone, IR
                  .. result.Confidence == DiagnosticConfidence.None ? [] : new[] { new FixFact(Say("Confidence"), DiagnosisText.Name(result.Confidence, culture)) }, .. Facts(result.Evidence)]);
         });
         var system = items.Where(item => item.Text.Hardware is null).Select(item => new FixEntry(Heading(item.Item, item.Text), FixMyPcText.Name(item.Item.Level, culture),
-            FixMyPcText.Tone(item.Item.Level, item.Item.Severity), [FixMyPcText.Finding(item.Text, culture), .. item.Item.Personal ? [Say("Personal")] : Array.Empty<string>()], Facts(item.Item.Evidence)));
+            FixMyPcText.Tone(item.Item.Level, item.Item.Severity), [.. new[] { FixMyPcText.Finding(item.Text, culture), FixMyPcText.Note(item.Text, report.UpdatesAt, culture), item.Item.Personal ? Say("Personal") : null }.OfType<string>()], Facts(item.Item.Evidence)));
         var advice = items.Where(item => FixMyPcText.Advice(item.Text, culture) is not null).Select(item => new FixEntry(Heading(item.Item, item.Text), FixMyPcText.Name(item.Item.Level, culture),
             FixMyPcText.Tone(item.Item.Level, item.Item.Severity), [FixMyPcText.Advice(item.Text, culture)!],
             item.Item.Actions.Count == 0 ? [] : [new(Say("Available"), string.Join("; ", item.Item.Actions.Select(id => FixActions.Find(id)).OfType<FixAction>().Select(action => FixMyPcText.Name(action, culture))))]));
@@ -59,6 +59,7 @@ internal sealed record FixDocument(string Title, string Overall, string Tone, IR
         [
             .. report.Items.Where(item => item.Level == FixLevel.Unavailable).Select(item => FixMyPcText.Finding(item.Recommendation, culture)),
             .. unread.Length == 0 ? [] : new[] { Say("Unread", string.Join(", ", unread)) },
+            .. new[] { FixMyPcText.UpdatesNote(report.UpdatesAt, culture) }.OfType<string>(),
             .. items.Select(item => FixMyPcText.Limits(item.Text, culture)).OfType<string>(), Say("Limits"),
         ];
 

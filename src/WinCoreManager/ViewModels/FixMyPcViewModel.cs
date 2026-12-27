@@ -265,8 +265,9 @@ internal sealed partial class FixMyPcViewModel : ViewModelBase, IModuleActivityS
             Parts = analysis.Facts.Hardware is { } session ? [.. Enum.GetValues<DiagnosticCategory>().Select(category => Part(session, category, names))] : [];
             HardwareInfo = analysis.Facts.Hardware is { } read ? $"{DiagnosisText.Name(read.Profile, culture)} · {read.FinishedAt.ToLocalTime().ToString("g", culture)} · {DiagnosisText.Name(read.Outcome, culture)}" : "";
             Areas = HasSystem ? AreasOf(analysis, cards) : [];
-            FixGroup Group(string key, IReadOnlyList<FixOfferRow> tools, Func<FixRecommendation, bool> belongs) => new(Say("Group." + key), Say($"Group.{key}.Guide"), [.. cards.Where(card => belongs(card.Item))], tools);
-            static bool Checks(FixRecommendation item) => item.Answer.Level == FixLevel.Indication || item.Answer.Level == FixLevel.Prevention && item.Offers.Any(offer => FixActions.Find(offer.ActionId)?.Service == FixService.Maintenance);
+            FixGroup Group(string key, IReadOnlyList<FixOfferRow> tools, Func<FixRecommendation, bool> belongs) => new(Say("Group." + key), Say($"Group.{key}.Guide"), [.. cards.Where(card => belongs(card.Item))], tools,
+                tools.Count == 0 ? [] : [.. analysis.HeldChecks.Select(held => FixHeldRow.From(held, culture))]);
+            static bool Checks(FixRecommendation item) => item.Answer.Level == FixLevel.Indication || item.Answer.Level == FixLevel.Prevention && item.Offers.Concat(item.Held.Select(held => held.Offer)).Any(offer => FixActions.Find(offer.ActionId)?.Service == FixService.Maintenance);
             Groups = [.. new[]
             {
                 Group("Confirmed", [], item => item.Answer.Level == FixLevel.ConfirmedProblem),
@@ -344,7 +345,13 @@ internal sealed partial class FixMyPcViewModel : ViewModelBase, IModuleActivityS
             var unread = sources.Where(kind => !analysis.Facts.Read(kind)).ToArray();
             // Cards come ordered by importance, so the first one speaks for the area.
             var badge = found.Length > 0 ? found[0].Badge : unread.Length < sources.Length ? new(Say("Area.Nothing"), unread.Length == 0 ? "Success" : "") : new FixBadge(Say("Area.NotRead"), "");
-            return new(Say("Area." + key), Say($"Area.{key}.About"), art, badge, unread.Length == 0 ? null : Say("Area.Missing", string.Join(", ", unread.Select(kind => FixMyPcText.Name(kind, culture)))),
+            string?[] missing =
+            [
+                unread.Length == 0 ? null : Say("Area.Missing", string.Join(", ", unread.Select(kind => FixMyPcText.Name(kind, culture)))),
+                page == FixPage.Cleanup && analysis.Facts.CleanupIncomplete ? Say("Note.Incomplete") : null,
+                page == FixPage.Updates && analysis.Facts.Updates is { Reused: true } updates ? FixMyPcText.UpdatesNote(updates.At, culture) : null,
+            ];
+            return new(Say("Area." + key), Say($"Area.{key}.About"), art, badge, missing.OfType<string>().ToArray() is { Length: > 0 } notes ? string.Join(Environment.NewLine, notes) : null,
                 found, page, Say("Open", FixMyPcText.Name(page, culture)));
         }
     }
@@ -413,7 +420,7 @@ internal sealed partial class FixMyPcViewModel : ViewModelBase, IModuleActivityS
             (plan.Reclaimable > 0 ? " " + Say("Plan.Reclaimable", FixMyPcText.Value(new("Size", plan.Reclaimable, "B", "", default), Culture)) : "");
         PlanWarnings = [.. new[]
         {
-            (plan.HasIrreversible, "Plan.Irreversible"), (plan.NeedsElevation, "Plan.Administrator"), (plan.MayRestart, "Plan.Restart"),
+            (plan.Steps.Any(step => step.Scope.Any(part => part.Key == FixMyPcRules.Incomplete)), "Note.Incomplete"), (plan.HasIrreversible, "Plan.Irreversible"), (plan.NeedsElevation, "Plan.Administrator"), (plan.MayRestart, "Plan.Restart"),
             (plan.Steps.Any(step => step.Action.Cancel is FixCancel.Never or FixCancel.Interrupting), "Plan.NoCancel"),
         }.Where(warning => warning.Item1).Select(warning => Say(warning.Item2))];
     }

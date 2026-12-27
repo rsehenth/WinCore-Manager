@@ -19189,6 +19189,8 @@ Se seleccionarán {1} elemento(s) elegible(s) con asociación no concluyente o d
   <data name="FixMyPc.FixReason.PackageChange" xml:space="preserve"><value>Hay una instalación, actualización o eliminación en curso o a la espera de recuperación.</value></data>
   <data name="FixMyPc.FixReason.DependencyFailed" xml:space="preserve"><value>No se completó un paso anterior que este necesita.</value></data>
   <data name="FixMyPc.FixReason.DiskAtRisk" xml:space="preserve"><value>Un disco muestra señales de fallo. Haga una copia de seguridad antes de cualquier reparación.</value></data>
+  <data name="FixMyPc.FixReason.DiskUnknown" xml:space="preserve"><value>No se pudo confirmar el estado de todos los discos. Repita el análisis de hardware hasta el final. Si sigue igual, haga una copia de seguridad antes de usar Mantenimiento.</value></data>
+  <data name="FixMyPc.FixReason.MaintenanceOnly" xml:space="preserve"><value>Por ahora, esta reparación se hace solo en la página Mantenimiento.</value></data>
   <data name="FixMyPc.FixReason.ScopeChanged" xml:space="preserve"><value>El elemento cambió desde el análisis. Analice de nuevo.</value></data>
   <data name="FixMyPc.FixReason.Protected" xml:space="preserve"><value>Este elemento está protegido contra cambios.</value></data>
   <data name="FixMyPc.FixReason.PermissionRefused" xml:space="preserve"><value>No se concedió el permiso de administrador.</value></data>
@@ -19201,6 +19203,7 @@ Se seleccionarán {1} elemento(s) elegible(s) con asociación no concluyente o d
   <data name="FixMyPc.Evidence.Checks" xml:space="preserve"><value>Comprobaciones</value></data>
   <data name="FixMyPc.Evidence.Items" xml:space="preserve"><value>Elementos</value></data>
   <data name="FixMyPc.Evidence.Size" xml:space="preserve"><value>Tamaño estimado</value></data>
+  <data name="FixMyPc.Evidence.Incomplete" xml:space="preserve"><value>Análisis parcial</value></data>
   <data name="FixMyPc.Evidence.Recovered" xml:space="preserve"><value>Espacio recuperado</value></data>
   <data name="FixMyPc.Evidence.Updates" xml:space="preserve"><value>Actualizaciones</value></data>
   <data name="FixMyPc.Evidence.HiddenUpdates" xml:space="preserve"><value>Actualizaciones que usted ocultó</value></data>
@@ -19230,12 +19233,12 @@ Se seleccionarán {1} elemento(s) elegible(s) con asociación no concluyente o d
   <data name="FixMyPc.windows.check.Suggested.Advice" xml:space="preserve"><value>Si quiere confirmarlo, ejecute la comprobación. Repare solo si encuentra un problema.</value></data>
   <data name="FixMyPc.windows.files.Title" xml:space="preserve"><value>Archivos de Windows</value></data>
   <data name="FixMyPc.windows.files.Damaged" xml:space="preserve"><value>El comprobador de Windows encontró archivos de sistema dañados.</value></data>
-  <data name="FixMyPc.windows.files.Damaged.Advice" xml:space="preserve"><value>Repare primero la imagen de Windows y después los archivos. La reparación usa esa imagen.</value></data>
+  <data name="FixMyPc.windows.files.Damaged.Advice" xml:space="preserve"><value>Abra Mantenimiento y ejecute DISM RestoreHealth y después SFC Scannow. El segundo usa la imagen que repara el primero.</value></data>
   <data name="FixMyPc.windows.files.Repaired" xml:space="preserve"><value>Windows informó que reparó los archivos dañados.</value></data>
   <data name="FixMyPc.windows.files.Repaired.Advice" xml:space="preserve"><value>Compruebe una vez más para confirmarlo.</value></data>
   <data name="FixMyPc.windows.image.Title" xml:space="preserve"><value>Imagen de Windows</value></data>
   <data name="FixMyPc.windows.image.Damaged" xml:space="preserve"><value>La imagen que Windows usa para repararse está dañada y se puede reparar.</value></data>
-  <data name="FixMyPc.windows.image.Damaged.Advice" xml:space="preserve"><value>La reparación puede descargar archivos de Windows Update.</value></data>
+  <data name="FixMyPc.windows.image.Damaged.Advice" xml:space="preserve"><value>Abra Mantenimiento y ejecute DISM RestoreHealth. Puede descargar archivos de Windows Update.</value></data>
   <data name="FixMyPc.windows.image.RepairFailed" xml:space="preserve"><value>La imagen de Windows sigue dañada.</value></data>
   <data name="FixMyPc.windows.image.RepairFailed.Advice" xml:space="preserve"><value>Vea el resultado en Mantenimiento. Puede ser necesario reinstalar Windows conservando los archivos. Haga antes una copia de seguridad.</value></data>
   <data name="FixMyPc.windows.image.Repaired" xml:space="preserve"><value>Windows informó que reparó la imagen.</value></data>
@@ -19468,6 +19471,9 @@ Se seleccionarán {1} elemento(s) elegible(s) con asociación no concluyente o d
   <data name="FixMyPc.Page.System.Guide" xml:space="preserve"><value>Lo que el análisis encontró en cada área de Windows. Abrir un módulo no ejecuta ninguna acción.</value></data>
   <data name="FixMyPc.Page.Dates.Mixed" xml:space="preserve"><value>Solo se volvió a leer el hardware, el {1}. La información de Windows sigue siendo del {0}.</value></data>
   <data name="FixMyPc.Page.Dates.System" xml:space="preserve"><value>Windows leído el {0}.</value></data>
+  <data name="FixMyPc.Page.Held" xml:space="preserve"><value>No disponible aquí</value></data>
+  <data name="FixMyPc.Page.Note.Incomplete" xml:space="preserve"><value>Análisis parcial: el espacio mostrado corresponde solo al contenido analizado hasta ese momento.</value></data>
+  <data name="FixMyPc.Page.Note.Updates" xml:space="preserve"><value>Última consulta de actualizaciones: {0}. Estos datos no se actualizaron en este análisis.</value></data>
   <data name="FixMyPc.Page.System.Empty" xml:space="preserve"><value>El sistema aún no se analizó</value></data>
   <data name="FixMyPc.Page.Area.Nothing" xml:space="preserve"><value>Sin recomendaciones</value></data>
   <data name="FixMyPc.Page.Area.NotRead" xml:space="preserve"><value>No comprobado</value></data>

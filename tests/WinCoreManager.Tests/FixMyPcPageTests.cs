@@ -1,4 +1,8 @@
 using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Documents;
+using System.Windows.Media;
 using WinCoreManager.Services.FixMyPc;
 using WinCoreManager.ViewModels;
 
@@ -92,7 +96,7 @@ public sealed class FixMyPcPageTests
     [Fact]
     public Task A_repair_is_only_left_in_the_middle_after_a_second_warning() => WpfTestThread.Run(async () =>
     {
-        using var bench = new FixMyPcBench();
+        using var bench = new FixMyPcBench(repairs: true);
         var page = Page(bench);
         await page.AnalyzeCommand.ExecuteAsync(null);
         bench.Answer = (_, _) => Task.FromResult(FixMyPcBench.Says("The component store is repairable."));
@@ -119,6 +123,33 @@ public sealed class FixMyPcPageTests
         await running;
         Assert.Equal(["FixMyPc.Page.Plan.Run", "FixMyPc.Page.Run.Interrupt", "FixMyPc.Page.Run.Interrupt"], asked);
         Assert.False(Assert.Single(page.Results).Result.Succeeded);
+    });
+
+    [Fact]
+    public Task The_reason_an_action_cannot_run_and_the_care_it_needs_are_on_the_screen() => WpfTestThread.Run(async () =>
+    {
+        using var bench = new FixMyPcBench("recurring-events");
+        var page = Page(bench);
+        await page.AnalyzeCommand.ExecuteAsync(null);
+        var scan = Offers(page).First(offer => offer.Selection.ActionId == FixActions.ScanVolume);
+        Assert.Contains(scan.Risk, Shown());
+        bench.Hardware = (_, _, _) => throw new IOException("fixture");
+        await page.AnalyzeHardwareCommand.ExecuteAsync(null);
+        var held = page.Groups.SelectMany(group => group.Cards.SelectMany(card => card.Held)).First();
+        Assert.Contains(held.Reason, Shown());
+        Assert.DoesNotContain(Offers(page), offer => offer.Selection.ActionId == FixActions.ScanVolume);
+
+        string Shown()
+        {
+            var view = new Views.FixRecommendationsView { DataContext = page };
+            view.Measure(new(900, 4000));
+            view.Arrange(new(0, 0, 900, 4000));
+            view.UpdateLayout();
+            return string.Join('\n', Texts(view));
+        }
+        static IEnumerable<string> Texts(DependencyObject part) => part is UIElement { Visibility: not Visibility.Visible } ? []
+            : (part is TextBlock text ? [new TextRange(text.ContentStart, text.ContentEnd).Text] : Array.Empty<string>())
+                .Concat(Enumerable.Range(0, VisualTreeHelper.GetChildrenCount(part)).SelectMany(index => Texts(VisualTreeHelper.GetChild(part, index))));
     });
 
     [Fact]

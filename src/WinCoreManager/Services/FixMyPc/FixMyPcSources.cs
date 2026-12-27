@@ -31,6 +31,9 @@ internal sealed class FixMyPcSources
     internal required Func<CancellationToken, Task<IReadOnlyList<InstalledProgram>>> Programs { get; init; }
     internal Func<IReadOnlyList<string>> ScanDrives { get; init; } = MaintenanceService.GetFixedDriveLetters;
 
+    /// <summary>See <see cref="FixFacts.RepairsReleased"/>.</summary>
+    internal bool RepairsReleased { get; init; }
+
     /// <summary>The last list of the Updates page, when it has one. It is asked on the caller's thread.</summary>
     internal Func<(IReadOnlyList<WinGetPackage> Packages, DateTimeOffset At)?> KnownUpdates { get; set; } = () => null;
     /// <summary>The offers the person chose not to see on the Updates page.</summary>

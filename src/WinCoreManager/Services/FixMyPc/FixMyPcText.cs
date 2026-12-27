@@ -16,6 +16,12 @@ internal static class FixMyPcText
     /// <summary>What this check cannot say.</summary>
     internal static string? Limits(FixRecommendation item, CultureInfo culture) => item.Hardware is null ? Optional($"FixMyPc.{item.RuleId}.Limits", culture) : DiagnosisText.Limits(item.RuleId, culture);
 
+    /// <summary>What the numbers of the answer leave out: a size that is only a part, or a list older than the analysis.</summary>
+    internal static string? Note(FixRecommendation item, DateTimeOffset? updatesAt, CultureInfo culture) =>
+        item.Evidence.Any(value => value.Key == FixMyPcRules.Incomplete) ? Page("Note.Incomplete", culture)
+        : item.RuleId is "updates.available" or "updates.unknown" ? UpdatesNote(updatesAt, culture) : null;
+    internal static string? UpdatesNote(DateTimeOffset? at, CultureInfo culture) => at is { } read ? Page("Note.Updates", culture, read.ToLocalTime().ToString("g", culture)) : null;
+
     internal static string Name(FixAction action, CultureInfo culture) => Text($"FixMyPc.Action.{action.Id}.Name", culture);
     internal static string Changes(FixAction action, CultureInfo culture) => Text($"FixMyPc.Action.{action.Id}.Changes", culture);
     internal static string Benefit(FixAction action, CultureInfo culture) => Text($"FixMyPc.Action.{action.Id}.Benefit", culture);

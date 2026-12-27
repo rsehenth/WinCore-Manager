@@ -40,6 +40,7 @@
                                             <StackPanel>
                                                 <TextBlock Text="{loc:Loc FixMyPc.Page.ToolsText}" Style="{StaticResource FixCaption}" />
                                                 <ItemsControl ItemsSource="{Binding Checks}" ItemTemplate="{StaticResource FixOffer}" Focusable="False" />
+                                                <ItemsControl ItemsSource="{Binding Held}" ItemTemplate="{StaticResource FixHeld}" Focusable="False" />
                                             </StackPanel>
                                         </Expander>
                                     </Border>

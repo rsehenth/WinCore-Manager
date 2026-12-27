@@ -60,7 +60,7 @@ internal sealed class FixMyPcAnalyzer(FixMyPcSources sources, TimeProvider? time
         // A list the Updates page already has costs nothing, so it is used even when nobody asked for a new one.
         if (updateFacts is null && known is { } list)
         {
-            updateFacts = sources.Visible(list.Packages, list.At);
+            updateFacts = sources.Visible(list.Packages, list.At) with { Reused = true };
             read.RemoveAll(source => source.Kind == FixSourceKind.Updates);
             read.Add(new(FixSourceKind.Updates, ReadingState.Available, TimeSpan.Zero));
         }
@@ -73,7 +73,7 @@ internal sealed class FixMyPcAnalyzer(FixMyPcSources sources, TimeProvider? time
             Hardware = session, Cleanup = cleanup.Result, Startup = startup.Result.Entries ?? [], MissingStartup = startup.Result.Missing ?? new HashSet<string>(),
             Updates = updateFacts, UpdateHistory = history.Result ?? [], Adapters = adapters.Result ?? [], Connectivity = connectivity.Result,
             Protections = protections.Result ?? [], Privacy = privacy.Result ?? [], FileExtensions = folder.Result, RestorePoint = restore.Result,
-            Processes = loads!, Programs = programs.Result, ScanDrives = sources.ScanDrives(), Sources = [.. read.OrderBy(source => source.Kind)],
+            Processes = loads!, Programs = programs.Result, ScanDrives = sources.ScanDrives(), RepairsReleased = sources.RepairsReleased, Sources = [.. read.OrderBy(source => source.Kind)],
         };
         return Conclude(facts, token.IsCancellationRequested ? FixOutcome.Cancelled : Outcome(facts), started);
 
@@ -123,19 +123,20 @@ internal sealed class FixMyPcAnalyzer(FixMyPcSources sources, TimeProvider? time
     /// <summary>The rules over facts already read. The same facts always give the same recommendations.</summary>
     internal static FixAnalysis Conclude(FixFacts facts, FixOutcome outcome, DateTimeOffset started)
     {
-        var (recommendations, checks) = FixMyPcRules.Evaluate(facts);
-        return new(Guid.NewGuid(), facts.Request, outcome, started, facts.At, recommendations, checks, facts.Sources, facts);
+        var (recommendations, checks, held) = FixMyPcRules.Evaluate(facts);
+        return new(Guid.NewGuid(), facts.Request, outcome, started, facts.At, recommendations, checks, facts.Sources, facts) { HeldChecks = held };
     }
 
     /// <summary>An analysis of the hardware alone takes the place of the hardware in the analysis that already exists. One that was cancelled
-    /// does not replace a session that was read to the end.</summary>
+    /// does not replace a session that was read to the end, but nothing that depends on the drives runs until they answer again.</summary>
     internal static FixAnalysis Merge(FixAnalysis before, FixAnalysis fresh)
     {
-        if ((fresh.Outcome == FixOutcome.Cancelled || fresh.Facts.Hardware is null) && before.Facts.Hardware is not null) return before;
+        if ((fresh.Outcome == FixOutcome.Cancelled || fresh.Facts.Hardware is null) && before.Facts.Hardware is not null)
+            return Conclude(before.Facts with { HardwareUnread = true }, before.Outcome, before.StartedAt);
         if (before.Request.HardwareOnly) return fresh;
         var facts = before.Facts with
         {
-            Hardware = fresh.Facts.Hardware, HardwareReadAt = fresh.Facts.At, DiskRiskKnown = false, ScanDrives = fresh.Facts.ScanDrives,
+            Hardware = fresh.Facts.Hardware, HardwareReadAt = fresh.Facts.At, DiskRiskKnown = false, HardwareUnread = false, ScanDrives = fresh.Facts.ScanDrives,
             Sources = [.. before.Facts.Sources.Where(source => source.Kind != FixSourceKind.Hardware).Concat(fresh.Facts.Sources).OrderBy(source => source.Kind)],
         };
         return Conclude(facts, before.Outcome == FixOutcome.Cancelled ? FixOutcome.Cancelled : Outcome(facts), before.StartedAt);

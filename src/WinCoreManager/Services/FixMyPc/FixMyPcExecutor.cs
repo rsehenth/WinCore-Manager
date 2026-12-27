@@ -12,7 +12,7 @@ internal enum FixStepState { Verified, Unverified, Partial, Failed, Cancelled, R
 
 internal enum FixReason
 {
-    None, NotConfirmed, PlanChanged, AlreadyUsed, Busy, PackageChange, DependencyFailed, DiskAtRisk, ScopeChanged, Protected,
+    None, NotConfirmed, PlanChanged, AlreadyUsed, Busy, PackageChange, DependencyFailed, DiskAtRisk, DiskUnknown, MaintenanceOnly, ScopeChanged, Protected,
     PermissionRefused, AccessDenied, Stopped, ItemsLeft, ToolFailed, Inconclusive, ProblemFound,
 }
 
@@ -69,7 +69,7 @@ internal sealed class FixMyPcExecutor(MaintenanceService maintenance, CleanupSer
             {
                 var reason = refusal != FixReason.None ? refusal : stop.IsCancellationRequested ? FixReason.Stopped
                     : step.After.Any(earlier => earlier >= results.Count || !results[earlier].Succeeded) ? FixReason.DependencyFailed
-                    : FixActions.StressesDisk(step.Action.Id) && FixMyPcRules.DiskAtRisk(analysis.Facts) ? FixReason.DiskAtRisk
+                    : FixMyPcRules.HoldOf(analysis.Facts, step.Action.Id) is var hold and not FixReason.None ? hold
                     : Busy(step.Action) ? FixReason.Busy : FixReason.None;
                 result = reason != FixReason.None ? NotRun(step, reason) : step.Action.Service switch
                 {

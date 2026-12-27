@@ -29,6 +29,8 @@ internal sealed record FixRule(string Id, FixArea Area, FixSourceKind? Requires,
 internal static class FixMyPcRules
 {
     internal const string Computer = "computer";
+    /// <summary>Evidence that the folder was not read to the end.</summary>
+    internal const string Incomplete = "Incomplete";
     private const ulong MiB = 1UL << 20;
     internal const ulong CleanupWorthwhile = 100 * MiB, RecycleBinWorthwhile = 1024 * MiB;
     internal const int PrivacyWorthReview = 3, UpdateFailures = 2;
@@ -136,13 +138,11 @@ internal static class FixMyPcRules
         ["system.shutdown/Recurring"] = new("Recurring", Indication, Page: FixPage.Maintenance),
     };
 
-    internal static (IReadOnlyList<FixRecommendation> Recommendations, IReadOnlyList<FixOffer> Checks) Evaluate(FixFacts facts)
+    internal static (IReadOnlyList<FixRecommendation> Recommendations, IReadOnlyList<FixOffer> Checks, IReadOnlyList<FixHeld> HeldChecks) Evaluate(FixFacts facts)
     {
-        var risky = DiskAtRisk(facts);
         FixRecommendation Recommend(string id, FixArea area, FixAnswer answer, FixFinding finding, DiagnosticVerdict? hardware = null) => new(id, area, answer,
             finding.Target, finding.Name, finding.Personal, finding.Evidence,
-            [.. answer.Actions.Where(action => !risky || !FixActions.StressesDisk(action))
-                .SelectMany(action => finding.Offers?.Where(offer => offer.ActionId == action) ?? [new(action, Computer, null, [])])], facts.At, hardware);
+            [.. answer.Actions.SelectMany(action => finding.Offers?.Where(offer => offer.ActionId == action) ?? [new(action, Computer, null, [])])], facts.At, hardware);
 
         var found = Hardware(facts).Select(item => Recommend(item.Id, item.Area, item.Answer, item.Finding, item.Verdict))
             .Concat(All.Where(rule => rule.Requires is not { } source || facts.Read(source))
@@ -151,13 +151,34 @@ internal static class FixMyPcRules
             // The same action on the same target is offered once, by its most important reason.
             .OrderBy(item => item.Answer.Level).ThenByDescending(item => item.Answer.Severity).ToArray();
         var offered = new HashSet<(string, string)>();
-        var recommendations = found.Select(item => item with { Offers = [.. item.Offers.Where(offer => offered.Add((offer.ActionId, offer.Target)))] }).ToArray();
+        var recommendations = found.Select(item =>
+        {
+            var (allowed, held) = Split(item.Offers);
+            return item with { Offers = allowed, Held = held };
+        }).ToArray();
 
         string[] checks = [FixActions.CheckImage, FixActions.ScanImage, FixActions.VerifyFiles, FixActions.VerifyWmi];
-        var optional = checks.Select(action => new FixOffer(action, Computer, null, []))
-            .Concat(risky ? [] : ScanOffers(facts, null)).Where(offer => offered.Add((offer.ActionId, offer.Target))).ToArray();
-        return (recommendations, optional);
+        var optional = Split(checks.Select(action => new FixOffer(action, Computer, null, [])).Concat(ScanOffers(facts, null)));
+        return (recommendations, optional.Allowed, optional.Held);
+
+        (IReadOnlyList<FixOffer> Allowed, IReadOnlyList<FixHeld> Held) Split(IEnumerable<FixOffer> offers)
+        {
+            var known = offers.Where(offer => offered.Add((offer.ActionId, offer.Target))).Select(offer => new FixHeld(offer, HoldOf(facts, offer.ActionId))).ToArray();
+            return ([.. known.Where(item => item.Reason == FixReason.None).Select(item => item.Offer)], [.. known.Where(item => item.Reason != FixReason.None)]);
+        }
     }
+
+    /// <summary>Why an action cannot run with these facts. None: it can. The state of the drives comes first, because it matters on every page.</summary>
+    internal static FixReason HoldOf(FixFacts facts, string action) =>
+        FixActions.StressesDisk(action) && DiskAtRisk(facts) ? FixReason.DiskAtRisk
+        : FixActions.StressesDisk(action) && DiskUnknown(facts) ? FixReason.DiskUnknown
+        : FixActions.RunsOnlyInMaintenance(action) && !facts.RepairsReleased ? FixReason.MaintenanceOnly : FixReason.None;
+
+    /// <summary>Not knowing how the drives are is not knowing that they are fine. As above, one drive without an answer counts for all.</summary>
+    internal static bool DiskUnknown(FixFacts facts) => facts.HardwareUnread || facts.Hardware is not { } session ||
+        session.Facts.StateOf(DiagnosticSourceKind.Disks) != ReadingState.Available || session.Facts.StateOf(DiagnosticSourceKind.Events) != ReadingState.Available ||
+        session.Results.Where(result => result.RuleId == "disk.status").Select(result => result.State).DefaultIfEmpty(DiagnosticState.Unavailable)
+            .Any(state => state is DiagnosticState.Unavailable or DiagnosticState.Inconclusive);
 
     /// <summary>Signs that a drive may be failing. The volumes are not matched to the drives, so one drive at risk holds back every disk repair.</summary>
     internal static bool DiskAtRisk(FixFacts facts) => facts.DiskRiskKnown || facts.Hardware is { } session &&
@@ -271,7 +292,8 @@ internal static class FixMyPcRules
         foreach (var category in facts.Cleanup!.Categories.Where(category => CleanupCategories.Contains(category.Id) && category.Selectable &&
             category.FileScan is not null && category.Bytes >= (long)CleanupWorthwhile).OrderByDescending(category => category.Bytes))
         {
-            IReadOnlyList<DiagnosticEvidence> scope = [Seen(facts, "Items", (ulong)(category.Items ?? 0), "", "Cleanup"), Seen(facts, "Size", (ulong)category.Bytes!.Value, "B", "Cleanup")];
+            IReadOnlyList<DiagnosticEvidence> scope = [Seen(facts, "Items", (ulong)(category.Items ?? 0), "", "Cleanup"), Seen(facts, "Size", (ulong)category.Bytes!.Value, "B", "Cleanup"),
+                .. category.FileScan!.IsPartial ? [Seen(facts, Incomplete, true, "", "Cleanup")] : Array.Empty<DiagnosticEvidence>()];
             yield return new(tight ? "NeedsSpace" : "Available", "cleanup/" + category.Id, category.Name, scope,
                 Offers: [new(FixActions.CleanFiles, "cleanup/" + category.Id, category.Name, scope)]);
         }

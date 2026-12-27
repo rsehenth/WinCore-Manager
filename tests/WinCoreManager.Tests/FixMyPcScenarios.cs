@@ -132,7 +132,8 @@ internal sealed class FixMyPcBench : IDisposable
     private readonly DirectoryInfo _folder = Directory.CreateTempSubdirectory("WinCoreFixMyPcTest-");
     internal List<StartupEntry> StartupItems { get; }
 
-    internal FixMyPcBench(string hardware = "healthy")
+    /// <param name="repairs">Lets the engine run the repairs that the application leaves to the Maintenance page, so that their path stays tested.</param>
+    internal FixMyPcBench(string hardware = "healthy", bool repairs = false)
     {
         Hardware = (_, _, _) => Task.FromResult(FixMyPcScenarios.Session(hardware));
         foreach (var number in Enumerable.Range(1, 3)) Dump($"{number}.dmp");
@@ -154,7 +155,7 @@ internal sealed class FixMyPcBench : IDisposable
             Hardware = (profile, progress, token) => Hardware(profile, progress, token),
             Cleanup = (categories, budget, token) => Facts?.Cleanup is { } files ? Task.FromResult(files) : cleanup.ReadAsync(token, null, only: categories, budget: CleanupBudget ?? budget),
             Startup = _ => Task.FromResult(new StartupInventoryResult([.. Facts is { } facts ? facts.Startup ?? [] : StartupItems], [])),
-            WinGet = WinGet, UpdateHistory = () => Task.FromResult(Facts?.UpdateHistory ?? []), Adapters = () => Facts?.Adapters ?? [FixMyPcScenarios.Adapter()],
+            RepairsReleased = repairs, WinGet = WinGet, UpdateHistory = () => Task.FromResult(Facts?.UpdateHistory ?? []), Adapters = () => Facts?.Adapters ?? [FixMyPcScenarios.Adapter()],
             Connectivity = (_, _) => { ConnectivityRuns++; return Task.FromResult(Facts?.Connectivity ?? new ConnectivityDiagnosticResult()); },
             Protections = _ => Task.FromResult(Facts?.Protections ?? [new("uac", ProtectionState.Enabled, "")]),
             Privacy = _ => Task.FromResult(Facts?.Privacy ?? []),

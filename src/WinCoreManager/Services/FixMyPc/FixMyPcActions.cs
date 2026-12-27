@@ -50,6 +50,9 @@ internal static class FixActions
     /// <summary>They write a lot to the system drive. With signs of a failing drive the advice is a backup, not a repair.</summary>
     internal static bool StressesDisk(string action) => action is ScanVolume or RepairImage or RepairFiles;
 
+    /// <summary>Repairs that FixMyPC recommends but leaves to the Maintenance page until they are validated on real computers.</summary>
+    internal static bool RunsOnlyInMaintenance(string action) => action is RepairImage or RepairFiles;
+
     internal static FixAction? Find(string id) => All.FirstOrDefault(action => action.Id == id);
 
     private static FixAction Check(string id, string tool) =>

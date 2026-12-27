@@ -61,6 +61,13 @@ internal sealed partial class FixOfferRow : ObservableObject
     ];
 }
 
+/// <summary>An action that cannot run now, and the reason.</summary>
+internal sealed record FixHeldRow(string Name, string Reason)
+{
+    internal static FixHeldRow From(FixHeld held, CultureInfo culture) =>
+        new(FixOfferRow.Named(FixMyPcText.Name(FixActions.Find(held.Offer.ActionId)!, culture), held.Offer.Name, culture), FixMyPcText.Name(held.Reason, culture));
+}
+
 internal sealed class FixCard
 {
     internal FixCard(FixAnalysis analysis, FixRecommendation item, IReadOnlyDictionary<string, string> names, CultureInfo culture)
@@ -72,6 +79,7 @@ internal sealed class FixCard
         Art = ArtOf(item);
         Finding = FixMyPcText.Finding(item, culture);
         Advice = FixMyPcText.Advice(item, culture);
+        Note = FixMyPcText.Note(item, analysis.Facts.Updates is { Reused: true } updates ? updates.At : null, culture);
         Limits = FixMyPcText.Limits(item, culture);
         Physical = item.Hardware?.Physical == true ? LocalizationService.Resources.GetString("Diagnosis.Physical", culture) : null;
         Details =
@@ -81,6 +89,7 @@ internal sealed class FixCard
             .. FixOfferRow.Facts(item.Evidence, culture),
         ];
         Offers = [.. item.Offers.Select(offer => new FixOfferRow(analysis, offer, culture))];
+        Held = [.. item.Held.Select(held => FixHeldRow.From(held, culture))];
         Page = item.Answer.Page;
         PageText = Page is { } page ? FixMyPcText.Page("Open", culture, FixMyPcText.Name(page, culture)) : null;
     }
@@ -92,15 +101,17 @@ internal sealed class FixCard
     public string Art { get; }
     public string Finding { get; }
     public string? Advice { get; }
+    public string? Note { get; }
     public string? Limits { get; }
     public string? Physical { get; }
     public IReadOnlyList<FixFact> Details { get; }
     public bool HasDetails => Details.Count > 0 || Limits is not null;
     public IReadOnlyList<FixOfferRow> Offers { get; }
+    public IReadOnlyList<FixHeldRow> Held { get; }
     public FixPage? Page { get; }
     public string? PageText { get; }
     public string DetailsName => $"{(Name is null ? Title : $"{Title}, {Name}")}: {FixMyPcText.Page("Details", LocalizationService.Current.Culture)}";
-    public string AccessibleName => string.Join(". ", new[] { Name is null ? Title : $"{Title}, {Name}", Badge.Text, Finding }.OfType<string>());
+    public string AccessibleName => string.Join(". ", new[] { Name is null ? Title : $"{Title}, {Name}", Badge.Text, Finding, Note }.OfType<string>());
 
     private static string ArtOf(FixRecommendation item) => item.RuleId.Split('.')[0] switch
     {
@@ -120,12 +131,13 @@ internal sealed class FixCard
 }
 
 /// <param name="Checks">Tools that nobody needs to run. They are not recommendations.</param>
-internal sealed record FixGroup(string Title, string Guide, IReadOnlyList<FixCard> Cards, IReadOnlyList<FixOfferRow> Checks)
+/// <param name="Held">The ones of them that cannot run now.</param>
+internal sealed record FixGroup(string Title, string Guide, IReadOnlyList<FixCard> Cards, IReadOnlyList<FixOfferRow> Checks, IReadOnlyList<FixHeldRow> Held)
 {
-    public bool HasChecks => Checks.Count > 0;
+    public bool HasChecks => Checks.Count + Held.Count > 0;
 }
 
-/// <param name="Missing">What this analysis did not read about the area.</param>
+/// <param name="Missing">What this analysis did not read about the area, or did not read to the end.</param>
 internal sealed record FixAreaRow(string Title, string About, string Art, FixBadge Badge, string? Missing, IReadOnlyList<FixCard> Cards, FixPage Page, string PageText)
 {
     public string AccessibleName => $"{Title}. {Badge.Text}";

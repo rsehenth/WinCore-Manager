@@ -19,7 +19,7 @@ public sealed class FixMyPcTests
     [Theory]
     [InlineData("healthy", "sources.coverage/Undetermined=Unavailable")]
     [InlineData("missing-information", "sources.coverage/NeedsElevation=Unavailable sources.coverage/Missing=Unavailable sources.coverage/Undetermined=Unavailable updates.winget/NotReady=Unavailable security.protection/Unknown=Unavailable")]
-    [InlineData("failing-disk", "alert.disk-failing/Alert=Indication volume.state/Warning=Indication sources.coverage/Undetermined=Unavailable")]
+    [InlineData("failing-disk", "alert.disk-failing/Alert=Indication volume.state/Warning=Indication-volume.scan sources.coverage/Undetermined=Unavailable")]
     [InlineData("damaged-volume", "volume.state/Repair=ConfirmedProblem+volume.scan volume.state/Warning=Indication+volume.scan system.devices/Reported=Indication system.devices/NotWorking=Indication system.devices/NoDriver=Indication volume.space/LowSystem=Opportunity volume.space/Low=Opportunity volume.space/Low=Opportunity cleanup.files/NeedsSpace=Opportunity+cleanup.files volume.state/Scan=Prevention+volume.scan sources.coverage/Undetermined=Unavailable")]
     [InlineData("recurring-shutdowns", "system.fatal/Recurring=ConfirmedProblem volume.events/Recurring=Indication+volume.scan gpu.driver/Recurring=Indication disk.events/Recurring=Indication system.shutdown/Recurring=Indication system.corrected/Recurring=Indication windows.check/Suggested=Prevention+windows.scan-image+windows.verify-files sources.coverage/Undetermined=Unavailable")]
     [InlineData("leftover-files", "cleanup.files/Available=Optional+cleanup.files cleanup.recycle-bin/Large=Optional sources.coverage/Undetermined=Unavailable")]
@@ -31,11 +31,11 @@ public sealed class FixMyPcTests
     [InlineData("dns-failing", "network.internet/DnsFailing=Indication+network.flush-dns sources.coverage/Undetermined=Unavailable")]
     [InlineData("ping-blocked", "sources.coverage/Undetermined=Unavailable")]
     [InlineData("protections-off", "security.protection/Uac=ConfirmedProblem security.protection/Defender=Indication security.protection/Firewall=Indication settings.restore/Disabled=Prevention security.protection/MemoryIntegrity=Prevention settings.extensions/Hidden=Prevention+settings.show-extensions privacy.sharing/Review=Optional programs.entries/MissingFolder=Optional sources.coverage/Undetermined=Unavailable")]
-    [InlineData("damaged-windows", "windows.files/Damaged=ConfirmedProblem+windows.repair-image+windows.repair-files windows.image/Damaged=ConfirmedProblem windows.wmi/Damaged=ConfirmedProblem volume.scan/Problems=ConfirmedProblem sources.coverage/Undetermined=Unavailable")]
+    [InlineData("damaged-windows", "windows.files/Damaged=ConfirmedProblem-windows.repair-image-windows.repair-files windows.image/Damaged=ConfirmedProblem windows.wmi/Damaged=ConfirmedProblem volume.scan/Problems=ConfirmedProblem sources.coverage/Undetermined=Unavailable")]
     public void Each_computer_gets_only_the_recommendations_its_evidence_supports(string scenario, string expected)
     {
         var analysis = Conclude(FixMyPcScenarios.All[scenario]());
-        Assert.Equal(expected, string.Join(' ', analysis.Recommendations.Select(item => $"{item.RuleId}/{item.Answer.Name}={item.Answer.Level}{string.Concat(item.Offers.Select(offer => "+" + offer.ActionId))}")));
+        Assert.Equal(expected, string.Join(' ', analysis.Recommendations.Select(item => $"{item.RuleId}/{item.Answer.Name}={item.Answer.Level}{string.Concat(item.Offers.Select(offer => "+" + offer.ActionId).Concat(item.Held.Select(held => "-" + held.Offer.ActionId)))}")));
         // An optional suggestion is never dressed up as a problem, and an action is offered once for each target.
         Assert.All(analysis.Recommendations.Where(item => item.Answer.Level is FixLevel.Optional or FixLevel.Unavailable), item => Assert.Equal(DiagnosticSeverity.None, item.Answer.Severity));
         Assert.Equal(analysis.Offers.Count(), analysis.Offers.DistinctBy(offer => (offer.ActionId, offer.Target)).Count());
@@ -334,6 +334,83 @@ public sealed class FixMyPcTests
     }
 
     [Fact]
+    public async Task A_drive_that_did_not_answer_holds_back_what_may_write_to_it_and_leaves_the_checks()
+    {
+        using var bench = new FixMyPcBench();
+        DiagnosticSession Without(DiagnosticSourceKind missing) => FixMyPcScenarios.Session("healthy", facts => facts with
+            { Sources = [.. facts.Sources.Select(source => source.Kind == missing ? source with { State = ReadingState.NoReading } : source)] });
+        var silent = FixMyPcScenarios.Session("healthy");
+        silent = silent with { Results = [.. silent.Results.Select(result => result.RuleId == "disk.status" ? result with { Verdict = new("Missing", DiagnosticState.Unavailable) } : result)] };
+        foreach (var read in new Func<DiagnosticSession>[] { () => throw new IOException("fixture"), () => Without(DiagnosticSourceKind.Disks), () => Without(DiagnosticSourceKind.Events), () => silent })
+        {
+            bench.Hardware = (_, _, _) => Task.FromResult(read());
+            await AssertHeld(await bench.Engine.AnalyzeAsync(new(FixProfile.Quick)));
+        }
+
+        // A new reading that is cancelled does not make the old one current.
+        bench.Hardware = (_, _, _) => Task.FromResult(FixMyPcScenarios.Session("healthy"));
+        Assert.Empty((await bench.Engine.AnalyzeAsync(new(FixProfile.Quick))).HeldChecks);
+        var before = bench.Engine.Current!.Facts.Hardware;
+        bench.Hardware = async (_, _, token) => { bench.Engine.Cancel(); await Task.Delay(Timeout.Infinite, token); return null!; };
+        await bench.Engine.AnalyzeAsync(new(FixProfile.Quick, HardwareOnly: true));
+        Assert.Same(before, bench.Engine.Current!.Facts.Hardware);
+        await AssertHeld(bench.Engine.Current!);
+
+        async Task AssertHeld(FixAnalysis analysis)
+        {
+            Assert.DoesNotContain(analysis.Offers, offer => FixActions.StressesDisk(offer.ActionId));
+            Assert.Contains(analysis.HeldChecks, held => held is { Offer.ActionId: FixActions.ScanVolume, Reason: FixReason.DiskUnknown });
+            Assert.Superset(new HashSet<string> { FixActions.CheckImage, FixActions.ScanImage, FixActions.VerifyFiles, FixActions.VerifyWmi }, analysis.Offers.Select(offer => offer.ActionId).ToHashSet());
+            var plan = new FixPlan(Guid.NewGuid(), analysis.Id, [new(FixActions.Find(FixActions.ScanVolume)!, "volume/C:", null, [], [])]);
+            Assert.Equal(FixReason.DiskUnknown, Assert.Single((await bench.Engine.RunAsync(plan, plan.Confirm())).Results).Reason);
+            AssertUntouched(bench);
+        }
+    }
+
+    [Fact]
+    public async Task The_repairs_of_windows_are_recommended_but_run_only_on_the_maintenance_page()
+    {
+        using var bench = await Damaged(repairs: false);
+        var damaged = bench.Engine.Current!.Recommendations.Where(item => item is { Answer.Name: "Damaged", RuleId: "windows.files" or "windows.image" }).ToArray();
+        Assert.Equal(2, damaged.Length);
+        Assert.All(damaged, item => Assert.Equal((FixPage.Maintenance, 0), (item.Answer.Page, item.Offers.Count)));
+        Assert.Equal([FixActions.RepairFiles, FixActions.RepairImage], damaged.SelectMany(item => item.Held).Select(held => held.Offer.ActionId).Order());
+        Assert.All(damaged.SelectMany(item => item.Held), held => Assert.Equal(FixReason.MaintenanceOnly, held.Reason));
+        Assert.Throws<ArgumentException>(() => Plan(bench, (FixActions.RepairImage, "computer")));
+
+        var commands = bench.Commands.Count;
+        var plan = new FixPlan(Guid.NewGuid(), bench.Engine.Current.Id, [new(FixActions.Find(FixActions.RepairImage)!, "computer", null, [], []), new(FixActions.Find(FixActions.RepairFiles)!, "computer", null, [], [])]);
+        Assert.All((await bench.Engine.RunAsync(plan, plan.Confirm())).Results, step => Assert.Equal((NotRun, FixReason.MaintenanceOnly), (step.State, step.Reason)));
+        Assert.Equal(commands, bench.Commands.Count);
+    }
+
+    [Fact]
+    public async Task A_partial_size_and_an_old_list_of_updates_say_so_on_the_card_and_in_the_file()
+    {
+        var culture = System.Globalization.CultureInfo.GetCultureInfo("pt-BR");
+        using var bench = new FixMyPcBench();
+        var at = new DateTimeOffset(2026, 12, 20, 9, 30, 0, TimeSpan.Zero);
+        bench.Engine.Sources.KnownUpdates = () => ([new() { Name = "App", Id = "Vendor.App", InstalledVersion = "1.0", AvailableVersion = "2.0", Source = "winget" }], at);
+        var analysis = await bench.Engine.AnalyzeAsync(new(FixProfile.Quick));
+        analysis = FixMyPcAnalyzer.Conclude(analysis.Facts with { Cleanup = analysis.Facts.Cleanup! with { Categories = [.. analysis.Facts.Cleanup.Categories.Select(category =>
+            category.FileScan is { } scan ? category with { FileScan = scan with { IsPartial = true } } : category)] } }, analysis.Outcome, analysis.StartedAt);
+        string partial = FixMyPcText.Page("Note.Incomplete", culture), old = FixMyPcText.UpdatesNote(at, culture)!;
+        Assert.Contains(at.ToLocalTime().ToString("g", culture), old);
+        string? Note(string rule) => new ViewModels.FixCard(analysis, analysis.Recommendations.Single(item => item.RuleId == rule), new Dictionary<string, string>(), culture).Note;
+        Assert.Equal((partial, old), (Note("cleanup.files"), Note("updates.available")));
+        Assert.Contains(analysis.Offers.Single(offer => offer.Target == Dumps).Scope, value => value is { Key: FixMyPcRules.Incomplete, Value: true });
+        // The history keeps it, because the file is made of what was saved.
+        var saved = System.Text.Json.JsonSerializer.Deserialize<FixReport>(FixReport.From(analysis).ToJson(), FixReport.Options)!;
+        var text = FixDocument.Create(saved, culture).ToText();
+        Assert.Contains(partial, text);
+        Assert.Contains(old, text);
+
+        // A list read by this very analysis needs no warning.
+        var fresh = await Complete(bench, new(FixProfile.Complete, OnlineUpdates: true));
+        Assert.Null(FixReport.From(fresh).UpdatesAt);
+    }
+
+    [Fact]
     public async Task Clearing_the_dns_cache_does_not_hide_the_suggested_check_of_windows()
     {
         using var bench = new FixMyPcBench("recurring-events") { Facts = FixMyPcScenarios.All["dns-failing"]() };
@@ -384,7 +461,7 @@ public sealed class FixMyPcTests
     {
         // A new field in the report has to be written here too, by someone who thought about what it reveals.
         Assert.Equal("""
-            FixReport: Version App Profile HardwareOnly DetailedHardware Outcome At Seconds Sources Items Components Hardware Steps HardwareAt
+            FixReport: Version App Profile HardwareOnly DetailedHardware Outcome At Seconds Sources Items Components Hardware Steps HardwareAt UpdatesAt
             FixReportSource: Kind State Seconds
             FixReportItem: Rule Answer Area Level Severity Confidence Target Component Personal Evidence Actions
             FixReportComponent: Id Category Name Details
@@ -553,9 +630,9 @@ public sealed class FixMyPcTests
         bench.Engine.CreatePlan(choices.Select(choice => new FixSelection(choice.Action, choice.Target)));
 
     /// <summary>A computer where the checks already found damaged Windows files, so the repairs are on offer.</summary>
-    private static async Task<FixMyPcBench> Damaged()
+    private static async Task<FixMyPcBench> Damaged(bool repairs = true)
     {
-        var bench = new FixMyPcBench();
+        var bench = new FixMyPcBench(repairs: repairs);
         await bench.Engine.AnalyzeAsync(new(FixProfile.Quick));
         bench.Answer = (command, _) => Task.FromResult(command.StartsWith("sfc", StringComparison.Ordinal)
             ? FixMyPcBench.Says("Windows Resource Protection found integrity violations.", 1) : FixMyPcBench.Says("The component store is repairable."));

@@ -139,6 +139,38 @@ internal static partial class Program
             page.SelectedTab = (int)FixTab.Recommendations;
             await Take("recomendacoes"); await Take("recomendacoes-meio", .5); await Take("recomendacoes-fim", 1);
         }
+        if (cases.Contains("held"))
+        {
+            // Damaged Windows files, an old list of updates and a folder read in part; then drives that do not answer.
+            var facts = FixMyPcScenarios.All["leftover-files"]();
+            FixBench.Facts = facts with { Cleanup = facts.Cleanup! with { Categories = [.. facts.Cleanup.Categories.Select(category => category.FileScan is { } scan ? category with { FileScan = scan with { IsPartial = true } } : category)] } };
+            await page.AnalyzeCommand.ExecuteAsync(null); // the first use connects the engine to the Updates page
+            FixBench.Engine.Sources.KnownUpdates = () => ([new() { Name = "Contoso", Id = "Contoso.App", InstalledVersion = "1.0", AvailableVersion = "2.0", Source = "winget" }], DateTimeOffset.Now.AddDays(-6));
+            page.IsQuick = true;
+            await page.AnalyzeCommand.ExecuteAsync(null);
+            FixBench.Answer = (command, _) => Task.FromResult(command.StartsWith("sfc", StringComparison.Ordinal)
+                ? FixMyPcBench.Says("Windows Resource Protection found integrity violations.", 1) : FixMyPcBench.Says("The component store is repairable."));
+            foreach (var offer in page.Groups.SelectMany(group => group.Checks).Where(offer => offer.Selection.ActionId is FixActions.ScanImage or FixActions.VerifyFiles)) offer.IsSelected = true;
+            page.ReviewCommand.Execute(null);
+            await page.RunCommand.ExecuteAsync(null);
+            page.BackCommand.Execute(null);
+            page.SelectedTab = (int)FixTab.Recommendations;
+            await Take("reparo-na-manutencao"); await Take("limpeza-parcial-e-atualizacoes", .5);
+            foreach (var offer in page.Groups.SelectMany(group => group.Cards.SelectMany(card => card.Offers)).Where(offer => offer.Selection.ActionId == FixActions.CleanFiles)) offer.IsSelected = true;
+            page.ReviewCommand.Execute(null);
+            await Take("plano-limpeza-parcial");
+            page.BackCommand.Execute(null);
+            page.SelectedTab = (int)FixTab.Overview;
+            await Take("visao-geral-avisos", 1);
+            page.SelectedTab = (int)FixTab.System;
+            await Take("sistema-avisos");
+            FixBench.Hardware = (_, _, _) => throw new IOException("fixture");
+            await page.AnalyzeHardwareCommand.ExecuteAsync(null);
+            page.SelectedTab = (int)FixTab.Recommendations;
+            await Settle(300);
+            foreach (var expander in Descendants<Expander>(Descendant<FixRecommendationsView>(window)).TakeLast(1)) expander.IsExpanded = true;
+            await Take("disco-sem-resposta"); await Take("disco-sem-resposta-ferramentas", 1);
+        }
         if (cases.Contains("mixed"))
         {
             FixBench.Facts = Showcase();

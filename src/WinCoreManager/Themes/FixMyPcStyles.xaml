@@ -71,7 +71,7 @@
         </Style.Triggers>
     </Style>
 
-    <!-- An action that can enter the plan. It is never chosen beforehand. -->
+    <!-- An action that can enter the plan. It is never chosen beforehand. FixText hides itself without a Text, and a text made of runs has none. -->
     <DataTemplate x:Key="FixOffer">
         <Border Background="{DynamicResource SubtleBgBrush}" CornerRadius="{StaticResource RadiusSm}" Padding="12,10" Margin="0,8,0,0">
             <StackPanel>
@@ -79,13 +79,25 @@
                     <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
                 </CheckBox>
                 <TextBlock Text="{Binding Changes}" Style="{StaticResource FixText}" />
-                <TextBlock Style="{StaticResource FixText}">
+                <TextBlock Style="{StaticResource FixText}" Visibility="Visible">
                     <Run Text="{loc:Loc FixMyPc.Page.Trait.Benefit}" FontWeight="SemiBold" /><Run Text=": " /><Run Text="{Binding Benefit, Mode=OneWay}" />
                 </TextBlock>
-                <TextBlock Style="{StaticResource FixText}">
+                <TextBlock Style="{StaticResource FixText}" Visibility="Visible">
                     <Run Text="{loc:Loc FixMyPc.Page.Trait.Care}" FontWeight="SemiBold" /><Run Text=": " /><Run Text="{Binding Risk, Mode=OneWay}" />
                 </TextBlock>
                 <ItemsControl ItemsSource="{Binding Traits}" Style="{StaticResource FixFacts}" />
+            </StackPanel>
+        </Border>
+    </DataTemplate>
+
+    <!-- An action that cannot run now. It has nothing to choose, only the reason. -->
+    <DataTemplate x:Key="FixHeld">
+        <Border Background="{DynamicResource SubtleBgBrush}" CornerRadius="{StaticResource RadiusSm}" Padding="12,10" Margin="0,8,0,0">
+            <StackPanel>
+                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                <TextBlock Style="{StaticResource FixText}" Visibility="Visible">
+                    <Run Text="{loc:Loc FixMyPc.Page.Held}" FontWeight="SemiBold" /><Run Text=": " /><Run Text="{Binding Reason, Mode=OneWay}" />
+                </TextBlock>
             </StackPanel>
         </Border>
     </DataTemplate>
@@ -100,8 +112,10 @@
                     <TextBlock Text="{Binding Name}" Style="{StaticResource FixCaption}" Margin="0,1,0,0" />
                     <TextBlock Text="{Binding Finding}" Style="{StaticResource FixText}" />
                     <TextBlock Text="{Binding Advice}" Style="{StaticResource FixText}" Foreground="{DynamicResource TextSecondaryBrush}" />
+                    <TextBlock Text="{Binding Note}" Style="{StaticResource FixText}" FontWeight="SemiBold" />
                     <TextBlock Text="{Binding Physical}" Style="{StaticResource FixText}" FontWeight="SemiBold" />
                     <ItemsControl ItemsSource="{Binding Offers}" ItemTemplate="{StaticResource FixOffer}" Focusable="False" />
+                    <ItemsControl ItemsSource="{Binding Held}" ItemTemplate="{StaticResource FixHeld}" Focusable="False" />
                     <Expander Header="{loc:Loc FixMyPc.Page.Details}" AutomationProperties.Name="{Binding DetailsName}" Margin="0,8,0,0"
                               Visibility="{Binding HasDetails, Converter={StaticResource Show}}">
                         <StackPanel>

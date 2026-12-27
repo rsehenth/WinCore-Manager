@@ -14,7 +14,9 @@ internal sealed record FixReport(int Version, string App, FixProfile Profile, bo
     IReadOnlyList<FixReportSource> Sources, IReadOnlyList<FixReportItem> Items, IReadOnlyList<FixReportComponent> Components, IReadOnlyList<FixReportResult> Hardware,
     IReadOnlyList<FixReportStep> Steps,
     // Optional so that the history saved before this field still opens.
-    DateTimeOffset? HardwareAt = null)
+    DateTimeOffset? HardwareAt = null,
+    // When the list of updates is older than the analysis: the day it was read.
+    DateTimeOffset? UpdatesAt = null)
 {
     internal static readonly JsonSerializerOptions Options = new()
     {
@@ -34,7 +36,7 @@ internal sealed record FixReport(int Version, string App, FixProfile Profile, bo
                 alert.Verdict.Confidence, alert.ComponentId, alert.Component, false, Values([.. alert.Because.SelectMany(part => part.Evidence)]))) ?? [],
             .. analysis.Facts.Hardware?.Results.Select(result => new FixReportResult(result.RuleId, result.Verdict.Name, result.Category, result.State, result.Verdict.Severity,
                 result.Verdict.Confidence, result.ComponentId, result.Component, result.AlertId is not null, Values(result.Evidence))) ?? []],
-        run is null ? [] : StepsOf(run.Results, run.StartedAt), analysis.Facts.HardwareReadAt);
+        run is null ? [] : StepsOf(run.Results, run.StartedAt), analysis.Facts.HardwareReadAt, analysis.Facts.Updates is { Reused: true } updates ? updates.At : null);
 
     internal static IReadOnlyList<FixReportStep> StepsOf(IEnumerable<FixStepResult> results, DateTimeOffset at, bool undo = false) =>
         [.. results.Select(result => new FixReportStep(at, result.Step.Action.Id, undo, Target(result.Step.Target),

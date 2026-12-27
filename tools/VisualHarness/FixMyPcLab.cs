@@ -274,7 +274,7 @@ internal static class FixMyPcLab
     private static async Task<string> SimulateAsync(CultureInfo culture)
     {
         var text = new StringBuilder();
-        using (var bench = new FixMyPcBench())
+        using (var bench = new FixMyPcBench(repairs: true))
         {
             await bench.Engine.AnalyzeAsync(new(FixProfile.Quick));
             bench.Answer = (command, _) => Task.FromResult(command.StartsWith("sfc", StringComparison.Ordinal)

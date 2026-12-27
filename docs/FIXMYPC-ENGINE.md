@@ -56,10 +56,10 @@ The conclusions of the [hardware diagnosis](HARDWARE-DIAGNOSIS.md) come ready an
 | --- | --- |
 | `sources.coverage` | Counts what was not read, once, instead of one warning for each check. |
 | `windows.check` | Suggests DISM and SFC checks only after shutdowns on different days or file system errors, which can cut a file short. |
-| `windows.files`, `windows.image`, `windows.wmi`, `volume.scan` | Only from the answer of a tool that ran in this session. A repair is offered only after a check found damage. |
-| `cleanup.files` | From 100 MiB in one category. It is an opportunity only when the Windows volume is low on space; otherwise it is optional. |
+| `windows.files`, `windows.image`, `windows.wmi`, `volume.scan` | Only from the answer of a tool that ran in this session. A repair is recommended only after a check found damage. |
+| `cleanup.files` | From 100 MiB in one category. It is an opportunity only when the Windows volume is low on space; otherwise it is optional. A folder that was not read to the end says that its size covers only what was analyzed. |
 | `cleanup.recycle-bin` | From 1 GiB. It holds personal files, so it only opens the Cleanup page. |
-| `updates.winget`, `updates.available`, `updates.unknown` | From the WinGet list, without the offers the person hid. An unknown version is not called an update. |
+| `updates.winget`, `updates.available`, `updates.unknown` | From the WinGet list, without the offers the person hid. An unknown version is not called an update. A list the Updates page already had is used when nobody asked for a new one; the card, the area and the exported file then tell the date of that list and that this analysis did not refresh it. |
 | `updates.failing` | Two failures in 30 days since the last success. |
 | `startup.impact` | High impact measured by Windows. The name or the maker of the program never counts. |
 | `startup.missing` | Windows answered that the file does not exist on a fixed local drive. |
@@ -92,8 +92,14 @@ analysis found.
 
 - A plan reads first, then repairs, then changes settings, then deletes. The Windows repairs wait for the volume scan, and the file repair
   waits for the image repair. When one does not succeed, the ones that depend on it are not run and the others go on.
-- With signs of a failing drive, the volume scan and both repairs leave the offers, and the executor refuses them again. The advice is a
-  backup. Volumes are not matched to drives, so one drive at risk holds back all of them. The risk stays until the drives and the events are both read again: a failed reading never clears it. The Maintenance page is not affected.
+- `FixMyPcRules.HoldOf` says why an action cannot run. The page shows the action with its reason and nothing to select, and the executor asks the same question again
+  before each step. The Maintenance page is not affected.
+- `MaintenanceOnly`: both Windows repairs are recommended here and run on the Maintenance page until they are validated on real computers. The way to
+  run them stays in the engine behind `RepairsReleased`, which the application never sets.
+- `DiskUnknown`: the volume scan may correct small errors, so it also needs drives that answered. It is held back when the hardware reading failed, was cancelled, could not
+  read the drives or their events, or when any drive did not tell its health. The checks that only read stay available.
+- `DiskAtRisk`: with signs of a failing drive, the volume scan and both repairs are held back. The advice is a
+  backup. Volumes are not matched to drives, so one drive at risk, or without an answer, holds back all of them. The risk stays until the drives and the events are both read again: a failed reading never clears it.
 - The cleanup uses the scan the person reviewed. A file that changed or appeared later is kept. A folder too large to read in time keeps what was already found, and the
   analysis ends as partial; only the files found can be cleaned.
 - A repair that ends well is `Unverified` until another check confirms it. A check that finds damage is `Verified`: it did its job.
@@ -106,7 +112,7 @@ analysis found.
 | Module | Use | Notes |
 | --- | --- | --- |
 | Hardware diagnosis, My Computer, Sensors | Integrated | One session, without a second reading |
-| Maintenance | Integrated | Checks, online scan, repairs and DNS cache |
+| Maintenance | Integrated | Checks, online scan and DNS cache. The repairs are recommended and open the page |
 | Maintenance: offline CHKDSK, WMI repair, full repair, startup options | Individual review | On the page |
 | Cleanup: Windows, driver and developer leftovers | Integrated | Ten categories of the existing engine |
 | Cleanup: browsers, Discord, Recycle Bin | Individual review | They hold personal data |
