@@ -110,7 +110,8 @@ internal static class ResidueFileTransfer
         finally
         {
             primary?.Dispose();
-            if (!completed && newFile is not null)
+            // Delete only the staging file that this call created.
+            if (!completed && newFile is not null && primary is not null)
             {
                 try { File.Delete(newFile); }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }

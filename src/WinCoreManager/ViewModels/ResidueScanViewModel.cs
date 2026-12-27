@@ -51,8 +51,13 @@ public partial class ResidueItemRow : ObservableObject
     internal int ContainedWinCoreBlockedCount { get; private set; }
     internal int ContainedWindowsBlockedCount { get; private set; }
     internal int ContainedCriticalBlockedCount { get; private set; }
-    public bool IsManualReviewActive => PostUninstallTarget?.ManualAppDataReview is { } manual &&
+    private bool InManualReviewScope => PostUninstallTarget?.ManualAppDataReview is { } manual &&
         ResiduePathRules.IsSameOrUnder(Item.Location, manual.FolderPath);
+    public bool IsManualReviewActive => InManualReviewScope &&
+        PostUninstallTarget!.ManualAppDataReview!.ExpiresAt > DateTimeOffset.UtcNow;
+    // Unlocked only by the manual review: the user chooses each one, never through a bulk action.
+    internal bool IsManualOnly => CanSelect && Item.Policy?.Reason == ResiduePolicyReason.ManualAppDataReview;
+    internal int ContainedManualCount { get; private set; }
     private bool HasSelfWinCoreConservativeBlock => !CanSelect &&
         Item.Policy?.Reason is ResiduePolicyReason.SnapshotUnavailable or ResiduePolicyReason.InsufficientEvidence;
     public bool CanStartManualFolderReview => PostUninstallTarget is not null && AbsenceVerified &&
@@ -61,8 +66,8 @@ public partial class ResidueItemRow : ObservableObject
         (evidence.Flags & (ResidueInspectionFlags.Changed | ResidueInspectionFlags.Indirect |
             ResidueInspectionFlags.Unreadable | ResidueInspectionFlags.AccessDenied | ResidueInspectionFlags.InUse |
             ResidueInspectionFlags.OtherProduct | ResidueInspectionFlags.Shared | ResidueInspectionFlags.Referenced |
-            ResidueInspectionFlags.RestrictedPath)) == 0 &&
-        (ContainedWinCoreBlockedCount > 0 || HasSelfWinCoreConservativeBlock);
+            ResidueInspectionFlags.RestrictedPath | ResidueInspectionFlags.ContainsOtherProduct)) == 0 &&
+        (ContainedWinCoreBlockedCount > 0 || HasSelfWinCoreConservativeBlock || IsManualOnly || ContainedManualCount > 0);
 
     public string? ProtectionOriginLabel
     {
@@ -70,8 +75,8 @@ public partial class ResidueItemRow : ObservableObject
         {
             var loc = LocalizationService.Current;
             if (CanSelect)
-                return IsManualReviewActive && Item.Policy?.Reason == ResiduePolicyReason.ManualAppDataReview
-                    ? loc["Uninstaller.Review.ManualFolderReviewActive"] : null;
+                return !IsManualOnly ? null : loc[IsManualReviewActive
+                    ? "Uninstaller.Review.ManualFolderReviewActive" : "Uninstaller.Review.ManualFolderReviewExpired"];
             if (Item.Policy is not { } decision) return null;
             var origin = decision.Reason == ResiduePolicyReason.Mixed
                 ? ContainedCriticalBlockedCount > 0 ? ResidueProtectionOrigin.CriticalOrShared
@@ -174,7 +179,7 @@ public partial class ResidueItemRow : ObservableObject
     internal IReadOnlyList<string> BlockingItems => _blockingItems;
 
     internal void SetFolderBreakdown(int highConfidence, int confirmRequired, int protectedActual, int unavailableActual,
-        int winCoreBlocked, int windowsBlocked, int criticalBlocked,
+        int winCoreBlocked, int windowsBlocked, int criticalBlocked, int manual,
         IReadOnlyList<string> blockingItems, int blockingOverflow)
     {
         _containedHighConfidenceCount = highConfidence;
@@ -184,17 +189,24 @@ public partial class ResidueItemRow : ObservableObject
         ContainedWinCoreBlockedCount = winCoreBlocked;
         ContainedWindowsBlockedCount = windowsBlocked;
         ContainedCriticalBlockedCount = criticalBlocked;
+        ContainedManualCount = manual;
         _blockingItems = blockingItems;
         _blockingOverflowCount = blockingOverflow;
         OnPropertyChanged(nameof(CanStartManualFolderReview));
         OnPropertyChanged(nameof(ProtectionOriginLabel));
+        OnPropertyChanged(nameof(IsPartialMixedFolder));
+        OnPropertyChanged(nameof(ProtectionStateLabel));
+        OnPropertyChanged(nameof(StateSymbol));
+        OnPropertyChanged(nameof(ConfidenceBrush));
+        OnPropertyChanged(nameof(DestinationNotice));
         OnPropertyChanged(nameof(FolderSummaryText));
         OnPropertyChanged(nameof(FolderBlockersText));
     }
 
     internal bool IsMachineTarget { get; init; }
     public bool CanSelectFolderEligible => CanShowChildren && !CanSelect && ContainedEligibleCount > 0;
-    public bool IsPartialMixedFolder => CanSelectFolderEligible && Item.Policy?.Reason == ResiduePolicyReason.Mixed;
+    public bool IsPartialMixedFolder => CanShowChildren && !CanSelect &&
+        ContainedEligibleCount + ContainedManualCount > 0 && Item.Policy?.Reason == ResiduePolicyReason.Mixed;
 
     public string SelectFolderEligibleLabel =>
         LocalizationService.Current.Format("Uninstaller.Review.SelectFolderEligibleCount", ContainedEligibleCount);
@@ -214,6 +226,8 @@ public partial class ResidueItemRow : ObservableObject
             var breakdown = loc.Format("Uninstaller.Review.FolderSummaryBreakdown",
                 ContainedEligibleCount, _containedHighConfidenceCount, _containedConfirmCount,
                 _containedProtectedCount, _containedUnavailableCount);
+            if (ContainedManualCount > 0)
+                breakdown += "\n" + loc.Format("Uninstaller.Review.FolderManualItems", ContainedManualCount);
             if (HasIncompleteContent && ContainedEligibleCount > 0)
                 return breakdown + "\n" + loc.Format("Uninstaller.Review.FolderSelectionPreviewIncomplete", ContainedEligibleCount);
             if (ContainedEligibleCount > 0)
@@ -315,6 +329,8 @@ public partial class ResidueItemRow : ObservableObject
         get
         {
             var explanation = Item.Policy?.Explanation ?? string.Empty;
+            if (IsManualOnly && Category == ResidueCategory.Folder && ContainedCount > 0)
+                return explanation + "\n\n" + LocalizationService.Current.Format("Uninstaller.Review.ManualWholeFolder", ContainedCount);
             var content = Item.Investigation?.Content;
             if (Item.Policy?.Reason != ResiduePolicyReason.AppData || content is not
                 (ResidueContentKind.Configuration or ResidueContentKind.Backup or ResidueContentKind.License or ResidueContentKind.Log))
@@ -326,14 +342,18 @@ public partial class ResidueItemRow : ObservableObject
     /// <summary>WcSymbol kind shown beside <see cref="ProtectionStateLabel"/>.</summary>
     public string StateSymbol => IsPartialMixedFolder ? "attention"
         : UnavailableReason is not null && Item.Policy?.CanSelect == true ? "unavailable"
-        : !Item.IsSelectable ? "locked" : Item.Confidence switch
+        : !Item.IsSelectable ? "locked"
+        : Item.Policy?.Classification == ResiduePolicyClass.Inconclusive ? "attention" : Item.Confidence switch
     {
         ResidueConfidence.High => "success",
         ResidueConfidence.Medium => "attention",
         _ => "info",
     };
 
-    public Brush ConfidenceBrush => IsPartialMixedFolder ? BrushExtensions.SolidWarning : Item.Confidence switch
+    // The identity can be certain while the ownership is not: an inconclusive item never looks confirmed.
+    public Brush ConfidenceBrush => IsPartialMixedFolder ||
+        CanSelect && Item is { Policy.Classification: ResiduePolicyClass.Inconclusive, Confidence: ResidueConfidence.High }
+        ? BrushExtensions.SolidWarning : Item.Confidence switch
     {
         ResidueConfidence.High => BrushExtensions.SolidSuccess,
         ResidueConfidence.Medium => BrushExtensions.SolidWarning,
@@ -876,6 +896,7 @@ public partial class ResidueScanViewModel : ViewModelBase
                 _listedFolderRows.TryAdd(row.Item.Location, row);
         var contained = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         var eligible = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        var manualOnly = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         var highConf = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         var confirmReq = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         var protectedActual = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
@@ -910,7 +931,9 @@ public partial class ResidueScanViewModel : ViewModelBase
                  parent = Path.GetDirectoryName(parent))
             {
                 contained[parent] = contained.GetValueOrDefault(parent) + 1;
-                if (row.CanSelect)
+                if (row.IsManualOnly)
+                    manualOnly[parent] = manualOnly.GetValueOrDefault(parent) + 1;
+                else if (row.CanSelect)
                 {
                     eligible[parent] = eligible.GetValueOrDefault(parent) + 1;
                     if (row.Item.Policy?.RequiresAdditionalConsent == true)
@@ -967,12 +990,13 @@ public partial class ResidueScanViewModel : ViewModelBase
                     winCoreBlocked.GetValueOrDefault(row.Item.Location),
                     windowsBlocked.GetValueOrDefault(row.Item.Location),
                     criticalBlocked.GetValueOrDefault(row.Item.Location),
+                    manualOnly.GetValueOrDefault(row.Item.Location),
                     samples,
                     overflow);
             }
             else
             {
-                row.SetFolderBreakdown(0, 0, 0, 0, 0, 0, 0, [], 0);
+                row.SetFolderBreakdown(0, 0, 0, 0, 0, 0, 0, 0, [], 0);
             }
         }
         UpdateContainedSelectionCounts();
@@ -1439,7 +1463,7 @@ public partial class ResidueScanViewModel : ViewModelBase
         var toSelect = new List<ResidueItemRow>();
         foreach (var candidate in descendants)
         {
-            if (!candidate.CanSelect) continue;
+            if (!candidate.CanSelect || candidate.IsManualOnly) continue;
             if (HasSelectedOverlap(candidate, toSelect)) continue;
             toSelect.Add(candidate);
         }
@@ -1448,7 +1472,7 @@ public partial class ResidueScanViewModel : ViewModelBase
         var needsConsent = toSelect.Any(row => row.Item.Policy?.RequiresAdditionalConsent == true);
         if (needsConsent)
         {
-            var eligibleTotal = descendants.Count(row => row.CanSelect);
+            var eligibleTotal = descendants.Count(row => row.CanSelect && !row.IsManualOnly);
             var blockedTotal = descendants.Count(row => !row.CanSelect);
             var hasInconclusive = toSelect.Any(row => row.Item.Policy?.Classification == ResiduePolicyClass.Inconclusive);
             var approved = ConfirmFolderEligibleConsent is { } confirmFolder

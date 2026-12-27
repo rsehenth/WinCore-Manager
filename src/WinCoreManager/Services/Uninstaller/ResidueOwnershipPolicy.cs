@@ -44,7 +44,7 @@ internal sealed record ResiduePolicyDecision(ResiduePolicyClass Classification, 
             ResiduePolicyReason.SnapshotUnavailable or ResiduePolicyReason.Mixed
             => ResidueProtectionOrigin.WinCorePolicy,
         ResiduePolicyReason.AccessDenied or ResiduePolicyReason.InUse or
-            ResiduePolicyReason.Incomplete or ResiduePolicyReason.Changed
+            ResiduePolicyReason.Incomplete or ResiduePolicyReason.Changed or ResiduePolicyReason.AbsenceUnverified
             => ResidueProtectionOrigin.WindowsPermissionOrLock,
         _ => ResidueProtectionOrigin.CriticalOrShared,
     };
@@ -139,6 +139,7 @@ internal sealed class ResidueOwnershipPolicy
             manualRoot.Category == ResidueCategory.Folder &&
             manualRoot.DirectoryIdentity is { } liveId &&
             liveId.SameDirectory(manual.DirectoryIdentity) &&
+            !manualRoot.Flags.HasFlag(ResidueInspectionFlags.ContainsOtherProduct) &&
             HardProtection(manualRoot) is null)
             _manualReview = manual;
         if (_snapshot is not null) IndexOwnership();

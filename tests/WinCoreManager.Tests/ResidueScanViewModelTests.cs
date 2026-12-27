@@ -1096,6 +1096,90 @@ public partial class ResidueScanViewModelTests : IDisposable
         }
     }
 
+    // Items that only the manual review unlocked: a bulk action, another product or an old authorization never reaches them.
+    [Theory]
+    [InlineData("bulk")]
+    [InlineData("expired")]
+    [InlineData("other-product")]
+    [InlineData("replaced-folder")]
+    public async Task ManualReviewItemsStayIndividualAndScoped(string scenario)
+    {
+        var folder = Directory.CreateDirectory(Path.Combine(_env.Roaming, "ScopedReviewApp")).FullName;
+        var personal = Path.Combine(folder, "notes.txt");
+        var cache = Path.Combine(folder, "state.db");
+        File.WriteAllText(personal, "mine");
+        File.WriteAllText(cache, "cache");
+        File.WriteAllText(Path.Combine(folder, "filter.sys"), "driver"); // Always protected: keeps the folder mixed.
+        var app = new InstalledProgram
+        {
+            Name = "ScopedReviewApp", RegistryKeyName = "ScopedReviewApp", Is64Bit = true,
+            RegistryPath = @"HKEY_CURRENT_USER\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\ScopedReviewApp",
+        };
+        InstalledProgram[] others = scenario != "other-product" ? [] :
+        [
+            new()
+            {
+                Name = "Unrelated Suite", RegistryKeyName = "Unrelated", Is64Bit = true,
+                RegistryPath = @"HKEY_CURRENT_USER\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Unrelated",
+                InstallLocation = Directory.CreateDirectory(Path.Combine(folder, "Unrelated Suite")).FullName,
+            },
+        ];
+        var scanner = new PostUninstallResidues(_env.Rules, _reader, _quarantine, _ => false);
+        var target = Assert.Single(await scanner.CaptureAsync([app], default));
+        var first = await scanner.ScanAsync(target, new FakeProgramInventory(others), default);
+        var identity = first.NonEligibleItems.Single(item => item.Location == folder).Investigation!.DirectoryIdentity!.Value;
+        var now = DateTimeOffset.UtcNow;
+        var expires = scenario == "expired" ? now.AddSeconds(4) : now.AddMinutes(15);
+        if (scenario == "replaced-folder")
+        {
+            Directory.Move(folder, folder + "-old");
+            Directory.CreateDirectory(folder);
+            File.WriteAllText(personal, "another");
+        }
+        var scoped = target with { ManualAppDataReview = new(Guid.NewGuid(), folder, identity, now, expires) };
+        var review = await scanner.ScanAsync(scoped, new FakeProgramInventory(others), default);
+        if (scenario is "other-product" or "replaced-folder")
+        {
+            Assert.DoesNotContain(review.Items, item => item.Policy?.Reason == ResiduePolicyReason.ManualAppDataReview);
+            return;
+        }
+
+        var selective = new SelectiveResidueExecution(new SelectiveResidueJournal(Path.Combine(_env.Root, "ScopedJournal"), null),
+            _env.Rules, new ResidueRegistryMutation(_env.Rules), _history, (_, _) => true);
+        var asked = 0;
+        var vm = new ResidueScanViewModel(app, [], new FakeResidueAnalysisService(), _planner, _executor, _quarantine,
+            new ImmediateSynchronizationContext(), _env.Rules)
+        {
+            SelectiveExecution = selective,
+            ConfirmFolderEligibleConsent = (_, _, _, _) => true,
+            ConfirmAdditionalConsent = _ => { asked++; return true; },
+        };
+        vm.InitializePostUninstallReview(review, token => scanner.ScanAsync(scoped, new FakeProgramInventory(), token), null);
+        var personalRow = vm.Rows.Single(row => row.Location == personal);
+        var folderRow = vm.Rows.Single(row => row.Location == folder);
+        Assert.Equal(ResiduePolicyReason.ManualAppDataReview, personalRow.Item.Policy!.Reason);
+        Assert.NotEqual("success", personalRow.StateSymbol);
+        Assert.True(folderRow.IsPartialMixedFolder);
+        if (scenario == "bulk")
+        {
+            vm.SelectFolderEligibleCommand.Execute(folderRow);
+            Assert.False(personalRow.IsSelected);
+            Assert.True(vm.Rows.Single(row => row.Location == cache).IsSelected);
+            personalRow.IsSelected = true;
+            Assert.True(personalRow.IsSelected);
+            Assert.Equal(1, asked);
+            return;
+        }
+
+        Assert.True(folderRow.IsManualReviewActive);
+        await Task.Delay(expires - DateTimeOffset.UtcNow + TimeSpan.FromMilliseconds(50));
+        personalRow.IsSelected = true;
+        Assert.False(personalRow.IsSelected);
+        Assert.False(folderRow.IsManualReviewActive);
+        Assert.True(folderRow.CanStartManualFolderReview); // The user can authorize the folder again.
+        Assert.True(File.Exists(personal));
+    }
+
     private static async Task WaitUntilAsync(Func<bool> condition)
     {
         for (var i = 0; i < 200 && !condition(); i++)

@@ -12814,7 +12814,7 @@ Deseja selecionar estes itens nesta revisão?</value></data>
   <data name="FixMyPc.Page.Report.Limits" xml:space="preserve"><value>O diagnóstico usa apenas o que o Windows e os componentes informam. Ele não substitui uma avaliação técnica do equipamento.</value></data>
   <data name="FixMyPc.Page.Report.Privacy" xml:space="preserve"><value>Relatório criado neste computador pelo WinCore Manager. Ele não contém números de série, chaves, endereços de rede, nomes de usuário ou caminhos pessoais.</value></data>
   <data name="Uninstaller.Review.SourceState.Partial" xml:space="preserve"><value>Parcial</value></data>
-  <data name="Uninstaller.Investigation.Source.Partial" xml:space="preserve"><value>{0} — captura parcial; algumas fontes auxiliares não puderam ser lidas.</value></data>
+  <data name="Uninstaller.Investigation.Source.Partial" xml:space="preserve"><value>{0} — leitura parcial; alguns itens ou fontes auxiliares não foram examinados.</value></data>
   <data name="Uninstaller.Investigation.SnapshotLimitations" xml:space="preserve"><value>Limitações na captura pré-desinstalação: {0}.</value></data>
   <data name="Uninstaller.Ownership.Class.MixedFolder" xml:space="preserve"><value>Revisão parcial</value></data>
   <data name="Uninstaller.Review.ContainedItemsSelected" xml:space="preserve"><value>{0} · {1} itens ({2} sel.)</value></data>
@@ -12824,23 +12824,23 @@ Deseja selecionar estes itens nesta revisão?</value></data>
   <data name="Uninstaller.Review.FilterEligible" xml:space="preserve"><value>Somente elegíveis</value></data>
   <data name="Uninstaller.Review.FilterBlocked" xml:space="preserve"><value>Protegidos e bloqueados</value></data>
   <data name="Uninstaller.Review.FilterAria" xml:space="preserve"><value>Filtrar itens por estado</value></data>
-  <data name="Uninstaller.Review.Overview" xml:space="preserve"><value>Elegíveis para revisão: {0} ({1} confirmados · {2} exigem confirmação) · Protegidos: {3} · Indisponíveis/parciais: {4} · Destino: quarentena com restauração.</value></data>
+  <data name="Uninstaller.Review.Overview" xml:space="preserve"><value>Elegíveis para revisão: {0} ({1} confirmados · {2} exigem confirmação) · Protegidos: {3} · Indisponíveis/parciais: {4} · Destino: quarentena, com opção de restaurar.</value></data>
   <data name="Uninstaller.Review.OverviewPartialSuffix" xml:space="preserve"><value>Análise parcial — abra Cobertura para ver as fontes incompletas.</value></data>
   <data name="Uninstaller.Review.FolderSummaryBreakdown" xml:space="preserve"><value>Nesta pasta: {0} elegível(is) ({1} confirmados · {2} exigem confirmação) · {3} protegido(s) · {4} indisponível(is) ou não examinado(s).</value></data>
-  <data name="Uninstaller.Review.FolderSelectionPreview" xml:space="preserve"><value>"Selecionar elegíveis desta pasta" marcará {0} item(ns) para quarentena com restauração e manterá {1} protegido(s)/indisponível(is) intactos. Tudo é revalidado antes de qualquer alteração.</value></data>
+  <data name="Uninstaller.Review.FolderSelectionPreview" xml:space="preserve"><value>"Selecionar elegíveis desta pasta" marcará {0} item(ns) para quarentena, com opção de restaurar e manterá {1} protegido(s)/indisponível(is) intactos. Tudo é revalidado antes de qualquer alteração.</value></data>
   <data name="Uninstaller.Review.FolderSelectionPreviewIncomplete" xml:space="preserve"><value>Nem todos os subitens desta pasta foram examinados (limite de profundidade ou cobertura). Use "Aprofundar investigação" ou selecione apenas os {0} item(ns) já validados.</value></data>
   <data name="Uninstaller.Review.FolderBlockersHeader" xml:space="preserve"><value>Itens que impedem selecionar a pasta inteira:</value></data>
   <data name="Uninstaller.Review.FolderBlockersMore" xml:space="preserve"><value>… e mais {0} item(ns). Abra "Ver conteúdo investigado" e filtre por "Protegidos e bloqueados" para ver todos.</value></data>
-  <data name="Uninstaller.Review.DestinationUser" xml:space="preserve"><value>Destino ao remover: quarentena no perfil com restauração verificada.</value></data>
-  <data name="Uninstaller.Review.DestinationMachine" xml:space="preserve"><value>Destino ao remover: quarentena protegida da máquina (sessão como administrador) com restauração verificada.</value></data>
-  <data name="Uninstaller.Review.DestinationRegistry" xml:space="preserve"><value>Destino ao remover: backup verificado do Registro com restauração (requer KTM para escrita).</value></data>
+  <data name="Uninstaller.Review.DestinationUser" xml:space="preserve"><value>Destino ao remover: quarentena no perfil. A restauração é conferida e pode falhar se a cópia, a pasta original ou o disco mudar.</value></data>
+  <data name="Uninstaller.Review.DestinationMachine" xml:space="preserve"><value>Destino ao remover: quarentena protegida da máquina (sessão como administrador). A restauração é conferida e pode falhar se a cópia, a pasta original ou o disco mudar.</value></data>
+  <data name="Uninstaller.Review.DestinationRegistry" xml:space="preserve"><value>Destino ao remover: backup verificado do Registro (a remoção requer KTM). A restauração pode falhar se a chave mudar depois.</value></data>
   <data name="Uninstaller.Review.DestinationBlocked" xml:space="preserve"><value>Este item não será removido; permanece intacto no local original.</value></data>
   <data name="Uninstaller.Review.FolderBlockerSummaryConfirm" xml:space="preserve"><value>Itens mantidos fora da seleção:</value></data>
   <data name="Uninstaller.Review.FolderIncompleteConfirmNote" xml:space="preserve"><value>Atenção: parte desta pasta não foi examinada por completo e permanecerá intacta.</value></data>
-  <data name="Uninstaller.Ownership.Reason.ManualAppDataReview" xml:space="preserve"><value>Liberado para revisão manual nesta pasta de dados do usuário (AppData). A propriedade não foi comprovada automaticamente; confira o caminho e selecione apenas o que reconhece. Os itens removidos vão para a quarentena com restauração.</value></data>
+  <data name="Uninstaller.Ownership.Reason.ManualAppDataReview" xml:space="preserve"><value>Liberado para revisão manual nesta pasta de dados do usuário (AppData). A propriedade não foi comprovada automaticamente; confira o caminho e selecione apenas o que reconhece. Os itens removidos vão para a quarentena, com opção de restaurar.</value></data>
   <data name="Uninstaller.Review.ProtectionOrigin.WinCorePolicy" xml:space="preserve"><value>Origem da proteção: bloqueio conservador do WinCore (propriedade ou tipo de arquivo não confirmado automaticamente — não é uma restrição do Windows).</value></data>
   <data name="Uninstaller.Review.ProtectionOrigin.WindowsPermissionOrLock" xml:space="preserve"><value>Origem da proteção: restrição do Windows ou análise incompleta (permissão de acesso, arquivo em uso ou limite de cobertura).</value></data>
-  <data name="Uninstaller.Review.ProtectionOrigin.CriticalOrShared" xml:space="preserve"><value>Origem da proteção: bloqueio permanente de segurança (componente crítico, link/junction, item compartilhado ou de outro aplicativo).</value></data>
+  <data name="Uninstaller.Review.ProtectionOrigin.CriticalOrShared" xml:space="preserve"><value>Origem da proteção: bloqueio de segurança que a revisão manual não libera (componente crítico, driver, link/junction, item compartilhado, em uso por um processo ou serviço, ou de outro aplicativo).</value></data>
   <data name="Uninstaller.Review.ManualFolderReviewButton" xml:space="preserve"><value>Revisão manual avançada…</value></data>
   <data name="Uninstaller.Review.ManualFolderReviewTitle" xml:space="preserve"><value>Revisão manual avançada desta pasta</value></data>
   <data name="Uninstaller.Review.ManualFolderReviewBody" xml:space="preserve"><value>{0}
@@ -12851,9 +12851,13 @@ Ao habilitar a revisão manual para esta pasta:
 • Nenhum item será marcado nem removido automaticamente.
 • Você poderá revisar e escolher individualmente os itens que reconhece.
 • {2} item(ns) com restrição do Windows, não examinados ou sob proteção permanente continuarão bloqueados.
-• Tudo será revalidado antes de mover para a quarentena com restauração.
+• A autorização vale por 15 minutos e só nesta janela.
+• Tudo será revalidado antes de mover para a quarentena, com opção de restaurar.
 
 Deseja abrir a revisão manual para esta pasta?</value></data>
   <data name="Uninstaller.Review.ManualFolderReviewActive" xml:space="preserve"><value>Revisão manual avançada ativa para esta pasta (escopo desta sessão). Revise os itens abaixo e marque apenas o que reconhece.</value></data>
   <data name="Uninstaller.Review.ManualFolderReviewRunning" xml:space="preserve"><value>Revalidando pasta para revisão manual: {0}…</value></data>
+  <data name="Uninstaller.Review.FolderManualItems" xml:space="preserve"><value>Outros {0} item(ns) foram liberados pela revisão manual. Marque-os individualmente: o botão desta pasta não os inclui.</value></data>
+  <data name="Uninstaller.Review.ManualWholeFolder" xml:space="preserve"><value>A pasta inteira será movida com os {0} item(ns) dentro dela, incluindo os que só a revisão manual liberou, como arquivos pessoais ou de backup.</value></data>
+  <data name="Uninstaller.Review.ManualFolderReviewExpired" xml:space="preserve"><value>A revisão manual desta pasta expirou. Selecione a pasta e abra a revisão de novo para continuar.</value></data>
 </root>

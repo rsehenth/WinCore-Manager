@@ -12814,7 +12814,7 @@ Select these items in this review?</value></data>
   <data name="FixMyPc.Page.Report.Limits" xml:space="preserve"><value>The diagnosis only uses what Windows and the components report. It does not replace a technical inspection of the equipment.</value></data>
   <data name="FixMyPc.Page.Report.Privacy" xml:space="preserve"><value>Report created on this computer by WinCore Manager. It contains no serial numbers, keys, network addresses, user names or personal paths.</value></data>
   <data name="Uninstaller.Review.SourceState.Partial" xml:space="preserve"><value>Partial</value></data>
-  <data name="Uninstaller.Investigation.Source.Partial" xml:space="preserve"><value>{0} — partial capture; some auxiliary sources could not be read.</value></data>
+  <data name="Uninstaller.Investigation.Source.Partial" xml:space="preserve"><value>{0} — partial reading; some items or auxiliary sources were not examined.</value></data>
   <data name="Uninstaller.Investigation.SnapshotLimitations" xml:space="preserve"><value>Pre-uninstall capture limitations: {0}.</value></data>
   <data name="Uninstaller.Ownership.Class.MixedFolder" xml:space="preserve"><value>Partial review</value></data>
   <data name="Uninstaller.Review.ContainedItemsSelected" xml:space="preserve"><value>{0} · {1} items ({2} sel.)</value></data>
@@ -12824,23 +12824,23 @@ Select these items in this review?</value></data>
   <data name="Uninstaller.Review.FilterEligible" xml:space="preserve"><value>Eligible only</value></data>
   <data name="Uninstaller.Review.FilterBlocked" xml:space="preserve"><value>Protected and blocked</value></data>
   <data name="Uninstaller.Review.FilterAria" xml:space="preserve"><value>Filter items by status</value></data>
-  <data name="Uninstaller.Review.Overview" xml:space="preserve"><value>Eligible for review: {0} ({1} confirmed · {2} require confirmation) · Protected: {3} · Unavailable/partial: {4} · Destination: quarantine with restore.</value></data>
+  <data name="Uninstaller.Review.Overview" xml:space="preserve"><value>Eligible for review: {0} ({1} confirmed · {2} require confirmation) · Protected: {3} · Unavailable/partial: {4} · Destination: quarantine, with a restore option.</value></data>
   <data name="Uninstaller.Review.OverviewPartialSuffix" xml:space="preserve"><value>Partial analysis — open Coverage to see incomplete sources.</value></data>
   <data name="Uninstaller.Review.FolderSummaryBreakdown" xml:space="preserve"><value>In this folder: {0} eligible ({1} confirmed · {2} require confirmation) · {3} protected · {4} unavailable or unexamined.</value></data>
-  <data name="Uninstaller.Review.FolderSelectionPreview" xml:space="preserve"><value>"Select eligible in this folder" will select {0} item(s) for quarantine with restore and keep {1} protected/unavailable item(s) untouched. Everything is revalidated before any change.</value></data>
+  <data name="Uninstaller.Review.FolderSelectionPreview" xml:space="preserve"><value>"Select eligible in this folder" will select {0} item(s) for quarantine, with a restore option and keep {1} protected/unavailable item(s) untouched. Everything is revalidated before any change.</value></data>
   <data name="Uninstaller.Review.FolderSelectionPreviewIncomplete" xml:space="preserve"><value>Not all items inside this folder were examined (depth or coverage limit). Use "Deepen investigation" or select only the {0} already validated item(s).</value></data>
   <data name="Uninstaller.Review.FolderBlockersHeader" xml:space="preserve"><value>Items preventing whole-folder selection:</value></data>
   <data name="Uninstaller.Review.FolderBlockersMore" xml:space="preserve"><value>… and {0} more item(s). Open "Inspect folder contents" and filter by "Protected and blocked" to see all.</value></data>
-  <data name="Uninstaller.Review.DestinationUser" xml:space="preserve"><value>Removal destination: user-profile quarantine with verified restore.</value></data>
-  <data name="Uninstaller.Review.DestinationMachine" xml:space="preserve"><value>Removal destination: protected machine quarantine (administrator session) with verified restore.</value></data>
-  <data name="Uninstaller.Review.DestinationRegistry" xml:space="preserve"><value>Removal destination: verified Registry backup with restore (requires KTM for writes).</value></data>
+  <data name="Uninstaller.Review.DestinationUser" xml:space="preserve"><value>Removal destination: user-profile quarantine. The restore is checked and can fail if the copy, the original folder or the drive changes.</value></data>
+  <data name="Uninstaller.Review.DestinationMachine" xml:space="preserve"><value>Removal destination: protected machine quarantine (administrator session). The restore is checked and can fail if the copy, the original folder or the drive changes.</value></data>
+  <data name="Uninstaller.Review.DestinationRegistry" xml:space="preserve"><value>Removal destination: verified Registry backup (removal requires KTM). The restore can fail if the key changes later.</value></data>
   <data name="Uninstaller.Review.DestinationBlocked" xml:space="preserve"><value>This item will not be removed; it stays untouched at its original location.</value></data>
   <data name="Uninstaller.Review.FolderBlockerSummaryConfirm" xml:space="preserve"><value>Items kept out of selection:</value></data>
   <data name="Uninstaller.Review.FolderIncompleteConfirmNote" xml:space="preserve"><value>Note: part of this folder was not fully examined and will remain untouched.</value></data>
-  <data name="Uninstaller.Ownership.Reason.ManualAppDataReview" xml:space="preserve"><value>Unlocked for manual review inside this user data folder (AppData). Ownership was not proven automatically; verify the path and select only what you recognize. Removed items go to quarantine with restore.</value></data>
+  <data name="Uninstaller.Ownership.Reason.ManualAppDataReview" xml:space="preserve"><value>Unlocked for manual review inside this user data folder (AppData). Ownership was not proven automatically; verify the path and select only what you recognize. Removed items go to quarantine, with a restore option.</value></data>
   <data name="Uninstaller.Review.ProtectionOrigin.WinCorePolicy" xml:space="preserve"><value>Protection source: WinCore conservative block (ownership or file type was not automatically confirmed — not a Windows restriction).</value></data>
   <data name="Uninstaller.Review.ProtectionOrigin.WindowsPermissionOrLock" xml:space="preserve"><value>Protection source: Windows restriction or incomplete scan (access permission, file in use, or coverage limit).</value></data>
-  <data name="Uninstaller.Review.ProtectionOrigin.CriticalOrShared" xml:space="preserve"><value>Protection source: permanent safety block (critical component, link/junction, shared item, or another app).</value></data>
+  <data name="Uninstaller.Review.ProtectionOrigin.CriticalOrShared" xml:space="preserve"><value>Protection source: safety block that manual review does not lift (critical component, driver, link/junction, shared item, in use by a process or service, or another app).</value></data>
   <data name="Uninstaller.Review.ManualFolderReviewButton" xml:space="preserve"><value>Advanced manual review…</value></data>
   <data name="Uninstaller.Review.ManualFolderReviewTitle" xml:space="preserve"><value>Advanced manual review for this folder</value></data>
   <data name="Uninstaller.Review.ManualFolderReviewBody" xml:space="preserve"><value>{0}
@@ -12851,9 +12851,13 @@ When you enable manual review for this folder:
 • Nothing is selected or removed automatically.
 • You can inspect and individually choose the items you recognize.
 • {2} item(s) under Windows restrictions, unexamined, or under permanent protection will remain blocked.
-• Everything is revalidated before moving to quarantine with restore.
+• The authorization lasts 15 minutes and only in this window.
+• Everything is revalidated before moving to quarantine, with a restore option.
 
 Do you want to open manual review for this folder?</value></data>
   <data name="Uninstaller.Review.ManualFolderReviewActive" xml:space="preserve"><value>Advanced manual review active for this folder (session scope). Inspect the items below and check only what you recognize.</value></data>
   <data name="Uninstaller.Review.ManualFolderReviewRunning" xml:space="preserve"><value>Revalidating folder for manual review: {0}…</value></data>
+  <data name="Uninstaller.Review.FolderManualItems" xml:space="preserve"><value>Manual review unlocked {0} more item(s). Select them individually: the button for this folder does not include them.</value></data>
+  <data name="Uninstaller.Review.ManualWholeFolder" xml:space="preserve"><value>The whole folder will be moved with the {0} item(s) inside it, including those that only manual review unlocked, such as personal or backup files.</value></data>
+  <data name="Uninstaller.Review.ManualFolderReviewExpired" xml:space="preserve"><value>The manual review of this folder has expired. Select the folder and open the review again to continue.</value></data>
 </root>

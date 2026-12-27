@@ -706,6 +706,17 @@ public sealed class Rc27FileInvestigationTests(ITestOutputHelper output) : IDisp
             afterWrite: () => throw new IOException("Simulated disk full")));
         Assert.False(File.Exists(staging));
         Assert.Equal("payload-content", File.ReadAllText(sourceFile));
+
+        // A staging name that already exists belongs to someone else: the failed transfer must not delete it.
+        File.WriteAllText(staging, "not-ours");
+        Assert.Throws<IOException>(() => ResidueFileTransfer.Digest(sourceFile, default, staging));
+        Assert.Equal("not-ours", File.ReadAllText(staging));
+
+        // Pinning a drive root is only for reading its children. The root itself is never a candidate.
+        Assert.DoesNotContain(Investigate(new(Program("DriveRootApp", location: driveRoot))).Candidates,
+            item => item.Path.Length <= 3);
+        Assert.False(_paths.Rules.IsInsideApprovedScope(driveRoot, driveRoot));
+        Assert.False(_paths.Rules.IsInsideApprovedScope(absentTopLevel, driveRoot));
     }
 
     private static ResidueCandidateEvidence At(ResidueFileInvestigation result, string path) =>

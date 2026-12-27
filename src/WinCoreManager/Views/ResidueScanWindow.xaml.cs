@@ -48,7 +48,7 @@ public partial class ResidueScanWindow : Window
         {
             var loc = LocalizationService.Current;
             var stillBlocked = row.ContainedWindowsBlockedCount + row.ContainedCriticalBlockedCount;
-            var unlockable = Math.Max(1, row.ContainedWinCoreBlockedCount);
+            var unlockable = Math.Max(1, row.ContainedWinCoreBlockedCount + row.ContainedManualCount);
             var body = loc.Format("Uninstaller.Review.ManualFolderReviewBody", row.Item.Location, unlockable, stillBlocked);
             if (row.HasIncompleteContent)
                 body += "\n\n" + loc["Uninstaller.Review.FolderIncompleteConfirmNote"];
@@ -227,7 +227,9 @@ public partial class ResidueScanWindow : Window
 
     private void OnFileRowDoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
     {
-        if (FileResults.SelectedItem is ResidueItemRow { CanShowChildren: true } folder &&
+        // Headers and scroll bars also raise this event.
+        if (e.OriginalSource is DependencyObject source &&
+            ItemsControl.ContainerFromElement(FileResults, source) is DataGridRow { Item: ResidueItemRow { CanShowChildren: true } folder } &&
             _viewModel.ShowFolderContentsCommand.CanExecute(folder))
         {
             _viewModel.ShowFolderContentsCommand.Execute(folder);
