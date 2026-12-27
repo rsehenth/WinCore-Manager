@@ -19,6 +19,7 @@ internal sealed record CleanupFileScan(CleanupFiles Owner, IReadOnlyList<Cleanup
     UserTempLocation? Temp = null, CleanupDirectoryIdentity? TempRoot = null)
 {
     internal bool IsPartial { get; init; }
+    internal bool OutOfTime { get; init; }
 }
 internal sealed record CleanupCategoryResult(string Category, int Removed, int Skipped, int Failed, int Remaining,
     long Recovered, IReadOnlyList<string> Details, int RemovedFolders);
@@ -87,8 +88,9 @@ internal sealed class CleanupFiles
             new(resolveTemp ?? (() => UserTempAccess.Resolve("fixture", local))));
 
     internal IReadOnlyList<CleanupCategory> Scan(CancellationToken token, CleanupAnalysis? analysis = null,
-        bool deferUserTemp = false, bool onlyUserTemp = false, IReadOnlyCollection<string>? only = null)
+        bool deferUserTemp = false, bool onlyUserTemp = false, IReadOnlyCollection<string>? only = null, TimeSpan? budget = null)
     {
+        var deadline = budget is { } time ? Stopwatch.GetTimestamp() + (long)(time.TotalSeconds * Stopwatch.Frequency) : long.MaxValue;
         token.ThrowIfCancellationRequested();
         var definitions = CleanupCatalog.Definitions.Where(item => _userTemp is not null && item.Id == UserTemp
             || _rules.Any(rule => rule.Category == item.Id)
@@ -114,7 +116,7 @@ internal sealed class CleanupFiles
                 if (location is not null) Add(new(UserTemp, location.Path, "", TimeSpan.FromDays(7), true));
                 return deferUserTemp ? Pending(tempDefinition) :
                     ScanCategory(tempDefinition, byCategory[UserTemp], location is null || partial.Contains(UserTemp),
-                        now, token, location, analysis);
+                        now, token, location, analysis, deadline);
             });
             if (temp.FileScan is { } scan) analysis?.EndCategory(tempDefinition.NameKey, scan.IsPartial);
         }
@@ -143,7 +145,7 @@ internal sealed class CleanupFiles
                 return;
             }
             analysis?.StartCategory(definition.NameKey);
-            var row = ScanCategory(definition, byCategory[definition.Id], partial.Contains(definition.Id), now, token, analysis: analysis);
+            var row = ScanCategory(definition, byCategory[definition.Id], partial.Contains(definition.Id), now, token, analysis: analysis, deadline: deadline);
             rows[index] = row;
             analysis?.EndCategory(definition.NameKey, row.FileScan!.IsPartial);
         });
@@ -170,12 +172,12 @@ internal sealed class CleanupFiles
     }
 
     private CleanupCategory ScanCategory(CleanupDefinition definition, IReadOnlyList<CleanupRoot> roots, bool partial,
-        DateTime now, CancellationToken token, UserTempLocation? temp = null, CleanupAnalysis? analysis = null)
+        DateTime now, CancellationToken token, UserTempLocation? temp = null, CleanupAnalysis? analysis = null, long deadline = long.MaxValue)
     {
         var targets = new Dictionary<Guid, CleanupFileIdentity>();
         var folders = new Dictionary<Guid, CleanupDirectoryIdentity>();
         var preview = new List<string>();
-        var stats = new WalkStats { Partial = partial };
+        var stats = new WalkStats { Partial = partial, Deadline = deadline };
         long lastFiles = 0, lastDirectories = 0, lastItems = 0, lastBytes = 0;
         long bytes = 0;
         foreach (var root in roots)
@@ -229,7 +231,7 @@ internal sealed class CleanupFiles
         {
             Folders = measured && definition.Id == UserTemp ? folders.Count : null,
             FileScan = new(this, roots, preview.AsReadOnly(), targets, folders, count, temp, stats.Root)
-            { IsPartial = stats.Partial || stats.Limit },
+            { IsPartial = stats.Partial || stats.Limit, OutOfTime = stats.OutOfTime },
         };
 
         void Publish()
@@ -425,6 +427,7 @@ internal sealed class CleanupFiles
                     empty = false;
                     token.ThrowIfCancellationRequested();
                     if (stats.Limit || finished?.Invoke() == true) break;
+                    if (Stopwatch.GetTimestamp() > stats.Deadline) { stats.Limit = stats.OutOfTime = true; break; }
                     if (++stats.Visited > MaxVisited) { stats.Limit = true; break; }
                     var attributes = entry.Attributes;
                     var isDirectory = (attributes & FileAttributes.Directory) != 0;
@@ -527,7 +530,8 @@ internal sealed class CleanupFiles
 
     private sealed class WalkStats
     {
-        internal bool Partial, Detected, Limit;
+        internal bool Partial, Detected, Limit, OutOfTime;
+        internal long Deadline = long.MaxValue;
         internal int Visited, Files, Directories;
         internal CleanupDirectoryIdentity? Root;
     }

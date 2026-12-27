@@ -94,7 +94,8 @@ analysis found.
   waits for the image repair. When one does not succeed, the ones that depend on it are not run and the others go on.
 - With signs of a failing drive, the volume scan and both repairs leave the offers, and the executor refuses them again. The advice is a
   backup. Volumes are not matched to drives, so one drive at risk holds back all of them. The risk stays until the drives and the events are both read again: a failed reading never clears it. The Maintenance page is not affected.
-- The cleanup uses the scan the person reviewed. A file that changed or appeared later is kept.
+- The cleanup uses the scan the person reviewed. A file that changed or appeared later is kept. A folder too large to read in time keeps what was already found, and the
+  analysis ends as partial; only the files found can be cleaned.
 - A repair that ends well is `Unverified` until another check confirms it. A check that finds damage is `Verified`: it did its job.
 
 `FixStepState` is `Verified`, `Unverified`, `Partial`, `Failed`, `Cancelled`, `RestartRequired`, `ProblemPersists` or `NotRun`, and

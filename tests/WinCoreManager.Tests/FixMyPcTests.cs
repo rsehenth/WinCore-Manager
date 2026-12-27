@@ -95,6 +95,20 @@ public sealed class FixMyPcTests
     }
 
     [Fact]
+    public async Task A_cleanup_that_runs_out_of_time_keeps_what_it_read_and_says_that_something_is_missing()
+    {
+        using var bench = new FixMyPcBench();
+        var whole = await bench.Engine.AnalyzeAsync(new(FixProfile.Quick));
+        Assert.DoesNotContain(whole.Recommendations, item => item is { RuleId: "sources.coverage", Answer.Name: "Missing" });
+        bench.CleanupBudget = TimeSpan.Zero;
+        var cut = await bench.Engine.AnalyzeAsync(new(FixProfile.Quick));
+        Assert.True(cut.Facts.Read(FixSourceKind.Cleanup));
+        Assert.Equal(FixOutcome.Partial, cut.Outcome);
+        Assert.Contains(cut.Recommendations, item => item is { RuleId: "sources.coverage", Answer.Name: "Missing" });
+        Assert.DoesNotContain(cut.Recommendations.SelectMany(item => item.Offers), offer => offer.ActionId == FixActions.CleanFiles);
+    }
+
+    [Fact]
     public async Task Cancelling_an_analysis_returns_what_was_read_and_a_second_use_at_the_same_time_is_refused()
     {
         using var bench = new FixMyPcBench();

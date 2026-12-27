@@ -17,7 +17,7 @@ internal sealed class FixMyPcSources
 {
     internal required Func<DiagnosticProfile, IProgress<DiagnosticProgress>?, CancellationToken, Task<DiagnosticSession>> Hardware { get; init; }
     /// <summary>The list has the only categories to look at.</summary>
-    internal required Func<IReadOnlyCollection<string>, CancellationToken, Task<CleanupSnapshot>> Cleanup { get; init; }
+    internal required Func<IReadOnlyCollection<string>, TimeSpan, CancellationToken, Task<CleanupSnapshot>> Cleanup { get; init; }
     internal required Func<CancellationToken, Task<StartupInventoryResult>> Startup { get; init; }
     internal required IWinGetService WinGet { get; init; }
     internal required Func<Task<IReadOnlyList<HistoryRecord>>> UpdateHistory { get; init; }

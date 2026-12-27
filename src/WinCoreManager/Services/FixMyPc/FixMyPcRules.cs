@@ -208,7 +208,7 @@ internal static class FixMyPcRules
         var restricted = missing.Count(source => source.State == ReadingState.Restricted);
         var results = facts.Hardware?.Results ?? [];
         var elevation = restricted + results.Count(result => result.NeedsElevation);
-        var unread = missing.Length - restricted + (facts.Hardware is null && facts.Sources.Any(source => source.Kind == FixSourceKind.Hardware) ? 1 : 0) +
+        var unread = missing.Length - restricted + (facts.Hardware is null && facts.Sources.Any(source => source.Kind == FixSourceKind.Hardware) ? 1 : 0) + (facts.CleanupCut ? 1 : 0) +
             results.Count(result => result.State == DiagnosticState.Unavailable && !result.NeedsElevation);
         var undetermined = results.Count(result => result.State == DiagnosticState.Inconclusive);
         if (elevation > 0) yield return new("NeedsElevation", Computer, null, [Seen(facts, "Checks", (uint)elevation)]);

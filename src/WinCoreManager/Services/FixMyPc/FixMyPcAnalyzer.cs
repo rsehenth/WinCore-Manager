@@ -35,7 +35,8 @@ internal sealed class FixMyPcAnalyzer(FixMyPcSources sources, TimeProvider? time
 
         var hardware = Source(FixSourceKind.Hardware, stop => sources.Hardware(complete && request.DetailedHardware ? DiagnosticProfile.Detailed : DiagnosticProfile.Quick,
             new Relay<DiagnosticProgress>(value => { hardwareProgress = value; Report(); }), stop), HardwareLimit);
-        var cleanup = Source(FixSourceKind.Cleanup, stop => sources.Cleanup(complete ? FixMyPcRules.CleanupCategories : FixMyPcRules.QuickCleanupCategories, stop));
+        var cleanup = Source(FixSourceKind.Cleanup, stop => sources.Cleanup(complete ? FixMyPcRules.CleanupCategories : FixMyPcRules.QuickCleanupCategories,
+            (complete ? CompleteLimit : QuickLimit) * 0.75, stop)); // it stops by itself, to keep what a huge folder would lose at the limit
         var startup = Source(FixSourceKind.Startup, async stop =>
         {
             var entries = (await sources.Startup(stop).ConfigureAwait(false)).Entries;
@@ -146,7 +147,7 @@ internal sealed class FixMyPcAnalyzer(FixMyPcSources sources, TimeProvider? time
             ? next : Conclude(next.Facts with { DiskRiskKnown = true }, next.Outcome, next.StartedAt);
 
     private static FixOutcome Outcome(FixFacts facts) => facts.Hardware?.Outcome != DiagnosticOutcome.Completed ||
-        facts.Sources.Any(source => source.State != ReadingState.Available) ? FixOutcome.Partial : FixOutcome.Completed;
+        facts.CleanupCut || facts.Sources.Any(source => source.State != ReadingState.Available) ? FixOutcome.Partial : FixOutcome.Completed;
 
     private static string? NameOf(int pid)
     {

@@ -75,6 +75,7 @@ internal sealed record FixFacts(FixRequest Request, DateTimeOffset At)
     /// <summary>A log or an exception that prints it says nothing.</summary>
     public override string ToString() => nameof(FixFacts);
 
+    internal bool CleanupCut => Cleanup?.Categories.Any(category => category.FileScan?.OutOfTime == true) == true;
     internal bool Read(FixSourceKind kind) => Sources.Any(source => source.Kind == kind && source.State == ReadingState.Available);
 }
 

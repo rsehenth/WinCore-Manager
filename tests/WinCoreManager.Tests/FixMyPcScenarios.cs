@@ -152,7 +152,7 @@ internal sealed class FixMyPcBench : IDisposable
         Engine = new(new()
         {
             Hardware = (profile, progress, token) => Hardware(profile, progress, token),
-            Cleanup = (categories, token) => Facts?.Cleanup is { } files ? Task.FromResult(files) : cleanup.ReadAsync(token, null, only: categories),
+            Cleanup = (categories, budget, token) => Facts?.Cleanup is { } files ? Task.FromResult(files) : cleanup.ReadAsync(token, null, only: categories, budget: CleanupBudget ?? budget),
             Startup = _ => Task.FromResult(new StartupInventoryResult([.. Facts is { } facts ? facts.Startup ?? [] : StartupItems], [])),
             WinGet = WinGet, UpdateHistory = () => Task.FromResult(Facts?.UpdateHistory ?? []), Adapters = () => Facts?.Adapters ?? [FixMyPcScenarios.Adapter()],
             Connectivity = (_, _) => { ConnectivityRuns++; return Task.FromResult(Facts?.Connectivity ?? new ConnectivityDiagnosticResult()); },
@@ -166,6 +166,7 @@ internal sealed class FixMyPcBench : IDisposable
 
     /// <summary>What the sources of the system read, instead of the computer of the bench.</summary>
     internal FixFacts? Facts { get; set; }
+    internal TimeSpan? CleanupBudget { get; set; }
     internal string Files => _folder.CreateSubdirectory("CrashDumps").FullName;
     internal FixMyPcEngine Engine { get; }
     internal Records History { get; } = new();

@@ -50,14 +50,14 @@ public sealed class CleanupService(ICleanupPlatform platform, IWindowsTools tool
 
     internal Task<CleanupSnapshot> ReadAsync(CancellationToken token, CleanupAnalysis? analysis,
         IProgress<(WindowsVolume? Volume, string Status)>? volumeProgress = null, bool deferUserTemp = false,
-        IReadOnlyCollection<string>? only = null) =>
-        Task.Run(() => Read(token, analysis, volumeProgress, deferUserTemp, only), token);
+        IReadOnlyCollection<string>? only = null, TimeSpan? budget = null) =>
+        Task.Run(() => Read(token, analysis, volumeProgress, deferUserTemp, only, budget), token);
 
     internal Task<CleanupCategory> AnalyzeUserTempAsync(CancellationToken token, CleanupAnalysis analysis) =>
         Task.Run(() => DirectFiles!.Scan(token, analysis, onlyUserTemp: true).Single(), token);
 
     private CleanupSnapshot Read(CancellationToken token, CleanupAnalysis? analysis,
-        IProgress<(WindowsVolume? Volume, string Status)>? volumeProgress, bool deferUserTemp, IReadOnlyCollection<string>? only)
+        IProgress<(WindowsVolume? Volume, string Status)>? volumeProgress, bool deferUserTemp, IReadOnlyCollection<string>? only, TimeSpan? budget)
     {
         WindowsVolume? volume = null;
         var status = "";
@@ -66,7 +66,7 @@ public sealed class CleanupService(ICleanupPlatform platform, IWindowsTools tool
         { status = "Message.TheWindowsVolumeCouldNotBeIdentified"; }
         token.ThrowIfCancellationRequested();
         volumeProgress?.Report((volume, status));
-        var direct = DirectFiles?.Scan(token, analysis, deferUserTemp, only: only) ?? [];
+        var direct = DirectFiles?.Scan(token, analysis, deferUserTemp, only: only, budget: budget) ?? [];
         analysis?.Enter(CleanupAnalysisPhase.Finalizing);
         token.ThrowIfCancellationRequested();
         if (volume is null) return new(null, direct, false, status);

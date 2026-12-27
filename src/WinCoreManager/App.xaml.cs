@@ -680,7 +680,7 @@ public partial class App : Application
         services.AddSingleton(sp => sp.GetRequiredService<MainViewModel>().Attach(new FixMyPcEngine(new()
         {
             Hardware = sp.GetRequiredService<HardwareDiagnosisService>().RunAsync,
-            Cleanup = (categories, token) => sp.GetRequiredService<CleanupService>().ReadAsync(token, null, only: categories),
+            Cleanup = (categories, budget, token) => sp.GetRequiredService<CleanupService>().ReadAsync(token, null, only: categories, budget: budget),
             Startup = sp.GetRequiredService<IStartupInventory>().LoadAsync,
             WinGet = sp.GetRequiredService<IWinGetService>(),
             UpdateHistory = () => sp.GetRequiredService<IHistoryService>().QueryAsync(new() { Type = Models.HistoryType.Update }),
