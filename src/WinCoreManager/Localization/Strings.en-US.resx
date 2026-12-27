@@ -12875,4 +12875,173 @@ Do you want to open manual review for this folder?</value></data>
   <data name="FixMyPc.Page.Card.None" xml:space="preserve"><value>No saved analysis on this computer.</value></data>
   <data name="FixMyPc.Page.Card.Last" xml:space="preserve"><value>Last result:</value></data>
   <data name="FixMyPc.Page.Card.Open" xml:space="preserve"><value>Open Advanced Diagnostics</value></data>
+  <data name="Tools.Title" xml:space="preserve"><value>Tools</value></data>
+  <data name="Tools.Subtitle" xml:space="preserve"><value>Utilities for specific situations. Nothing is done without your confirmation.</value></data>
+  <data name="Tools.Tab.Overview" xml:space="preserve"><value>Overview</value></data>
+  <data name="Tools.Tab.Files" xml:space="preserve"><value>Unlock files</value></data>
+  <data name="Tools.Tab.Power" xml:space="preserve"><value>Power scheduler</value></data>
+  <data name="Tools.Overview.Files.Text" xml:space="preserve"><value>Find out why a file or folder cannot be renamed, moved or deleted. WinCore shows the programs that Windows identifies and helps you free the item without forcing anything.</value></data>
+  <data name="Tools.Overview.Files.Open" xml:space="preserve"><value>Open the file unlocker</value></data>
+  <data name="Tools.Overview.Power.Text" xml:space="preserve"><value>Schedule the computer to shut down, restart, sleep, hibernate, sign out or lock the screen. There is a warning first, and you can cancel at any time.</value></data>
+  <data name="Tools.Overview.Power.Open" xml:space="preserve"><value>Open the scheduler</value></data>
+  <data name="Tools.Overview.Real.Title" xml:space="preserve"><value>These tools act on your Windows</value></data>
+  <data name="Tools.Overview.Real.Text" xml:space="preserve"><value>File changes and power actions are real, also in test versions of WinCore. Before each operation you see what will be done and confirm it.</value></data>
+  <data name="Tools.Files.Pick.Title" xml:space="preserve"><value>Choose what to check</value></data>
+  <data name="Tools.Files.Pick.Text" xml:space="preserve"><value>The check only reads: it does not change the item or close programs.</value></data>
+  <data name="Tools.Files.Path" xml:space="preserve"><value>Path of the file or folder</value></data>
+  <data name="Tools.Files.PickFile" xml:space="preserve"><value>Choose file…</value></data>
+  <data name="Tools.Files.PickFolder" xml:space="preserve"><value>Choose folder…</value></data>
+  <data name="Tools.Files.Analyze" xml:space="preserve"><value>Check</value></data>
+  <data name="Tools.Files.Again" xml:space="preserve"><value>Check again</value></data>
+  <data name="Tools.Files.Working" xml:space="preserve"><value>Checking…</value></data>
+  <data name="Tools.Files.Changing" xml:space="preserve"><value>Making the change…</value></data>
+  <data name="Tools.Files.Size.File" xml:space="preserve"><value>File · {0}</value></data>
+  <data name="Tools.Files.Size.Folder" xml:space="preserve"><value>Folder · {0} items · {1}</value></data>
+  <data name="Tools.Files.State.Free" xml:space="preserve"><value>Free</value></data>
+  <data name="Tools.Files.State.InUse" xml:space="preserve"><value>In use</value></data>
+  <data name="Tools.Files.State.AccessDenied" xml:space="preserve"><value>Access denied</value></data>
+  <data name="Tools.Files.State.Missing" xml:space="preserve"><value>Not found</value></data>
+  <data name="Tools.Files.State.Unknown" xml:space="preserve"><value>Could not be determined</value></data>
+  <data name="Tools.Files.State.Protected" xml:space="preserve"><value>Protected</value></data>
+  <data name="Tools.Files.StateText.Free" xml:space="preserve"><value>Nothing prevented a change at the time of the check.</value></data>
+  <data name="Tools.Files.StateText.InUse" xml:space="preserve"><value>A program is using this item. Close it normally and check again.</value></data>
+  <data name="Tools.Files.StateText.InUseFolder" xml:space="preserve"><value>{0} files in this folder are in use. Close the programs normally and check again.</value></data>
+  <data name="Tools.Files.StateText.AccessDenied" xml:space="preserve"><value>Windows refused access. This is a matter of permission or protection, not of an open program. WinCore does not change permissions or take ownership of the item.</value></data>
+  <data name="Tools.Files.StateText.Missing" xml:space="preserve"><value>The item no longer exists at this path.</value></data>
+  <data name="Tools.Files.StateText.Unknown" xml:space="preserve"><value>Windows did not report the state of the item. No change is offered.</value></data>
+  <data name="Tools.Files.Block.Invalid" xml:space="preserve"><value>Enter the full path of a file or folder on this computer.</value></data>
+  <data name="Tools.Files.Block.Network" xml:space="preserve"><value>Network locations are not supported: the program using the file may be on another computer.</value></data>
+  <data name="Tools.Files.Block.Windows" xml:space="preserve"><value>This location belongs to Windows. WinCore only shows the state and allows no changes here.</value></data>
+  <data name="Tools.Files.Block.Programs" xml:space="preserve"><value>This location holds installed programs. To remove them, use the Uninstaller.</value></data>
+  <data name="Tools.Files.Block.PersonalFolder" xml:space="preserve"><value>This is a main folder of your profile. Choose an item inside it.</value></data>
+  <data name="Tools.Files.Block.OtherUser" xml:space="preserve"><value>This item belongs to another user of the computer.</value></data>
+  <data name="Tools.Files.Block.WinCore" xml:space="preserve"><value>This item is part of WinCore Manager or its data.</value></data>
+  <data name="Tools.Files.Block.SharedData" xml:space="preserve"><value>This location holds data shared by several programs and cannot be changed here.</value></data>
+  <data name="Tools.Files.Block.Link" xml:space="preserve"><value>This path goes through a link or junction that leads somewhere else. Choose the item at its original location.</value></data>
+  <data name="Tools.Files.Block.HardLink" xml:space="preserve"><value>This file appears in more than one place on the disk. Changing it here could affect another program.</value></data>
+  <data name="Tools.Files.Block.Cloud" xml:space="preserve"><value>This item is in the cloud or is controlled by a sync service. Use the app of that service.</value></data>
+  <data name="Tools.Files.Block.SystemItem" xml:space="preserve"><value>This item is marked as a system file and cannot be changed here.</value></data>
+  <data name="Tools.Files.Block.TooLarge" xml:space="preserve"><value>This folder could not be fully checked or has more than {0} items. Choose a smaller folder or a file.</value></data>
+  <data name="Tools.Files.Processes" xml:space="preserve"><value>Programs identified by Windows</value></data>
+  <data name="Tools.Files.Processes.None" xml:space="preserve"><value>Windows did not identify any program. This does not prove that nobody is using the item.</value></data>
+  <data name="Tools.Files.Processes.Unread" xml:space="preserve"><value>Windows could not tell which programs use the item.</value></data>
+  <data name="Tools.Files.Kind.Application" xml:space="preserve"><value>PID {0}</value></data>
+  <data name="Tools.Files.Kind.Service" xml:space="preserve"><value>PID {0} · service of Windows or of a program; not closed from here</value></data>
+  <data name="Tools.Files.Kind.Explorer" xml:space="preserve"><value>PID {0} · File Explorer; close the window or preview pane that shows the item</value></data>
+  <data name="Tools.Files.Kind.Critical" xml:space="preserve"><value>PID {0} · essential to Windows; cannot be closed</value></data>
+  <data name="Tools.Files.Kind.WinCore" xml:space="preserve"><value>PID {0} · WinCore Manager itself</value></data>
+  <data name="Tools.Files.Close" xml:space="preserve"><value>Close normally</value></data>
+  <data name="Tools.Files.Close.Name" xml:space="preserve"><value>Close {0} normally</value></data>
+  <data name="Tools.Files.Close.Confirm" xml:space="preserve"><value>WinCore will ask {0} (PID {1}) to close, as if you clicked the X of its window. Save your work first. The program may ask something or stay open; it will not be ended by force.</value></data>
+  <data name="Tools.Files.Close.Gone" xml:space="preserve"><value>This program is no longer open.</value></data>
+  <data name="Tools.Files.Actions" xml:space="preserve"><value>What to do with the item</value></data>
+  <data name="Tools.Files.Rename" xml:space="preserve"><value>Rename…</value></data>
+  <data name="Tools.Files.NewName" xml:space="preserve"><value>New name</value></data>
+  <data name="Tools.Files.Move" xml:space="preserve"><value>Move to…</value></data>
+  <data name="Tools.Files.Move.Hint" xml:space="preserve"><value>Only to another folder on the same disk. Nothing is replaced.</value></data>
+  <data name="Tools.Files.Recycle" xml:space="preserve"><value>Send to the Recycle Bin…</value></data>
+  <data name="Tools.Files.Recycle.Hint" xml:space="preserve"><value>You can restore the item from the Windows Recycle Bin.</value></data>
+  <data name="Tools.Files.Delete" xml:space="preserve"><value>Delete permanently…</value></data>
+  <data name="Tools.Files.Delete.Hint" xml:space="preserve"><value>This disk has no Recycle Bin. The deletion cannot be undone.</value></data>
+  <data name="Tools.Files.Delete.Folder" xml:space="preserve"><value>This disk has no Recycle Bin, and WinCore does not permanently delete whole folders.</value></data>
+  <data name="Tools.Files.Confirm.Rename" xml:space="preserve"><value>Rename this item?</value></data>
+  <data name="Tools.Files.Confirm.Move" xml:space="preserve"><value>Move this item?</value></data>
+  <data name="Tools.Files.Confirm.Recycle" xml:space="preserve"><value>Send this item to the Recycle Bin?</value></data>
+  <data name="Tools.Files.Confirm.Delete" xml:space="preserve"><value>Permanently delete this file?</value></data>
+  <data name="Tools.Files.Confirm.Target" xml:space="preserve"><value>From: {0}
+To: {1}</value></data>
+  <data name="Tools.Files.Confirm.Recheck" xml:space="preserve"><value>The item will be checked again before the change. If anything is different, nothing will be done.</value></data>
+  <data name="Tools.Files.Confirm.Do.Rename" xml:space="preserve"><value>Rename</value></data>
+  <data name="Tools.Files.Confirm.Do.Move" xml:space="preserve"><value>Move</value></data>
+  <data name="Tools.Files.Confirm.Do.Recycle" xml:space="preserve"><value>Send to the Recycle Bin</value></data>
+  <data name="Tools.Files.Confirm.Do.Delete" xml:space="preserve"><value>Delete permanently</value></data>
+  <data name="Tools.Files.Limits" xml:space="preserve"><value>Limits of this tool</value></data>
+  <data name="Tools.Files.Limits.Text" xml:space="preserve"><value>• Windows does not always identify who is using a file. A folder open in a terminal, for example, may not appear.
+• To test whether the file is free, WinCore opens it exclusively for an instant, without changing its content. The result is only valid for that moment.
+• WinCore does not end programs by force, close files inside other programs, change permissions or schedule deletions for the next startup.
+• Windows locations, installed programs, links, cloud items and network drives can only be looked at or are not supported.
+• Folders with more than {0} items cannot be changed from here.</value></data>
+  <data name="Tools.Files.Outcome.Changed" xml:space="preserve"><value>The item changed after the check. Nothing was done; check again.</value></data>
+  <data name="Tools.Files.Outcome.InUse" xml:space="preserve"><value>The item is being used by a program again. Nothing was done.</value></data>
+  <data name="Tools.Files.Outcome.AccessDenied" xml:space="preserve"><value>Windows refused the change. Nothing was done.</value></data>
+  <data name="Tools.Files.Outcome.Missing" xml:space="preserve"><value>The item no longer exists at this path.</value></data>
+  <data name="Tools.Files.Outcome.Protected" xml:space="preserve"><value>This item or the destination is protected. Nothing was done.</value></data>
+  <data name="Tools.Files.Outcome.Exists" xml:space="preserve"><value>An item with that name already exists at the destination. Nothing was replaced.</value></data>
+  <data name="Tools.Files.Outcome.OtherVolume" xml:space="preserve"><value>The destination is on another disk. Choose a folder on the same disk.</value></data>
+  <data name="Tools.Files.Outcome.SameFolder" xml:space="preserve"><value>The item is already in that folder.</value></data>
+  <data name="Tools.Files.Outcome.BadName" xml:space="preserve"><value>Type a new, valid name without the characters \ / : * ? " &lt; &gt; |.</value></data>
+  <data name="Tools.Files.Outcome.BadFolder" xml:space="preserve"><value>This folder cannot receive the item.</value></data>
+  <data name="Tools.Files.Outcome.BinUnavailable" xml:space="preserve"><value>The Recycle Bin is no longer available. Nothing was done; check again.</value></data>
+  <data name="Tools.Files.Outcome.BinAvailable" xml:space="preserve"><value>The Recycle Bin is available again. Nothing was deleted; check again.</value></data>
+  <data name="Tools.Files.Outcome.Pending" xml:space="preserve"><value>Windows accepted the deletion, but it only finishes when the last program releases the file.</value></data>
+  <data name="Tools.Files.Outcome.Failed" xml:space="preserve"><value>The change could not be completed. Check the item before trying again.</value></data>
+  <data name="Tools.Files.Outcome.Busy" xml:space="preserve"><value>Wait for the operation in progress to finish.</value></data>
+  <data name="Tools.History.Rename" xml:space="preserve"><value>Item renamed</value></data>
+  <data name="Tools.History.Move" xml:space="preserve"><value>Item moved</value></data>
+  <data name="Tools.History.Recycle" xml:space="preserve"><value>Item sent to the Recycle Bin</value></data>
+  <data name="Tools.History.Delete" xml:space="preserve"><value>File permanently deleted</value></data>
+  <data name="Tools.History.NotDone" xml:space="preserve"><value>Change not completed</value></data>
+  <data name="Tools.History.NewPath" xml:space="preserve"><value>New location: {0}</value></data>
+  <data name="Tools.History.Power.ShutDown" xml:space="preserve"><value>Shut down the computer</value></data>
+  <data name="Tools.History.Power.Restart" xml:space="preserve"><value>Restart the computer</value></data>
+  <data name="Tools.History.Power.Sleep" xml:space="preserve"><value>Put the computer to sleep</value></data>
+  <data name="Tools.History.Power.Hibernate" xml:space="preserve"><value>Hibernate the computer</value></data>
+  <data name="Tools.History.Power.SignOut" xml:space="preserve"><value>Sign out of Windows</value></data>
+  <data name="Tools.History.Power.Lock" xml:space="preserve"><value>Lock the session</value></data>
+  <data name="Tools.History.End.Requested" xml:space="preserve"><value>Windows accepted the request at the scheduled time.</value></data>
+  <data name="Tools.History.End.Cancelled" xml:space="preserve"><value>Schedule cancelled. Nothing was run.</value></data>
+  <data name="Tools.History.End.Missed" xml:space="preserve"><value>The time passed while the computer slept, or the clock changed. Nothing was run.</value></data>
+  <data name="Tools.History.End.StillBusy" xml:space="preserve"><value>A WinCore operation stayed in progress for too long. Nothing was run.</value></data>
+  <data name="Tools.History.End.Failed" xml:space="preserve"><value>Windows refused the request (error {0}).</value></data>
+  <data name="Tools.Power.Action.ShutDown" xml:space="preserve"><value>Shut down</value></data>
+  <data name="Tools.Power.Action.Restart" xml:space="preserve"><value>Restart</value></data>
+  <data name="Tools.Power.Action.Sleep" xml:space="preserve"><value>Sleep</value></data>
+  <data name="Tools.Power.Action.Hibernate" xml:space="preserve"><value>Hibernate</value></data>
+  <data name="Tools.Power.Action.SignOut" xml:space="preserve"><value>Sign out</value></data>
+  <data name="Tools.Power.Action.Lock" xml:space="preserve"><value>Lock session</value></data>
+  <data name="Tools.Power.About.ShutDown" xml:space="preserve"><value>Closes the programs and turns the computer off.</value></data>
+  <data name="Tools.Power.About.Restart" xml:space="preserve"><value>Closes the programs and starts Windows again.</value></data>
+  <data name="Tools.Power.About.Sleep" xml:space="preserve"><value>Keeps everything open and uses little power.</value></data>
+  <data name="Tools.Power.About.Hibernate" xml:space="preserve"><value>Saves everything to disk and turns off.</value></data>
+  <data name="Tools.Power.About.SignOut" xml:space="preserve"><value>Closes the programs and returns to the sign-in screen.</value></data>
+  <data name="Tools.Power.About.Lock" xml:space="preserve"><value>Asks for your password again. Programs stay open.</value></data>
+  <data name="Tools.Power.Support.NotSupported" xml:space="preserve"><value>Not available on this computer. On computers with Modern Standby, Windows does not offer this action to apps.</value></data>
+  <data name="Tools.Power.Support.HibernationOff" xml:space="preserve"><value>Hibernation is turned off in Windows.</value></data>
+  <data name="Tools.Power.Support.NotAllowed" xml:space="preserve"><value>Your account is not allowed to do this.</value></data>
+  <data name="Tools.Power.What" xml:space="preserve"><value>What to do</value></data>
+  <data name="Tools.Power.When" xml:space="preserve"><value>When</value></data>
+  <data name="Tools.Power.In" xml:space="preserve"><value>In</value></data>
+  <data name="Tools.Power.At" xml:space="preserve"><value>At</value></data>
+  <data name="Tools.Power.Hours" xml:space="preserve"><value>Hours</value></data>
+  <data name="Tools.Power.Minutes" xml:space="preserve"><value>Minutes</value></data>
+  <data name="Tools.Power.Start" xml:space="preserve"><value>Schedule…</value></data>
+  <data name="Tools.Power.Confirm.Title" xml:space="preserve"><value>Schedule: {0}</value></data>
+  <data name="Tools.Power.Confirm.Text" xml:space="preserve"><value>Expected: {0}. A warning with a countdown of up to 60 seconds appears first, and you can cancel.</value></data>
+  <data name="Tools.Power.Confirm.Save" xml:space="preserve"><value>Save your work. WinCore does not force closing, but Windows will close the programs, and not all of them ask before discarding changes.</value></data>
+  <data name="Tools.Power.Confirm.Open" xml:space="preserve"><value>The schedule is only valid while WinCore is running, including in the tray. Until then, the computer does not go to sleep by itself.</value></data>
+  <data name="Tools.Power.Confirm.Do" xml:space="preserve"><value>Schedule</value></data>
+  <data name="Tools.Power.BadDuration" xml:space="preserve"><value>Choose a time between 1 minute and 24 hours.</value></data>
+  <data name="Tools.Power.BadTime" xml:space="preserve"><value>This time does not exist on that day, because the clock goes forward. Choose another one.</value></data>
+  <data name="Tools.Power.Unavailable" xml:space="preserve"><value>This action is not available now.</value></data>
+  <data name="Tools.Power.Active" xml:space="preserve"><value>Active schedule</value></data>
+  <data name="Tools.Power.Expected" xml:space="preserve"><value>Expected: {0}</value></data>
+  <data name="Tools.Power.Remaining" xml:space="preserve"><value>Time left</value></data>
+  <data name="Tools.Power.Cancel" xml:space="preserve"><value>Cancel schedule</value></data>
+  <data name="Tools.Power.Stage.Waiting" xml:space="preserve"><value>You can keep using the computer.</value></data>
+  <data name="Tools.Power.Stage.Warning" xml:space="preserve"><value>Save your work now. Cancel if you are still using the computer.</value></data>
+  <data name="Tools.Power.Stage.Postponed" xml:space="preserve"><value>Waiting for a WinCore operation to finish. After it, the warning appears again.</value></data>
+  <data name="Tools.Power.Stage.Running" xml:space="preserve"><value>Sending the request to Windows…</value></data>
+  <data name="Tools.Power.Notes" xml:space="preserve"><value>Before you schedule</value></data>
+  <data name="Tools.Power.Notes.Text" xml:space="preserve"><value>• The schedule is only valid while WinCore is running, including in the tray. Closing WinCore completely cancels it. No task is created in Windows.
+• While there is a schedule, the computer does not go to sleep by itself. If it sleeps or the clock changes and the time passes, nothing is run late.
+• If a WinCore operation is in progress, the action waits for it to finish.
+• WinCore does not force programs to close. A program with unsaved work can prevent the shutdown, but not all of them ask, and Windows may be configured to end them. Save first.
+• With the screen locked or a game in full screen, the warning may not be visible, and the action still happens.
+• WinCore does not turn on or wake up the computer.</value></data>
+  <data name="Tools.Power.Admin" xml:space="preserve"><value>Restarting WinCore as administrator cancels the active schedule ({0}). Continue?</value></data>
+  <data name="Shutdown.OpPowerSchedule" xml:space="preserve"><value>power schedule, which will be cancelled: {0}</value></data>
+  <data name="Shutdown.OpFileCheck" xml:space="preserve"><value>checking a file or folder</value></data>
+  <data name="Shutdown.OpFileChange" xml:space="preserve"><value>changing a file or folder</value></data>
+  <data name="Tools.Power.Unit.Hours" xml:space="preserve"><value>h</value></data>
+  <data name="Tools.Power.Unit.Minutes" xml:space="preserve"><value>min</value></data>
 </root>

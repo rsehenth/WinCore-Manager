@@ -29,12 +29,18 @@ internal static partial class Program
     {
         for (var i = 0; i < 2; i++) FixBench.StartupItems[i] = FixBench.StartupItems[i] with { DisplayName = i == 0 ? "Contoso Cloud" : "Fabrikam Chat" };
         services.AddSingleton(sp => sp.GetRequiredService<MainViewModel>().Attach(FixBench.Engine));
+        // No capture can reach the power functions of this computer, close a program or change a file outside the folder of the bench.
+        services.AddSingleton(sp => new ToolsViewModel(new(() => new(WinCoreManager.Services.Uninstaller.ResiduePathRules.ForEnvironment(), locks: _ => ToolLocks), sp.GetRequiredService<IHistoryService>(),
+            (_, _) => Task.FromResult<WinCoreManager.Services.ProcessMonitor.ProcessOutcome?>(null)), new(ToolPower, sp.GetRequiredService<IHistoryService>())));
         WindowsEvent Event(string provider, int id, byte level, int hours, string text) => new("System", provider, id, level, DateTime.Now.AddHours(-hours), text);
         services.AddSingleton(sp => new MaintenanceViewModel(sp.GetRequiredService<MaintenanceService>(), new WindowsEventsViewModel(() => Task.FromResult(new WindowsEventsResult(
             [Event("Service Control Manager", 7031, 2, 3, "The Contoso service ended."), Event("Microsoft-Windows-Kernel-Power", 41, 1, 20, "The computer restarted."), Event("Fabrikam", 900, 3, 44, "Fabrikam notice.")],
             [], true)))));
         services.AddSingleton(sp => new FixMyPcViewModel(sp.GetRequiredService<FixMyPcEngine>, new(Path.Combine(FixBench.Files, "..", "history", "fixmypc.json"))));
     }
+
+    private static readonly FakePower ToolPower = new() { Unsupported = WinCoreManager.Services.Tools.PowerAction.Sleep };
+    private static IReadOnlyList<WinCoreManager.Services.Tools.LockingProcess> ToolLocks = [];
 
     /// <summary>A computer with something to say in every part of the page, with names that can be shown.</summary>
     private static FixFacts Showcase()
@@ -94,13 +100,13 @@ internal static partial class Program
             Shot((FrameworkElement)intro.Content, Path.Combine(directory, $"{prefix}-modal.png"), scale);
             intro.Close();
         }
-        vm.NavItems.Single(item => ReferenceEquals(item.ViewModel, page)).IsSelected = true;
+        vm.NavItems.Single(item => ReferenceEquals(item.ViewModel, cases.Contains("ferramentas") ? vm.Tools : cases.Contains("central") ? vm.Essentials : page)).IsSelected = true;
         await Settle(700);
         var number = 0;
         async Task Take(string name, double scroll = 0)
         {
             await Settle(350);
-            var view = Descendants<ScrollViewer>(Descendant<FixMyPcPage>(window)).Where(viewer => viewer.IsVisible && viewer.ScrollableHeight > 0).MaxBy(viewer => viewer.ActualHeight);
+            var view = Descendants<ScrollViewer>(Shown()).Where(viewer => viewer.IsVisible && viewer.ScrollableHeight > 0).MaxBy(viewer => viewer.ActualHeight);
             view?.ScrollToVerticalOffset(scroll * (view?.ScrollableHeight ?? 0));
             await Settle(200);
             Shot(root, Path.Combine(directory, $"{prefix}-{++number:00}-{name}.png"), scale);
@@ -110,7 +116,7 @@ internal static partial class Program
         var audit = new List<string>();
         void Audit(string name)
         {
-            foreach (var element in Descendants<FrameworkElement>(Descendant<FixMyPcPage>(window)).Where(element => element.IsVisible))
+            foreach (var element in Descendants<FrameworkElement>(Shown()).Where(element => element.IsVisible))
             {
                 if (element is Control { Focusable: true, IsEnabled: true } control and not ScrollViewer && !ReferenceEquals(control, page) &&
                     string.IsNullOrWhiteSpace(System.Windows.Automation.Peers.UIElementAutomationPeer.CreatePeerForElement(control)?.GetName()) && control is not UserControl)
@@ -133,6 +139,47 @@ internal static partial class Program
             return false;
         }
 
+        FrameworkElement Shown() => cases.Contains("ferramentas") ? Descendant<ToolsPage>(window) : cases.Contains("central") ? root : Descendant<FixMyPcPage>(window);
+        if (cases.Contains("ferramentas"))
+        {
+            await Take("ferramentas-visao-geral");
+            var tools = vm.Tools!;
+            tools.Files.Confirm = tools.Power.Confirm = (_, _, _) => true;
+            tools.OpenFilesCommand.Execute(null);
+            await Take("desbloquear-inicio");
+            var folder = Directory.CreateDirectory(Path.Combine(FixBench.Files, "tools")).FullName;
+            var file = Path.Combine(folder, "relatorio.docx");
+            File.WriteAllText(file, new string('x', 48_000));
+            ToolLocks = [new(new(8124, 1), "Contoso Editor", WinCoreManager.Services.Tools.LockingKind.Application), new(new(2216, 1), "Fabrikam Backup", WinCoreManager.Services.Tools.LockingKind.Service)];
+            tools.Files.Path = file;
+            await tools.Files.AnalyzeCommand.ExecuteAsync(null);
+            await Take("desbloquear-em-uso");
+            ToolLocks = [];
+            await tools.Files.AnalyzeCommand.ExecuteAsync(null);
+            await Take("desbloquear-livre", 1);
+            tools.Files.Path = Path.Combine(Environment.SystemDirectory, "drivers", "etc", "hosts");
+            await tools.Files.AnalyzeCommand.ExecuteAsync(null);
+            await Take("desbloquear-protegido");
+            tools.OpenPowerCommand.Execute(null);
+            await Take("agendador");
+            tools.Power.StartCommand.Execute(null);
+            await Take("agendador-ativo");
+            PowerWarningWindow? warning = null;
+            ToolPower.Sleep(TimeSpan.FromMinutes(59) + TimeSpan.FromSeconds(12));
+            await tools.Power.TickAsync();
+            await Settle(500);
+            warning = System.Windows.Interop.HwndSource.CurrentSources.OfType<System.Windows.Interop.HwndSource>().Select(source => source.RootVisual).OfType<PowerWarningWindow>().Single();
+            Shot((FrameworkElement)warning.Content, Path.Combine(directory, $"{prefix}-aviso.png"), scale);
+            warning.Close();
+            await Take("agendador-cancelado");
+        }
+        if (cases.Contains("central"))
+        {
+            await Take("central-inicio");
+            vm.Essentials.AppHub!.SearchText = Args.GetValueOrDefault("search", "Antigravity");
+            await vm.Essentials.AppHub.SearchTask;
+            await Take("central");
+        }
         if (cases.Contains("welcome")) { await Take("inicio"); page.IsComplete = true; await Take("inicio-completa", 1); page.IsQuick = true; }
         if (cases.Contains("working"))
         {

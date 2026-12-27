@@ -502,6 +502,42 @@ add("hero", BLUE, upright(shield(0.88, 0, 0.8), -0.02, 0.14, 0.06))
 add("hero", INK, upright(shield(0.70, 0, 0.8), -0.09, 0.06, 0.0))
 add("hero", GREEN, rod(pulse(-0.36, 0.36, -0.16, 0.86, 0.30), 0.052), glow=0.85)
 
+# ---------------------------------------------------------------- 1.2.0 Tools
+def spin(points, degrees, cx, cy):
+    c, s = math.cos(math.radians(degrees)), math.sin(math.radians(degrees))
+    return [(cx + x*c - y*s, cy + x*s + y*c) for x, y in points]
+
+
+# Menu icon: a wrench crossing a screwdriver.
+add = scene("tools", stage=False)
+add("hero", STEEL, upright(spin(rrect(0.13, 0.86, 0.05, 0, 0.42), 45, 0.02, 0.78), 0.10, 0.12, 0.02), metal=True)
+add("hero", ORANGE, upright(spin(rrect(0.30, 0.74, 0.12, 0, -0.42), 45, 0.02, 0.78), 0.10, 0.28, 0.07))
+add("hero", GOLD, upright(spin(rrect(0.34, 0.09, 0.03, 0, -0.10), 45, 0.02, 0.78), 0.10, 0.31, 0.02))
+add("hero", BLUE, [upright(spin(rrect(0.24, 1.16, 0.10, 0, -0.10), -45, 0, 0.80), -0.16, 0.18, 0.05),
+                   upright(spin(band(0.155, 0.37, 128, 412, 0, 0.66, 40), -45, 0, 0.80), -0.16, 0.20, 0.045),
+                   upright(spin(circle(0.21, 0, -0.68), -45, 0, 0.80), -0.16, 0.18, 0.05)])
+add("hero", CYAN, upright(spin(rrect(0.07, 0.74, 0.034, 0, -0.14), -45, 0, 0.80), -0.27, 0.03, 0.0), glow=0.7)
+
+# File unlocker: a page leaving a folder, with the padlock already open.
+add = scene("tools-files", stage=False)
+add("hero", NAVY, [upright(rrect(1.50, 1.06, 0.12, 0, 0.62), 0.22, 0.12, 0.04), upright(rrect(0.62, 0.30, 0.10, -0.42, 1.14), 0.22, 0.12, 0.04)])
+add("hero", WHITE, upright(spin(rrect(0.92, 1.20, 0.07, 0, 0), 5, -0.10, 1.02), 0.06, 0.07, 0.02))
+add("hero", SKY, [upright(spin(rrect(w, 0.07, 0.03, (w - 0.62)/2, z), 5, -0.10, 1.02), 0.01, 0.03, 0.0) for z, w in [(0.42, 0.62), (0.26, 0.48), (0.10, 0.58)]])
+add("hero", BLUE, upright(rrect(1.56, 0.80, 0.13, 0, 0.46), -0.12, 0.16, 0.06))
+add("hero", STEEL, rod([(0.30, -0.36, 0.56), (0.30, -0.36, 0.92)] + [(0.52 - 0.22*math.cos(math.radians(a)), -0.36, 0.92 + 0.22*math.sin(math.radians(a))) for a in range(20, 181, 20)], 0.052), metal=True)
+add("hero", GOLD, upright(rrect(0.78, 0.60, 0.13, 0.52, 0.30), -0.36, 0.26, 0.07))
+add("hero", INK, [upright(circle(0.085, 0.52, 0.34, 32), -0.50, 0.04, 0.0), upright(rrect(0.07, 0.20, 0.03, 0.52, 0.22), -0.50, 0.04, 0.0)])
+
+# Power scheduler: a clock and the switch it presses.
+add = scene("tools-power", stage=False)
+add("hero", BLUE, upright(circle(0.84, 0, 0.90, 96), 0.10, 0.26, 0.09))
+add("hero", INK, upright(circle(0.68, 0, 0.90, 90), -0.04, 0.05, 0.0))
+add("hero", CYAN, torus(0, -0.05, 0.90, 0.69, 0.022, rot=(90, 0, 0)), glow=0.9)
+add("hero", SKY, [upright(spin(rrect(0.05, 0.13, 0.02, 0, 0.55), a, 0, 0.90), -0.08, 0.04, 0.0) for a in range(0, 360, 30)], glow=0.2)
+add("hero", WHITE, [*rod([(0, -0.13, 0.90), (0, -0.13, 1.32)], 0.040), *rod([(0, -0.13, 0.90), (-0.26, -0.13, 1.04)], 0.048)])
+add("hero", ORANGE, upright(circle(0.38, 0.56, 0.34, 72), -0.32, 0.22, 0.07))
+add("hero", WHITE, [*rod([(0.56 + 0.17*math.cos(math.radians(a)), -0.46, 0.32 + 0.17*math.sin(math.radians(a))) for a in range(128, 413, 24)], 0.034), *rod([(0.56, -0.46, 0.36), (0.56, -0.46, 0.55)], 0.034)], glow=0.4)
+
 manifest = {}
 for name, layers in SCENES.items():
     manifest[name] = {}

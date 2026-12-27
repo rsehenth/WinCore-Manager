@@ -57,6 +57,9 @@
     <BitmapImage x:Key="Art.health_scan" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/health_scan.png" />
     <BitmapImage x:Key="Art.history" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/history.png" />
     <BitmapImage x:Key="Art.maintenance" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/maintenance.png" />
+    <BitmapImage x:Key="Art.tools" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/tools.png" />
+    <BitmapImage x:Key="Art.tools.files" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/tools-files.png" />
+    <BitmapImage x:Key="Art.tools.power" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/tools-power.png" />
     <BitmapImage x:Key="Art.fixmypc" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/fixmypc.png" />
     <!-- The computer parts of FixMyPC: one 3D set for every skin. -->
     <BitmapImage x:Key="Art.part.Processor" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/sensor-cpu-dark.png" />

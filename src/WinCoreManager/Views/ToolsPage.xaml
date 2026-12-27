@@ -1,0 +1,54 @@
+<UserControl x:Class="WinCoreManager.Views.ToolsPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="clr-namespace:WinCoreManager.Localization">
+    <Grid Margin="{StaticResource PagePadding}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <HeaderedContentControl Style="{StaticResource PageHeader}" Tag="{StaticResource Art.tools}" Margin="0,0,0,12">
+            <HeaderedContentControl.Header>
+                <StackPanel>
+                    <TextBlock Text="{loc:Loc Tools.Title}" Style="{StaticResource PageTitleText}" TextWrapping="Wrap" AutomationProperties.HeadingLevel="Level1" />
+                    <TextBlock Text="{loc:Loc Tools.Subtitle}" Style="{StaticResource PageSubtitleText}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                </StackPanel>
+            </HeaderedContentControl.Header>
+        </HeaderedContentControl>
+
+        <!-- An active schedule stays in sight on the other tabs. -->
+        <Border Grid.Row="1" Style="{StaticResource InfoBanner}" Margin="0,0,0,10" Visibility="{Binding ShowSchedule, Converter={StaticResource Show}}">
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Content="{loc:Loc Tools.Power.Cancel}" Command="{Binding Power.CancelCommand}" Margin="12,0,0,0" VerticalAlignment="Center" />
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Power.ActionText}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding Power.ExpectedText}" Style="{StaticResource OptionalCaptionText}" TextWrapping="Wrap" />
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- Each tab is built the first time it is opened and then stays. -->
+        <TabControl x:Name="Tabs" AutomationProperties.Name="{loc:Loc Tools.Title}" Grid.Row="2" SelectedIndex="{Binding SelectedTab}" SelectionChanged="OnTabChanged">
+            <TabControl.ItemContainerStyle>
+                <Style TargetType="TabItem" BasedOn="{StaticResource {x:Type TabItem}}">
+                    <Setter Property="Padding" Value="12,9" />
+                </Style>
+            </TabControl.ItemContainerStyle>
+            <TabControl.Template>
+                <ControlTemplate TargetType="TabControl">
+                    <DockPanel KeyboardNavigation.TabNavigation="Local">
+                        <Border DockPanel.Dock="Top" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
+                            <WrapPanel IsItemsHost="True" KeyboardNavigation.TabIndex="1" KeyboardNavigation.TabNavigation="Once" KeyboardNavigation.DirectionalNavigation="Cycle" />
+                        </Border>
+                        <ContentPresenter x:Name="PART_SelectedContentHost" ContentSource="SelectedContent" Margin="0,12,0,0" />
+                    </DockPanel>
+                </ControlTemplate>
+            </TabControl.Template>
+            <TabItem Header="{loc:Loc Tools.Tab.Overview}" />
+            <TabItem Header="{loc:Loc Tools.Tab.Files}" />
+            <TabItem Header="{loc:Loc Tools.Tab.Power}" />
+        </TabControl>
+    </Grid>
+</UserControl>

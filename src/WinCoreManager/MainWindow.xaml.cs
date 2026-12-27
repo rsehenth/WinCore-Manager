@@ -26,7 +26,9 @@ public partial class MainWindow : Window
     internal bool UpdateSessionPending { get; set; }
     internal bool CanCloseForUpdate => _shutdownCleanup is null && !ShutdownPending && !UpdateSessionPending &&
         OperationsIdle && DataContext is MainViewModel viewModel &&
-        !viewModel.Updates.PackageChangesBlockedNow && !viewModel.ProcessMonitor.ActionInProgress;
+        !viewModel.Updates.PackageChangesBlockedNow && !viewModel.ProcessMonitor.ActionInProgress &&
+        // An update would close the app and silently discard what the person scheduled.
+        viewModel.Tools?.Power.IsActive != true;
 
     private bool OperationsIdle => DataContext is MainViewModel viewModel &&
         OtherOperationsIdle(viewModel) && !viewModel.Updates.IsBusy && !viewModel.Updates.IsCheckingInterruption &&
@@ -46,7 +48,7 @@ public partial class MainWindow : Window
         viewModel.Settings.Advanced?.IsChanging != true &&
         !viewModel.Tweaks.IsChanging && viewModel.Benchmark?.IsBusy != true &&
         !viewModel.Settings.ClearHistoryCommand.IsRunning && !viewModel.Essentials.InstallSelectedAppsCommand.IsRunning &&
-        viewModel.Privacy?.IsChanging != true && viewModel.WindowsApps?.IsRemoving != true && viewModel.FixMyPc?.IsRunning != true;
+        viewModel.Privacy?.IsChanging != true && viewModel.WindowsApps?.IsRemoving != true && viewModel.FixMyPc?.IsRunning != true && viewModel.Tools?.Files.IsChanging != true;
 
     internal bool CanCloseNormally => OperationsIdle
         && DataContext is MainViewModel viewModel && !viewModel.Settings.SelfUpdate.IsApplying && !viewModel.ProcessMonitor.ActionInProgress;
@@ -109,6 +111,28 @@ public partial class MainWindow : Window
                 var picker = new Microsoft.Win32.SaveFileDialog { Title = loc["FixMyPc.Page.Export"], Filter = "HTML (*.html)|*.html|TXT (*.txt)|*.txt", FileName = name, AddExtension = true, DefaultExt = ".html" };
                 return picker.ShowDialog(this) == true ? picker.FileName : null;
             };
+        }
+        if (viewModel.Tools is { } tools)
+        {
+            tools.Files.Confirm = (title, message, accept) => LocalizedDialog.Confirm(this, title, message, accept, symbol: "attention");
+            tools.Files.PickFile = () =>
+            {
+                // A shortcut is an item like any other: it is checked itself, not what it opens.
+                var picker = new Microsoft.Win32.OpenFileDialog { Title = loc["Tools.Files.PickFile"], DereferenceLinks = false };
+                return picker.ShowDialog(this) == true ? picker.FileName : null;
+            };
+            string? PickToolFolder(string title)
+            {
+                var picker = new Microsoft.Win32.OpenFolderDialog { Title = loc[title], Multiselect = false };
+                return picker.ShowDialog(this) == true ? picker.FolderName : null;
+            }
+            tools.Files.PickFolder = () => PickToolFolder("Tools.Files.PickFolder");
+            tools.Files.PickDestination = () => PickToolFolder("Tools.Files.Move");
+            tools.Power.Confirm = (title, message, accept) => LocalizedDialog.Confirm(this, title, message, accept, symbol: "power");
+            tools.Power.Busy = PowerActionWouldInterrupt;
+            // It has no owner, so it also appears while WinCore is in the tray.
+            tools.Power.WarningStarted += () => new PowerWarningWindow(tools.Power).Show();
+            Closed += (_, _) => tools.Power.Cancel();
         }
         if (viewModel.GamingBoost is { } gamingBoost)
         {
@@ -383,6 +407,11 @@ public partial class MainWindow : Window
     {
         if (_restartingAsAdministrator || viewModel.IsAdministrator) return;
         var loc = LocalizationService.Current;
+        if (viewModel.Tools?.Power is { IsActive: true } power)
+        {
+            if (!LocalizedDialog.Confirm(this, loc["Tools.Power.Active"], loc.Format("Tools.Power.Admin", power.ActionText), "Tools.Power.Cancel", symbol: "power")) return;
+            power.Cancel();
+        }
         bool CanRestart() => CanCloseForUpdate && CanCloseNormally;
         if (!CanRestart())
         {

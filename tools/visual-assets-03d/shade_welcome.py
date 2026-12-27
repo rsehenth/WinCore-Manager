@@ -216,14 +216,14 @@ def main():
             points = np.concatenate([mesh[0].reshape(-1, 3) for mesh in everything])
             low, high = points.min(0), points.max(0)
             centre = ((low[0] + high[0]) / 2, (low[1] + high[1]) / 2)
-            half, px = max(high[0] - low[0], high[1] - low[1]) / 2 * 1.06, 48 if name == "bullet" else 160
+            half, px = max(high[0] - low[0], high[1] - low[1]) / 2 * 1.06, 48 if name == "bullet" else 320 if name.startswith("tools-") else 160
         else:
             half, centre, px = 1.26, (0.0, 0.40), 560
         shadow = shadow_map(everything, 1600)
         for layer, meshes in built.items():
             image = render(meshes, shadow, half, centre, px)
             suffix = "" if len(built) == 1 else f"-{layer}"
-            cv2.imwrite(f"{output}/{"" if name.startswith(("news", "fixmypc")) else "welcome-"}{name}{suffix}.png", image, [cv2.IMWRITE_PNG_COMPRESSION, 9])
+            cv2.imwrite(f"{output}/{"" if name.startswith(("news", "fixmypc", "tools")) else "welcome-"}{name}{suffix}.png", image, [cv2.IMWRITE_PNG_COMPRESSION, 9])
         print(name, px)
 
 

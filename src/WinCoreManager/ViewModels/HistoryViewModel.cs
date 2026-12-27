@@ -48,6 +48,7 @@ public partial class HistoryViewModel : ViewModelBase
         new(LocalizationService.Source("Message.BackgroundApps"), HistoryType.BackgroundApps),
         new(LocalizationService.Source("ProcessMonitor.Title"), HistoryType.ProcessMonitor),
         new(LocalizationService.Source("GamingBoost.Title"), HistoryType.GamingBoost),
+        new(LocalizationService.Source("Tools.Title"), HistoryType.Tools),
     };
 
     public IReadOnlyList<HistoryStatusOption> StatusOptions { get; } = new List<HistoryStatusOption>

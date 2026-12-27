@@ -675,7 +675,10 @@ public partial class App : Application
         // The page asks for the assistant on the first analysis, because the assistant needs the locks of the other pages.
         services.AddSingleton(sp => new FixMyPcViewModel(sp.GetRequiredService<FixMyPcEngine>, new FixMyPcHistoryStore(
             Path.Combine(sp.GetRequiredService<ISettingsService>().DataDirectory, "fixmypc-history.json"))));
-        services.AddSingleton(sp => ActivatorUtilities.CreateInstance<MainViewModel>(sp).Attach(sp.GetRequiredService<FixMyPcViewModel>()));
+        services.AddSingleton(sp => ActivatorUtilities.CreateInstance<MainViewModel>(sp).Attach(sp.GetRequiredService<FixMyPcViewModel>()).Attach(sp.GetRequiredService<ToolsViewModel>()));
+        services.AddSingleton<Services.Tools.IPowerSystem, Services.Tools.WindowsPowerSystem>();
+        services.AddSingleton(sp => new ToolsViewModel(new(() => new(ResiduePathRules.ForEnvironment(sp.GetRequiredService<ISettingsService>().DataDirectory)),
+            sp.GetRequiredService<IHistoryService>()), new(sp.GetRequiredService<Services.Tools.IPowerSystem>(), sp.GetRequiredService<IHistoryService>())));
         // Built only when the assistant is opened. Every source and every action is a service registered above.
         services.AddSingleton(sp => sp.GetRequiredService<MainViewModel>().Attach(new FixMyPcEngine(new()
         {

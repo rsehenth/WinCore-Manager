@@ -32,6 +32,9 @@
         <DataTemplate DataType="{x:Type vm:MaintenanceViewModel}">
             <views:MaintenancePage />
         </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:ToolsViewModel}">
+            <views:ToolsPage />
+        </DataTemplate>
         <DataTemplate DataType="{x:Type vm:FixMyPcViewModel}">
             <views:FixMyPcPage />
         </DataTemplate>

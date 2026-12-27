@@ -12875,4 +12875,173 @@ Deseja abrir a revisão manual para esta pasta?</value></data>
   <data name="FixMyPc.Page.Card.None" xml:space="preserve"><value>Nenhuma análise salva neste computador.</value></data>
   <data name="FixMyPc.Page.Card.Last" xml:space="preserve"><value>Último resultado:</value></data>
   <data name="FixMyPc.Page.Card.Open" xml:space="preserve"><value>Abrir Diagnóstico Avançado</value></data>
+  <data name="Tools.Title" xml:space="preserve"><value>Ferramentas</value></data>
+  <data name="Tools.Subtitle" xml:space="preserve"><value>Utilitários para situações específicas. Nada é feito sem a sua confirmação.</value></data>
+  <data name="Tools.Tab.Overview" xml:space="preserve"><value>Visão geral</value></data>
+  <data name="Tools.Tab.Files" xml:space="preserve"><value>Desbloquear arquivos</value></data>
+  <data name="Tools.Tab.Power" xml:space="preserve"><value>Agendador de energia</value></data>
+  <data name="Tools.Overview.Files.Text" xml:space="preserve"><value>Descubra por que um arquivo ou pasta não pode ser renomeado, movido ou excluído. O WinCore mostra os programas que o Windows identifica e ajuda você a liberar o item sem forçar nada.</value></data>
+  <data name="Tools.Overview.Files.Open" xml:space="preserve"><value>Abrir o desbloqueador</value></data>
+  <data name="Tools.Overview.Power.Text" xml:space="preserve"><value>Programe o computador para desligar, reiniciar, suspender, hibernar, encerrar a sessão ou bloquear a tela. Há um aviso antes, e você pode cancelar a qualquer momento.</value></data>
+  <data name="Tools.Overview.Power.Open" xml:space="preserve"><value>Abrir o agendador</value></data>
+  <data name="Tools.Overview.Real.Title" xml:space="preserve"><value>Estas ferramentas agem no seu Windows</value></data>
+  <data name="Tools.Overview.Real.Text" xml:space="preserve"><value>Arquivos alterados e ações de energia são reais, também nas versões de teste do WinCore. Antes de cada operação você vê o que será feito e confirma.</value></data>
+  <data name="Tools.Files.Pick.Title" xml:space="preserve"><value>Escolha o que verificar</value></data>
+  <data name="Tools.Files.Pick.Text" xml:space="preserve"><value>A verificação só lê: ela não altera o item nem fecha programas.</value></data>
+  <data name="Tools.Files.Path" xml:space="preserve"><value>Caminho do arquivo ou da pasta</value></data>
+  <data name="Tools.Files.PickFile" xml:space="preserve"><value>Escolher arquivo…</value></data>
+  <data name="Tools.Files.PickFolder" xml:space="preserve"><value>Escolher pasta…</value></data>
+  <data name="Tools.Files.Analyze" xml:space="preserve"><value>Verificar</value></data>
+  <data name="Tools.Files.Again" xml:space="preserve"><value>Verificar de novo</value></data>
+  <data name="Tools.Files.Working" xml:space="preserve"><value>Verificando…</value></data>
+  <data name="Tools.Files.Changing" xml:space="preserve"><value>Fazendo a alteração…</value></data>
+  <data name="Tools.Files.Size.File" xml:space="preserve"><value>Arquivo · {0}</value></data>
+  <data name="Tools.Files.Size.Folder" xml:space="preserve"><value>Pasta · {0} itens · {1}</value></data>
+  <data name="Tools.Files.State.Free" xml:space="preserve"><value>Livre</value></data>
+  <data name="Tools.Files.State.InUse" xml:space="preserve"><value>Em uso</value></data>
+  <data name="Tools.Files.State.AccessDenied" xml:space="preserve"><value>Acesso negado</value></data>
+  <data name="Tools.Files.State.Missing" xml:space="preserve"><value>Não encontrado</value></data>
+  <data name="Tools.Files.State.Unknown" xml:space="preserve"><value>Não foi possível saber</value></data>
+  <data name="Tools.Files.State.Protected" xml:space="preserve"><value>Protegido</value></data>
+  <data name="Tools.Files.StateText.Free" xml:space="preserve"><value>Nada impedia a alteração no momento da verificação.</value></data>
+  <data name="Tools.Files.StateText.InUse" xml:space="preserve"><value>Algum programa está usando este item. Feche-o normalmente e verifique de novo.</value></data>
+  <data name="Tools.Files.StateText.InUseFolder" xml:space="preserve"><value>{0} arquivos desta pasta estão em uso. Feche os programas normalmente e verifique de novo.</value></data>
+  <data name="Tools.Files.StateText.AccessDenied" xml:space="preserve"><value>O Windows recusou o acesso. Isso é uma questão de permissão ou de proteção, e não de um programa aberto. O WinCore não altera permissões nem assume a propriedade do item.</value></data>
+  <data name="Tools.Files.StateText.Missing" xml:space="preserve"><value>O item não existe mais neste caminho.</value></data>
+  <data name="Tools.Files.StateText.Unknown" xml:space="preserve"><value>O Windows não informou o estado do item. Nenhuma alteração é oferecida.</value></data>
+  <data name="Tools.Files.Block.Invalid" xml:space="preserve"><value>Informe o caminho completo de um arquivo ou de uma pasta deste computador.</value></data>
+  <data name="Tools.Files.Block.Network" xml:space="preserve"><value>Locais de rede não são compatíveis: o programa que usa o arquivo pode estar em outro computador.</value></data>
+  <data name="Tools.Files.Block.Windows" xml:space="preserve"><value>Este local pertence ao Windows. O WinCore só mostra o estado e não permite alterações aqui.</value></data>
+  <data name="Tools.Files.Block.Programs" xml:space="preserve"><value>Este local guarda programas instalados. Para removê-los, use o Desinstalador.</value></data>
+  <data name="Tools.Files.Block.PersonalFolder" xml:space="preserve"><value>Esta é uma pasta principal do seu perfil. Escolha um item dentro dela.</value></data>
+  <data name="Tools.Files.Block.OtherUser" xml:space="preserve"><value>Este item pertence a outro usuário do computador.</value></data>
+  <data name="Tools.Files.Block.WinCore" xml:space="preserve"><value>Este item faz parte do WinCore Manager ou dos seus dados.</value></data>
+  <data name="Tools.Files.Block.SharedData" xml:space="preserve"><value>Este local guarda dados compartilhados por vários programas e não pode ser alterado aqui.</value></data>
+  <data name="Tools.Files.Block.Link" xml:space="preserve"><value>Este caminho passa por um link ou junção, que leva a outro lugar. Escolha o item no local de origem.</value></data>
+  <data name="Tools.Files.Block.HardLink" xml:space="preserve"><value>Este arquivo aparece em mais de um lugar do disco. Alterá-lo aqui poderia afetar outro programa.</value></data>
+  <data name="Tools.Files.Block.Cloud" xml:space="preserve"><value>Este item está na nuvem ou é controlado por um serviço de sincronização. Use o aplicativo desse serviço.</value></data>
+  <data name="Tools.Files.Block.SystemItem" xml:space="preserve"><value>Este item está marcado como arquivo de sistema e não pode ser alterado aqui.</value></data>
+  <data name="Tools.Files.Block.TooLarge" xml:space="preserve"><value>Esta pasta não pôde ser conferida por inteiro ou tem mais de {0} itens. Escolha uma pasta menor ou um arquivo.</value></data>
+  <data name="Tools.Files.Processes" xml:space="preserve"><value>Programas identificados pelo Windows</value></data>
+  <data name="Tools.Files.Processes.None" xml:space="preserve"><value>O Windows não identificou nenhum programa. Isso não prova que ninguém esteja usando o item.</value></data>
+  <data name="Tools.Files.Processes.Unread" xml:space="preserve"><value>O Windows não conseguiu informar quais programas usam o item.</value></data>
+  <data name="Tools.Files.Kind.Application" xml:space="preserve"><value>PID {0}</value></data>
+  <data name="Tools.Files.Kind.Service" xml:space="preserve"><value>PID {0} · serviço do Windows ou de um programa; não é fechado por aqui</value></data>
+  <data name="Tools.Files.Kind.Explorer" xml:space="preserve"><value>PID {0} · Explorador de Arquivos; feche a janela ou o painel de visualização que mostra o item</value></data>
+  <data name="Tools.Files.Kind.Critical" xml:space="preserve"><value>PID {0} · essencial para o Windows; não pode ser fechado</value></data>
+  <data name="Tools.Files.Kind.WinCore" xml:space="preserve"><value>PID {0} · o próprio WinCore Manager</value></data>
+  <data name="Tools.Files.Close" xml:space="preserve"><value>Fechar normalmente</value></data>
+  <data name="Tools.Files.Close.Name" xml:space="preserve"><value>Fechar {0} normalmente</value></data>
+  <data name="Tools.Files.Close.Confirm" xml:space="preserve"><value>O WinCore vai pedir que {0} (PID {1}) se feche, como se você clicasse no X da janela. Salve o seu trabalho antes. O programa pode perguntar algo ou continuar aberto; ele não será encerrado à força.</value></data>
+  <data name="Tools.Files.Close.Gone" xml:space="preserve"><value>Este programa já não está aberto.</value></data>
+  <data name="Tools.Files.Actions" xml:space="preserve"><value>O que fazer com o item</value></data>
+  <data name="Tools.Files.Rename" xml:space="preserve"><value>Renomear…</value></data>
+  <data name="Tools.Files.NewName" xml:space="preserve"><value>Novo nome</value></data>
+  <data name="Tools.Files.Move" xml:space="preserve"><value>Mover para…</value></data>
+  <data name="Tools.Files.Move.Hint" xml:space="preserve"><value>Só para outra pasta do mesmo disco. Nada é substituído.</value></data>
+  <data name="Tools.Files.Recycle" xml:space="preserve"><value>Enviar para a Lixeira…</value></data>
+  <data name="Tools.Files.Recycle.Hint" xml:space="preserve"><value>Você pode restaurar o item pela Lixeira do Windows.</value></data>
+  <data name="Tools.Files.Delete" xml:space="preserve"><value>Excluir permanentemente…</value></data>
+  <data name="Tools.Files.Delete.Hint" xml:space="preserve"><value>Este disco não tem Lixeira. A exclusão não pode ser desfeita.</value></data>
+  <data name="Tools.Files.Delete.Folder" xml:space="preserve"><value>Este disco não tem Lixeira, e o WinCore não exclui pastas inteiras de forma permanente.</value></data>
+  <data name="Tools.Files.Confirm.Rename" xml:space="preserve"><value>Renomear este item?</value></data>
+  <data name="Tools.Files.Confirm.Move" xml:space="preserve"><value>Mover este item?</value></data>
+  <data name="Tools.Files.Confirm.Recycle" xml:space="preserve"><value>Enviar este item para a Lixeira?</value></data>
+  <data name="Tools.Files.Confirm.Delete" xml:space="preserve"><value>Excluir este arquivo permanentemente?</value></data>
+  <data name="Tools.Files.Confirm.Target" xml:space="preserve"><value>De: {0}
+Para: {1}</value></data>
+  <data name="Tools.Files.Confirm.Recheck" xml:space="preserve"><value>O item será conferido de novo antes da alteração. Se algo tiver mudado, nada será feito.</value></data>
+  <data name="Tools.Files.Confirm.Do.Rename" xml:space="preserve"><value>Renomear</value></data>
+  <data name="Tools.Files.Confirm.Do.Move" xml:space="preserve"><value>Mover</value></data>
+  <data name="Tools.Files.Confirm.Do.Recycle" xml:space="preserve"><value>Enviar para a Lixeira</value></data>
+  <data name="Tools.Files.Confirm.Do.Delete" xml:space="preserve"><value>Excluir permanentemente</value></data>
+  <data name="Tools.Files.Limits" xml:space="preserve"><value>Limites desta ferramenta</value></data>
+  <data name="Tools.Files.Limits.Text" xml:space="preserve"><value>• O Windows nem sempre identifica quem usa um arquivo. Uma pasta aberta por um terminal, por exemplo, pode não aparecer.
+• Para testar se o arquivo está livre, o WinCore o abre com exclusividade por um instante, sem alterar o conteúdo. O resultado vale só para aquele momento.
+• O WinCore não encerra programas à força, não fecha arquivos dentro de outros programas, não altera permissões e não agenda exclusões para a próxima inicialização.
+• Locais do Windows, programas instalados, links, itens da nuvem e unidades de rede só podem ser consultados ou não são compatíveis.
+• Pastas com mais de {0} itens não podem ser alteradas por aqui.</value></data>
+  <data name="Tools.Files.Outcome.Changed" xml:space="preserve"><value>O item mudou depois da verificação. Nada foi feito; verifique de novo.</value></data>
+  <data name="Tools.Files.Outcome.InUse" xml:space="preserve"><value>O item voltou a ser usado por um programa. Nada foi feito.</value></data>
+  <data name="Tools.Files.Outcome.AccessDenied" xml:space="preserve"><value>O Windows recusou a alteração. Nada foi feito.</value></data>
+  <data name="Tools.Files.Outcome.Missing" xml:space="preserve"><value>O item não existe mais neste caminho.</value></data>
+  <data name="Tools.Files.Outcome.Protected" xml:space="preserve"><value>Este item ou o destino é protegido. Nada foi feito.</value></data>
+  <data name="Tools.Files.Outcome.Exists" xml:space="preserve"><value>Já existe um item com esse nome no destino. Nada foi substituído.</value></data>
+  <data name="Tools.Files.Outcome.OtherVolume" xml:space="preserve"><value>O destino fica em outro disco. Escolha uma pasta do mesmo disco.</value></data>
+  <data name="Tools.Files.Outcome.SameFolder" xml:space="preserve"><value>O item já está nessa pasta.</value></data>
+  <data name="Tools.Files.Outcome.BadName" xml:space="preserve"><value>Digite um nome novo e válido, sem os caracteres \ / : * ? " &lt; &gt; |.</value></data>
+  <data name="Tools.Files.Outcome.BadFolder" xml:space="preserve"><value>Esta pasta não pode receber o item.</value></data>
+  <data name="Tools.Files.Outcome.BinUnavailable" xml:space="preserve"><value>A Lixeira deixou de estar disponível. Nada foi feito; verifique de novo.</value></data>
+  <data name="Tools.Files.Outcome.BinAvailable" xml:space="preserve"><value>A Lixeira voltou a estar disponível. Nada foi excluído; verifique de novo.</value></data>
+  <data name="Tools.Files.Outcome.Pending" xml:space="preserve"><value>O Windows aceitou a exclusão, mas ela só termina quando o último programa soltar o arquivo.</value></data>
+  <data name="Tools.Files.Outcome.Failed" xml:space="preserve"><value>Não foi possível concluir a alteração. Confira o item antes de tentar de novo.</value></data>
+  <data name="Tools.Files.Outcome.Busy" xml:space="preserve"><value>Aguarde a operação em andamento terminar.</value></data>
+  <data name="Tools.History.Rename" xml:space="preserve"><value>Item renomeado</value></data>
+  <data name="Tools.History.Move" xml:space="preserve"><value>Item movido</value></data>
+  <data name="Tools.History.Recycle" xml:space="preserve"><value>Item enviado para a Lixeira</value></data>
+  <data name="Tools.History.Delete" xml:space="preserve"><value>Arquivo excluído permanentemente</value></data>
+  <data name="Tools.History.NotDone" xml:space="preserve"><value>Alteração não concluída</value></data>
+  <data name="Tools.History.NewPath" xml:space="preserve"><value>Novo local: {0}</value></data>
+  <data name="Tools.History.Power.ShutDown" xml:space="preserve"><value>Desligar o computador</value></data>
+  <data name="Tools.History.Power.Restart" xml:space="preserve"><value>Reiniciar o computador</value></data>
+  <data name="Tools.History.Power.Sleep" xml:space="preserve"><value>Suspender o computador</value></data>
+  <data name="Tools.History.Power.Hibernate" xml:space="preserve"><value>Hibernar o computador</value></data>
+  <data name="Tools.History.Power.SignOut" xml:space="preserve"><value>Encerrar a sessão do Windows</value></data>
+  <data name="Tools.History.Power.Lock" xml:space="preserve"><value>Bloquear a sessão</value></data>
+  <data name="Tools.History.End.Requested" xml:space="preserve"><value>O Windows aceitou o pedido no horário agendado.</value></data>
+  <data name="Tools.History.End.Cancelled" xml:space="preserve"><value>Agendamento cancelado. Nada foi executado.</value></data>
+  <data name="Tools.History.End.Missed" xml:space="preserve"><value>O horário passou enquanto o computador dormia ou o relógio mudou. Nada foi executado.</value></data>
+  <data name="Tools.History.End.StillBusy" xml:space="preserve"><value>Uma operação do WinCore continuou em andamento por muito tempo. Nada foi executado.</value></data>
+  <data name="Tools.History.End.Failed" xml:space="preserve"><value>O Windows recusou o pedido (erro {0}).</value></data>
+  <data name="Tools.Power.Action.ShutDown" xml:space="preserve"><value>Desligar</value></data>
+  <data name="Tools.Power.Action.Restart" xml:space="preserve"><value>Reiniciar</value></data>
+  <data name="Tools.Power.Action.Sleep" xml:space="preserve"><value>Suspender</value></data>
+  <data name="Tools.Power.Action.Hibernate" xml:space="preserve"><value>Hibernar</value></data>
+  <data name="Tools.Power.Action.SignOut" xml:space="preserve"><value>Encerrar sessão</value></data>
+  <data name="Tools.Power.Action.Lock" xml:space="preserve"><value>Bloquear sessão</value></data>
+  <data name="Tools.Power.About.ShutDown" xml:space="preserve"><value>Fecha os programas e desliga o computador.</value></data>
+  <data name="Tools.Power.About.Restart" xml:space="preserve"><value>Fecha os programas e inicia o Windows de novo.</value></data>
+  <data name="Tools.Power.About.Sleep" xml:space="preserve"><value>Mantém tudo aberto e gasta pouca energia.</value></data>
+  <data name="Tools.Power.About.Hibernate" xml:space="preserve"><value>Guarda tudo no disco e desliga.</value></data>
+  <data name="Tools.Power.About.SignOut" xml:space="preserve"><value>Fecha os programas e volta para a tela de entrada.</value></data>
+  <data name="Tools.Power.About.Lock" xml:space="preserve"><value>Pede a sua senha de novo. Os programas continuam abertos.</value></data>
+  <data name="Tools.Power.Support.NotSupported" xml:space="preserve"><value>Não disponível neste computador. Em computadores com espera moderna, o Windows não oferece esta ação a aplicativos.</value></data>
+  <data name="Tools.Power.Support.HibernationOff" xml:space="preserve"><value>A hibernação está desativada no Windows.</value></data>
+  <data name="Tools.Power.Support.NotAllowed" xml:space="preserve"><value>A sua conta não tem permissão para esta ação.</value></data>
+  <data name="Tools.Power.What" xml:space="preserve"><value>O que fazer</value></data>
+  <data name="Tools.Power.When" xml:space="preserve"><value>Quando</value></data>
+  <data name="Tools.Power.In" xml:space="preserve"><value>Daqui a</value></data>
+  <data name="Tools.Power.At" xml:space="preserve"><value>Às</value></data>
+  <data name="Tools.Power.Hours" xml:space="preserve"><value>Horas</value></data>
+  <data name="Tools.Power.Minutes" xml:space="preserve"><value>Minutos</value></data>
+  <data name="Tools.Power.Start" xml:space="preserve"><value>Agendar…</value></data>
+  <data name="Tools.Power.Confirm.Title" xml:space="preserve"><value>Agendar: {0}</value></data>
+  <data name="Tools.Power.Confirm.Text" xml:space="preserve"><value>Previsão: {0}. Um aviso com contagem de até 60 segundos aparece antes, e você pode cancelar.</value></data>
+  <data name="Tools.Power.Confirm.Save" xml:space="preserve"><value>Salve o seu trabalho. O WinCore não força o fechamento, mas o Windows vai fechar os programas, e nem todos perguntam antes de descartar alterações.</value></data>
+  <data name="Tools.Power.Confirm.Open" xml:space="preserve"><value>O agendamento só vale enquanto o WinCore estiver aberto, inclusive na bandeja. Até lá, o computador não entra em suspensão sozinho.</value></data>
+  <data name="Tools.Power.Confirm.Do" xml:space="preserve"><value>Agendar</value></data>
+  <data name="Tools.Power.BadDuration" xml:space="preserve"><value>Escolha um tempo entre 1 minuto e 24 horas.</value></data>
+  <data name="Tools.Power.BadTime" xml:space="preserve"><value>Este horário não existe nesse dia, porque o relógio será adiantado. Escolha outro.</value></data>
+  <data name="Tools.Power.Unavailable" xml:space="preserve"><value>Esta ação não está disponível agora.</value></data>
+  <data name="Tools.Power.Active" xml:space="preserve"><value>Agendamento ativo</value></data>
+  <data name="Tools.Power.Expected" xml:space="preserve"><value>Previsão: {0}</value></data>
+  <data name="Tools.Power.Remaining" xml:space="preserve"><value>Tempo restante</value></data>
+  <data name="Tools.Power.Cancel" xml:space="preserve"><value>Cancelar agendamento</value></data>
+  <data name="Tools.Power.Stage.Waiting" xml:space="preserve"><value>Você pode continuar usando o computador.</value></data>
+  <data name="Tools.Power.Stage.Warning" xml:space="preserve"><value>Salve o seu trabalho agora. Cancele se ainda estiver usando o computador.</value></data>
+  <data name="Tools.Power.Stage.Postponed" xml:space="preserve"><value>Aguardando uma operação do WinCore terminar. Depois dela, o aviso aparece de novo.</value></data>
+  <data name="Tools.Power.Stage.Running" xml:space="preserve"><value>Enviando o pedido ao Windows…</value></data>
+  <data name="Tools.Power.Notes" xml:space="preserve"><value>Antes de agendar</value></data>
+  <data name="Tools.Power.Notes.Text" xml:space="preserve"><value>• O agendamento só vale enquanto o WinCore estiver aberto, inclusive na bandeja. Fechar o WinCore por completo o cancela. Nenhuma tarefa é criada no Windows.
+• Enquanto houver um agendamento, o computador não entra em suspensão sozinho. Se ele dormir ou o relógio mudar e o horário passar, nada é executado com atraso.
+• Se uma operação do WinCore estiver em andamento, a ação espera ela terminar.
+• O WinCore não força o fechamento de programas. Um programa com trabalho não salvo pode impedir o desligamento, mas nem todos perguntam, e o Windows pode estar configurado para encerrá-los. Salve antes.
+• Com a tela bloqueada ou um jogo em tela cheia, o aviso pode não ficar visível, e a ação acontece mesmo assim.
+• O WinCore não liga nem acorda o computador.</value></data>
+  <data name="Tools.Power.Admin" xml:space="preserve"><value>Reiniciar o WinCore como administrador cancela o agendamento ativo ({0}). Continuar?</value></data>
+  <data name="Shutdown.OpPowerSchedule" xml:space="preserve"><value>agendamento de energia, que será cancelado: {0}</value></data>
+  <data name="Shutdown.OpFileCheck" xml:space="preserve"><value>verificando um arquivo ou uma pasta</value></data>
+  <data name="Shutdown.OpFileChange" xml:space="preserve"><value>alterando um arquivo ou uma pasta</value></data>
+  <data name="Tools.Power.Unit.Hours" xml:space="preserve"><value>h</value></data>
+  <data name="Tools.Power.Unit.Minutes" xml:space="preserve"><value>min</value></data>
 </root>

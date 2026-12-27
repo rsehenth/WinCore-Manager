@@ -231,6 +231,30 @@ public sealed class FileUnlockTests : IDisposable
         Assert.Empty(_recycled);
     }
 
+    [Fact]
+    public async Task A_program_is_asked_to_close_only_while_it_is_the_one_that_was_shown()
+    {
+        var path = Create("report.txt");
+        var script = $"$f = [IO.File]::Open('{path}', 'Open', 'Read', 'Read'); [Console]::Out.WriteLine('ready'); [Console]::In.ReadLine()";
+        using var holder = Process.Start(new ProcessStartInfo("powershell.exe", ["-NoProfile", "-Command", script]) { CreateNoWindow = true, UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardInput = true })!;
+        try
+        {
+            Assert.Equal("ready", await holder.StandardOutput.ReadLineAsync().WaitAsync(TimeSpan.FromSeconds(30)));
+            var shown = Assert.Single(Service().Inspect(path, default).Processes);
+            Assert.Equal(holder.Id, shown.Id.Pid);
+            // Same PID with another creation time: a different process.
+            Assert.Null(await LockingProcessCloser.CloseAsync(shown with { Id = shown.Id with { Created = shown.Id.Created - 1 } }, default));
+            // Found by the identity that the Restart Manager gave, and left open because it is a program of Windows without a window.
+            Assert.NotNull(await LockingProcessCloser.CloseAsync(shown, default));
+            Assert.False(holder.HasExited);
+        }
+        finally
+        {
+            holder.StandardInput.Close();
+            if (!holder.WaitForExit(10_000)) holder.Kill();
+        }
+    }
+
     /// <summary>A new native function in the tools needs a decision: no driver, injection, closing of handles of others, end of processes, permissions or deletion at restart.</summary>
     [Fact]
     public void The_tools_only_declare_the_native_functions_that_were_reviewed()
