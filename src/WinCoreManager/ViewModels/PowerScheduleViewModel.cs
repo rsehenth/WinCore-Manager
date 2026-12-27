@@ -127,6 +127,7 @@ public sealed partial class PowerScheduleViewModel : ViewModelBase
         var local = TimeZoneInfo.ConvertTime(moment, _system.Zone);
         var lines = new List<string> { Text.Format("Tools.Power.Confirm.Text", $"{local.ToString("dddd", Text.Culture)}, {local.ToString("t", Text.Culture)}") };
         if (Selected is PowerAction.ShutDown or PowerAction.Restart or PowerAction.SignOut) lines.Add(Text["Tools.Power.Confirm.Save"]);
+        lines.Add(Text["Tools.Power.Confirm.Visibility"]);
         lines.Add(Text["Tools.Power.Confirm.Open"]);
         if (Confirm?.Invoke(Text.Format("Tools.Power.Confirm.Title", Text["Tools.Power.Action." + Selected]), string.Join(Environment.NewLine + Environment.NewLine, lines), "Tools.Power.Confirm.Do") != true) return;
         // A duration counts from the confirmation, and a time of day is calculated again.

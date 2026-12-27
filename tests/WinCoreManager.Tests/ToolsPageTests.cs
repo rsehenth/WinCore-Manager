@@ -41,11 +41,21 @@ public sealed partial class StartupPresentationTests
             Assert.Equal(["ShutDown", "Restart", "Hibernate", "SignOut", "Lock"], tools.Power.Options.Where(option => option.IsAvailable).Select(option => option.Action.ToString()));
             Assert.Equal(6, Descendants<RadioButton>(power).Count(button => button.GroupName == "PowerAction"));
 
+            string? confirmation = null;
+            tools.Power.Confirm = (_, text, _) => { confirmation = text; return false; };
             foreach (var language in new[] { LocalizationService.English, LocalizationService.Spanish, LocalizationService.Portuguese })
             {
                 LocalizationService.Current.Apply(language);
                 await Idle(window);
                 Assert.DoesNotContain(Descendants<TextBlock>(page), text => text.Text.Contains("Tools.", StringComparison.Ordinal));
+                tools.Power.StartCommand.Execute(null);
+                foreach (var key in new[] { "Tools.Power.Confirm.Save", "Tools.Power.Confirm.Visibility", "Tools.Power.Confirm.Open" })
+                {
+                    var notice = LocalizationService.Current[key];
+                    Assert.NotEqual(key, notice);
+                    Assert.Contains(notice, confirmation);
+                }
+                Assert.False(tools.Power.IsActive);
             }
             Assert.False(pc.Awake);
         }

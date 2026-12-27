@@ -13016,9 +13016,10 @@ To: {1}</value></data>
   <data name="Tools.Power.Minutes" xml:space="preserve"><value>Minutes</value></data>
   <data name="Tools.Power.Start" xml:space="preserve"><value>Schedule…</value></data>
   <data name="Tools.Power.Confirm.Title" xml:space="preserve"><value>Schedule: {0}</value></data>
-  <data name="Tools.Power.Confirm.Text" xml:space="preserve"><value>Expected: {0}. A warning with a countdown of up to 60 seconds appears first, and you can cancel.</value></data>
-  <data name="Tools.Power.Confirm.Save" xml:space="preserve"><value>Save your work. WinCore does not force closing, but Windows will close the programs, and not all of them ask before discarding changes.</value></data>
-  <data name="Tools.Power.Confirm.Open" xml:space="preserve"><value>The schedule is only valid while WinCore is running, including in the tray. Until then, the computer does not go to sleep by itself.</value></data>
+  <data name="Tools.Power.Confirm.Text" xml:space="preserve"><value>Expected: {0}. You can cancel during the countdown of up to 60 seconds.</value></data>
+  <data name="Tools.Power.Confirm.Save" xml:space="preserve"><value>Save your work. Shutting down, restarting, or signing out can discard unsaved changes even though WinCore does not force apps to close.</value></data>
+  <data name="Tools.Power.Confirm.Visibility" xml:space="preserve"><value>The warning may be hidden when the session is locked or an app is in exclusive full-screen mode. The action can still run at the scheduled time.</value></data>
+  <data name="Tools.Power.Confirm.Open" xml:space="preserve"><value>The schedule requires WinCore to keep running, including in the system tray. Exiting WinCore completely cancels the action. The computer does not automatically go to sleep while a schedule is active.</value></data>
   <data name="Tools.Power.Confirm.Do" xml:space="preserve"><value>Schedule</value></data>
   <data name="Tools.Power.BadDuration" xml:space="preserve"><value>Choose a time between 1 minute and 24 hours.</value></data>
   <data name="Tools.Power.BadTime" xml:space="preserve"><value>This time does not exist on that day, because the clock goes forward. Choose another one.</value></data>

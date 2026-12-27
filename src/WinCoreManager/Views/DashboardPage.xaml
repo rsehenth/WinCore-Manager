@@ -332,11 +332,10 @@
                 </Border>
             </h:SplitPanel>
 
-            <!-- Discos e atividade recente -->
+            <!-- Each column follows its content height, including in the single-column layout. -->
             <h:SplitPanel Breakpoint="860" Ratio="0.62" Margin="0,0,0,14">
-                <!-- The last card of each column fills it, so both columns end together. -->
-                <DockPanel>
-                    <views:DiskHealthCard DockPanel.Dock="Top" Compact="True" />
+                <StackPanel>
+                    <views:DiskHealthCard Compact="True" />
                     <!-- It only opens the page. The last result comes from the saved history. -->
                     <Border x:Name="DiagnosticsCard" Style="{StaticResource CardBorder}" Margin="0,14,0,0" Visibility="{Binding HasDiagnostics, Converter={StaticResource BoolToVis}}">
                         <DockPanel VerticalAlignment="Center">
@@ -361,9 +360,9 @@
                             </StackPanel>
                         </DockPanel>
                     </Border>
-                </DockPanel>
-                <DockPanel>
-                    <Border DockPanel.Dock="Top" Style="{StaticResource CardBorder}">
+                </StackPanel>
+                <StackPanel>
+                    <Border Style="{StaticResource CardBorder}">
                         <StackPanel>
                             <DockPanel Margin="0,0,0,8">
                                 <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Content="{loc:Loc Dashboard.ViewHistory}"
@@ -416,7 +415,7 @@
                             <views:WindowsEventList x:Name="WindowsEventSummary" IsSummary="True" ItemsSource="{Binding Summary}" MaxHeight="264" />
                         </StackPanel>
                     </Border>
-                </DockPanel>
+                </StackPanel>
             </h:SplitPanel>
 
             <!-- Ações rápidas: apenas abrem as páginas; nada é executado daqui. -->

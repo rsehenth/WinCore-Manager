@@ -13016,9 +13016,10 @@ Para: {1}</value></data>
   <data name="Tools.Power.Minutes" xml:space="preserve"><value>Minutos</value></data>
   <data name="Tools.Power.Start" xml:space="preserve"><value>Agendar…</value></data>
   <data name="Tools.Power.Confirm.Title" xml:space="preserve"><value>Agendar: {0}</value></data>
-  <data name="Tools.Power.Confirm.Text" xml:space="preserve"><value>Previsão: {0}. Um aviso com contagem de até 60 segundos aparece antes, e você pode cancelar.</value></data>
-  <data name="Tools.Power.Confirm.Save" xml:space="preserve"><value>Salve o seu trabalho. O WinCore não força o fechamento, mas o Windows vai fechar os programas, e nem todos perguntam antes de descartar alterações.</value></data>
-  <data name="Tools.Power.Confirm.Open" xml:space="preserve"><value>O agendamento só vale enquanto o WinCore estiver aberto, inclusive na bandeja. Até lá, o computador não entra em suspensão sozinho.</value></data>
+  <data name="Tools.Power.Confirm.Text" xml:space="preserve"><value>Previsão: {0}. Você pode cancelar durante a contagem regressiva de até 60 segundos.</value></data>
+  <data name="Tools.Power.Confirm.Save" xml:space="preserve"><value>Salve seu trabalho. Desligar, reiniciar ou encerrar a sessão pode descartar alterações não salvas, mesmo sem o WinCore forçar o fechamento dos programas.</value></data>
+  <data name="Tools.Power.Confirm.Visibility" xml:space="preserve"><value>O aviso pode ficar oculto com a sessão bloqueada ou em tela cheia exclusiva. A ação ainda pode ocorrer no horário previsto.</value></data>
+  <data name="Tools.Power.Confirm.Open" xml:space="preserve"><value>O agendamento depende de o WinCore continuar em execução, inclusive na bandeja. Sair do aplicativo por completo cancela a ação. Enquanto houver um agendamento, o computador não entra em suspensão sozinho.</value></data>
   <data name="Tools.Power.Confirm.Do" xml:space="preserve"><value>Agendar</value></data>
   <data name="Tools.Power.BadDuration" xml:space="preserve"><value>Escolha um tempo entre 1 minuto e 24 horas.</value></data>
   <data name="Tools.Power.BadTime" xml:space="preserve"><value>Este horário não existe nesse dia, porque o relógio será adiantado. Escolha outro.</value></data>

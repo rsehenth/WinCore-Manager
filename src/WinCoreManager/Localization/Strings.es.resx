@@ -19806,9 +19806,10 @@ A: {1}</value></data>
   <data name="Tools.Power.Minutes" xml:space="preserve"><value>Minutos</value></data>
   <data name="Tools.Power.Start" xml:space="preserve"><value>Programar…</value></data>
   <data name="Tools.Power.Confirm.Title" xml:space="preserve"><value>Programar: {0}</value></data>
-  <data name="Tools.Power.Confirm.Text" xml:space="preserve"><value>Previsto: {0}. Antes aparece un aviso con una cuenta atrás de hasta 60 segundos y puede cancelar.</value></data>
-  <data name="Tools.Power.Confirm.Save" xml:space="preserve"><value>Guarde su trabajo. WinCore no fuerza el cierre, pero Windows cerrará los programas y no todos preguntan antes de descartar los cambios.</value></data>
-  <data name="Tools.Power.Confirm.Open" xml:space="preserve"><value>La programación solo es válida mientras WinCore esté abierto, también en la bandeja. Hasta entonces, el equipo no se suspende por sí solo.</value></data>
+  <data name="Tools.Power.Confirm.Text" xml:space="preserve"><value>Hora prevista: {0}. Puede cancelar la acción durante la cuenta atrás de hasta 60 segundos.</value></data>
+  <data name="Tools.Power.Confirm.Save" xml:space="preserve"><value>Guarde su trabajo. Apagar, reiniciar o cerrar la sesión puede descartar cambios no guardados, aunque WinCore no fuerce el cierre de las aplicaciones.</value></data>
+  <data name="Tools.Power.Confirm.Visibility" xml:space="preserve"><value>El aviso puede quedar oculto con la sesión bloqueada o una aplicación en pantalla completa exclusiva. La acción puede ejecutarse a la hora prevista.</value></data>
+  <data name="Tools.Power.Confirm.Open" xml:space="preserve"><value>La programación requiere que WinCore siga en ejecución, también en la bandeja del sistema. Salir por completo de WinCore cancela la acción. El equipo no entra en suspensión automáticamente mientras haya una programación activa.</value></data>
   <data name="Tools.Power.Confirm.Do" xml:space="preserve"><value>Programar</value></data>
   <data name="Tools.Power.BadDuration" xml:space="preserve"><value>Elija un tiempo entre 1 minuto y 24 horas.</value></data>
   <data name="Tools.Power.BadTime" xml:space="preserve"><value>Esta hora no existe ese día porque el reloj se adelantará. Elija otra.</value></data>
