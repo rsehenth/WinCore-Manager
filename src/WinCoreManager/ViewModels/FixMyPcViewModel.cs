@@ -147,6 +147,8 @@ internal sealed partial class FixMyPcViewModel : ViewModelBase, IModuleActivityS
     [ObservableProperty] private string _overallNote = "";
     [ObservableProperty] private string _analysisInfo = "";
     [ObservableProperty] private string _hardwareInfo = "";
+    [ObservableProperty] private string _systemDateText = "";
+    [ObservableProperty] private string _mixedDatesText = "";
     [ObservableProperty] private IReadOnlyList<FixCountRow> _counts = [];
     [ObservableProperty, NotifyPropertyChangedFor(nameof(HasTopCards))] private IReadOnlyList<FixCard> _topCards = [];
     [ObservableProperty, NotifyPropertyChangedFor(nameof(ShowNoHardware))] private IReadOnlyList<FixPartRow> _parts = [];
@@ -165,6 +167,8 @@ internal sealed partial class FixMyPcViewModel : ViewModelBase, IModuleActivityS
     {
         var engine = Engine;
         ClearPlan();
+        // What was ticked belongs to the analysis that is being replaced.
+        foreach (var offer in _offers) offer.IsSelected = false;
         Notice = "";
         _progress = null;
         Sources = [.. FixMyPcAnalyzer.SourcesOf(request).Select(kind => new FixSourceRow(kind, FixMyPcText.Name(kind, Culture)))];
@@ -233,6 +237,7 @@ internal sealed partial class FixMyPcViewModel : ViewModelBase, IModuleActivityS
         if (Current is not { } analysis)
         {
             (_offers, Counts, TopCards, Parts, Groups) = ([], [], [], [], []);
+            (SystemDateText, MixedDatesText) = ("", "");
             Areas = [];
         }
         else
@@ -245,6 +250,10 @@ internal sealed partial class FixMyPcViewModel : ViewModelBase, IModuleActivityS
             OverallBadge = new(Say("Badge." + overall), summary.Tone(report));
             AnalysisInfo = string.Join(" · ", FixMyPcText.Kind(report, culture), analysis.FinishedAt.ToLocalTime().ToString("g", culture), FixMyPcText.Time(TimeSpan.FromSeconds(report.Seconds), culture),
                 FixMyPcText.Name(analysis.Outcome, culture));
+            var systemAt = analysis.FinishedAt.ToLocalTime().ToString("g", culture);
+            MixedDatesText = HasSystem && analysis.Facts.HardwareReadAt is { } later ? Say("Dates.Mixed", systemAt, later.ToLocalTime().ToString("g", culture)) : "";
+            SystemDateText = MixedDatesText.Length > 0 ? MixedDatesText : Say("Dates.System", systemAt);
+            if (MixedDatesText.Length > 0) AnalysisInfo += Environment.NewLine + MixedDatesText;
             FixCountRow Count(string key, int value, string tone, string symbol) => new(Say("Count." + key), Say($"Count.{key}.About"), value, value == 0 ? "" : tone, symbol);
             Counts = [Count("Confirmed", summary.Confirmed, "Danger", "failure"), Count("Attention", summary.Attention, "Warning", "attention"), Count("Improvements", summary.Improvements, "Info", "sliders"),
                 Count("Normal", summary.Normal, "Success", "success"), Count("Unavailable", summary.Unavailable, "", "unavailable")];

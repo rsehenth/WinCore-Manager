@@ -134,7 +134,7 @@ internal sealed class FixMyPcAnalyzer(FixMyPcSources sources, TimeProvider? time
         if (before.Request.HardwareOnly) return fresh;
         var facts = before.Facts with
         {
-            Hardware = fresh.Facts.Hardware, ScanDrives = fresh.Facts.ScanDrives,
+            Hardware = fresh.Facts.Hardware, HardwareReadAt = fresh.Facts.At, ScanDrives = fresh.Facts.ScanDrives,
             Sources = [.. before.Facts.Sources.Where(source => source.Kind != FixSourceKind.Hardware).Concat(fresh.Facts.Sources).OrderBy(source => source.Kind)],
         };
         return Conclude(facts, before.Outcome == FixOutcome.Cancelled ? FixOutcome.Cancelled : Outcome(facts), before.StartedAt);

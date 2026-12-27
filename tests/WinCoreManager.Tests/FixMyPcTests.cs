@@ -329,7 +329,7 @@ public sealed class FixMyPcTests
     {
         // A new field in the report has to be written here too, by someone who thought about what it reveals.
         Assert.Equal("""
-            FixReport: Version App Profile HardwareOnly DetailedHardware Outcome At Seconds Sources Items Components Hardware Steps
+            FixReport: Version App Profile HardwareOnly DetailedHardware Outcome At Seconds Sources Items Components Hardware Steps HardwareAt
             FixReportSource: Kind State Seconds
             FixReportItem: Rule Answer Area Level Severity Confidence Target Component Personal Evidence Actions
             FixReportComponent: Id Category Name Details
@@ -396,6 +396,17 @@ public sealed class FixMyPcTests
         Assert.False(merged.Request.HardwareOnly);
         Assert.Contains(merged.Recommendations, item => item.RuleId == "system.fatal");
         Assert.All(offers, offer => Assert.Contains(offer, merged.Offers.Select(item => (item.ActionId, item.Target))));
+        // The system keeps its own date; the hardware read afterwards carries another one, and the report says both.
+        Assert.Equal(whole.FinishedAt, merged.FinishedAt);
+        Assert.NotNull(merged.Facts.HardwareReadAt);
+        Assert.Equal(merged.Facts.HardwareReadAt, FixReport.From(merged).HardwareAt);
+        Assert.Null(FixReport.From(whole).HardwareAt);
+        var english = CultureInfo.GetCultureInfo("en-US");
+        Assert.Contains("Hardware read again on", FixDocument.Create(FixReport.From(merged), english).ToText());
+        // A history saved before the field existed still opens.
+        var older = System.Text.Json.Nodes.JsonNode.Parse(FixReport.From(whole).ToJson())!.AsObject();
+        Assert.True(older.Remove("HardwareAt"));
+        Assert.Null(older.Deserialize<FixReport>(FixReport.Options)!.HardwareAt);
 
         // Giving up on the new reading keeps the one that was complete.
         bench.Hardware = async (_, _, token) => { await Task.Delay(Timeout.Infinite, token).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing); return FixMyPcScenarios.Session("missing-data") with { Outcome = DiagnosticOutcome.Cancelled }; };

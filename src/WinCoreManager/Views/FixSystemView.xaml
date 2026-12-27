@@ -14,6 +14,7 @@
                 <Button Content="{loc:Loc FixMyPc.Page.GoAnalyze}" Command="{Binding ShowOverviewCommand}" Style="{StaticResource PrimaryButton}" />
             </HeaderedContentControl>
             <TextBlock Text="{loc:Loc FixMyPc.Page.System.Guide}" Style="{StaticResource TabGuide}" Visibility="{Binding ShowNoSystem, Converter={StaticResource Hide}}" />
+            <TextBlock Text="{Binding SystemDateText}" Style="{StaticResource TabGuide}" Visibility="{Binding ShowNoSystem, Converter={StaticResource Hide}}" />
             <ItemsControl ItemsSource="{Binding Areas}" Focusable="False" Margin="0,0,-12,0">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>

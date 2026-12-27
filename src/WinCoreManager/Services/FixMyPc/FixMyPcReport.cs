@@ -12,7 +12,9 @@ namespace WinCoreManager.Services.FixMyPc;
 // someone writes it here, and FixMyPcTests has the list of what is allowed.
 internal sealed record FixReport(int Version, string App, FixProfile Profile, bool HardwareOnly, bool DetailedHardware, FixOutcome Outcome, DateTimeOffset At, double Seconds,
     IReadOnlyList<FixReportSource> Sources, IReadOnlyList<FixReportItem> Items, IReadOnlyList<FixReportComponent> Components, IReadOnlyList<FixReportResult> Hardware,
-    IReadOnlyList<FixReportStep> Steps)
+    IReadOnlyList<FixReportStep> Steps,
+    // Optional so that the history saved before this field still opens.
+    DateTimeOffset? HardwareAt = null)
 {
     internal static readonly JsonSerializerOptions Options = new()
     {
@@ -32,7 +34,7 @@ internal sealed record FixReport(int Version, string App, FixProfile Profile, bo
                 alert.Verdict.Confidence, alert.ComponentId, alert.Component, false, Values([.. alert.Because.SelectMany(part => part.Evidence)]))) ?? [],
             .. analysis.Facts.Hardware?.Results.Select(result => new FixReportResult(result.RuleId, result.Verdict.Name, result.Category, result.State, result.Verdict.Severity,
                 result.Verdict.Confidence, result.ComponentId, result.Component, result.AlertId is not null, Values(result.Evidence))) ?? []],
-        run is null ? [] : StepsOf(run.Results, run.StartedAt));
+        run is null ? [] : StepsOf(run.Results, run.StartedAt), analysis.Facts.HardwareReadAt);
 
     internal static IReadOnlyList<FixReportStep> StepsOf(IEnumerable<FixStepResult> results, DateTimeOffset at, bool undo = false) =>
         [.. results.Select(result => new FixReportStep(at, result.Step.Action.Id, undo, Target(result.Step.Target),

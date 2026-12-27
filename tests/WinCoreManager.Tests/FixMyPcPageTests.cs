@@ -51,6 +51,9 @@ public sealed class FixMyPcPageTests
         Assert.Equal(2, page.Steps.Count);
         await page.AnalyzeCommand.ExecuteAsync(null);
         Assert.Equal(FixStage.List, page.Stage);
+        // Nothing chosen for the old analysis survives into the new one.
+        Assert.All(Offers(page), offer => Assert.False(offer.IsSelected));
+        Assert.False(page.ReviewCommand.CanExecute(null));
     });
 
     [Fact]

@@ -12658,6 +12658,8 @@ Deseja selecionar estes itens nesta revisão?</value></data>
   <data name="FixMyPc.Page.Part.UnreadOne" xml:space="preserve"><value>1 verificação sem conclusão.</value></data>
   <data name="FixMyPc.Page.Part.Unread" xml:space="preserve"><value>{0} verificações sem conclusão.</value></data>
   <data name="FixMyPc.Page.System.Guide" xml:space="preserve"><value>O que a análise encontrou em cada área do Windows. Abrir um módulo não executa nenhuma ação.</value></data>
+  <data name="FixMyPc.Page.Dates.Mixed" xml:space="preserve"><value>Somente o hardware foi lido de novo, em {1}. As informações do Windows continuam sendo de {0}.</value></data>
+  <data name="FixMyPc.Page.Dates.System" xml:space="preserve"><value>Windows lido em {0}.</value></data>
   <data name="FixMyPc.Page.System.Empty" xml:space="preserve"><value>O sistema ainda não foi analisado</value></data>
   <data name="FixMyPc.Page.Area.Nothing" xml:space="preserve"><value>Sem recomendações</value></data>
   <data name="FixMyPc.Page.Area.NotRead" xml:space="preserve"><value>Não verificado</value></data>
@@ -12766,6 +12768,7 @@ Deseja selecionar estes itens nesta revisão?</value></data>
   <data name="FixMyPc.Page.History.Failed" xml:space="preserve"><value>Não foi possível atualizar o histórico. Os resultados na tela não mudam.</value></data>
   <data name="FixMyPc.Page.Report.Version" xml:space="preserve"><value>Versão do WinCore Manager</value></data>
   <data name="FixMyPc.Page.Report.Date" xml:space="preserve"><value>Data</value></data>
+  <data name="FixMyPc.Page.Report.HardwareDate" xml:space="preserve"><value>Hardware lido de novo em</value></data>
   <data name="FixMyPc.Page.Report.Profile" xml:space="preserve"><value>Tipo de análise</value></data>
   <data name="FixMyPc.Page.Report.Outcome" xml:space="preserve"><value>Situação</value></data>
   <data name="FixMyPc.Page.Report.Duration" xml:space="preserve"><value>Duração</value></data>

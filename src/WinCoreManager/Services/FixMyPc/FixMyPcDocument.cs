@@ -63,12 +63,14 @@ internal sealed record FixDocument(string Title, string Overall, string Tone, IR
         ];
 
         return new("FixMyPC · WinCore Manager", FixMyPcText.Page("Overall." + overall, culture), summary.Tone(report),
-            [new(Say("Version"), report.App), new(Say("Date"), report.At.ToLocalTime().ToString("g", culture)), new(Say("Profile"), FixMyPcText.Kind(report, culture)),
+            [new(Say("Version"), report.App), new(Say("Date"), report.At.ToLocalTime().ToString("g", culture)),
+             .. report.HardwareAt is { } later ? new[] { new FixFact(Say("HardwareDate"), later.ToLocalTime().ToString("g", culture)) } : [], new(Say("Profile"), FixMyPcText.Kind(report, culture)),
              new(Say("Outcome"), FixMyPcText.Name(report.Outcome, culture)), new(Say("Duration"), FixMyPcText.Time(TimeSpan.FromSeconds(report.Seconds), culture))],
             [new(FixMyPcText.Page("Count.Confirmed", culture), summary.Confirmed.ToString(culture)), new(FixMyPcText.Page("Count.Attention", culture), summary.Attention.ToString(culture)),
              new(FixMyPcText.Page("Count.Improvements", culture), summary.Improvements.ToString(culture)), new(FixMyPcText.Page("Count.Normal", culture), summary.Normal.ToString(culture)),
              new(FixMyPcText.Page("Count.Unavailable", culture), summary.Unavailable.ToString(culture))],
-            [new(Say("Components"), Say("NoHardware"), [.. report.Components.Select(part => new FixEntry($"{DiagnosisText.Name(part.Category, culture)}: {names[part.Id]}", null, "", [], Facts(part.Details)))]),
+            // With no component to list, the hardware section below already says it was not read.
+            [.. report.Components.Count == 0 ? [] : new[] { new FixSection(Say("Components"), Say("NoHardware"), [.. report.Components.Select(part => new FixEntry($"{DiagnosisText.Name(part.Category, culture)}: {names[part.Id]}", null, "", [], Facts(part.Details)))]) },
              new(Say("Hardware"), Say("NoHardware"), [.. hardware]),
              .. report.HardwareOnly ? [] : new[] { new FixSection(Say("System"), Say("NoSystem"), [.. system]) },
              new(Say("Recommendations"), Say("NoRecommendations"), [.. advice]), new(Say("Steps"), Say("NoSteps"), [.. steps]),

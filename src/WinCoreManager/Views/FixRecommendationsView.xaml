@@ -21,6 +21,7 @@
                         <Button Content="{loc:Loc FixMyPc.Page.GoAnalyze}" Command="{Binding ShowOverviewCommand}" Style="{StaticResource PrimaryButton}" />
                     </HeaderedContentControl>
                     <TextBlock Text="{loc:Loc FixMyPc.Page.Recommendations.Guide}" Style="{StaticResource TabGuide}" Visibility="{Binding ShowNoRecommendations, Converter={StaticResource Hide}}" />
+                    <TextBlock Text="{Binding MixedDatesText}" Style="{StaticResource TabGuide}" Visibility="{Binding MixedDatesText, Converter={StaticResource HasText}}" />
                     <ItemsControl ItemsSource="{Binding Groups}" Focusable="False">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
