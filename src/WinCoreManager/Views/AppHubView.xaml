@@ -354,6 +354,8 @@
                                                                Visibility="{Binding ManualOnly, Converter={StaticResource Show}}" />
                                                     <TextBlock Text="{Binding Description}" Style="{StaticResource CaptionText}" TextWrapping="Wrap"
                                                                Visibility="{Binding ManualOnly, Converter={StaticResource Show}}" />
+                                                    <TextBlock Text="{Binding UnsignedWarning}" Style="{StaticResource CaptionText}" TextWrapping="Wrap"
+                                                               Visibility="{Binding UnsignedWarning, Converter={StaticResource HasText}}" />
                                                     <TextBlock Text="{Binding IdentityText}" Style="{StaticResource CaptionText}"
                                                                TextTrimming="CharacterEllipsis" ToolTip="{Binding IdentityText}"
                                                                Visibility="{Binding IdentityText, Converter={StaticResource HasText}}" />
