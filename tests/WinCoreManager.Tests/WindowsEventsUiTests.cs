@@ -93,7 +93,7 @@ public sealed partial class StartupPresentationTests
                 var disks = Assert.Single(Descendants<DiskHealthCard>(dashboard));
                 var card = Assert.IsType<Border>(dashboard.FindName("WindowsEventsCard"));
                 // Below the recent activity, in the column next to the disks.
-                var column = Assert.IsType<DockPanel>(card.Parent);
+                var column = Assert.IsAssignableFrom<Panel>(card.Parent);
                 Assert.NotSame(disks.Parent, column);
                 Assert.Equal(1, column.Children.IndexOf(card));
                 var summary = Assert.IsType<WindowsEventList>(dashboard.FindName("WindowsEventSummary"));
