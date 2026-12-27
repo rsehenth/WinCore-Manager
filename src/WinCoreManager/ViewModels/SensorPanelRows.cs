@@ -51,6 +51,8 @@ public sealed partial class SensorGroupRow : ObservableObject
     }
 
     public string Id { get; }
+    // What a screen reader says for this card.
+    public override string ToString() => Localization.PresentationText.Translate(Name, Localization.LocalizationService.Current.Culture);
     /// <summary>Chave da arte 3D do componente, resolvida por tema.</summary>
     public string Art => "SensorArt." + (Id.StartsWith("cpu/", StringComparison.Ordinal) ? "cpu"
         : Id.StartsWith("board/", StringComparison.Ordinal) ? "board"

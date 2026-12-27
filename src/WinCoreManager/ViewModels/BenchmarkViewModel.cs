@@ -16,14 +16,24 @@ using WinCoreManager.Services.Notifications;
 namespace WinCoreManager.ViewModels;
 
 public sealed record BenchmarkComponentRow(string Id, string Name, string Score, double Fraction, string Delta, string Tone, string Detail,
-    string Relative = "", bool Measured = false, string ReferenceTip = "", string ReferenceName = "", string Hardware = "");
-public sealed record BenchmarkValueRow(string Name, string Value, string Note = "", double Fraction = 0);
+    string Relative = "", bool Measured = false, string ReferenceTip = "", string ReferenceName = "", string Hardware = "")
+{
+    // What a screen reader says for this card.
+    public override string ToString() => $"{Name}: {Score}";
+}
+public sealed record BenchmarkValueRow(string Name, string Value, string Note = "", double Fraction = 0)
+{
+    public override string ToString() => $"{Name}: {Value}";
+}
 public sealed record BenchmarkDiskRow(string Test, string Description, string Read, string Write, string Iops, string Latency,
     double ReadFraction = 0, double WriteFraction = 0);
 public sealed record BenchmarkHistoryRow(string Id, string Date, string Kind, string Outcome, string Tone, string Summary, string Score,
     string Delta);
 public sealed record BenchmarkOption<T>(T Value, string Name) { public override string ToString() => Name; }
-public sealed record BenchmarkCoverageRow(string Name, string Status, bool Covered);
+public sealed record BenchmarkCoverageRow(string Name, string Status, bool Covered)
+{
+    public override string ToString() => $"{Name}: {Status}";
+}
 internal sealed record BenchmarkHardwareSnapshot(HardwareFingerprint Fingerprint, IReadOnlyList<PhysicalCore> Topology,
     string? MainGpu, BenchmarkMemoryProfile? Memory);
 

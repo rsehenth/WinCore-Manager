@@ -63,6 +63,8 @@ public sealed class WindowsEventItem : ObservableObject
     public string ImpactText => Loc[$"WindowsEvents.Impact.{Impact}"];
 
     public string Title => GetTitle(Loc.Culture);
+    // What a screen reader says for this card.
+    public override string ToString() => Title;
 
     internal string GetTitle(CultureInfo culture)
     {

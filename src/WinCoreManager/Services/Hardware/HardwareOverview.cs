@@ -3,10 +3,17 @@ using WinCoreManager.Localization;
 namespace WinCoreManager.Services.Hardware;
 
 /// <summary>One line of the overview. Text is in the source culture and translated at presentation, like every other inventory string.</summary>
-public sealed record HardwareOverviewItem(string Primary, string? Secondary = null, bool Available = true);
+public sealed record HardwareOverviewItem(string Primary, string? Secondary = null, bool Available = true)
+{
+    // What a screen reader says for this card.
+    public override string ToString() => PresentationText.Translate(Secondary is null ? Primary : $"{Primary}, {Secondary}", LocalizationService.Current.Culture);
+}
 
 /// <summary>Title is the source-culture section title, so the existing icon and translation paths apply.</summary>
-public sealed record HardwareOverviewCategory(string Title, IReadOnlyList<HardwareOverviewItem> Items);
+public sealed record HardwareOverviewCategory(string Title, IReadOnlyList<HardwareOverviewItem> Items)
+{
+    public override string ToString() => PresentationText.Translate(Title, LocalizationService.Current.Culture);
+}
 
 /// <summary>
 /// Compact projection of the inventory sections already read for the detailed views. It performs no query of its

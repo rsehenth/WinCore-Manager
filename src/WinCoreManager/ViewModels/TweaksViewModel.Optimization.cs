@@ -14,6 +14,8 @@ public sealed class OptimizationRow
     internal OptimizationReading Reading { get; }
 
     public string Name => Reading.Definition.Title;
+    // What a screen reader says for this card.
+    public override string ToString() => Localization.PresentationText.Translate(Name, Localization.LocalizationService.Current.Culture);
     public string Description => Reading.Definition.Description;
     public string Consequences => Reading.Definition.Consequences;
     public string State => LocalizationService.Source(ResourcePrefix + Reading.Observation.State);
