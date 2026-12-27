@@ -139,6 +139,20 @@ internal static partial class Program
             page.SelectedTab = (int)FixTab.Recommendations;
             await Take("recomendacoes"); await Take("recomendacoes-meio", .5); await Take("recomendacoes-fim", 1);
         }
+        if (cases.Contains("mixed"))
+        {
+            FixBench.Facts = Showcase();
+            FixBench.Hardware = (_, _, _) => Task.FromResult(FixBench.Facts!.Hardware!);
+            page.IsComplete = true;
+            await page.AnalyzeCommand.ExecuteAsync(null);
+            await page.AnalyzeHardwareCommand.ExecuteAsync(null);
+            page.SelectedTab = (int)FixTab.Overview;
+            await Take("so-hardware-visao-geral");
+            page.SelectedTab = (int)FixTab.System;
+            await Take("so-hardware-sistema");
+            page.SelectedTab = (int)FixTab.Recommendations;
+            await Take("so-hardware-recomendacoes");
+        }
         if (cases.Contains("run"))
         {
             FixBench.Facts = null;
