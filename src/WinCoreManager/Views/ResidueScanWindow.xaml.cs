@@ -29,11 +29,21 @@ public partial class ResidueScanWindow : Window
             LocalizationService.Current["Uninstaller.Ownership.ConfirmTitle"],
             LocalizationService.Current.Format("Uninstaller.Ownership.ConfirmBody", row.Location, row.ConsentExplanation), symbol: "attention");
         _viewModel.ConfirmFolderEligibleConsent = (folder, eligibleCount, blockedCount, hasInconclusive) =>
-            LocalizedDialog.Confirm(this,
-                LocalizationService.Current["Uninstaller.Review.ConfirmFolderEligibleTitle"],
-                LocalizationService.Current.Format(
-                    hasInconclusive ? "Uninstaller.Review.ConfirmFolderEligibleBodyInconclusive" : "Uninstaller.Review.ConfirmFolderEligibleBody",
-                    folder, eligibleCount, blockedCount), symbol: "folder+inspect");
+        {
+            var loc = LocalizationService.Current;
+            var body = loc.Format(
+                hasInconclusive ? "Uninstaller.Review.ConfirmFolderEligibleBodyInconclusive" : "Uninstaller.Review.ConfirmFolderEligibleBody",
+                folder, eligibleCount, blockedCount);
+            if (_viewModel.FindFolderRow(folder) is { } folderRow)
+            {
+                if (folderRow.HasIncompleteContent)
+                    body += "\n\n" + loc["Uninstaller.Review.FolderIncompleteConfirmNote"];
+                if (folderRow.BlockingItems.Count > 0)
+                    body += "\n\n" + loc["Uninstaller.Review.FolderBlockerSummaryConfirm"] + "\n" +
+                        string.Join("\n", folderRow.BlockingItems);
+            }
+            return LocalizedDialog.Confirm(this, loc["Uninstaller.Review.ConfirmFolderEligibleTitle"], body, symbol: "folder+inspect");
+        };
         Closed += (_, _) =>
         {
             _viewModel.ConfirmAdditionalConsent = null;
@@ -204,6 +214,15 @@ public partial class ResidueScanWindow : Window
         }
     }
 
+    private void OnFileRowDoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        if (FileResults.SelectedItem is ResidueItemRow { CanShowChildren: true } folder &&
+            _viewModel.ShowFolderContentsCommand.CanExecute(folder))
+        {
+            _viewModel.ShowFolderContentsCommand.Execute(folder);
+        }
+    }
+
     private void UpdateResultDetails()
     {
         if (ResultDetails is null || ResultTabs is null) return;
@@ -256,6 +275,12 @@ public partial class ResidueScanWindow : Window
             ResultTabs.SelectedIndex = 1;
         _viewModel.ShowRegistryTab(ResultTabs.SelectedIndex == 1);
         _viewModel.AttachFilter(System.Windows.Data.CollectionViewSource.GetDefaultView(_viewModel.Rows));
+        if (_viewModel.IsPostUninstallReview)
+        {
+            var grid = ResultTabs.SelectedIndex == 1 ? RegistryResults : FileResults;
+            if (grid.SelectedItem is null && grid.Items.Count > 0)
+                grid.SelectedIndex = 0;
+        }
         await _viewModel.LoadRecoveryAsync();
         if (IsLoaded && !_viewModel.IsPostUninstallReview && !_recoveryOnly)
             _viewModel.ScanCommand.Execute(null);

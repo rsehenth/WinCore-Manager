@@ -738,6 +738,192 @@ public partial class ResidueScanViewModelTests : IDisposable
         Assert.Equal(1, sounds.Completions);
     }
 
+    [Fact]
+    public async Task MixedAppDataFolderShowsPartialReviewBlockersFilterNavigationAndScopedQuarantineRestore()
+    {
+        var driveRoot = Path.GetPathRoot(_env.Root)!;
+        var absentInstall = Path.Combine(driveRoot, "StudioFixtureInstall_" + Guid.NewGuid().ToString("N"));
+        var roaming = Directory.CreateDirectory(Path.Combine(_env.Roaming, "StudioFixture")).FullName;
+        var cache = Directory.CreateDirectory(Path.Combine(roaming, "Cache")).FullName;
+        var logs = Directory.CreateDirectory(Path.Combine(roaming, "Logs")).FullName;
+        var sub = Directory.CreateDirectory(Path.Combine(cache, "Buckets")).FullName;
+        var externalTarget = Directory.CreateDirectory(Path.Combine(_env.Root, "ExternalJunctionTarget")).FullName;
+        File.WriteAllText(Path.Combine(externalTarget, "external.dat"), "never-touch");
+
+        var expectedHashes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        void WriteTracked(string path, string content)
+        {
+            var bytes = System.Text.Encoding.UTF8.GetBytes(content);
+            File.WriteAllBytes(path, bytes);
+            expectedHashes[path] = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes));
+        }
+
+        // 3 eligible subfolders (Cache, Logs, Cache\Buckets) + 69 eligible files = 72 eligible descendants.
+        for (var i = 0; i < 40; i++) WriteTracked(Path.Combine(sub, $"entry_{i:D2}.bin"), $"bucket-{i}");
+        for (var i = 0; i < 20; i++) WriteTracked(Path.Combine(logs, $"trace_{i:D2}.log"), $"log-{i}");
+        for (var i = 0; i < 8; i++) WriteTracked(Path.Combine(cache, $"index_{i:D2}.db"), $"db-{i}");
+        var mutatedFile = Path.Combine(roaming, "preferences.json");
+        WriteTracked(mutatedFile, "{\"v\":1}");
+
+        // 6 blocking leaves (matching the 79 total / 72 eligible / 7 protected-or-blocked breakdown):
+        // 3 personal files, 1 backup file, 1 directory junction, 1 locked in-use DLL.
+        var personalPng = Path.Combine(roaming, "avatar.png");
+        var personalJpg = Path.Combine(roaming, "banner.jpg");
+        var personalTxt = Path.Combine(roaming, "notes.txt");
+        var backupFile = Path.Combine(roaming, "config.bak");
+        var inUseFile = Path.Combine(roaming, "active-plugin.dll");
+        var junctionPath = Path.Combine(roaming, "LinkedMedia");
+        File.WriteAllText(personalPng, "png");
+        File.WriteAllText(personalJpg, "jpg");
+        File.WriteAllText(personalTxt, "notes");
+        File.WriteAllText(backupFile, "bak");
+        File.WriteAllText(inUseFile, "busy");
+        using (var mklink = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(
+            Path.Combine(Environment.SystemDirectory, "cmd.exe"),
+            $"/d /c mklink /J \"{junctionPath}\" \"{externalTarget}\"")
+            { UseShellExecute = false, CreateNoWindow = true })!)
+        {
+            Assert.True(mklink.WaitForExit(5000));
+            Assert.Equal(0, mklink.ExitCode);
+        }
+        try
+        {
+
+        var app = new InstalledProgram
+        {
+            Name = "StudioFixture 2.4.1",
+            Publisher = "Fixture Labs",
+            DisplayVersion = "2.4.1",
+            InstallLocation = absentInstall,
+            RegistryPath = @"HKEY_CURRENT_USER\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\StudioFixture",
+            RegistryKeyName = "StudioFixture",
+            Is64Bit = true,
+        };
+        var scanner = new PostUninstallResidues(_env.Rules, _reader, _quarantine, _ => false);
+        var captured = Assert.Single(await scanner.CaptureAsync([app], default));
+        // Simulate a valid pre-uninstall snapshot that had one auxiliary limitation (Tasks).
+        var target = captured with
+        {
+            IdentitySnapshot = captured.IdentitySnapshot! with
+            {
+                Limitations = [new(ResidueIdentitySource.Tasks, ResidueIdentityIssue.Unavailable)],
+            },
+        };
+
+        using var lockStream = new FileStream(inUseFile, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+        var review = await scanner.ScanAsync(target, new FakeProgramInventory(), default);
+
+        // Installation source (absent top-level drive path) is Completed; Snapshot with partial limitation is Partial, NOT Unavailable.
+        Assert.All(review.Investigation!.Coverage.Where(c => c.Source == "Uninstaller.Investigation.Installation"),
+            c => Assert.Equal(ResidueSourceState.Completed, c.State));
+        Assert.Contains(review.Investigation.Coverage,
+            c => c.Source == "Uninstaller.Investigation.Snapshot" && c.State == ResidueSourceState.Partial);
+        Assert.DoesNotContain(WinCoreManager.Localization.LocalizationService.Current.Format(
+            "Uninstaller.Investigation.Source.Unavailable",
+            WinCoreManager.Localization.LocalizationService.Current["Uninstaller.Investigation.Snapshot"]), review.Status);
+
+        var userJournal = new SelectiveResidueJournal(Path.Combine(_env.Root, "StudioFixtureUser"), null);
+        var selective = new SelectiveResidueExecution(userJournal, _env.Rules, new ResidueRegistryMutation(_env.Rules),
+            _history, (_, _) => true);
+
+        var vm = new ResidueScanViewModel(app, [], new FakeResidueAnalysisService(), _planner, _executor, _quarantine,
+            new ImmediateSynchronizationContext(), _env.Rules)
+        {
+            SelectiveExecution = selective,
+            ConfirmFolderEligibleConsent = (_, eligible, blocked, hasInconclusive) =>
+            {
+                Assert.Equal(72, eligible);
+                Assert.True(blocked >= 5);
+                Assert.True(hasInconclusive);
+                return true;
+            },
+            ConfirmHandler = _ => Task.FromResult(true),
+        };
+        var opStore = new WinGetInterruptionStore(Path.Combine(_env.Root, "studio-ops"));
+        bool Reserve(PackageChangeKind kind, string name, out PackageChangeReservation? reservation)
+        {
+            reservation = new PackageChangeReservation(opStore.BeginExternal(kind, name), () => { });
+            return true;
+        }
+        vm.InitializePostUninstallReview(review, token => scanner.ScanAsync(target, new FakeProgramInventory(), token), Reserve);
+
+        var rootRow = vm.Rows.Single(r => r.Location.Equals(roaming, StringComparison.OrdinalIgnoreCase));
+        var cacheRow = vm.Rows.Single(r => r.Location.Equals(cache, StringComparison.OrdinalIgnoreCase));
+        var subRow = vm.Rows.Single(r => r.Location.Equals(sub, StringComparison.OrdinalIgnoreCase));
+        var mutatedRow = vm.Rows.Single(r => r.Location.Equals(mutatedFile, StringComparison.OrdinalIgnoreCase));
+
+        // Mixed folder presents as Partial review (not scary red Protected) with full blocker transparency.
+        Assert.False(rootRow.CanSelect);
+        Assert.True(rootRow.IsPartialMixedFolder);
+        Assert.True(rootRow.CanSelectFolderEligible);
+        Assert.Equal("attention", rootRow.StateSymbol);
+        Assert.Equal(WinCoreManager.Localization.LocalizationService.Source("Uninstaller.Ownership.Class.MixedFolder"), rootRow.ProtectionStateLabel);
+        Assert.Contains("72", rootRow.FolderSummaryText);
+        Assert.NotNull(rootRow.FolderBlockersText);
+        Assert.Contains("avatar.png", rootRow.FolderBlockersText);
+        Assert.Contains("LinkedMedia", rootRow.FolderBlockersText);
+        Assert.Contains("Tasks", vm.FileCoverage);
+        Assert.Contains("72", vm.ReviewOverviewText);
+
+        // Folder navigation: drill down into Cache -> Buckets, then navigate up one folder.
+        vm.ShowFolderContentsCommand.Execute(rootRow);
+        Assert.True(vm.HasDirectoryFilter);
+        Assert.False(vm.CanNavigateParentFolder);
+        vm.ShowFolderContentsCommand.Execute(cacheRow);
+        Assert.True(vm.CanNavigateParentFolder);
+        vm.ShowFolderContentsCommand.Execute(subRow);
+        Assert.True(vm.CanNavigateParentFolder);
+        vm.NavigateParentFolderCommand.Execute(null);
+        Assert.Contains(cache, vm.DirectoryFilterText, StringComparison.OrdinalIgnoreCase);
+        vm.ClearFolderFilterCommand.Execute(null);
+
+        // Scoped eligible selection updates folder selected count; switching to "Protected and blocked" keeps selection.
+        vm.SelectFolderEligibleCommand.Execute(rootRow);
+        Assert.Equal(72, rootRow.ContainedSelectedCount);
+        Assert.Contains("72", rootRow.ItemTitle);
+        Assert.True(mutatedRow.IsSelected);
+        vm.ReviewStatusFilterIndex = 2; // Protected and blocked
+        Assert.True(vm.FilterRow(vm.Rows.Single(r => r.Location.Equals(personalPng, StringComparison.OrdinalIgnoreCase))));
+        Assert.False(vm.FilterRow(cacheRow));
+        Assert.True(mutatedRow.IsSelected);
+        vm.ReviewStatusFilterIndex = 0;
+
+        // Mutate one selected file between review and execution -> partial operation blocks mutated file, quarantines rest.
+        File.WriteAllText(mutatedFile, "{\"v\":2,\"mutated\":true}");
+        await vm.CleanupSelectedCommand.ExecuteAsync(null);
+
+        // Unchanged eligible subfolders were quarantined; mutated file, personal/backup/in-use/junction target stayed intact.
+        Assert.False(Directory.Exists(cache));
+        Assert.False(Directory.Exists(logs));
+        Assert.True(File.Exists(mutatedFile));
+        Assert.Equal("{\"v\":2,\"mutated\":true}", File.ReadAllText(mutatedFile));
+        Assert.True(File.Exists(personalPng));
+        Assert.True(File.Exists(personalTxt));
+        Assert.True(File.Exists(backupFile));
+        Assert.True(File.Exists(inUseFile));
+        Assert.True(Directory.Exists(junctionPath));
+        Assert.Equal("never-touch", File.ReadAllText(Path.Combine(externalTarget, "external.dat")));
+
+        // Restore all quarantined receipts and verify SHA-256 integrity.
+        var receipts = selective.GetReceipts().Where(r => r.State == SelectiveResidueState.Removed).ToArray();
+        Assert.Equal(2, receipts.Length); // Cache tree + Logs tree
+        foreach (var receipt in receipts)
+        {
+            var restored = selective.Restore(receipt.Id, default);
+            Assert.Equal(QuarantineRestoreStatus.Restored, restored.Status);
+        }
+        foreach (var (path, hash) in expectedHashes.Where(pair => !pair.Key.Equals(mutatedFile, StringComparison.OrdinalIgnoreCase)))
+        {
+            Assert.True(File.Exists(path), $"Restored file missing: {path}");
+            Assert.Equal(hash, Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(path))));
+        }
+        }
+        finally
+        {
+            if (Directory.Exists(junctionPath)) Directory.Delete(junctionPath);
+        }
+    }
+
     private static async Task WaitUntilAsync(Func<bool> condition)
     {
         for (var i = 0; i < 200 && !condition(); i++)

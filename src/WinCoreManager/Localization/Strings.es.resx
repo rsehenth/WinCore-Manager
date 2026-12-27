@@ -19603,4 +19603,28 @@ Se seleccionarán {1} elemento(s) elegible(s) con asociación no concluyente o d
   <data name="FixMyPc.Page.Report.Unread" xml:space="preserve"><value>No se pudo leer: {0}.</value></data>
   <data name="FixMyPc.Page.Report.Limits" xml:space="preserve"><value>El diagnóstico usa solo lo que informan Windows y los componentes. No sustituye una evaluación técnica del equipo.</value></data>
   <data name="FixMyPc.Page.Report.Privacy" xml:space="preserve"><value>Informe creado en este equipo por WinCore Manager. No contiene números de serie, claves, direcciones de red, nombres de usuario ni rutas personales.</value></data>
+  <data name="Uninstaller.Review.SourceState.Partial" xml:space="preserve"><value>Parcial</value></data>
+  <data name="Uninstaller.Investigation.Source.Partial" xml:space="preserve"><value>{0} — captura parcial; algunas fuentes auxiliares no se pudieron leer.</value></data>
+  <data name="Uninstaller.Investigation.SnapshotLimitations" xml:space="preserve"><value>Limitaciones en la captura previa a la desinstalación: {0}.</value></data>
+  <data name="Uninstaller.Ownership.Class.MixedFolder" xml:space="preserve"><value>Revisión parcial</value></data>
+  <data name="Uninstaller.Review.ContainedItemsSelected" xml:space="preserve"><value>{0} · {1} elementos ({2} sel.)</value></data>
+  <data name="Uninstaller.Review.SelectFolderEligibleCount" xml:space="preserve"><value>Seleccionar elegibles de esta carpeta ({0})</value></data>
+  <data name="Uninstaller.Review.ParentFolder" xml:space="preserve"><value>Carpeta superior</value></data>
+  <data name="Uninstaller.Review.FilterAll" xml:space="preserve"><value>Todos los elementos</value></data>
+  <data name="Uninstaller.Review.FilterEligible" xml:space="preserve"><value>Solo elegibles</value></data>
+  <data name="Uninstaller.Review.FilterBlocked" xml:space="preserve"><value>Protegidos y bloqueados</value></data>
+  <data name="Uninstaller.Review.FilterAria" xml:space="preserve"><value>Filtrar elementos por estado</value></data>
+  <data name="Uninstaller.Review.Overview" xml:space="preserve"><value>Elegibles para revisión: {0} ({1} confirmados · {2} requieren confirmación) · Protegidos: {3} · No disponibles/parciales: {4} · Destino: cuarentena con restauración.</value></data>
+  <data name="Uninstaller.Review.OverviewPartialSuffix" xml:space="preserve"><value>Análisis parcial — abra Cobertura para ver las fuentes incompletas.</value></data>
+  <data name="Uninstaller.Review.FolderSummaryBreakdown" xml:space="preserve"><value>En esta carpeta: {0} elegible(s) ({1} confirmados · {2} requieren confirmación) · {3} protegido(s) · {4} no disponible(s) o sin examinar.</value></data>
+  <data name="Uninstaller.Review.FolderSelectionPreview" xml:space="preserve"><value>"Seleccionar elegibles de esta carpeta" marcará {0} elemento(s) para cuarentena con restauración y mantendrá {1} protegido(s)/no disponible(s) intactos. Todo se revalida antes de cualquier cambio.</value></data>
+  <data name="Uninstaller.Review.FolderSelectionPreviewIncomplete" xml:space="preserve"><value>No se examinaron todos los elementos de esta carpeta (límite de profundidad o cobertura). Use "Profundizar investigación" o seleccione solo los {0} elemento(s) ya validados.</value></data>
+  <data name="Uninstaller.Review.FolderBlockersHeader" xml:space="preserve"><value>Elementos que impiden seleccionar la carpeta completa:</value></data>
+  <data name="Uninstaller.Review.FolderBlockersMore" xml:space="preserve"><value>… y {0} elemento(s) más. Abra "Ver contenido investigado" y filtre por "Protegidos y bloqueados" para ver todos.</value></data>
+  <data name="Uninstaller.Review.DestinationUser" xml:space="preserve"><value>Destino al eliminar: cuarentena en el perfil con restauración verificada.</value></data>
+  <data name="Uninstaller.Review.DestinationMachine" xml:space="preserve"><value>Destino al eliminar: cuarentena protegida del equipo (sesión de administrador) con restauración verificada.</value></data>
+  <data name="Uninstaller.Review.DestinationRegistry" xml:space="preserve"><value>Destino al eliminar: copia de seguridad verificada del Registro con restauración (requiere KTM para escritura).</value></data>
+  <data name="Uninstaller.Review.DestinationBlocked" xml:space="preserve"><value>Este elemento no se eliminará; permanecerá intacto en su ubicación original.</value></data>
+  <data name="Uninstaller.Review.FolderBlockerSummaryConfirm" xml:space="preserve"><value>Elementos mantenidos fuera de la selección:</value></data>
+  <data name="Uninstaller.Review.FolderIncompleteConfirmNote" xml:space="preserve"><value>Nota: parte de esta carpeta no se examinó por completo y permanecerá intacta.</value></data>
 </root>

@@ -348,6 +348,11 @@ internal static partial class Program
             await CaptureRc27Ownership(window, outDir, tag, scale);
             return;
         }
+        if (Args.ContainsKey("residue-audit"))
+        {
+            await CaptureResidueAudit(window, outDir, tag, scale, Args.ContainsKey("full-flow"), Args.ContainsKey("perf"));
+            return;
+        }
 
         if (Args.ContainsKey("post-rc26-etapa14"))
         {

@@ -70,22 +70,12 @@
 
     <ScrollViewer x:Name="ResidueViewport" VerticalScrollBarVisibility="Auto"
                   HorizontalScrollBarVisibility="Disabled" Focusable="False" PanningMode="VerticalOnly">
-    <Border Padding="24,20,24,16" Height="{Binding ActualHeight, ElementName=ResidueViewport}">
-        <Border.Style>
-            <Style TargetType="Border">
-                <Setter Property="MinHeight" Value="760" />
-                <Style.Triggers>
-                    <DataTrigger Binding="{Binding ShowProtectedResiduesPanel}" Value="True">
-                        <Setter Property="MinHeight" Value="760" />
-                    </DataTrigger>
-                </Style.Triggers>
-            </Style>
-        </Border.Style>
+    <Border Padding="24,20,24,16" MinHeight="{Binding ActualHeight, ElementName=ResidueViewport}">
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
-            <RowDefinition Height="2*" MinHeight="160" />
+            <RowDefinition Height="*" MinHeight="220" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
@@ -107,6 +97,9 @@
             </DockPanel>
             <TextBlock Text="{loc:Localized SelectionSummary}" Margin="0,8,0,0" TextWrapping="Wrap"
                        Foreground="{DynamicResource TextSecondaryBrush}"
+                       Visibility="{Binding IsPostUninstallReview, Converter={StaticResource BoolToVis}}" />
+            <TextBlock Text="{loc:Localized ReviewOverviewText}" Margin="0,4,0,0" TextWrapping="Wrap"
+                       FontSize="12.5" Foreground="{DynamicResource TextMutedBrush}"
                        Visibility="{Binding IsPostUninstallReview, Converter={StaticResource BoolToVis}}" />
         </StackPanel>
 
@@ -132,6 +125,16 @@
             <Button Content="{loc:Loc Uninstaller.Review.ClearSelection}" Command="{Binding ClearSelectionCommand}"
                     Margin="0,0,8,0" VerticalAlignment="Center"
                     Visibility="{Binding IsPostUninstallReview, Converter={StaticResource BoolToVis}}" />
+
+            <ComboBox
+                      MinWidth="170"
+                      Margin="0,0,8,0"
+                      VerticalAlignment="Center"
+                      Visibility="{Binding IsPostUninstallReview, Converter={StaticResource BoolToVis}}"
+                      AutomationProperties.Name="{loc:Loc Uninstaller.Review.FilterAria}"
+                      ItemsSource="{Binding ReviewStatusFilterOptions}"
+                      ItemTemplate="{StaticResource LocalizedStringTemplate}"
+                      SelectedIndex="{Binding ReviewStatusFilterIndex, Mode=TwoWay}" />
 
             <Button
                     Padding="12,0"
@@ -160,9 +163,11 @@
             </Button>
             <TextBlock Text="{loc:Localized PolicySelectionText}" TextWrapping="Wrap" VerticalAlignment="Center"
                        Margin="8,0,0,0" Foreground="{DynamicResource TextSecondaryBrush}" />
+            <Button Content="{loc:Loc Uninstaller.Review.ParentFolder}" Command="{Binding NavigateParentFolderCommand}"
+                    Margin="8,0,0,0" Visibility="{Binding CanNavigateParentFolder, Converter={StaticResource BoolToVis}}" />
             <Button Content="{loc:Loc Uninstaller.Review.ShowAllFolders}" Command="{Binding ClearFolderFilterCommand}"
                     Margin="8,0,0,0" Visibility="{Binding HasDirectoryFilter, Converter={StaticResource BoolToVis}}" />
-            <Button Content="{loc:Loc Uninstaller.Review.SelectFolderEligible}" Command="{Binding SelectFilteredFolderEligibleCommand}"
+            <Button Content="{loc:Localized FilteredFolderSelectLabel}" Command="{Binding SelectFilteredFolderEligibleCommand}"
                     Margin="8,0,0,0" Visibility="{Binding CanSelectFilteredFolderEligible, Converter={StaticResource BoolToVis}}" />
             <TextBlock Text="{loc:Localized DirectoryFilterText}" Margin="8,0,0,0" TextWrapping="Wrap"
                        VerticalAlignment="Center" Visibility="{Binding HasDirectoryFilter, Converter={StaticResource BoolToVis}}" />
@@ -173,16 +178,26 @@
             <Expander x:Name="ResultDetails" DockPanel.Dock="Bottom" Margin="0,6,0,0"
                       Header="{loc:Loc ResidueAdvanced.Details}" Visibility="Collapsed">
                 <StackPanel>
-                <ScrollViewer VerticalScrollBarVisibility="Auto" MaxHeight="88" Padding="8,4">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" MaxHeight="140" Padding="8,6">
                     <StackPanel>
                         <TextBlock Text="{Binding Location}" Style="{StaticResource MonoText}" TextWrapping="Wrap" />
-                        <TextBlock Text="{Binding DetailedValue}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
-                        <TextBlock Text="{loc:Localized PhysicalRegistryLocation}" Style="{StaticResource MonoText}" TextWrapping="Wrap" />
-                        <TextBlock Text="{loc:Localized ConfidenceLabel, FormatKey=Uninstaller.Ownership.Confidence}" TextWrapping="Wrap" />
-                        <TextBlock Text="{loc:Localized Justification}" TextWrapping="Wrap" />
+                        <TextBlock Text="{Binding DetailedValue}" Style="{StaticResource CaptionText}" TextWrapping="Wrap"
+                                   Visibility="{Binding DetailedValue, Converter={StaticResource NullToCollapsed}}" />
+                        <TextBlock Text="{loc:Localized PhysicalRegistryLocation}" Style="{StaticResource MonoText}" TextWrapping="Wrap"
+                                   Visibility="{Binding PhysicalRegistryLocation, Converter={StaticResource NullToCollapsed}}" />
+                        <TextBlock Text="{loc:Localized ConfidenceLabel, FormatKey=Uninstaller.Ownership.Confidence}" Margin="0,4,0,0" TextWrapping="Wrap" />
+                        <TextBlock Text="{loc:Localized DestinationNotice}" Margin="0,2,0,0" FontSize="12.5"
+                                   Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
+                        <TextBlock Text="{loc:Localized FolderSummaryText}" Margin="0,6,0,0" FontWeight="SemiBold" TextWrapping="Wrap"
+                                   Visibility="{Binding FolderSummaryText, Converter={StaticResource NullToCollapsed}}" />
+                        <TextBlock Text="{loc:Localized FolderBlockersText}" Margin="0,4,0,0" FontSize="12.5"
+                                   Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap"
+                                   Visibility="{Binding FolderBlockersText, Converter={StaticResource NullToCollapsed}}" />
+                        <TextBlock Text="{loc:Localized Justification}" Margin="0,6,0,0"
+                                   Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
                     </StackPanel>
                 </ScrollViewer>
-                <WrapPanel Margin="8,4,0,0">
+                <WrapPanel Margin="8,6,0,0">
                     <Button Content="{loc:Loc Uninstaller.Review.CopyPath}" Click="CopyResiduePath" Margin="0,0,8,0" />
                     <Button Content="{loc:Loc Uninstaller.Review.CopyPhysical}" Click="CopyPhysicalRegistryPath" Margin="0,0,8,0"
                             Visibility="{Binding HasPhysicalRegistryLocation, Converter={StaticResource BoolToVis}}" />
@@ -191,7 +206,7 @@
                     <Button Content="{loc:Loc Uninstaller.Review.ShowFolderContents}" Margin="8,0,0,0"
                             Command="{Binding DataContext.ShowFolderContentsCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                             CommandParameter="{Binding}" Visibility="{Binding CanShowChildren, Converter={StaticResource BoolToVis}}" />
-                    <Button Content="{loc:Loc Uninstaller.Review.SelectFolderEligible}" Margin="8,0,0,0"
+                    <Button Content="{loc:Localized SelectFolderEligibleLabel}" Margin="8,0,0,0"
                             Command="{Binding DataContext.SelectFolderEligibleCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                             CommandParameter="{Binding}" Visibility="{Binding CanSelectFolderEligible, Converter={StaticResource BoolToVis}}" />
                     <Button Content="{loc:Loc Uninstaller.Investigation.DeepScan}" Margin="8,0,0,0"
@@ -201,6 +216,7 @@
                 </StackPanel>
             </Expander>
             <TabControl x:Name="ResultTabs" SelectionChanged="OnResultTabChanged"
+                        MinHeight="170"
                         Background="{DynamicResource WindowBgBrush}" BorderBrush="{DynamicResource GridLineBrush}"
                         Foreground="{DynamicResource TextPrimaryBrush}">
                 <TabItem Header="{loc:Localized FileCount, FormatKey=ResidueAdvanced.TabFiles0}" Style="{StaticResource ResidueTab}">
@@ -210,6 +226,7 @@
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
                     <DataGrid x:Name="FileResults" SelectionChanged="OnResultSelected"
+                              MouseDoubleClick="OnFileRowDoubleClick"
                               Margin="6,0"
                               ItemsSource="{Binding Rows}"
                               IsReadOnly="False"
@@ -238,7 +255,7 @@
                             </DataGridTemplateColumn>
 
                             <DataGridTextColumn x:Name="FileProgramColumn" Header="{loc:Loc Uninstaller.Residue.ColumnApp}" Binding="{Binding ProgramName}" Width="140" IsReadOnly="True" Visibility="Collapsed" />
-                            <DataGridTextColumn Header="{loc:Loc Uninstaller.Review.Name}" Binding="{Binding ItemTitle}" Width="125" IsReadOnly="True">
+                            <DataGridTextColumn Header="{loc:Loc Uninstaller.Review.Name}" Binding="{Binding ItemTitle}" Width="210" MinWidth="140" IsReadOnly="True">
                                 <DataGridTextColumn.ElementStyle>
                                     <Style TargetType="TextBlock">
                                         <Setter Property="TextTrimming" Value="CharacterEllipsis" />
@@ -246,7 +263,7 @@
                                     </Style>
                                 </DataGridTextColumn.ElementStyle>
                             </DataGridTextColumn>
-                            <DataGridTemplateColumn Header="{loc:Loc Uninstaller.Residue.ColumnState}" Width="128" IsReadOnly="True"
+                            <DataGridTemplateColumn Header="{loc:Loc Uninstaller.Residue.ColumnState}" Width="156" IsReadOnly="True"
                                                     SortMemberPath="ProtectionStateLabel" ClipboardContentBinding="{Binding ProtectionStateLabel}">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
@@ -338,7 +355,7 @@
                             </DataGridTemplateColumn>
 
                             <DataGridTextColumn x:Name="RegistryProgramColumn" Header="{loc:Loc Uninstaller.Residue.ColumnApp}" Binding="{Binding ProgramName}" Width="140" IsReadOnly="True" Visibility="Collapsed" />
-                            <DataGridTemplateColumn Header="{loc:Loc Uninstaller.Residue.ColumnState}" Width="128" IsReadOnly="True"
+                            <DataGridTemplateColumn Header="{loc:Loc Uninstaller.Residue.ColumnState}" Width="156" IsReadOnly="True"
                                                     SortMemberPath="ProtectionStateLabel" ClipboardContentBinding="{Binding ProtectionStateLabel}">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>

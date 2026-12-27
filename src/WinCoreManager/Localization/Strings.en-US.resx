@@ -12813,4 +12813,28 @@ Select these items in this review?</value></data>
   <data name="FixMyPc.Page.Report.Unread" xml:space="preserve"><value>Could not be read: {0}.</value></data>
   <data name="FixMyPc.Page.Report.Limits" xml:space="preserve"><value>The diagnosis only uses what Windows and the components report. It does not replace a technical inspection of the equipment.</value></data>
   <data name="FixMyPc.Page.Report.Privacy" xml:space="preserve"><value>Report created on this computer by WinCore Manager. It contains no serial numbers, keys, network addresses, user names or personal paths.</value></data>
+  <data name="Uninstaller.Review.SourceState.Partial" xml:space="preserve"><value>Partial</value></data>
+  <data name="Uninstaller.Investigation.Source.Partial" xml:space="preserve"><value>{0} — partial capture; some auxiliary sources could not be read.</value></data>
+  <data name="Uninstaller.Investigation.SnapshotLimitations" xml:space="preserve"><value>Pre-uninstall capture limitations: {0}.</value></data>
+  <data name="Uninstaller.Ownership.Class.MixedFolder" xml:space="preserve"><value>Partial review</value></data>
+  <data name="Uninstaller.Review.ContainedItemsSelected" xml:space="preserve"><value>{0} · {1} items ({2} sel.)</value></data>
+  <data name="Uninstaller.Review.SelectFolderEligibleCount" xml:space="preserve"><value>Select eligible in this folder ({0})</value></data>
+  <data name="Uninstaller.Review.ParentFolder" xml:space="preserve"><value>Up one folder</value></data>
+  <data name="Uninstaller.Review.FilterAll" xml:space="preserve"><value>All items</value></data>
+  <data name="Uninstaller.Review.FilterEligible" xml:space="preserve"><value>Eligible only</value></data>
+  <data name="Uninstaller.Review.FilterBlocked" xml:space="preserve"><value>Protected and blocked</value></data>
+  <data name="Uninstaller.Review.FilterAria" xml:space="preserve"><value>Filter items by status</value></data>
+  <data name="Uninstaller.Review.Overview" xml:space="preserve"><value>Eligible for review: {0} ({1} confirmed · {2} require confirmation) · Protected: {3} · Unavailable/partial: {4} · Destination: quarantine with restore.</value></data>
+  <data name="Uninstaller.Review.OverviewPartialSuffix" xml:space="preserve"><value>Partial analysis — open Coverage to see incomplete sources.</value></data>
+  <data name="Uninstaller.Review.FolderSummaryBreakdown" xml:space="preserve"><value>In this folder: {0} eligible ({1} confirmed · {2} require confirmation) · {3} protected · {4} unavailable or unexamined.</value></data>
+  <data name="Uninstaller.Review.FolderSelectionPreview" xml:space="preserve"><value>"Select eligible in this folder" will select {0} item(s) for quarantine with restore and keep {1} protected/unavailable item(s) untouched. Everything is revalidated before any change.</value></data>
+  <data name="Uninstaller.Review.FolderSelectionPreviewIncomplete" xml:space="preserve"><value>Not all items inside this folder were examined (depth or coverage limit). Use "Deepen investigation" or select only the {0} already validated item(s).</value></data>
+  <data name="Uninstaller.Review.FolderBlockersHeader" xml:space="preserve"><value>Items preventing whole-folder selection:</value></data>
+  <data name="Uninstaller.Review.FolderBlockersMore" xml:space="preserve"><value>… and {0} more item(s). Open "Inspect folder contents" and filter by "Protected and blocked" to see all.</value></data>
+  <data name="Uninstaller.Review.DestinationUser" xml:space="preserve"><value>Removal destination: user-profile quarantine with verified restore.</value></data>
+  <data name="Uninstaller.Review.DestinationMachine" xml:space="preserve"><value>Removal destination: protected machine quarantine (administrator session) with verified restore.</value></data>
+  <data name="Uninstaller.Review.DestinationRegistry" xml:space="preserve"><value>Removal destination: verified Registry backup with restore (requires KTM for writes).</value></data>
+  <data name="Uninstaller.Review.DestinationBlocked" xml:space="preserve"><value>This item will not be removed; it stays untouched at its original location.</value></data>
+  <data name="Uninstaller.Review.FolderBlockerSummaryConfirm" xml:space="preserve"><value>Items kept out of selection:</value></data>
+  <data name="Uninstaller.Review.FolderIncompleteConfirmNote" xml:space="preserve"><value>Note: part of this folder was not fully examined and will remain untouched.</value></data>
 </root>
