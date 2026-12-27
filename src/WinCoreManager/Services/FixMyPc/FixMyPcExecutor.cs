@@ -97,13 +97,25 @@ internal sealed class FixMyPcExecutor(MaintenanceService maintenance, CleanupSer
     {
         if (!done.CanUndo) return NotRun(done.Step, FixReason.Protected);
         if (Busy(done.Step.Action)) return NotRun(done.Step, FixReason.Busy);
+        try { return await PutBackAsync(done, token); }
+        catch (OperationCanceledException) { return NotRun(done.Step, FixReason.Stopped) with { State = FixStepState.Cancelled }; }
+        catch (Exception error) when (error is not OutOfMemoryException)
+        {
+            DiagnosticTrace.Operation("fixmypc.undo." + done.Step.Action.Id, error, "undo failed");
+            return NotRun(done.Step, FixReason.ToolFailed) with { State = FixStepState.Failed };
+        }
+    }
+
+    private async Task<FixStepResult> PutBackAsync(FixStepResult done, CancellationToken token)
+    {
         if (done.Step.Action.Service == FixService.Startup)
         {
             var entry = (await inventory.LoadAsync(token)).Entries.FirstOrDefault(entry => "startup/" + entry.Id == done.Step.Target);
             return entry is null ? NotRun(done.Step, FixReason.ScopeChanged) : Changed(done.Step, await startup.SetEnabledAsync(entry, true, token), enabled: true);
         }
         var (change, _) = await tweaks.ReadUndoAsync(token);
-        if (change?.Address.Setting != TweakSetting.FileExtensions) return NotRun(done.Step, FixReason.ScopeChanged);
+        // The record keeps only the last change of any page: it has to be the one made here.
+        if (change is not { Address.Setting: TweakSetting.FileExtensions, Before.Number: 0, After.Number: 1 }) return NotRun(done.Step, FixReason.ScopeChanged);
         var result = await tweaks.UndoAsync(change, confirmed: true);
         return new(done.Step, result.Success ? FixStepState.Verified : FixStepState.Failed, result.Success ? FixReason.None : FixReason.ToolFailed,
             [Seen("Enabled", true)], result.Success ? [Seen("Enabled", false)] : [], default, Detail: result.Message);

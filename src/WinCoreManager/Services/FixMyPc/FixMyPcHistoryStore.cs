@@ -25,7 +25,7 @@ internal sealed class FixMyPcHistoryStore(string path)
 
     internal void Clear()
     {
-        lock (_lock) { File.Delete(path); File.Delete(path + ".bad"); }
+        lock (_lock) { File.Delete(path); File.Delete(path + ".bad"); File.Delete(path + ".tmp"); }
     }
 
     private IReadOnlyList<FixHistoryEntry> Read()

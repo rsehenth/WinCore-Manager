@@ -130,15 +130,20 @@ internal sealed class FixMyPcAnalyzer(FixMyPcSources sources, TimeProvider? time
     /// does not replace a session that was read to the end.</summary>
     internal static FixAnalysis Merge(FixAnalysis before, FixAnalysis fresh)
     {
-        if (fresh is { Outcome: FixOutcome.Cancelled } && before.Facts.Hardware is not null) return before;
+        if ((fresh.Outcome == FixOutcome.Cancelled || fresh.Facts.Hardware is null) && before.Facts.Hardware is not null) return before;
         if (before.Request.HardwareOnly) return fresh;
         var facts = before.Facts with
         {
-            Hardware = fresh.Facts.Hardware, HardwareReadAt = fresh.Facts.At, ScanDrives = fresh.Facts.ScanDrives,
+            Hardware = fresh.Facts.Hardware, HardwareReadAt = fresh.Facts.At, DiskRiskKnown = false, ScanDrives = fresh.Facts.ScanDrives,
             Sources = [.. before.Facts.Sources.Where(source => source.Kind != FixSourceKind.Hardware).Concat(fresh.Facts.Sources).OrderBy(source => source.Kind)],
         };
         return Conclude(facts, before.Outcome == FixOutcome.Cancelled ? FixOutcome.Cancelled : Outcome(facts), before.StartedAt);
     }
+
+    /// <summary>Signs of a failing drive stay until the drives and their events are read again: not getting an answer clears nothing.</summary>
+    internal static FixAnalysis KeepDiskRisk(FixAnalysis? before, FixAnalysis next) => before is null || !FixMyPcRules.DiskAtRisk(before.Facts) ||
+        next.Facts.Hardware?.Facts is { } read && read.StateOf(DiagnosticSourceKind.Disks) == ReadingState.Available && read.StateOf(DiagnosticSourceKind.Events) == ReadingState.Available
+            ? next : Conclude(next.Facts with { DiskRiskKnown = true }, next.Outcome, next.StartedAt);
 
     private static FixOutcome Outcome(FixFacts facts) => facts.Hardware?.Outcome != DiagnosticOutcome.Completed ||
         facts.Sources.Any(source => source.State != ReadingState.Available) ? FixOutcome.Partial : FixOutcome.Completed;

@@ -29,7 +29,7 @@ internal sealed class FixMyPcEngine(FixMyPcSources sources, FixMyPcExecutor exec
         try
         {
             var fresh = await _analyzer.RunAsync(request, progress, stop.Token);
-            Current = request.HardwareOnly && Current is { } before ? FixMyPcAnalyzer.Merge(before, fresh) : fresh;
+            Current = FixMyPcAnalyzer.KeepDiskRisk(Current, request.HardwareOnly && Current is { } before ? FixMyPcAnalyzer.Merge(before, fresh) : fresh);
             return fresh;
         }
         finally { IsAnalyzing = false; Leave(); }

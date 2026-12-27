@@ -270,6 +270,19 @@ public sealed class FixMyPcTests
         foreach (var step in run.Results) Assert.Equal(Verified, (await bench.Engine.UndoAsync(step)).State);
         Assert.Equal([false, true], bench.Startup.Done.Select(change => change.Enabled));
         Assert.Equal(0u, Assert.Single(bench.Windows.Values).Value.Number);
+        // A change made afterwards on another page is not of this run, so undoing it is not offered as if it were.
+        var settings = new TweakService(bench.Windows, bench.Windows, bench.History, bench.Windows);
+        await bench.Engine.AnalyzeAsync(new(FixProfile.Quick));
+        plan = Plan(bench, (FixActions.ShowExtensions, "settings/extensions"));
+        var shown = Assert.Single((await bench.Engine.RunAsync(plan, plan.Confirm())).Results);
+        Assert.True((await settings.ApplyAsync((await settings.ReadFolderOptionsAsync(default))[0], new(0), confirmed: true)).Success);
+        Assert.Equal((NotRun, FixReason.ScopeChanged), await Undo(shown));
+        Assert.Equal(0u, Assert.Single(bench.Windows.Values).Value.Number);
+        async Task<(FixStepState, FixReason)> Undo(FixStepResult step) { var undone = await bench.Engine.UndoAsync(step); return (undone.State, undone.Reason); }
+        // A service that breaks while undoing is an answer, not a crash of the page.
+        bench.Startup.Failure = new InvalidOperationException("fixture");
+        Assert.Equal((Failed, FixReason.ToolFailed), await Undo(run.Results.Single(step => step.Step.Action.Id == FixActions.DisableStartup)));
+        bench.Startup.Failure = null;
 
         bench.Startup.Refusal = StartupChangeStatus.AccessDenied;
         bench.Windows.IgnoreWrite = true;
@@ -290,6 +303,34 @@ public sealed class FixMyPcTests
         var plan = new FixPlan(Guid.NewGuid(), analysis.Id, [new(FixActions.Find(FixActions.ScanVolume)!, "volume/C:", null, [], [])]);
         Assert.Equal(FixReason.DiskAtRisk, Assert.Single((await bench.Engine.RunAsync(plan, plan.Confirm())).Results).Reason);
         AssertUntouched(bench);
+
+        // Not being able to ask the drives again is not an answer that they are fine.
+        DiagnosticSession Unread(DiagnosticSourceKind missing) => FixMyPcScenarios.Session("healthy", facts => facts with
+            { Sources = [.. facts.Sources.Select(source => source.Kind == missing ? source with { State = ReadingState.TimedOut } : source)] });
+        foreach (var hardwareOnly in new[] { true, false })
+            foreach (var read in new Func<DiagnosticSession>[] { () => throw new IOException("fixture"), () => Unread(DiagnosticSourceKind.Disks), () => Unread(DiagnosticSourceKind.Events) })
+            {
+                bench.Hardware = (_, _, _) => Task.FromResult(read());
+                await bench.Engine.AnalyzeAsync(new(FixProfile.Quick, HardwareOnly: hardwareOnly));
+                Assert.DoesNotContain(bench.Engine.Current!.Offers, offer => FixActions.StressesDisk(offer.ActionId));
+            }
+        bench.Hardware = (_, _, _) => Task.FromResult(FixMyPcScenarios.Session("healthy"));
+        await bench.Engine.AnalyzeAsync(new(FixProfile.Quick, HardwareOnly: true));
+        Assert.Contains(bench.Engine.Current!.Offers, offer => offer.ActionId == FixActions.ScanVolume);
+    }
+
+    [Fact]
+    public async Task Clearing_the_dns_cache_does_not_hide_the_suggested_check_of_windows()
+    {
+        using var bench = new FixMyPcBench("recurring-events") { Facts = FixMyPcScenarios.All["dns-failing"]() };
+        await bench.Engine.AnalyzeAsync(new(FixProfile.Complete, OnlineConnectivity: true));
+        Assert.Contains(bench.Engine.Current!.Recommendations, item => item.RuleId == "windows.check");
+        var plan = Plan(bench, (FixActions.FlushDns, "computer"));
+        var run = await bench.Engine.RunAsync(plan, plan.Confirm());
+        Assert.Contains(run.After.Recommendations, item => item.RuleId == "windows.check");
+        plan = Plan(bench, (FixActions.VerifyFiles, "computer"));
+        run = await bench.Engine.RunAsync(plan, plan.Confirm());
+        Assert.DoesNotContain(run.After.Recommendations, item => item.RuleId == "windows.check");
     }
 
     [Fact]

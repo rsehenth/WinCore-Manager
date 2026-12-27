@@ -160,7 +160,7 @@ internal static class FixMyPcRules
     }
 
     /// <summary>Signs that a drive may be failing. The volumes are not matched to the drives, so one drive at risk holds back every disk repair.</summary>
-    internal static bool DiskAtRisk(FixFacts facts) => facts.Hardware is { } session &&
+    internal static bool DiskAtRisk(FixFacts facts) => facts.DiskRiskKnown || facts.Hardware is { } session &&
         (session.Alerts.Any(alert => alert.Id == "alert.disk-failing") || session.Results.Any(result => result.RuleId switch
         {
             "disk.status" or "disk.integrity" => result.State is DiagnosticState.Indication or DiagnosticState.Confirmed,
@@ -219,7 +219,7 @@ internal static class FixMyPcRules
     private static IEnumerable<FixFinding> SuggestedCheck(FixFacts facts)
     {
         // Sudden shutdowns and file system errors are the evidence that Windows files may have been cut short. Without it nothing is suggested.
-        if (facts.Checks.Count > 0) yield break;
+        if (facts.Checks.Keys.Any(check => check.Action is FixActions.CheckImage or FixActions.ScanImage or FixActions.VerifyFiles or FixActions.RepairImage or FixActions.RepairFiles)) yield break;
         var reasons = facts.Hardware!.Results.Where(result => result.RuleId == "system.shutdown" && result.Verdict.Name == "Recurring" ||
             result.RuleId == "volume.events" && result.Verdict.Name is ("Recent" or "Recurring")).ToArray();
         if (reasons.Length > 0) yield return new("Suggested", Computer, null, [.. reasons.SelectMany(result => result.Evidence)]);

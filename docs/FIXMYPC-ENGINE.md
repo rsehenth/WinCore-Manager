@@ -14,7 +14,7 @@ The code is in `src/WinCoreManager/Services/FixMyPc/`. The application builds th
 4. `plan.Confirm()` is the yes of the person to that exact plan. The fingerprint covers the plan, the order, each action, target and scope.
 5. `RunAsync(plan, confirmation, progress)` runs one step at a time and returns a `FixRun`, with the state of each step and the analysis
    updated with what changed.
-6. `UndoAsync(step)` puts back a step whose `CanUndo` is true. `Cancel()` stops an analysis or a run.
+6. `UndoAsync(step)` puts back a step whose `CanUndo` is true. It only undoes the change that the step itself made. `Cancel()` stops an analysis or a run.
 
 `RunAsync`, `UndoAsync` and `CreatePlan` belong to the interface thread, like the locks they use. Starting a second operation while one is
 in progress throws `InvalidOperationException`. After a run or a new analysis, older plans are refused.
@@ -93,7 +93,7 @@ analysis found.
 - A plan reads first, then repairs, then changes settings, then deletes. The Windows repairs wait for the volume scan, and the file repair
   waits for the image repair. When one does not succeed, the ones that depend on it are not run and the others go on.
 - With signs of a failing drive, the volume scan and both repairs leave the offers, and the executor refuses them again. The advice is a
-  backup. Volumes are not matched to drives, so one drive at risk holds back all of them. The Maintenance page is not affected.
+  backup. Volumes are not matched to drives, so one drive at risk holds back all of them. The risk stays until the drives and the events are both read again: a failed reading never clears it. The Maintenance page is not affected.
 - The cleanup uses the scan the person reviewed. A file that changed or appeared later is kept.
 - A repair that ends well is `Unverified` until another check confirms it. A check that finds damage is `Verified`: it did its job.
 

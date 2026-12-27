@@ -49,6 +49,8 @@ internal sealed record FixFacts(FixRequest Request, DateTimeOffset At)
     public DiagnosticSession? Hardware { get; init; }
     /// <summary>Set when the hardware was read again later than the rest, which is still from <see cref="At"/>.</summary>
     public DateTimeOffset? HardwareReadAt { get; init; }
+    /// <summary>An earlier analysis found signs of a failing drive, and this one could not ask the drives again.</summary>
+    public bool DiskRiskKnown { get; init; }
     public CleanupSnapshot? Cleanup { get; init; }
     public IReadOnlyList<StartupEntry> Startup { get; init; } = [];
     /// <summary>Ids of the entries whose program Windows says does not exist.</summary>

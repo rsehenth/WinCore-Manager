@@ -258,8 +258,10 @@ internal sealed class FixMyPcBench : IDisposable
     {
         internal List<(string Id, bool Enabled)> Done { get; } = [];
         internal StartupChangeStatus? Refusal { get; set; }
+        internal Exception? Failure { get; set; }
         public Task<StartupChangeResult> SetEnabledAsync(StartupEntry expected, bool enabled, CancellationToken token)
         {
+            if (Failure is { } failure) return Task.FromException<StartupChangeResult>(failure);
             if (Refusal is { } refusal) return Task.FromResult(new StartupChangeResult(refusal, ""));
             var index = bench.StartupItems.FindIndex(entry => entry.Id == expected.Id);
             bench.StartupItems[index] = bench.StartupItems[index] with { Status = enabled ? StartupStatus.Enabled : StartupStatus.Disabled };
