@@ -200,6 +200,8 @@
     <BitmapImage x:Key="ModuleArt.gaming.pad" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/gaming-pad-dark.png" />
     <BitmapImage x:Key="ModuleArt.gaming.sticks" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/gaming-sticks-dark.png" />
     <BitmapImage x:Key="ModuleArt.gaming.buttons" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/gaming-buttons-dark.png" />
+    <BitmapImage x:Key="ModuleArt.fixmypc.screen" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/fixmypc-icon-hero.png" />
+    <BitmapImage x:Key="ModuleArt.fixmypc.lens" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/fixmypc-icon-front.png" />
     <BitmapImage x:Key="NetworkArt.scan" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/net-scan-dark.png" />
     <BitmapImage x:Key="NetworkArt.dns" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/net-dns-dark.png" />
     <BitmapImage x:Key="NetworkArt.diagnostics" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/net-diag-dark.png" />

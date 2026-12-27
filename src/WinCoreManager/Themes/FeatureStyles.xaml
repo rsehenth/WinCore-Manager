@@ -35,6 +35,10 @@
             <DataTrigger Binding="{Binding Tone}" Value="Info">
                 <Setter TargetName="Badge" Property="Background" Value="{DynamicResource AccentSubtleBrush}" />
             </DataTrigger>
+            <DataTrigger Binding="{Binding Tone}" Value="Running">
+                <Setter TargetName="Badge" Property="Background" Value="{DynamicResource AccentSubtleBrush}" />
+                <Setter TargetName="Glyph" Property="Kind" Value="running" />
+            </DataTrigger>
             <DataTrigger Binding="{Binding Tone}" Value="Locked">
                 <Setter TargetName="Glyph" Property="Kind" Value="locked" />
             </DataTrigger>

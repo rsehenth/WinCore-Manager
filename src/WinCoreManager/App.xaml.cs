@@ -672,7 +672,10 @@ public partial class App : Application
             sp.GetRequiredService<NetworkDiagnosticViewModel>()));
         services.AddSingleton(sp => new GamingBoostViewModel(sp.GetRequiredService<ISettingsService>(),
             sp.GetRequiredService<IHistoryService>(), sp.GetRequiredService<IExternalNavigation>()));
-        services.AddSingleton<MainViewModel>();
+        // The page asks for the assistant on the first analysis, because the assistant needs the locks of the other pages.
+        services.AddSingleton(sp => new FixMyPcViewModel(sp.GetRequiredService<FixMyPcEngine>, new FixMyPcHistoryStore(
+            Path.Combine(sp.GetRequiredService<ISettingsService>().DataDirectory, "fixmypc-history.json"))));
+        services.AddSingleton(sp => ActivatorUtilities.CreateInstance<MainViewModel>(sp).Attach(sp.GetRequiredService<FixMyPcViewModel>()));
         // Built only when the assistant is opened. Every source and every action is a service registered above.
         services.AddSingleton(sp => sp.GetRequiredService<MainViewModel>().Attach(new FixMyPcEngine(new()
         {

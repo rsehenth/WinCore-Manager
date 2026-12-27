@@ -1,0 +1,76 @@
+<UserControl x:Class="WinCoreManager.Views.FixHardwareView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="clr-namespace:WinCoreManager.Localization"
+             xmlns:h="clr-namespace:WinCoreManager.Helpers"
+             xmlns:c="clr-namespace:WinCoreManager.Components">
+    <UserControl.Resources>
+        <ResourceDictionary Source="/WinCoreManager;component/Themes/FixMyPcStyles.xaml" />
+    </UserControl.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False" Padding="0,0,6,0">
+        <StackPanel>
+            <Border Style="{StaticResource CardBorder}" Margin="0,0,0,12">
+                <StackPanel>
+                    <TextBlock Text="{loc:Loc FixMyPc.Page.Hardware.Guide}" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding HardwareInfo}" Style="{StaticResource FixCaption}" />
+                    <WrapPanel Margin="0,12,0,-8" IsEnabled="{Binding IsIdle}">
+                        <Button Content="{loc:Loc FixMyPc.Page.Hardware.Analyze}" Command="{Binding AnalyzeHardwareCommand}" Style="{StaticResource FixMainButton}" Margin="0,0,16,8" />
+                        <CheckBox IsChecked="{Binding HardwareDetailed}" Content="{loc:Loc FixMyPc.Page.Hardware.Detailed}" VerticalAlignment="Center" Margin="0,0,0,8" />
+                    </WrapPanel>
+                </StackPanel>
+            </Border>
+            <HeaderedContentControl Style="{StaticResource FixEmpty}" Header="{loc:Loc FixMyPc.Page.Hardware.Empty}" Visibility="{Binding ShowNoHardware, Converter={StaticResource Show}}" />
+            <ItemsControl ItemsSource="{Binding Parts}" Focusable="False" Margin="0,0,-12,0">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <h:TileGrid MinItemWidth="330" Masonry="True" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Style="{StaticResource FixPanel}" AutomationProperties.Name="{Binding AccessibleName}">
+                            <StackPanel>
+                                <DockPanel>
+                                    <Image DockPanel.Dock="Left" Source="{Binding Art, Converter={StaticResource FixArtByKey}}" Style="{StaticResource FixArt}" Width="68" Height="68" Margin="0,0,14,0" />
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding Title}" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" AutomationProperties.HeadingLevel="Level3" />
+                                        <ItemsControl ItemsSource="{Binding Names}" Focusable="False">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <TextBlock Text="{Binding Mode=OneWay}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        <ContentControl Content="{Binding Badge}" ContentTemplate="{StaticResource StatusBadge}" Focusable="False" Margin="0,6,0,0" />
+                                    </StackPanel>
+                                </DockPanel>
+                                <TextBlock Text="{Binding Summary}" Style="{StaticResource FixText}" Margin="0,10,0,0" />
+                                <ItemsControl ItemsSource="{Binding Facts}" Style="{StaticResource FixFacts}" />
+                                <Expander Header="{loc:Loc FixMyPc.Page.Details}" AutomationProperties.Name="{Binding DetailsName}" Margin="0,8,0,0">
+                                    <ItemsControl ItemsSource="{Binding Findings}" Focusable="False">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border BorderBrush="{DynamicResource GridLineBrush}" BorderThickness="0,1,0,0" Padding="0,10" Margin="0,4,0,0">
+                                                    <StackPanel>
+                                                        <ContentControl Content="{Binding Badge}" ContentTemplate="{StaticResource StatusBadge}" Focusable="False" Margin="0,0,0,4" />
+                                                        <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                                        <TextBlock Text="{Binding Finding}" Style="{StaticResource FixText}" />
+                                                        <TextBlock Text="{Binding Advice}" Style="{StaticResource FixText}" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                        <TextBlock Text="{Binding Physical}" Style="{StaticResource FixText}" FontWeight="SemiBold" />
+                                                        <ItemsControl ItemsSource="{Binding Facts}" Style="{StaticResource FixFacts}" />
+                                                        <TextBlock Text="{Binding Limits}" Style="{StaticResource FixCaption}" />
+                                                    </StackPanel>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </Expander>
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

@@ -1,0 +1,136 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:loc="clr-namespace:WinCoreManager.Localization"
+                    xmlns:h="clr-namespace:WinCoreManager.Helpers"
+                    xmlns:c="clr-namespace:WinCoreManager.Components">
+    <h:ResourceKeyConverter x:Key="FixArtByKey" />
+
+    <Style x:Key="FixArt" TargetType="Image">
+        <Setter Property="RenderOptions.BitmapScalingMode" Value="HighQuality" />
+        <Setter Property="VerticalAlignment" Value="Top" />
+    </Style>
+    <Style x:Key="FixHero" TargetType="Border">
+        <Setter Property="Background" Value="{DynamicResource GamingHeroBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="16" />
+        <Setter Property="Padding" Value="24,20" />
+        <Setter Property="Margin" Value="0,0,0,12" />
+    </Style>
+    <Style x:Key="FixHeroTitle" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+        <Setter Property="FontSize" Value="24" />
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="AutomationProperties.HeadingLevel" Value="Level2" />
+    </Style>
+    <Style x:Key="FixPanel" TargetType="Border" BasedOn="{StaticResource CardBorder}">
+        <Setter Property="Margin" Value="0,0,12,12" />
+        <Setter Property="Padding" Value="16,14" />
+    </Style>
+    <Style x:Key="FixButton" TargetType="Button" BasedOn="{StaticResource AppButton}">
+        <Setter Property="Margin" Value="0,0,8,8" />
+    </Style>
+    <Style x:Key="FixMainButton" TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
+        <Setter Property="Margin" Value="0,0,8,8" />
+    </Style>
+    <Style x:Key="FixText" TargetType="TextBlock" BasedOn="{StaticResource OptionalText}">
+        <Setter Property="Margin" Value="0,4,0,0" />
+    </Style>
+    <Style x:Key="FixCaption" TargetType="TextBlock" BasedOn="{StaticResource OptionalCaptionText}">
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="Margin" Value="0,4,0,0" />
+    </Style>
+    <Style x:Key="FixLabel" TargetType="TextBlock" BasedOn="{StaticResource FieldLabelText}">
+        <Setter Property="Margin" Value="0,10,0,0" />
+    </Style>
+
+    <!-- Evidence, traits and details: always a name and a value. -->
+    <Style x:Key="FixFacts" TargetType="ItemsControl">
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="Margin" Value="0,6,0,0" />
+        <Setter Property="ItemsPanel">
+            <Setter.Value>
+                <ItemsPanelTemplate>
+                    <WrapPanel />
+                </ItemsPanelTemplate>
+            </Setter.Value>
+        </Setter>
+        <Setter Property="ItemTemplate">
+            <Setter.Value>
+                <DataTemplate>
+                    <TextBlock Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,0,18,3">
+                        <Run Text="{Binding Label, Mode=OneWay}" /><Run Text=": " /><Run Text="{Binding Value, Mode=OneWay}" Foreground="{DynamicResource TextPrimaryBrush}" />
+                    </TextBlock>
+                </DataTemplate>
+            </Setter.Value>
+        </Setter>
+        <Style.Triggers>
+            <Trigger Property="HasItems" Value="False">
+                <Setter Property="Visibility" Value="Collapsed" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <!-- An action that can enter the plan. It is never chosen beforehand. -->
+    <DataTemplate x:Key="FixOffer">
+        <Border Background="{DynamicResource SubtleBgBrush}" CornerRadius="{StaticResource RadiusSm}" Padding="12,10" Margin="0,8,0,0">
+            <StackPanel>
+                <CheckBox IsChecked="{Binding IsSelected}" AutomationProperties.Name="{Binding Name}" AutomationProperties.HelpText="{Binding Changes}">
+                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                </CheckBox>
+                <TextBlock Text="{Binding Changes}" Style="{StaticResource FixText}" />
+                <TextBlock Style="{StaticResource FixText}">
+                    <Run Text="{loc:Loc FixMyPc.Page.Trait.Benefit}" FontWeight="SemiBold" /><Run Text=": " /><Run Text="{Binding Benefit, Mode=OneWay}" />
+                </TextBlock>
+                <TextBlock Style="{StaticResource FixText}">
+                    <Run Text="{loc:Loc FixMyPc.Page.Trait.Care}" FontWeight="SemiBold" /><Run Text=": " /><Run Text="{Binding Risk, Mode=OneWay}" />
+                </TextBlock>
+                <ItemsControl ItemsSource="{Binding Traits}" Style="{StaticResource FixFacts}" />
+            </StackPanel>
+        </Border>
+    </DataTemplate>
+
+    <DataTemplate x:Key="FixCard">
+        <Border Style="{StaticResource FixPanel}" AutomationProperties.Name="{Binding AccessibleName}">
+            <DockPanel>
+                <Image DockPanel.Dock="Left" Source="{Binding Art, Converter={StaticResource FixArtByKey}}" Style="{StaticResource FixArt}" Width="44" Height="44" Margin="0,0,14,0" />
+                <StackPanel>
+                    <ContentControl Content="{Binding Badge}" ContentTemplate="{StaticResource StatusBadge}" Focusable="False" Margin="0,0,0,6" />
+                    <TextBlock Text="{Binding Title}" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" AutomationProperties.HeadingLevel="Level4" />
+                    <TextBlock Text="{Binding Name}" Style="{StaticResource FixCaption}" Margin="0,1,0,0" />
+                    <TextBlock Text="{Binding Finding}" Style="{StaticResource FixText}" />
+                    <TextBlock Text="{Binding Advice}" Style="{StaticResource FixText}" Foreground="{DynamicResource TextSecondaryBrush}" />
+                    <TextBlock Text="{Binding Physical}" Style="{StaticResource FixText}" FontWeight="SemiBold" />
+                    <ItemsControl ItemsSource="{Binding Offers}" ItemTemplate="{StaticResource FixOffer}" Focusable="False" />
+                    <Expander Header="{loc:Loc FixMyPc.Page.Details}" AutomationProperties.Name="{Binding DetailsName}" Margin="0,8,0,0"
+                              Visibility="{Binding HasDetails, Converter={StaticResource Show}}">
+                        <StackPanel>
+                            <ItemsControl ItemsSource="{Binding Details}" Style="{StaticResource FixFacts}" />
+                            <TextBlock Text="{Binding Limits}" Style="{StaticResource FixCaption}" />
+                        </StackPanel>
+                    </Expander>
+                    <!-- It opens the page where this is decided. It runs nothing. -->
+                    <Button Content="{Binding PageText}" Command="{Binding DataContext.OpenCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding Page}"
+                            Style="{StaticResource GhostButton}" HorizontalAlignment="Left" Margin="-16,8,0,0" Visibility="{Binding PageText, Converter={StaticResource HasText}}" />
+                </StackPanel>
+            </DockPanel>
+        </Border>
+    </DataTemplate>
+
+    <!-- A tab without anything to show yet. -->
+    <Style x:Key="FixEmpty" TargetType="HeaderedContentControl">
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="IsTabStop" Value="False" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="HeaderedContentControl">
+                    <StackPanel Margin="16,28" HorizontalAlignment="Center" MaxWidth="460">
+                        <Image Source="{StaticResource Art.fixmypc}" Style="{StaticResource FixArt}" Width="96" Height="96" />
+                        <TextBlock Text="{TemplateBinding Header}" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" TextAlignment="Center" Margin="0,12,0,12" />
+                        <ContentPresenter HorizontalAlignment="Center" />
+                    </StackPanel>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+</ResourceDictionary>

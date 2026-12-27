@@ -134,6 +134,11 @@ public sealed class ModuleActivityIcon : Grid
                 pad.Children.Add(_glint = Layer("ModuleArt.gaming.buttons"));
                 _stage.Children.Add(pad);
                 break;
+            case ModuleIcon.FixMyPc:
+                // The lens goes over the screen while there is something to examine.
+                _stage.Children.Add(Layer("ModuleArt.fixmypc.screen"));
+                _stage.Children.Add(Layer("ModuleArt.fixmypc.lens", _slide = _tiles = new TranslateTransform())); // X and Y of one transform
+                break;
         }
     }
 
@@ -148,6 +153,7 @@ public sealed class ModuleActivityIcon : Grid
         ModuleIcon.Network => (.500, .393, .719),
         ModuleIcon.Disk => (.500, .581, .896),
         ModuleIcon.Gaming => (.500, .500, .938),
+        ModuleIcon.FixMyPc => (.497, .497, .944),
         _ => (.500, .521, .865),
     };
 
@@ -186,6 +192,7 @@ public sealed class ModuleActivityIcon : Grid
         ModuleIcon.Network => "Art.network",
         ModuleIcon.Disk => "Art.storage",
         ModuleIcon.Gaming => "Art.gaming",
+        ModuleIcon.FixMyPc => "Art.fixmypc",
         _ => "Art.central_apps",
     };
 
@@ -296,6 +303,10 @@ public sealed class ModuleActivityIcon : Grid
                 (_slide!, TranslateTransform.XProperty, Pendulum(-1.2, 1.2, .45, ease)),
                 (_tiles!, TranslateTransform.YProperty, Pendulum(-1.2, 1.2, .7, ease)),
                 (_glint!, OpacityProperty, Pendulum(.3, 1, .5, ease)),
+            ],
+            ModuleIcon.FixMyPc => [
+                (_slide!, TranslateTransform.XProperty, Pendulum(-7, 0, 1.3, ease)),
+                (_tiles!, TranslateTransform.YProperty, Pendulum(-4, 0, .9, ease)),
             ],
             _ => [(_tiles!, TranslateTransform.YProperty, Pendulum(-2.5, 2.5, 1.2, ease))],
         };

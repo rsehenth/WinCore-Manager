@@ -100,6 +100,15 @@ public partial class MainWindow : Window
                 _ => $"{package.Name} ({package.Id} · {package.Source})",
             })), "AppHub.Install", symbol: "download");
         viewModel.Essentials.AppHub?.UpdateAvailability();
+        if (viewModel.FixMyPcPage is { } fixMyPc)
+        {
+            fixMyPc.Confirm = (title, message, accept) => LocalizedDialog.Confirm(this, title, message, accept, symbol: "attention");
+            fixMyPc.PickReportFile = name =>
+            {
+                var picker = new Microsoft.Win32.SaveFileDialog { Title = loc["FixMyPc.Page.Export"], Filter = "HTML (*.html)|*.html|TXT (*.txt)|*.txt", FileName = name, AddExtension = true, DefaultExt = ".html" };
+                return picker.ShowDialog(this) == true ? picker.FileName : null;
+            };
+        }
         if (viewModel.GamingBoost is { } gamingBoost)
         {
             gamingBoost.Confirm = (title, message, accept) => LocalizedDialog.Confirm(this, title, message, accept);

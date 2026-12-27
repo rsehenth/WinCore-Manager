@@ -57,6 +57,15 @@
     <BitmapImage x:Key="Art.health_scan" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/health_scan.png" />
     <BitmapImage x:Key="Art.history" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/history.png" />
     <BitmapImage x:Key="Art.maintenance" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/maintenance.png" />
+    <BitmapImage x:Key="Art.fixmypc" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/fixmypc.png" />
+    <!-- The computer parts of FixMyPC: one 3D set for every skin. -->
+    <BitmapImage x:Key="Art.part.Processor" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/sensor-cpu-dark.png" />
+    <BitmapImage x:Key="Art.part.Graphics" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/sensor-gpu-dark.png" />
+    <BitmapImage x:Key="Art.part.Memory" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/sensor-ram-dark.png" />
+    <BitmapImage x:Key="Art.part.Storage" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/sensor-disk-dark.png" />
+    <BitmapImage x:Key="Art.part.Board" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/sensor-board-dark.png" />
+    <BitmapImage x:Key="Art.part.Cooling" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/sensor-fan-dark.png" />
+    <BitmapImage x:Key="Art.part.Stability" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/fixmypc-stability.png" />
     <BitmapImage x:Key="Art.memory_ram" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/memory_ram.png" />
     <BitmapImage x:Key="Art.notifications_settings" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/notifications_settings.png" />
     <BitmapImage x:Key="Art.monitors" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/monitors.png" />

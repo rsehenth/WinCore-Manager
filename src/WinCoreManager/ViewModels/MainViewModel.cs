@@ -14,7 +14,7 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty]
     private ViewModelBase? _currentViewModel;
 
-    public IReadOnlyList<NavItem> NavItems { get; }
+    public IReadOnlyList<NavItem> NavItems { get; private set; }
     public NavItem AboutNavItem { get; }
 
     public DashboardViewModel Dashboard { get; }

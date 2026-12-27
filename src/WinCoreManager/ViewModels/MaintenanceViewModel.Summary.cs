@@ -146,7 +146,7 @@ public sealed record MaintenanceSummaryDisplay(string? Title, LocalizedMessages 
             _ => "Failed",
         };
 
-    private static LocalizedMessages ResultText(MaintenanceDiagnostic diagnostic) => Text($"Result.{diagnostic.Finding}",
+    internal static LocalizedMessages ResultText(MaintenanceDiagnostic diagnostic) => Text($"Result.{diagnostic.Finding}",
         diagnostic.RestartRequired ? "Result.Restart" : null);
 
     private static LocalizedMessages Recommend(MaintenanceDiagnostic diagnostic, string? toolKey)

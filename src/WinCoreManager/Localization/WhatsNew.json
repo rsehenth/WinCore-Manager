@@ -3,6 +3,15 @@
     "version": "1.2.0",
     "items": [
       {
+        "category": "New", "icon": "news-fixmypc",
+        "title": { "pt-BR": "FixMyPC", "en-US": "FixMyPC", "es-ES": "FixMyPC" },
+        "text": {
+          "pt-BR": "Analisa o hardware e o Windows neste computador, explica o que encontrou e sugere o que fazer. Nada é executado sem a sua confirmação.",
+          "en-US": "Analyzes the hardware and Windows on this computer, explains what it found and suggests what to do. Nothing runs without your confirmation.",
+          "es-ES": "Analiza el hardware y Windows en este equipo, explica lo que encontró y sugiere qué hacer. Nada se ejecuta sin su confirmación."
+        }
+      },
+      {
         "category": "New", "icon": "news-gift",
         "title": { "pt-BR": "Um resumo a cada atualização", "en-US": "A summary after each update", "es-ES": "Un resumen en cada actualización" },
         "text": {

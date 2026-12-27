@@ -1,3 +1,4 @@
+using WinCoreManager.Localization;
 using WinCoreManager.Services.FixMyPc;
 
 namespace WinCoreManager.ViewModels;
@@ -6,6 +7,19 @@ public partial class MainViewModel
 {
     /// <summary>Null until something asks for the assistant, so it costs nothing to an app that never opens it.</summary>
     internal FixMyPcEngine? FixMyPc { get; private set; }
+
+    internal FixMyPcViewModel? FixMyPcPage { get; private set; }
+
+    /// <summary>Puts the page in the menu, after Maintenance. It happens before any window exists.</summary>
+    internal MainViewModel Attach(FixMyPcViewModel page)
+    {
+        FixMyPcPage = page;
+        page.OpenPage = OpenFixPage;
+        var items = NavItems.ToList();
+        items.Insert(items.FindIndex(item => item.ViewModel == Maintenance) + 1, new(LocalizationService.Source("FixMyPc.Title"), "Art.fixmypc", page, false, OnNavSelected));
+        NavItems = items;
+        return this;
+    }
 
     /// <summary>Gives the assistant the same locks that the pages use between themselves.</summary>
     internal FixMyPcEngine Attach(FixMyPcEngine engine)

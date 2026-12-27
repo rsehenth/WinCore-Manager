@@ -1,0 +1,147 @@
+using System.IO;
+using WinCoreManager.Services.FixMyPc;
+using WinCoreManager.ViewModels;
+
+namespace WinCoreManager.Tests;
+
+public sealed class FixMyPcPageTests
+{
+    [Fact]
+    public Task Opening_the_page_and_changing_tabs_analyzes_nothing_and_keeps_the_session() => WpfTestThread.Run(async () =>
+    {
+        using var bench = new FixMyPcBench();
+        var (created, reads) = (0, 0);
+        var hardware = bench.Hardware;
+        bench.Hardware = (profile, progress, token) => { reads++; return hardware(profile, progress, token); };
+        var page = Page(bench, () => { created++; return bench.Engine; });
+        void Visit() { foreach (var tab in Enum.GetValues<FixTab>()) page.SelectedTab = (int)tab; }
+
+        Visit();
+        Assert.Equal((0, 0), (created, reads));
+        Assert.True(page.ShowWelcome);
+        await page.AnalyzeCommand.ExecuteAsync(null);
+        var groups = page.Groups;
+        Assert.NotEmpty(Offers(page));
+        Visit();
+        Assert.Equal((1, 1), (created, reads));
+        Assert.Same(groups, page.Groups);
+        Assert.Equal(0, bench.ConnectivityRuns);
+        Assert.Empty(bench.Commands);
+    });
+
+    [Fact]
+    public Task Nothing_comes_chosen_and_a_change_of_choice_discards_the_reviewed_plan() => WpfTestThread.Run(async () =>
+    {
+        using var bench = new FixMyPcBench();
+        var page = Page(bench);
+        await page.AnalyzeCommand.ExecuteAsync(null);
+        Assert.All(Offers(page), offer => Assert.False(offer.IsSelected));
+        Assert.False(page.ReviewCommand.CanExecute(null));
+
+        Choose(page, FixActions.ScanImage);
+        page.ReviewCommand.Execute(null);
+        Assert.Equal(FixStage.Review, page.Stage);
+        Assert.Empty(bench.Commands);
+        Choose(page, FixActions.VerifyFiles);
+        Assert.Equal(FixStage.List, page.Stage);
+        await page.RunCommand.ExecuteAsync(null);
+        Assert.Empty(bench.Commands);
+
+        page.ReviewCommand.Execute(null);
+        Assert.Equal(2, page.Steps.Count);
+        await page.AnalyzeCommand.ExecuteAsync(null);
+        Assert.Equal(FixStage.List, page.Stage);
+    });
+
+    [Fact]
+    public Task What_cannot_be_undone_asks_again_and_what_can_is_put_back_only_after_a_yes() => WpfTestThread.Run(async () =>
+    {
+        using var bench = new FixMyPcBench();
+        var page = Page(bench);
+        var (answer, asked) = (false, 0);
+        page.Confirm = (_, _, _) => { asked++; return answer; };
+        await page.AnalyzeCommand.ExecuteAsync(null);
+        Choose(page, FixActions.DisableStartup);
+        Choose(page, FixActions.CleanFiles);
+        page.ReviewCommand.Execute(null);
+        await page.RunCommand.ExecuteAsync(null);
+        Assert.Equal((1, FixStage.Review), (asked, page.Stage));
+
+        answer = true;
+        await page.RunCommand.ExecuteAsync(null);
+        Assert.Equal(FixStage.Results, page.Stage);
+        Assert.All(page.Results, row => Assert.True(row.Result.Succeeded));
+        var undo = page.Results.First(row => row.CanUndo);
+        Assert.Contains(page.Results, row => !row.CanUndo);
+        answer = false;
+        await page.UndoCommand.ExecuteAsync(undo);
+        Assert.Contains(page.Results, row => row.CanUndo && row.Result == undo.Result);
+        answer = true;
+        await page.UndoCommand.ExecuteAsync(undo);
+        Assert.DoesNotContain(page.Results, row => row.CanUndo && row.Result == undo.Result);
+
+        // The whole session is one entry of the history, which tells the steps and offers none.
+        var entry = Assert.Single(page.HistoryRows).Entry;
+        Assert.Equal(page.Results.Count + 1, entry.Report.Steps.Count);
+        Assert.True(entry.Report.Steps[^1].Undo);
+    });
+
+    [Fact]
+    public Task A_repair_is_only_left_in_the_middle_after_a_second_warning() => WpfTestThread.Run(async () =>
+    {
+        using var bench = new FixMyPcBench();
+        var page = Page(bench);
+        await page.AnalyzeCommand.ExecuteAsync(null);
+        bench.Answer = (_, _) => Task.FromResult(FixMyPcBench.Says("The component store is repairable."));
+        Choose(page, FixActions.ScanImage);
+        page.ReviewCommand.Execute(null);
+        await page.RunCommand.ExecuteAsync(null);
+        page.BackCommand.Execute(null);
+
+        var answer = true;
+        var asked = new List<string>();
+        page.Confirm = (_, _, accept) => { asked.Add(accept); return answer; };
+        Choose(page, FixActions.RepairImage);
+        page.ReviewCommand.Execute(null);
+        var started = new TaskCompletionSource();
+        bench.Answer = async (_, token) => { started.TrySetResult(); await Task.Delay(Timeout.Infinite, token); return FixMyPcBench.Says(""); };
+        var running = page.RunCommand.ExecuteAsync(null);
+        await started.Task;
+        Assert.False(page.AnalyzeCommand.CanExecute(null));
+        answer = false;
+        page.StopNowCommand.Execute(null);
+        Assert.False(page.IsStopping);
+        answer = true;
+        page.StopNowCommand.Execute(null);
+        await running;
+        Assert.Equal(["FixMyPc.Page.Plan.Run", "FixMyPc.Page.Run.Interrupt", "FixMyPc.Page.Run.Interrupt"], asked);
+        Assert.False(Assert.Single(page.Results).Result.Succeeded);
+    });
+
+    [Fact]
+    public Task A_cancelled_analysis_says_so_and_keeps_what_was_read() => WpfTestThread.Run(async () =>
+    {
+        using var bench = new FixMyPcBench();
+        var read = bench.Hardware;
+        bench.Hardware = async (profile, progress, token) =>
+        {
+            await Task.Delay(Timeout.Infinite, token).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+            return await read(profile, progress, default) with { Outcome = Services.HardwareDiagnosis.DiagnosticOutcome.Cancelled };
+        };
+        var page = Page(bench);
+        var running = page.AnalyzeCommand.ExecuteAsync(null);
+        Assert.True(page.IsAnalyzing);
+        page.CancelAnalysisCommand.Execute(null);
+        Assert.False(page.CancelAnalysisCommand.CanExecute(null));
+        await running;
+        Assert.True(page.ShowSummary);
+        Assert.Equal("Warning", page.OverallBadge.Tone);
+        Assert.Equal(FixOutcome.Cancelled, Assert.Single(page.HistoryRows).Entry.Report.Outcome);
+    });
+
+    private static FixMyPcViewModel Page(FixMyPcBench bench, Func<FixMyPcEngine>? create = null) =>
+        new(create ?? (() => bench.Engine), new(Path.Combine(bench.Files, "history", "fixmypc.json"))) { Confirm = (_, _, _) => throw new InvalidOperationException("Nothing should be asked.") };
+
+    private static IEnumerable<FixOfferRow> Offers(FixMyPcViewModel page) => page.Groups.SelectMany(group => group.Cards.SelectMany(card => card.Offers).Concat(group.Checks));
+    private static void Choose(FixMyPcViewModel page, string action) => Offers(page).First(offer => offer.Selection.ActionId == action).IsSelected = true;
+}
