@@ -148,8 +148,21 @@ internal static class FixMyPcLab
             return new { seconds = Math.Round(pulse.Elapsed.TotalSeconds, 2), cpuSeconds = Math.Round((Measure().Cpu - before).TotalSeconds, 2), longestInterfaceStallMs = Math.Round(stall), page.OverallText, page.AnalysisInfo };
         }
 
+        // Second by second, so the work of the first opening is not taken for idle work. Maintenance is the comparison.
+        async Task<double[]> SecondsAsync()
+        {
+            var seconds = new double[8];
+            for (var i = 0; i < seconds.Length; i++) seconds[i] = await CpuPercentAsync(TimeSpan.FromSeconds(1));
+            return seconds;
+        }
+
         var start = await StateAsync();
+        await OpenAsync(main.NavItems.Single(entry => ReferenceEquals(entry.ViewModel, main.Maintenance)));
+        var maintenanceSeconds = await SecondsAsync();
+        await OpenAsync(home);
+        await Task.Delay(1000);
         var first = await OpenAsync(item);
+        var openSeconds = await SecondsAsync();
         var opened = await StateAsync();
         var engineBeforeAnalysis = main.FixMyPc is not null;
         await OpenAsync(home);
@@ -183,7 +196,7 @@ internal static class FixMyPcLab
         var minimized = await StateAsync(6);
         File.WriteAllText(Path.Combine(directory, "medicao-pagina.json"), JsonSerializer.Serialize(new
         {
-            start, firstOpenMs = first, opened, engineBeforeAnalysis, reopenMs = again, quick = complete, after, cancelled, afterCancel, complete = whole, hardwareOnlySeconds = Math.Round(alone.Elapsed.TotalSeconds, 2), systemKept, minimized,
+            start, maintenanceSeconds, firstOpenMs = first, openSeconds, opened, engineBeforeAnalysis, reopenMs = again, quick = complete, after, cancelled, afterCancel, complete = whole, hardwareOnlySeconds = Math.Round(alone.Elapsed.TotalSeconds, 2), systemKept, minimized,
             history = page.HistoryRows.Select(row => row.Summary),
         }, Json));
     }
