@@ -191,6 +191,35 @@ public sealed class FixMyPcPageTests
         Assert.False(next.HasLastResult);
     });
 
+    [Fact]
+    public Task Alike_recommendations_are_read_once_and_each_target_keeps_its_choice_and_its_warning() => WpfTestThread.Run(async () =>
+    {
+        using var bench = new FixMyPcBench();
+        bench.Facts = FixMyPcScenarios.Computer() with
+        {
+            Startup = [FixMyPcScenarios.Entry("Contoso", impact: Services.Startup.StartupImpactLevel.High), FixMyPcScenarios.Entry("Fabrikam", impact: Services.Startup.StartupImpactLevel.High)],
+            Cleanup = FixMyPcScenarios.All["leftover-files"]().Cleanup,
+        };
+        var page = Page(bench);
+        await page.AnalyzeCommand.ExecuteAsync(null);
+
+        Assert.All(page.Groups, group =>
+        {
+            var shown = group.Clusters.SelectMany(cluster => cluster.Items).Select(item => item.Card).ToArray();
+            Assert.Equal(group.Cards.Count, shown.Length);
+            Assert.Empty(group.Cards.Except(shown));
+        });
+        var startup = page.Groups.SelectMany(group => group.Clusters).Single(cluster => cluster.Head.Item.RuleId.StartsWith("startup.", StringComparison.Ordinal));
+        var offers = startup.Items.SelectMany(item => item.Card.Offers).ToArray();
+        Assert.Equal(2, offers.Select(offer => offer.Selection.Target).Distinct().Count());
+        offers[0].IsSelected = true;
+        Assert.False(offers[1].IsSelected);
+        // What cannot be undone is warned about beside the choice, not only inside the details.
+        var irreversible = Offers(page).Where(offer => FixActions.Find(offer.Selection.ActionId)!.Undo == FixUndo.Impossible).ToArray();
+        Assert.NotEmpty(irreversible);
+        Assert.All(irreversible, offer => Assert.Contains(offer.Risk, offer.Warning));
+    });
+
     private static FixMyPcViewModel Page(FixMyPcBench bench, Func<FixMyPcEngine>? create = null) =>
         new(create ?? (() => bench.Engine), new(Path.Combine(bench.Files, "history", "fixmypc.json"))) { Confirm = (_, _, _) => throw new InvalidOperationException("Nothing should be asked.") };
 
