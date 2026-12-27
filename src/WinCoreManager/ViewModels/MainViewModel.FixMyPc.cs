@@ -10,13 +10,14 @@ public partial class MainViewModel
 
     internal FixMyPcViewModel? FixMyPcPage { get; private set; }
 
-    /// <summary>Puts the page in the menu, after Maintenance. It happens before any window exists.</summary>
+    /// <summary>Puts the page in the menu, right below the Dashboard. It happens before any window exists.</summary>
     internal MainViewModel Attach(FixMyPcViewModel page)
     {
         FixMyPcPage = page;
         page.OpenPage = OpenFixPage;
+        Dashboard.Diagnostics = page;
         var items = NavItems.ToList();
-        items.Insert(items.FindIndex(item => item.ViewModel == Maintenance) + 1, new(LocalizationService.Source("FixMyPc.Title"), "Art.fixmypc", page, false, OnNavSelected));
+        items.Insert(items.FindIndex(item => item.ViewModel == Dashboard) + 1, new(LocalizationService.Source("FixMyPc.Title"), "Art.fixmypc", page, false, OnNavSelected));
         NavItems = items;
         return this;
     }

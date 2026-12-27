@@ -76,6 +76,7 @@ public partial class DashboardViewModel : ViewModelBase
 
         _ = LoadRecentAsync();
         _ = WindowsEvents.LoadAsync();
+        _ = (Diagnostics as FixMyPcViewModel)?.ReadLastResultAsync();
     }
 
     [RelayCommand]

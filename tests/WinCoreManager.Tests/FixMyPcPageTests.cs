@@ -173,6 +173,24 @@ public sealed class FixMyPcPageTests
         Assert.Equal(FixOutcome.Cancelled, Assert.Single(page.HistoryRows).Entry.Report.Outcome);
     });
 
+    [Fact]
+    public Task The_last_saved_result_is_read_without_an_engine_and_leaves_with_the_history() => WpfTestThread.Run(async () =>
+    {
+        using var bench = new FixMyPcBench();
+        var first = Page(bench);
+        await first.ReadLastResultAsync();
+        Assert.False(first.HasLastResult);
+        await first.AnalyzeCommand.ExecuteAsync(null);
+
+        var next = Page(bench, () => throw new InvalidOperationException("Nothing should be analyzed."));
+        await next.ReadLastResultAsync();
+        Assert.Equal(first.HistoryRows[0].Entry.Id, next.LastResult?.Entry.Id);
+        Assert.NotEqual("", next.LastResult!.When);
+        next.Confirm = (_, _, _) => true;
+        await next.ClearHistoryCommand.ExecuteAsync(null);
+        Assert.False(next.HasLastResult);
+    });
+
     private static FixMyPcViewModel Page(FixMyPcBench bench, Func<FixMyPcEngine>? create = null) =>
         new(create ?? (() => bench.Engine), new(Path.Combine(bench.Files, "history", "fixmypc.json"))) { Confirm = (_, _, _) => throw new InvalidOperationException("Nothing should be asked.") };
 

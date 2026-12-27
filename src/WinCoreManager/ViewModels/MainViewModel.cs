@@ -317,6 +317,7 @@ public partial class MainViewModel : ObservableObject
             "tweaks" => Tweaks,
             "hardware" => Hardware,
             "sensors" => Sensors,
+            "diagnostics" => FixMyPcPage ?? (ViewModelBase)Dashboard,
             _ => Dashboard,
         });
         Maintenance.OpenHistoryRequested = () => OpenHistoryFiltered(Models.HistoryType.Maintenance);

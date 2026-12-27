@@ -11001,7 +11001,7 @@ Deseja selecionar estes itens nesta revisão?</value></data>
     <value>Em Limpeza, use Analisar para ver o espaço que pode ser liberado. O que for apagado pode não voltar.</value>
   </data>
   <data name="Welcome.FixMyPc.Title" xml:space="preserve">
-    <value>FixMyPC</value>
+    <value>Diagnóstico Avançado</value>
   </data>
   <data name="Welcome.FixMyPc.Lead" xml:space="preserve">
     <value>Veja como está o computador, com explicações simples.</value>
@@ -12314,9 +12314,9 @@ Deseja selecionar estes itens nesta revisão?</value></data>
   <data name="Diagnosis.alert.disk-failing.Alert.Advice" xml:space="preserve">
     <value>Faça backup dos arquivos importantes agora, antes de qualquer outra verificação. Depois, planeje a substituição do disco.</value>
   </data>
-  <data name="FixMyPc.Title" xml:space="preserve"><value>FixMyPC</value></data>
+  <data name="FixMyPc.Title" xml:space="preserve"><value>Diagnóstico Avançado</value></data>
   <data name="Shutdown.OpFixMyPcAnalysis" xml:space="preserve"><value>analisando o computador</value></data>
-  <data name="Shutdown.OpFixMyPcRun" xml:space="preserve"><value>executando as ações escolhidas no FixMyPC</value></data>
+  <data name="Shutdown.OpFixMyPcRun" xml:space="preserve"><value>executando as ações escolhidas no Diagnóstico Avançado</value></data>
   <data name="FixMyPc.FixProfile.Quick" xml:space="preserve"><value>Análise rápida</value></data>
   <data name="FixMyPc.FixProfile.Complete" xml:space="preserve"><value>Análise completa</value></data>
   <data name="FixMyPc.FixArea.Hardware" xml:space="preserve"><value>Hardware</value></data>
@@ -12452,7 +12452,7 @@ Deseja selecionar estes itens nesta revisão?</value></data>
   <data name="FixMyPc.windows.image.Repaired.Advice" xml:space="preserve"><value>Verifique mais uma vez para confirmar.</value></data>
   <data name="FixMyPc.windows.wmi.Title" xml:space="preserve"><value>Repositório de informações do Windows</value></data>
   <data name="FixMyPc.windows.wmi.Damaged" xml:space="preserve"><value>O Windows informou que o repositório WMI está inconsistente.</value></data>
-  <data name="FixMyPc.windows.wmi.Damaged.Advice" xml:space="preserve"><value>O FixMyPC não repara o WMI, porque isso pode afetar outros programas. Procure avaliação técnica.</value></data>
+  <data name="FixMyPc.windows.wmi.Damaged.Advice" xml:space="preserve"><value>O WinCore Manager não repara o WMI, porque isso pode afetar outros programas. Procure avaliação técnica.</value></data>
   <data name="FixMyPc.volume.scan.Title" xml:space="preserve"><value>Verificação da unidade</value></data>
   <data name="FixMyPc.volume.scan.Problems" xml:space="preserve"><value>A verificação encontrou erros que o Windows não corrige com a unidade em uso.</value></data>
   <data name="FixMyPc.volume.scan.Problems.Advice" xml:space="preserve"><value>Faça backup e veja o resultado em Manutenção. A correção exige reiniciar o computador.</value></data>
@@ -12595,7 +12595,7 @@ Deseja selecionar estes itens nesta revisão?</value></data>
   <data name="FixMyPc.Page.Tab.Recommendations" xml:space="preserve"><value>Recomendações</value></data>
   <data name="FixMyPc.Page.Tab.History" xml:space="preserve"><value>Histórico</value></data>
   <data name="FixMyPc.Page.Welcome.Title" xml:space="preserve"><value>Vamos analisar seu computador</value></data>
-  <data name="FixMyPc.Page.Welcome.Text" xml:space="preserve"><value>O FixMyPC lê o estado do hardware e do Windows, explica o que encontrou e mostra o que pode ser feito. Você decide se algo será executado.</value></data>
+  <data name="FixMyPc.Page.Welcome.Text" xml:space="preserve"><value>O Diagnóstico Avançado lê o estado do hardware e do Windows, explica o que encontrou e mostra o que pode ser feito. Você decide se algo será executado.</value></data>
   <data name="FixMyPc.Page.Analyze" xml:space="preserve"><value>Analisar computador</value></data>
   <data name="FixMyPc.Page.AnalyzeAgain" xml:space="preserve"><value>Analisar novamente</value></data>
   <data name="FixMyPc.Page.GoAnalyze" xml:space="preserve"><value>Ir para a análise</value></data>
@@ -12784,7 +12784,7 @@ Deseja selecionar estes itens nesta revisão?</value></data>
   <data name="FixMyPc.Page.History.DeleteTitle" xml:space="preserve"><value>Excluir esta análise?</value></data>
   <data name="FixMyPc.Page.History.DeleteText" xml:space="preserve"><value>{1}, {0}. O registro sairá do histórico e não poderá ser recuperado.</value></data>
   <data name="FixMyPc.Page.History.Clear" xml:space="preserve"><value>Limpar histórico</value></data>
-  <data name="FixMyPc.Page.History.ClearTitle" xml:space="preserve"><value>Limpar o histórico do FixMyPC?</value></data>
+  <data name="FixMyPc.Page.History.ClearTitle" xml:space="preserve"><value>Limpar o histórico do Diagnóstico Avançado?</value></data>
   <data name="FixMyPc.Page.History.ClearText" xml:space="preserve"><value>Registros que serão excluídos: {0}. Eles não poderão ser recuperados.</value></data>
   <data name="FixMyPc.Page.History.Failed" xml:space="preserve"><value>Não foi possível atualizar o histórico. Os resultados na tela não mudam.</value></data>
   <data name="FixMyPc.Page.Report.Version" xml:space="preserve"><value>Versão do WinCore Manager</value></data>
@@ -12860,4 +12860,19 @@ Deseja abrir a revisão manual para esta pasta?</value></data>
   <data name="Uninstaller.Review.FolderManualItems" xml:space="preserve"><value>Outros {0} item(ns) foram liberados pela revisão manual. Marque-os individualmente: o botão desta pasta não os inclui.</value></data>
   <data name="Uninstaller.Review.ManualWholeFolder" xml:space="preserve"><value>A pasta inteira será movida com os {0} item(ns) dentro dela, incluindo os que só a revisão manual liberou, como arquivos pessoais ou de backup.</value></data>
   <data name="Uninstaller.Review.ManualFolderReviewExpired" xml:space="preserve"><value>A revisão manual desta pasta expirou. Selecione a pasta e abra a revisão de novo para continuar.</value></data>
+  <data name="FixMyPc.Page.Intro.Lead" xml:space="preserve"><value>Reúne informações do computador e das ferramentas do Windows para ajudar você a identificar o que merece atenção.</value></data>
+  <data name="FixMyPc.Page.Intro.Reads" xml:space="preserve"><value>A análise lê dados que já estão no computador, como hardware, armazenamento, inicialização e eventos do Windows. Ela só começa quando você pede.</value></data>
+  <data name="FixMyPc.Page.Intro.Limits" xml:space="preserve"><value>Nenhuma análise encontra todos os problemas. Quando algo não pode ser verificado, a página diz isso.</value></data>
+  <data name="FixMyPc.Page.Intro.Consent" xml:space="preserve"><value>Nenhuma correção é executada sem que você revise o plano e confirme.</value></data>
+  <data name="FixMyPc.Page.Intro.Online" xml:space="preserve"><value>Algumas verificações opcionais usam a internet. Elas aparecem identificadas e começam desmarcadas.</value></data>
+  <data name="FixMyPc.Page.Intro.Privacy" xml:space="preserve"><value>O histórico fica neste computador, e os relatórios deixam de fora dados que identificam você ou o equipamento.</value></data>
+  <data name="FixMyPc.Page.Intro.Advice.Title" xml:space="preserve"><value>Desconfie de soluções que prometem resultados milagrosos</value></data>
+  <data name="FixMyPc.Page.Intro.Advice.Text" xml:space="preserve"><value>Liberar memória à força nem sempre melhora o desempenho e pode até deixar o computador mais lento. Prefira entender o que está acontecendo antes de aplicar ajustes.</value></data>
+  <data name="FixMyPc.Page.Intro.Continue" xml:space="preserve"><value>Entendi</value></data>
+  <data name="FixMyPc.Page.Intro.Reopen" xml:space="preserve"><value>Você pode rever esta apresentação em “Como funciona”, no topo da página.</value></data>
+  <data name="FixMyPc.Page.Intro.Open" xml:space="preserve"><value>Como funciona</value></data>
+  <data name="FixMyPc.Page.Card.Text" xml:space="preserve"><value>Veja o que merece atenção no hardware e no sistema antes de mudar qualquer coisa.</value></data>
+  <data name="FixMyPc.Page.Card.None" xml:space="preserve"><value>Nenhuma análise salva neste computador.</value></data>
+  <data name="FixMyPc.Page.Card.Last" xml:space="preserve"><value>Último resultado:</value></data>
+  <data name="FixMyPc.Page.Card.Open" xml:space="preserve"><value>Abrir Diagnóstico Avançado</value></data>
 </root>

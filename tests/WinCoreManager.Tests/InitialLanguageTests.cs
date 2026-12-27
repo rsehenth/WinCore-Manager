@@ -246,6 +246,22 @@ public sealed class InitialLanguageTests : IDisposable
         Assert.Equal(("news from 1.1.10", "Light"), (Offer("1.2.0"), Open().Settings.Theme));
     }
 
+    [Theory]
+    [InlineData(null)]
+    [InlineData("""{"Theme":"Light","Language":"es-ES","WelcomeBoardVersion":"1.1.10"}""")]
+    public void The_introduction_of_the_diagnostics_counts_only_after_it_reached_the_screen(string? saved)
+    {
+        // A profile that comes from an earlier version gets it too.
+        if (saved is not null) Write(LocalSettings, saved);
+        Assert.False(Open().OfferDiagnosticsIntro(_ => throw new InvalidOperationException()));
+        Assert.False(Open().OfferDiagnosticsIntro(_ => { }));
+        var settings = Open();
+        Assert.True(settings.OfferDiagnosticsIntro(shown => shown()));
+        Assert.False(settings.OfferDiagnosticsIntro(_ => Assert.Fail()));
+        Assert.False(Open().OfferDiagnosticsIntro(_ => Assert.Fail()));
+        if (saved is not null) Assert.Equal(("Light", "es-ES", "1.1.10"), (Open().Settings.Theme, Open().Settings.Language, Open().Settings.WelcomeBoardVersion));
+    }
+
     private static UpdateVersion Version(string text) => UpdateVersion.TryParse(text, out var version) ? version : throw new FormatException(text);
 
     /// <summary>One launch of <paramref name="version"/>: what opened on its own.</summary>

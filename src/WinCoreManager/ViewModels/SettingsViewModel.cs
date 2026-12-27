@@ -46,6 +46,7 @@ public partial class SettingsViewModel : ViewModelBase
     public SelfUpdateViewModel SelfUpdate { get; }
 
     internal string? UpdatedFromVersion => _settings.Settings.UpdatedFromVersion;
+    internal SettingsService? Preferences => _settings as SettingsService;
 
     internal bool SidebarCollapsed => _settings.Settings.SidebarCollapsed;
 

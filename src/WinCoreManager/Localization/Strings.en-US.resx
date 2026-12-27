@@ -11001,7 +11001,7 @@ Select these items in this review?</value></data>
     <value>In Cleanup, use Analyze to see how much space can be freed. What gets deleted may not come back.</value>
   </data>
   <data name="Welcome.FixMyPc.Title" xml:space="preserve">
-    <value>FixMyPC</value>
+    <value>Advanced Diagnostics</value>
   </data>
   <data name="Welcome.FixMyPc.Lead" xml:space="preserve">
     <value>See how your computer is doing, in plain words.</value>
@@ -12314,9 +12314,9 @@ Select these items in this review?</value></data>
   <data name="Diagnosis.alert.disk-failing.Alert.Advice" xml:space="preserve">
     <value>Back up your important files now, before any other check. Then plan to replace the drive.</value>
   </data>
-  <data name="FixMyPc.Title" xml:space="preserve"><value>FixMyPC</value></data>
+  <data name="FixMyPc.Title" xml:space="preserve"><value>Advanced Diagnostics</value></data>
   <data name="Shutdown.OpFixMyPcAnalysis" xml:space="preserve"><value>analyzing the computer</value></data>
-  <data name="Shutdown.OpFixMyPcRun" xml:space="preserve"><value>running the actions chosen in FixMyPC</value></data>
+  <data name="Shutdown.OpFixMyPcRun" xml:space="preserve"><value>running the actions chosen in Advanced Diagnostics</value></data>
   <data name="FixMyPc.FixProfile.Quick" xml:space="preserve"><value>Quick analysis</value></data>
   <data name="FixMyPc.FixProfile.Complete" xml:space="preserve"><value>Complete analysis</value></data>
   <data name="FixMyPc.FixArea.Hardware" xml:space="preserve"><value>Hardware</value></data>
@@ -12452,7 +12452,7 @@ Select these items in this review?</value></data>
   <data name="FixMyPc.windows.image.Repaired.Advice" xml:space="preserve"><value>Check once more to confirm.</value></data>
   <data name="FixMyPc.windows.wmi.Title" xml:space="preserve"><value>Windows information repository</value></data>
   <data name="FixMyPc.windows.wmi.Damaged" xml:space="preserve"><value>Windows reported that the WMI repository is inconsistent.</value></data>
-  <data name="FixMyPc.windows.wmi.Damaged.Advice" xml:space="preserve"><value>FixMyPC does not repair WMI, because that can affect other programs. Ask for technical help.</value></data>
+  <data name="FixMyPc.windows.wmi.Damaged.Advice" xml:space="preserve"><value>WinCore Manager does not repair WMI, because that can affect other programs. Ask for technical help.</value></data>
   <data name="FixMyPc.volume.scan.Title" xml:space="preserve"><value>Drive scan</value></data>
   <data name="FixMyPc.volume.scan.Problems" xml:space="preserve"><value>The scan found errors that Windows cannot fix while the drive is in use.</value></data>
   <data name="FixMyPc.volume.scan.Problems.Advice" xml:space="preserve"><value>Back up and see the result in Maintenance. The fix requires restarting the computer.</value></data>
@@ -12595,7 +12595,7 @@ Select these items in this review?</value></data>
   <data name="FixMyPc.Page.Tab.Recommendations" xml:space="preserve"><value>Recommendations</value></data>
   <data name="FixMyPc.Page.Tab.History" xml:space="preserve"><value>History</value></data>
   <data name="FixMyPc.Page.Welcome.Title" xml:space="preserve"><value>Let's analyze your computer</value></data>
-  <data name="FixMyPc.Page.Welcome.Text" xml:space="preserve"><value>FixMyPC reads the state of the hardware and of Windows, explains what it found and shows what can be done. You decide whether anything runs.</value></data>
+  <data name="FixMyPc.Page.Welcome.Text" xml:space="preserve"><value>Advanced Diagnostics reads the state of the hardware and of Windows, explains what it found and shows what can be done. You decide whether anything runs.</value></data>
   <data name="FixMyPc.Page.Analyze" xml:space="preserve"><value>Analyze computer</value></data>
   <data name="FixMyPc.Page.AnalyzeAgain" xml:space="preserve"><value>Analyze again</value></data>
   <data name="FixMyPc.Page.GoAnalyze" xml:space="preserve"><value>Go to the analysis</value></data>
@@ -12784,7 +12784,7 @@ Select these items in this review?</value></data>
   <data name="FixMyPc.Page.History.DeleteTitle" xml:space="preserve"><value>Delete this analysis?</value></data>
   <data name="FixMyPc.Page.History.DeleteText" xml:space="preserve"><value>{1}, {0}. The record will leave the history and cannot be recovered.</value></data>
   <data name="FixMyPc.Page.History.Clear" xml:space="preserve"><value>Clear history</value></data>
-  <data name="FixMyPc.Page.History.ClearTitle" xml:space="preserve"><value>Clear the FixMyPC history?</value></data>
+  <data name="FixMyPc.Page.History.ClearTitle" xml:space="preserve"><value>Clear the Advanced Diagnostics history?</value></data>
   <data name="FixMyPc.Page.History.ClearText" xml:space="preserve"><value>Records to be deleted: {0}. They cannot be recovered.</value></data>
   <data name="FixMyPc.Page.History.Failed" xml:space="preserve"><value>The history could not be updated. The results on the screen do not change.</value></data>
   <data name="FixMyPc.Page.Report.Version" xml:space="preserve"><value>WinCore Manager version</value></data>
@@ -12860,4 +12860,19 @@ Do you want to open manual review for this folder?</value></data>
   <data name="Uninstaller.Review.FolderManualItems" xml:space="preserve"><value>Manual review unlocked {0} more item(s). Select them individually: the button for this folder does not include them.</value></data>
   <data name="Uninstaller.Review.ManualWholeFolder" xml:space="preserve"><value>The whole folder will be moved with the {0} item(s) inside it, including those that only manual review unlocked, such as personal or backup files.</value></data>
   <data name="Uninstaller.Review.ManualFolderReviewExpired" xml:space="preserve"><value>The manual review of this folder has expired. Select the folder and open the review again to continue.</value></data>
+  <data name="FixMyPc.Page.Intro.Lead" xml:space="preserve"><value>Brings together information from your computer and from Windows tools to help you see what deserves attention.</value></data>
+  <data name="FixMyPc.Page.Intro.Reads" xml:space="preserve"><value>The analysis reads data that is already on your computer, such as hardware, storage, startup and Windows events. It only starts when you ask for it.</value></data>
+  <data name="FixMyPc.Page.Intro.Limits" xml:space="preserve"><value>No analysis finds every problem. When something cannot be checked, the page says so.</value></data>
+  <data name="FixMyPc.Page.Intro.Consent" xml:space="preserve"><value>No fix runs until you review the plan and confirm it.</value></data>
+  <data name="FixMyPc.Page.Intro.Online" xml:space="preserve"><value>Some optional checks use the internet. They are labeled and start unselected.</value></data>
+  <data name="FixMyPc.Page.Intro.Privacy" xml:space="preserve"><value>The history stays on this computer, and reports leave out data that identifies you or your device.</value></data>
+  <data name="FixMyPc.Page.Intro.Advice.Title" xml:space="preserve"><value>Be wary of tools that promise miracles</value></data>
+  <data name="FixMyPc.Page.Intro.Advice.Text" xml:space="preserve"><value>Forcing memory to be freed does not always improve performance and can even slow your computer down. It is better to understand what is happening before you change settings.</value></data>
+  <data name="FixMyPc.Page.Intro.Continue" xml:space="preserve"><value>Got it</value></data>
+  <data name="FixMyPc.Page.Intro.Reopen" xml:space="preserve"><value>You can read this again under “How it works”, at the top of the page.</value></data>
+  <data name="FixMyPc.Page.Intro.Open" xml:space="preserve"><value>How it works</value></data>
+  <data name="FixMyPc.Page.Card.Text" xml:space="preserve"><value>See what deserves attention in the hardware and the system before you change anything.</value></data>
+  <data name="FixMyPc.Page.Card.None" xml:space="preserve"><value>No saved analysis on this computer.</value></data>
+  <data name="FixMyPc.Page.Card.Last" xml:space="preserve"><value>Last result:</value></data>
+  <data name="FixMyPc.Page.Card.Open" xml:space="preserve"><value>Open Advanced Diagnostics</value></data>
 </root>

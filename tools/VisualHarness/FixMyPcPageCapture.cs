@@ -18,6 +18,7 @@ namespace VisualHarness;
 
 /// <summary>
 /// --fixmypc page --out folder [--language pt-BR] [--theme Dark] [--high-contrast] [--size 1160x760] [--scale 1] [--cases welcome,working,...]
+/// --cases painel,intro shows the Dashboard and the introduction. Add --readme and --rc3 for an invented computer and disks.
 /// The page over the invented computer of the tests. Nothing here exists in the application.
 /// </summary>
 internal static partial class Program
@@ -28,6 +29,10 @@ internal static partial class Program
     {
         for (var i = 0; i < 2; i++) FixBench.StartupItems[i] = FixBench.StartupItems[i] with { DisplayName = i == 0 ? "Contoso Cloud" : "Fabrikam Chat" };
         services.AddSingleton(sp => sp.GetRequiredService<MainViewModel>().Attach(FixBench.Engine));
+        WindowsEvent Event(string provider, int id, byte level, int hours, string text) => new("System", provider, id, level, DateTime.Now.AddHours(-hours), text);
+        services.AddSingleton(sp => new MaintenanceViewModel(sp.GetRequiredService<MaintenanceService>(), new WindowsEventsViewModel(() => Task.FromResult(new WindowsEventsResult(
+            [Event("Service Control Manager", 7031, 2, 3, "The Contoso service ended."), Event("Microsoft-Windows-Kernel-Power", 41, 1, 20, "The computer restarted."), Event("Fabrikam", 900, 3, 44, "Fabrikam notice.")],
+            [], true)))));
         services.AddSingleton(sp => new FixMyPcViewModel(sp.GetRequiredService<FixMyPcEngine>, new(Path.Combine(FixBench.Files, "..", "history", "fixmypc.json"))));
     }
 
@@ -58,6 +63,37 @@ internal static partial class Program
         var cases = Args.GetValueOrDefault("cases", "welcome,working,results,run,history").Split(',');
         var page = vm.FixMyPcPage!;
         page.Confirm = (_, _, _) => true;
+        vm.Settings.Preferences!.Settings.DiagnosticsIntroShown = true;
+        if (cases.Contains("painel"))
+        {
+            var past = App.Services.GetRequiredService<IHistoryService>();
+            string[] names = ["Contoso Editor", "Fabrikam Chat", "Northwind Player", "Contoso Cloud", "Fabrikam Photos"];
+            for (var i = 0; i < names.Length; i++)
+                await past.AddAsync(new() { Type = WinCoreManager.Models.HistoryType.Update, Target = names[i], Status = WinCoreManager.Models.HistoryStatus.Success, Timestamp = DateTimeOffset.Now.AddHours(-i * 7) });
+            async Task Dashboard(string name)
+            {
+                vm.NavItems[1].IsSelected = true;
+                await Settle(200);
+                vm.NavItems[0].IsSelected = true;
+                await Settle(900);
+                Descendants<FrameworkElement>(window).First(element => element.Name == "DiagnosticsCard").BringIntoView(new(0, -230, 100, 560));
+                await Settle(300);
+                Shot(root, Path.Combine(directory, $"{prefix}-{name}.png"), scale);
+            }
+            await Dashboard("painel-sem-resultado");
+            FixBench.Facts = Showcase();
+            FixBench.Hardware = (_, _, _) => Task.FromResult(FixBench.Facts!.Hardware!);
+            await page.AnalyzeCommand.ExecuteAsync(null);
+            await Dashboard("painel-com-resultado");
+        }
+        if (cases.Contains("intro"))
+        {
+            var intro = new FixMyPcIntroWindow { Owner = window };
+            intro.Show();
+            await Settle(500);
+            Shot((FrameworkElement)intro.Content, Path.Combine(directory, $"{prefix}-modal.png"), scale);
+            intro.Close();
+        }
         vm.NavItems.Single(item => ReferenceEquals(item.ViewModel, page)).IsSelected = true;
         await Settle(700);
         var number = 0;

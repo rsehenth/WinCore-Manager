@@ -92,9 +92,10 @@ public sealed partial class StartupPresentationTests
                 var dashboard = Assert.Single(Descendants<DashboardPage>(window));
                 var disks = Assert.Single(Descendants<DiskHealthCard>(dashboard));
                 var card = Assert.IsType<Border>(dashboard.FindName("WindowsEventsCard"));
-                Assert.Same(disks.Parent, card.Parent);
-                var column = Assert.IsType<StackPanel>(card.Parent);
-                Assert.Equal(column.Children.IndexOf(disks) + 1, column.Children.IndexOf(card));
+                // Below the recent activity, in the column next to the disks.
+                var column = Assert.IsType<DockPanel>(card.Parent);
+                Assert.NotSame(disks.Parent, column);
+                Assert.Equal(1, column.Children.IndexOf(card));
                 var summary = Assert.IsType<WindowsEventList>(dashboard.FindName("WindowsEventSummary"));
                 Assert.Equal(6, summary.ItemsSource!.Cast<object>().Count());
                 Assert.True(summary.ActualHeight <= 264.5);

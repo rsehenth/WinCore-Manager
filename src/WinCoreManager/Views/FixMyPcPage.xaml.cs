@@ -1,3 +1,4 @@
+using System.Windows;
 using System.Windows.Controls;
 using WinCoreManager.ViewModels;
 
@@ -6,6 +7,8 @@ namespace WinCoreManager.Views;
 public partial class FixMyPcPage : UserControl
 {
     public FixMyPcPage() => InitializeComponent();
+
+    private void OpenIntro(object sender, RoutedEventArgs e) => FixMyPcIntroWindow.Open(Window.GetWindow(this));
 
     private void OnTabChanged(object sender, SelectionChangedEventArgs e)
     {

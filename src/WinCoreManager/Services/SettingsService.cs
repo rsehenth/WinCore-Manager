@@ -135,6 +135,33 @@ public sealed class SettingsService : ISettingsService
     }
 
     /// <summary>
+    /// Shows the introduction of Advanced Diagnostics once per profile. <paramref name="open"/> calls back when the window is on the screen,
+    /// and only then it counts as shown: a window that failed before that is offered again.
+    /// </summary>
+    internal bool OfferDiagnosticsIntro(Action<Action> open)
+    {
+        if (Settings.DiagnosticsIntroShown) return false;
+        try
+        {
+            open(() =>
+            {
+                Settings.DiagnosticsIntroShown = true;
+                try { Save(); }
+                catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+                {
+                    // It stays closed in this session and returns in the next one.
+                    DiagnosticTrace.Operation("fixmypc.intro", error, "introduction state was not saved");
+                }
+            });
+        }
+        catch (Exception error) when (error is not OutOfMemoryException)
+        {
+            DiagnosticTrace.Operation("fixmypc.intro", error, "introduction not shown");
+        }
+        return Settings.DiagnosticsIntroShown;
+    }
+
+    /// <summary>
     /// The choice made on the final page of Setup. A profile that never opened the app receives only this value, so its first run
     /// still asks for the language.
     /// </summary>
@@ -305,6 +332,9 @@ public sealed class SettingsService : ISettingsService
             if (root.TryGetProperty(nameof(AppSettings.SidebarCollapsed), out var sidebarCollapsed) &&
                 sidebarCollapsed.ValueKind is JsonValueKind.True or JsonValueKind.False)
                 loaded.SidebarCollapsed = sidebarCollapsed.GetBoolean();
+            if (root.TryGetProperty(nameof(AppSettings.DiagnosticsIntroShown), out var introShown) &&
+                introShown.ValueKind is JsonValueKind.True or JsonValueKind.False)
+                loaded.DiagnosticsIntroShown = introShown.GetBoolean();
             // Only 1.1.9 wrote WelcomeBoardPending, so the key tells which version saved the file.
             loaded.WelcomeBoardVersion = ReadString(root, nameof(AppSettings.WelcomeBoardVersion)) ??
                 (root.TryGetProperty("WelcomeBoardPending", out _) ? "1.1.9" : null);

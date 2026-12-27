@@ -63,7 +63,7 @@ internal sealed record FixDocument(string Title, string Overall, string Tone, IR
             .. items.Select(item => FixMyPcText.Limits(item.Text, culture)).OfType<string>(), Say("Limits"),
         ];
 
-        return new("FixMyPC · WinCore Manager", FixMyPcText.Page("Overall." + overall, culture), summary.Tone(report),
+        return new(FixMyPcText.Title(culture) + " · WinCore Manager", FixMyPcText.Page("Overall." + overall, culture), summary.Tone(report),
             [new(Say("Version"), report.App), new(Say("Date"), report.At.ToLocalTime().ToString("g", culture)),
              .. report.HardwareAt is { } later ? new[] { new FixFact(Say("HardwareDate"), later.ToLocalTime().ToString("g", culture)) } : [], new(Say("Profile"), FixMyPcText.Kind(report, culture)),
              new(Say("Outcome"), FixMyPcText.Name(report.Outcome, culture)), new(Say("Duration"), FixMyPcText.Time(TimeSpan.FromSeconds(report.Seconds), culture))],

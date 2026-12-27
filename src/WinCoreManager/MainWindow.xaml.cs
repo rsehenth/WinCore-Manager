@@ -219,9 +219,20 @@ public partial class MainWindow : Window
                 UpdateSensors();
                 UpdateMonitor();
                 UpdateGamingBoost();
+                OfferDiagnosticsIntro();
                 if (viewModel.CurrentViewModel == viewModel.Settings)
                     viewModel.Settings.RefreshWindowsStartup();
             }
+        }
+        // The page is drawn first. Another window in front, such as the welcome board, keeps the offer for when this one is active again.
+        void OfferDiagnosticsIntro()
+        {
+            if (viewModel.FixMyPcPage is null || viewModel.CurrentViewModel != viewModel.FixMyPcPage || viewModel.Settings.Preferences is not { Settings.DiagnosticsIntroShown: false } settings) return;
+            _ = Dispatcher.InvokeAsync(() =>
+            {
+                if (viewModel.CurrentViewModel != viewModel.FixMyPcPage || !IsVisible || ShutdownPending || ComponentDispatcher.IsThreadModal) return;
+                settings.OfferDiagnosticsIntro(shown => FixMyPcIntroWindow.Open(this, shown));
+            }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
         }
 
         viewModel.PropertyChanged += OnNavigationChanged;
@@ -286,6 +297,7 @@ public partial class MainWindow : Window
         {
             if (ShutdownPending) return;
             UpdateSensors();
+            OfferDiagnosticsIntro();
             viewModel.Dashboard.Activation.RefreshOnReturn();
             viewModel.Updates.RefreshInterruptionState();
             viewModel.Privacy?.RefreshAfterNativeSettings();

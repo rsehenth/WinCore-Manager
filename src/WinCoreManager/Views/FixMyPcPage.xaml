@@ -17,6 +17,7 @@
                     <TextBlock Text="{loc:Loc FixMyPc.Page.Subtitle}" Style="{StaticResource PageSubtitleText}" TextWrapping="Wrap" Margin="0,2,0,0" />
                 </StackPanel>
             </HeaderedContentControl.Header>
+            <Button x:Name="IntroButton" Style="{StaticResource GhostButton}" Content="{loc:Loc FixMyPc.Page.Intro.Open}" Click="OpenIntro" />
         </HeaderedContentControl>
 
         <StackPanel Grid.Row="1">

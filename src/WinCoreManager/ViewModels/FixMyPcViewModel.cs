@@ -592,9 +592,17 @@ internal sealed partial class FixMyPcViewModel : ViewModelBase, IModuleActivityS
             _ => true,
         }).Select(entry => FixHistoryRow.From(entry, Culture))];
         SelectedHistory = HistoryRows.FirstOrDefault(row => row.Entry.Id == selected);
+        LastResult = _entries.Count > 0 ? FixHistoryRow.From(_entries[0], Culture) : null;
         HistoryEmptyText = HistoryRows.Count > 0 ? "" : Say(HasHistory ? "History.NoMatch" : "History.Empty");
         OnPropertyChanged(nameof(HasHistory));
     }
+
+    /// <summary>The newest saved result, for the card of the Dashboard. Null without one.</summary>
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasLastResult))] private FixHistoryRow? _lastResult;
+    public bool HasLastResult => LastResult is not null;
+
+    /// <summary>Reads what is saved, once. It never starts an analysis.</summary>
+    internal Task ReadLastResultAsync() => _historyRead ? Task.CompletedTask : ReadHistoryAsync();
 
     internal async Task ReadHistoryAsync()
     {
@@ -653,7 +661,7 @@ internal sealed partial class FixMyPcViewModel : ViewModelBase, IModuleActivityS
     private async Task ExportAsync(FixReport report)
     {
         var culture = Culture;
-        if (PickReportFile($"WinCore-FixMyPC-{report.At.ToLocalTime().ToString("yyyy-MM-dd-HHmm", CultureInfo.InvariantCulture)}.html") is not { } path) return;
+        if (PickReportFile($"WinCore - {FixMyPcText.Title(culture)} - {report.At.ToLocalTime().ToString("yyyy-MM-dd-HHmm", CultureInfo.InvariantCulture)}.html") is not { } path) return;
         try
         {
             var logo = Logo();

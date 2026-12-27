@@ -58,6 +58,8 @@ public sealed class AppSettings
     public string? WelcomeBoardVersion { get; set; }
     /// <summary>What the last update replaced, so Settings reopens the same news. Absent in a profile that was never updated.</summary>
     public string? UpdatedFromVersion { get; set; }
+    /// <summary>The introduction of Advanced Diagnostics reached the screen once in this profile.</summary>
+    public bool DiagnosticsIntroShown { get; set; }
     public string? TweaksMode { get; set; }
     // Names, not enum values: an unknown one must not discard the other preferences. WidgetLook reads them.
     public string? WidgetLayout { get; set; }

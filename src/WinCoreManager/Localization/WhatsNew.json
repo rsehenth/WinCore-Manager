@@ -4,7 +4,7 @@
     "items": [
       {
         "category": "New", "icon": "news-fixmypc",
-        "title": { "pt-BR": "FixMyPC", "en-US": "FixMyPC", "es-ES": "FixMyPC" },
+        "title": { "pt-BR": "Diagnóstico Avançado", "en-US": "Advanced Diagnostics", "es-ES": "Diagnóstico avanzado" },
         "text": {
           "pt-BR": "Analisa o hardware e o Windows neste computador, explica o que encontrou e sugere o que fazer. Nada é executado sem a sua confirmação. Guarda o histórico das análises e gera relatório em HTML ou TXT.",
           "en-US": "Analyzes the hardware and Windows on this computer, explains what it found and suggests what to do. Nothing runs without your confirmation. It keeps a history of analyses and saves reports as HTML or TXT.",

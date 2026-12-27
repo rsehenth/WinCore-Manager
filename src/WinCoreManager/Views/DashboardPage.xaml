@@ -334,9 +334,74 @@
 
             <!-- Discos e atividade recente -->
             <h:SplitPanel Breakpoint="860" Ratio="0.62" Margin="0,0,0,14">
-                <StackPanel>
-                    <views:DiskHealthCard Compact="True" />
-                    <!-- Avisos do Windows: resumo compacto logo abaixo da Saúde dos Discos, com rolagem própria. -->
+                <!-- The last card of each column fills it, so both columns end together. -->
+                <DockPanel>
+                    <views:DiskHealthCard DockPanel.Dock="Top" Compact="True" />
+                    <!-- It only opens the page. The last result comes from the saved history. -->
+                    <Border x:Name="DiagnosticsCard" Style="{StaticResource CardBorder}" Margin="0,14,0,0" Visibility="{Binding HasDiagnostics, Converter={StaticResource BoolToVis}}">
+                        <DockPanel VerticalAlignment="Center">
+                            <Border DockPanel.Dock="Left" Background="{DynamicResource WelcomeStageBrush}" CornerRadius="{StaticResource RadiusLg}" Width="112" Height="112"
+                                    Margin="0,0,18,0" VerticalAlignment="Center" Visibility="{DynamicResource WelcomeArtVisibility}">
+                                <Image Source="pack://application:,,,/WinCoreManager;component/Assets/Visual/news-fixmypc.png" Width="88" Height="88"
+                                       RenderOptions.BitmapScalingMode="HighQuality" />
+                            </Border>
+                            <StackPanel>
+                                <TextBlock Text="{loc:Loc FixMyPc.Title}" Style="{StaticResource SectionText}" TextWrapping="Wrap" AutomationProperties.HeadingLevel="Level2" />
+                                <TextBlock Text="{loc:Loc FixMyPc.Page.Card.Text}" TextWrapping="Wrap" Margin="0,4,0,0" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                <TextBlock Text="{loc:Loc FixMyPc.Page.Card.None}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,8,0,0"
+                                           Visibility="{Binding Diagnostics.HasLastResult, Converter={StaticResource HiddenWhenTrue}, FallbackValue=Visible}" />
+                                <WrapPanel Margin="0,8,0,0" Visibility="{Binding Diagnostics.HasLastResult, Converter={StaticResource Show}, FallbackValue=Collapsed}">
+                                    <ContentControl Content="{Binding Diagnostics.LastResult.Badge}" ContentTemplate="{StaticResource StatusBadge}" Focusable="False" Margin="0,0,10,0" />
+                                    <TextBlock Style="{StaticResource CaptionText}" TextWrapping="Wrap" VerticalAlignment="Center">
+                                        <Run Text="{loc:Loc FixMyPc.Page.Card.Last}" /><Run Text=" " /><Run Text="{Binding Diagnostics.LastResult.When, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding Diagnostics.LastResult.Kind, Mode=OneWay}" />
+                                    </TextBlock>
+                                </WrapPanel>
+                                <Button x:Name="OpenDiagnosticsButton" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Left" Margin="0,12,0,0"
+                                        Content="{loc:Loc FixMyPc.Page.Card.Open}" Command="{Binding OpenPageCommand}" CommandParameter="diagnostics" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                </DockPanel>
+                <DockPanel>
+                    <Border DockPanel.Dock="Top" Style="{StaticResource CardBorder}">
+                        <StackPanel>
+                            <DockPanel Margin="0,0,0,8">
+                                <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Content="{loc:Loc Dashboard.ViewHistory}"
+                                        Command="{Binding GoToHistoryCommand}" Margin="8,-6,-8,0" />
+                                <Image Source="{StaticResource Art.history}" Style="{StaticResource ArtIcon}" Width="22" Height="22" Margin="0,0,10,0" />
+                                <TextBlock Text="{loc:Loc Dashboard.RecentActivity}" Style="{StaticResource SectionText}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                            </DockPanel>
+                            <TextBlock Text="{loc:Loc Dashboard.NoActivity}" Style="{StaticResource EmptyStateText}" Margin="0,18"
+                                       Visibility="{Binding HasRecentItems, Converter={StaticResource HiddenWhenTrue}}" />
+                            <ItemsControl ItemsSource="{Binding RecentItems}" Focusable="False">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border BorderThickness="0,1,0,0" BorderBrush="{DynamicResource GridLineBrush}" Padding="0,8">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <Ellipse Width="10" Height="10" Margin="0,0,12,0" Fill="{Binding Status, Converter={StaticResource StatusToBrush}}" />
+                                                <StackPanel Grid.Column="1">
+                                                    <TextBlock Text="{loc:Localized ., Converter={StaticResource TargetLabel}, Translate=False}" TextTrimming="CharacterEllipsis"
+                                                               ToolTip="{loc:Localized ., Converter={StaticResource TargetLabel}, Translate=False}" />
+                                                    <TextBlock Style="{StaticResource CaptionText}">
+                                                        <Run Text="{loc:Localized Type, Converter={StaticResource TypeToLabel}}" /><Run Text=" · " />
+                                                        <Run Text="{loc:Localized Status, Converter={StaticResource StatusToLabel}}" />
+                                                    </TextBlock>
+                                                </StackPanel>
+                                                <TextBlock Grid.Column="2" Text="{loc:Localized Timestamp.LocalDateTime, NumberFormat=g}" Style="{StaticResource CaptionText}"
+                                                           VerticalAlignment="Center" Margin="10,0,0,0" />
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+                    <!-- Avisos do Windows: resumo compacto logo abaixo da Atividade recente, com rolagem própria. -->
                     <Border x:Name="WindowsEventsCard" Style="{StaticResource CardBorder}" Margin="0,14,0,0" DataContext="{Binding WindowsEvents}">
                         <StackPanel>
                             <DockPanel Margin="0,0,0,8">
@@ -351,45 +416,7 @@
                             <views:WindowsEventList x:Name="WindowsEventSummary" IsSummary="True" ItemsSource="{Binding Summary}" MaxHeight="264" />
                         </StackPanel>
                     </Border>
-                </StackPanel>
-                <Border Style="{StaticResource CardBorder}">
-                    <StackPanel>
-                        <DockPanel Margin="0,0,0,8">
-                            <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Content="{loc:Loc Dashboard.ViewHistory}"
-                                    Command="{Binding GoToHistoryCommand}" Margin="8,-6,-8,0" />
-                            <Image Source="{StaticResource Art.history}" Style="{StaticResource ArtIcon}" Width="22" Height="22" Margin="0,0,10,0" />
-                            <TextBlock Text="{loc:Loc Dashboard.RecentActivity}" Style="{StaticResource SectionText}" TextWrapping="Wrap" VerticalAlignment="Center" />
-                        </DockPanel>
-                        <TextBlock Text="{loc:Loc Dashboard.NoActivity}" Style="{StaticResource EmptyStateText}" Margin="0,18"
-                                   Visibility="{Binding HasRecentItems, Converter={StaticResource HiddenWhenTrue}}" />
-                        <ItemsControl ItemsSource="{Binding RecentItems}" Focusable="False">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Border BorderThickness="0,1,0,0" BorderBrush="{DynamicResource GridLineBrush}" Padding="0,8">
-                                        <Grid>
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="Auto" />
-                                                <ColumnDefinition Width="*" />
-                                                <ColumnDefinition Width="Auto" />
-                                            </Grid.ColumnDefinitions>
-                                            <Ellipse Width="10" Height="10" Margin="0,0,12,0" Fill="{Binding Status, Converter={StaticResource StatusToBrush}}" />
-                                            <StackPanel Grid.Column="1">
-                                                <TextBlock Text="{loc:Localized ., Converter={StaticResource TargetLabel}, Translate=False}" TextTrimming="CharacterEllipsis"
-                                                           ToolTip="{loc:Localized ., Converter={StaticResource TargetLabel}, Translate=False}" />
-                                                <TextBlock Style="{StaticResource CaptionText}">
-                                                    <Run Text="{loc:Localized Type, Converter={StaticResource TypeToLabel}}" /><Run Text=" · " />
-                                                    <Run Text="{loc:Localized Status, Converter={StaticResource StatusToLabel}}" />
-                                                </TextBlock>
-                                            </StackPanel>
-                                            <TextBlock Grid.Column="2" Text="{loc:Localized Timestamp.LocalDateTime, NumberFormat=g}" Style="{StaticResource CaptionText}"
-                                                       VerticalAlignment="Center" Margin="10,0,0,0" />
-                                        </Grid>
-                                    </Border>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </StackPanel>
-                </Border>
+                </DockPanel>
             </h:SplitPanel>
 
             <!-- Ações rápidas: apenas abrem as páginas; nada é executado daqui. -->

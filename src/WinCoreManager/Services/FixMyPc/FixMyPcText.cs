@@ -7,6 +7,8 @@ namespace WinCoreManager.Services.FixMyPc;
 /// <summary>The words of FixMyPC. The engine only produces codes; what the hardware diagnosis concluded keeps the words it already has.</summary>
 internal static class FixMyPcText
 {
+    /// <summary>The name that people see. FixMyPC stays the name in the code and in the files.</summary>
+    internal static string Title(CultureInfo culture) => Text("FixMyPc.Title", culture);
     internal static string Title(FixRecommendation item, CultureInfo culture) => item.Hardware is null ? Text($"FixMyPc.{item.RuleId}.Title", culture) : DiagnosisText.Title(item.RuleId, culture);
     internal static string Finding(FixRecommendation item, CultureInfo culture) => item.Hardware is { } verdict ? DiagnosisText.Finding(item.RuleId, verdict, culture)
         : Text($"FixMyPc.{item.RuleId}.{item.Answer.Name}", culture);

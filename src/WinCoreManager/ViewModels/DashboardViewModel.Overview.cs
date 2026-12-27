@@ -32,6 +32,10 @@ public partial class DashboardViewModel
 
     internal Action<string>? OpenPageRequested { get; set; }
 
+    /// <summary>Only what its history already saved is shown here.</summary>
+    public ViewModelBase? Diagnostics { get; internal set; }
+    public bool HasDiagnostics => Diagnostics is not null;
+
     internal Func<(long Total, long Free, string Root)?> SystemVolume { get; set; } = ReadSystemVolume;
 
     private readonly ObservableCollection<DashboardGauge> _gaugeItems = [];

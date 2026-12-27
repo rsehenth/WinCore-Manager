@@ -277,7 +277,7 @@ internal static partial class PresentationText
                 !key.StartsWith("ProcessMonitor.Initial.", StringComparison.Ordinal) &&
                 !key.StartsWith("ProcessMonitor.Action.", StringComparison.Ordinal) &&
                 !key.StartsWith("ProcessMonitor.Outcome.", StringComparison.Ordinal) &&
-                key != "ProcessMonitor.Title" &&
+                key is not ("ProcessMonitor.Title" or "FixMyPc.Title") && !key.StartsWith("Tools.History.", StringComparison.Ordinal) && key != "Tools.Title" &&
                 !key.StartsWith("Advanced.", StringComparison.Ordinal) &&
                 !key.StartsWith("WindowsCard.", StringComparison.Ordinal) &&
                 !key.StartsWith("Settings.StartWithWindows.", StringComparison.Ordinal) &&
