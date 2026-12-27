@@ -174,18 +174,27 @@ internal sealed class HardwareDiagnosisService(ICpuProvider cpu, IGpuProvider gp
     }
 
     /// <summary>Hardware events of the System log, without their text: the rules only use the structured fields.</summary>
-    internal static IReadOnlyList<WindowsEvent> ReadEvents(CancellationToken token)
+    internal static IReadOnlyList<WindowsEvent> ReadEvents(CancellationToken token) =>
+        ReadEvents((filter, events) => WindowsEventsService.Query("System", filter, EventLimit, describe: false, events, token));
+
+    /// <param name="query">Adds the newest records of a filter and answers whether the limit left others out.</param>
+    internal static IReadOnlyList<WindowsEvent> ReadEvents(Func<string, List<WindowsEvent>, bool> query)
     {
         var events = new List<WindowsEvent>();
         // One short query per period keeps each filter far below the size that the log service accepts.
         foreach (var period in DiagnosticRules.EventSources.GroupBy(source => source.Days))
         {
-            var providers = string.Join(" or ", period.Select(source =>
-                $"(Provider[@Name='{source.Provider}'] and ({string.Join(" or ", source.Ids.Select(id => $"EventID={id}"))}))"));
-            WindowsEventsService.Query("System", $"*[System[({providers}) and TimeCreated[timediff(@SystemTime) <= {period.Key * 86_400_000L}]]]",
-                EventLimit, describe: false, events, token);
+            var before = events.Count;
+            if (!query(Filter(period.Key, period.Select(source => (source.Provider, source.Ids))), events)) continue;
+            // One event written thousands of times fills the limit and would hide the others, so each one gets a limit of its own.
+            events.RemoveRange(before, events.Count - before);
+            foreach (var source in period)
+                foreach (var id in source.Ids) query(Filter(period.Key, [(source.Provider, [id])]), events);
         }
         return events;
+
+        static string Filter(int days, IEnumerable<(string Provider, int[] Ids)> sources) => $"*[System[({string.Join(" or ", sources.Select(source =>
+            $"(Provider[@Name='{source.Provider}'] and ({string.Join(" or ", source.Ids.Select(id => $"EventID={id}"))}))"))}) and TimeCreated[timediff(@SystemTime) <= {days * 86_400_000L}]]]";
     }
 
     private (ReadingState, IReadOnlyList<VolumeFact>) Volumes(CancellationToken token)

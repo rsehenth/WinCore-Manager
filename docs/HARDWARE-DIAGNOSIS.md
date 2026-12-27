@@ -24,7 +24,7 @@ It reuses the providers of My Computer, Disk Health, the sensor session and the 
 - **State**: `Normal`, `Attention`, `Indication` (suspicion), `Confirmed` (the component, its driver or Windows said so), `Inconclusive`, `Unavailable`, `NotApplicable`.
 - **Severity** is how much it matters if true. **Confidence** is how well the evidence supports it. They are independent.
 - **Sustained**: 30 s without a break, or 80% of the samples over at least 30 s.
-- **Events**: records less than 5 minutes apart are one incident. *Recent* is 7 days. *Recurring* is 3 incidents on 2 different days, the last one recent. These windows are WinCore choices, not vendor limits.
+- **Events**: records less than 5 minutes apart are one incident. *Recent* is 7 days. *Recurring* is 3 incidents on 2 different days, the last one recent. These windows are WinCore choices, not vendor limits. When one event fills the reading limit, each event is read again with a limit of its own, so a noisy one never hides the others.
 - A missing reading is `Unavailable`. It is never zero and never normal.
 
 ## Rules

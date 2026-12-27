@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using System.Windows.Threading;
 using WinCoreManager.Services;
 using WinCoreManager.Services.Hardware;
@@ -48,6 +49,22 @@ public sealed class HardwareDiagnosisTests
         Assert.Equal("disk/0", Events(0, 0).ComponentId);
         Assert.Equal("disk", Events(1, 0).ComponentId);
         Assert.Equal("disk", Events(0, 4).ComponentId);
+    }
+
+    [Fact]
+    public void A_flood_of_one_event_does_not_hide_the_others()
+    {
+        // The log answers with the newest records first and stops at a limit, as Windows does.
+        WindowsEvent[] log = [.. Enumerable.Range(0, 1500).Select(index => Event("Microsoft-Windows-WHEA-Logger", 17, index / 1000d)), Event("Microsoft-Windows-WHEA-Logger", 18, 2), Event("disk", 7, 3)];
+        var read = HardwareDiagnosisService.ReadEvents((filter, events) =>
+        {
+            var found = log.Where(entry => filter.Contains($"'{entry.Provider}'") && Regex.IsMatch(filter, $@"EventID={entry.Id}\b")).ToArray();
+            events.AddRange(found.Take(1000));
+            return found.Length > 1000;
+        });
+        Assert.Single(read, entry => entry.Id == 18);
+        Assert.Single(read, entry => entry.Id == 7);
+        Assert.Equal(1000, read.Count(entry => entry.Id == 17));
     }
 
     [Fact]
