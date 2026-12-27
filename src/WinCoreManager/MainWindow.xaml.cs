@@ -98,7 +98,8 @@ public partial class MainWindow : Window
                 CuratedAppInstallation.FeatureSource => $"{package.Name} · {loc["AppHub.MethodFeature"]}",
                 CuratedAppInstallation.OfficialSource => $"{package.Name} {package.AvailableVersion} · {loc["AppHub.MethodOfficial"]}",
                 _ => $"{package.Name} ({package.Id} · {package.Source})",
-            })), "AppHub.Install", symbol: "download");
+            } + (AppCenterCatalog.HasUnsignedInstaller(package.Id, package.Source) ? Environment.NewLine + "⚠ " + loc["AppHub.Unsigned"] : ""))),
+            "AppHub.Install", symbol: "download");
         viewModel.Essentials.AppHub?.UpdateAvailability();
         if (viewModel.FixMyPcPage is { } fixMyPc)
         {

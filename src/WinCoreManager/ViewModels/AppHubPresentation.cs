@@ -448,7 +448,8 @@ public sealed class AppHubCard : ObservableObject
     private EssentialDetection Detection => _entry?.Detection ?? Card?.Detection ?? new(EssentialState.NotVerified);
     public string Name => _entry?.Package.Name ?? Card!.Name;
     public string? Publisher => _detail?.Publisher ?? _entry?.Publisher ?? Card?.Origin;
-    public string? Description => Card?.Description;
+    // A WinGet result has no description of its own here; what it must still say is that the installer is not signed.
+    public string? Description => Card?.Description ?? (Package is { } found && AppCenterCatalog.HasUnsignedInstaller(found.Id, found.Source) ? L("AppHub.Unsigned") : null);
     public string IdentityText => Package is { } package ? $"{package.Id} · {package.Source}" : "";
     public string? AvailableVersionText => (_detail?.AvailableVersion ?? Package?.AvailableVersion) is { Length: > 0 } version
         ? F("AppHub.AvailableVersion", version) : null;

@@ -9,6 +9,22 @@ namespace WinCoreManager.Tests;
 public sealed partial class AppCenter2Tests
 {
     [Fact]
+    public void An_installer_without_signature_is_flagged_wherever_its_description_says_so_and_in_the_install_route()
+    {
+        var portuguese = CultureInfo.GetCultureInfo("pt-BR");
+        Assert.All(EssentialAppCatalog.Apps, app =>
+        {
+            var text = LocalizationService.Resources.GetString($"Essentials.App.{app.Id}", portuguese)!;
+            var warns = text.Contains("não tem assinatura", StringComparison.OrdinalIgnoreCase) || text.Contains("não têm assinatura", StringComparison.OrdinalIgnoreCase) ||
+                text.Contains("sem assinatura", StringComparison.OrdinalIgnoreCase) || text.Contains("não tem assinatura de código", StringComparison.OrdinalIgnoreCase) ||
+                text.Contains("ainda não tem", StringComparison.OrdinalIgnoreCase) && text.Contains("assinatura de código", StringComparison.OrdinalIgnoreCase);
+            Assert.True(warns == app.UnsignedInstaller, app.Id);
+        });
+        Assert.True(AppCenterCatalog.HasUnsignedInstaller("xingkongliang.SkillsManager", "winget"));
+        Assert.False(AppCenterCatalog.HasUnsignedInstaller("Git.Git", "winget"));
+    }
+
+    [Fact]
     public void Catalog_entries_have_distinct_exact_identities_and_approved_pages()
     {
         var apps = EssentialAppCatalog.Apps;

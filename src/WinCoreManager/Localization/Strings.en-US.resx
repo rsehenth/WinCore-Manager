@@ -5586,6 +5586,9 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="AppHub.InstalledBadgeTooltip" xml:space="preserve"><value>This app is already installed.</value></data>
   <data name="AppHub.MethodFeature" xml:space="preserve"><value>Windows feature</value></data>
   <data name="AppHub.MethodOfficial" xml:space="preserve"><value>Verified publisher installer</value></data>
+  <data name="AppHub.Unsigned" xml:space="preserve">
+    <value>The installer has no digital signature. Windows may show a warning.</value>
+  </data>
   <data name="AppHub.MethodStore" xml:space="preserve"><value>WinGet · Microsoft Store</value></data>
   <data name="AppHub.MethodWinGet" xml:space="preserve"><value>Direct install via WinGet</value></data>
   <data name="AppHub.MethodManual" xml:space="preserve"><value>Manual installation required</value></data>

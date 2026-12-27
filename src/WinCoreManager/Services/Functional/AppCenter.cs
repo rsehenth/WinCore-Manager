@@ -121,6 +121,10 @@ internal static class AppCenterCatalog
         : source == "msstore" && id.Equals(TraceDrawStoreId, StringComparison.OrdinalIgnoreCase) ? "tracedraw"
         : source == "winget" ? Packages.FirstOrDefault(pair => pair.Value.Equals(id, StringComparison.OrdinalIgnoreCase)).Key : null;
 
+    /// <summary>The project of this app publishes an installer without a digital signature, whatever route asked for it.</summary>
+    internal static bool HasUnsignedInstaller(string id, string source) => RecommendedKey(id, source) is { } key &&
+        EssentialAppCatalog.Apps.Any(app => app.Id == key && app.UnsignedInstaller);
+
     internal static string SelectionKey(AppPackageIdentity identity) => RecommendedKey(identity.Id, identity.Source) ?? identity.Key;
 
     internal static WinGetPackage? PackageByIdentity(string? receiptTarget) => receiptTarget == LegacyVcId ? LegacyVc() : AppPackageIdentity.Parse(receiptTarget)?.AsPackage()

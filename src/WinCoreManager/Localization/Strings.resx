@@ -5586,6 +5586,9 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="AppHub.InstalledBadgeTooltip" xml:space="preserve"><value>Este aplicativo já está instalado.</value></data>
   <data name="AppHub.MethodFeature" xml:space="preserve"><value>Recurso do Windows</value></data>
   <data name="AppHub.MethodOfficial" xml:space="preserve"><value>Instalador oficial verificado</value></data>
+  <data name="AppHub.Unsigned" xml:space="preserve">
+    <value>O instalador não tem assinatura digital. O Windows pode exibir um aviso.</value>
+  </data>
   <data name="AppHub.MethodStore" xml:space="preserve"><value>WinGet · Microsoft Store</value></data>
   <data name="AppHub.MethodWinGet" xml:space="preserve"><value>Instalação direta pelo WinGet</value></data>
   <data name="AppHub.MethodManual" xml:space="preserve"><value>Instalação manual necessária</value></data>

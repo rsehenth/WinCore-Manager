@@ -7970,6 +7970,9 @@ Carpeta sugerida
   <data name="AppHub.MethodOfficial" xml:space="preserve">
     <value>Instalador del editor verificado</value>
   </data>
+  <data name="AppHub.Unsigned" xml:space="preserve">
+    <value>El instalador no tiene firma digital. Windows puede mostrar un aviso.</value>
+  </data>
   <data name="AppHub.MethodStore" xml:space="preserve">
     <value>WinGet · Microsoft Store</value>
   </data>
