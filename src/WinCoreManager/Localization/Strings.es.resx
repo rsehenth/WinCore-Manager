@@ -19627,4 +19627,23 @@ Se seleccionarán {1} elemento(s) elegible(s) con asociación no concluyente o d
   <data name="Uninstaller.Review.DestinationBlocked" xml:space="preserve"><value>Este elemento no se eliminará; permanecerá intacto en su ubicación original.</value></data>
   <data name="Uninstaller.Review.FolderBlockerSummaryConfirm" xml:space="preserve"><value>Elementos mantenidos fuera de la selección:</value></data>
   <data name="Uninstaller.Review.FolderIncompleteConfirmNote" xml:space="preserve"><value>Nota: parte de esta carpeta no se examinó por completo y permanecerá intacta.</value></data>
+  <data name="Uninstaller.Ownership.Reason.ManualAppDataReview" xml:space="preserve"><value>Habilitado para revisión manual en esta carpeta de datos del usuario (AppData). La propiedad no se comprobó automáticamente; verifique la ruta y seleccione solo lo que reconozca. Los elementos eliminados van a cuarentena con restauración.</value></data>
+  <data name="Uninstaller.Review.ProtectionOrigin.WinCorePolicy" xml:space="preserve"><value>Origen de la protección: bloqueo conservador de WinCore (la propiedad o el tipo de archivo no se confirmó automáticamente; no es una restricción de Windows).</value></data>
+  <data name="Uninstaller.Review.ProtectionOrigin.WindowsPermissionOrLock" xml:space="preserve"><value>Origen de la protección: restricción de Windows o análisis incompleto (permiso de acceso, archivo en uso o límite de cobertura).</value></data>
+  <data name="Uninstaller.Review.ProtectionOrigin.CriticalOrShared" xml:space="preserve"><value>Origen de la protección: bloqueo permanente de seguridad (componente crítico, vínculo/junction, elemento compartido o de otra aplicación).</value></data>
+  <data name="Uninstaller.Review.ManualFolderReviewButton" xml:space="preserve"><value>Revisión manual avanzada…</value></data>
+  <data name="Uninstaller.Review.ManualFolderReviewTitle" xml:space="preserve"><value>Revisión manual avanzada de esta carpeta</value></data>
+  <data name="Uninstaller.Review.ManualFolderReviewBody" xml:space="preserve"><value>{0}
+
+Esta carpeta de datos del usuario (AppData) tiene {1} elemento(s) retenido(s) solo por la protección conservadora de WinCore (propiedad no confirmada o tipo de archivo personal/copia de seguridad).
+
+Al habilitar la revisión manual para esta carpeta:
+• Nada se seleccionará ni se eliminará automáticamente.
+• Podrá revisar y elegir individualmente los elementos que reconozca.
+• {2} elemento(s) con restricción de Windows, sin examinar o bajo protección permanente seguirán bloqueados.
+• Todo se revalidará antes de mover a cuarentena con restauración.
+
+¿Desea abrir la revisión manual para esta carpeta?</value></data>
+  <data name="Uninstaller.Review.ManualFolderReviewActive" xml:space="preserve"><value>Revisión manual avanzada activa para esta carpeta (ámbito de esta sesión). Revise los elementos de abajo y marque solo lo que reconozca.</value></data>
+  <data name="Uninstaller.Review.ManualFolderReviewRunning" xml:space="preserve"><value>Revalidando carpeta para revisión manual: {0}…</value></data>
 </root>

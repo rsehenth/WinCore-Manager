@@ -188,6 +188,9 @@
                         <TextBlock Text="{loc:Localized ConfidenceLabel, FormatKey=Uninstaller.Ownership.Confidence}" Margin="0,4,0,0" TextWrapping="Wrap" />
                         <TextBlock Text="{loc:Localized DestinationNotice}" Margin="0,2,0,0" FontSize="12.5"
                                    Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" />
+                        <TextBlock Text="{loc:Localized ProtectionOriginLabel}" Margin="0,2,0,0" FontSize="12.5"
+                                   Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap"
+                                   Visibility="{Binding ProtectionOriginLabel, Converter={StaticResource NullToCollapsed}}" />
                         <TextBlock Text="{loc:Localized FolderSummaryText}" Margin="0,6,0,0" FontWeight="SemiBold" TextWrapping="Wrap"
                                    Visibility="{Binding FolderSummaryText, Converter={StaticResource NullToCollapsed}}" />
                         <TextBlock Text="{loc:Localized FolderBlockersText}" Margin="0,4,0,0" FontSize="12.5"
@@ -212,6 +215,9 @@
                     <Button Content="{loc:Loc Uninstaller.Investigation.DeepScan}" Margin="8,0,0,0"
                             Command="{Binding DataContext.DeepenInvestigationCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                             CommandParameter="{Binding}" Visibility="{Binding CanDeepenInvestigation, Converter={StaticResource BoolToVis}}" />
+                    <Button Content="{loc:Loc Uninstaller.Review.ManualFolderReviewButton}" Margin="8,0,0,0"
+                            Command="{Binding DataContext.StartManualFolderReviewCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                            CommandParameter="{Binding}" Visibility="{Binding CanStartManualFolderReview, Converter={StaticResource BoolToVis}}" />
                 </WrapPanel>
                 </StackPanel>
             </Expander>

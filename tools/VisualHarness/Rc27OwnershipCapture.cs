@@ -45,10 +45,24 @@ internal static partial class Program
                 Item(ResidueCategory.RegistryKey, vendor, ResiduePolicyClass.Protected, ResiduePolicyReason.Shared),
             ],
         };
+        var syntheticRules = new ResiduePathRules
+        {
+            WindowsDirectory = @"C:\Windows",
+            ProgramFiles = @"C:\Program Files",
+            ProgramFilesX86 = @"C:\Program Files (x86)",
+            ProgramData = @"C:\ProgramData",
+            UserProfile = @"C:\Users\Demo",
+            AppDataRoaming = @"C:\Users\Demo\AppData\Roaming",
+            AppDataLocal = @"C:\Users\Demo\AppData\Local",
+            AppBaseDirectory = @"C:\Program Files\WinCoreManager",
+        };
         var services = App.Services;
         var model = new ResidueScanViewModel(program, [], services.GetRequiredService<IResidueAnalysisService>(),
             services.GetRequiredService<ResidueCleanupPlanner>(), services.GetRequiredService<ResidueCleanupExecutor>(),
-            services.GetRequiredService<IResidueQuarantineService>());
+            services.GetRequiredService<IResidueQuarantineService>(), pathRules: syntheticRules)
+        {
+            RescanInvestigation = (_, _, _) => Task.FromResult(review),
+        };
         model.InitializePostUninstallReview(review, _ => Task.FromResult(review), null);
         var window = new ResidueScanWindow(model)
         {
@@ -186,10 +200,24 @@ internal static partial class Program
             ], TimeSpan.FromMilliseconds(29)),
         };
 
+        var syntheticRules = new ResiduePathRules
+        {
+            WindowsDirectory = @"C:\Windows",
+            ProgramFiles = @"C:\Program Files",
+            ProgramFilesX86 = @"C:\Program Files (x86)",
+            ProgramData = @"C:\ProgramData",
+            UserProfile = @"C:\Users\Demo",
+            AppDataRoaming = @"C:\Users\Demo\AppData\Roaming",
+            AppDataLocal = @"C:\Users\Demo\AppData\Local",
+            AppBaseDirectory = @"C:\Program Files\WinCoreManager",
+        };
         var services = App.Services;
         var model = new ResidueScanViewModel(program, [], services.GetRequiredService<IResidueAnalysisService>(),
             services.GetRequiredService<ResidueCleanupPlanner>(), services.GetRequiredService<ResidueCleanupExecutor>(),
-            services.GetRequiredService<IResidueQuarantineService>());
+            services.GetRequiredService<IResidueQuarantineService>(), pathRules: syntheticRules)
+        {
+            RescanInvestigation = (_, _, _) => Task.FromResult(review),
+        };
         model.InitializePostUninstallReview(review, _ => Task.FromResult(review), null);
         var window = new ResidueScanWindow(model)
         {
@@ -235,6 +263,22 @@ internal static partial class Program
                 await confirmTask;
                 await Settle(220);
                 Shot((FrameworkElement)window.Content, Path.Combine(directory, $"{tag}-selected.png"), scale);
+
+                var manualDialogTask = window.Dispatcher.InvokeAsync(async () =>
+                {
+                    await Settle(220);
+                    var dialog = Application.Current.Windows.OfType<LocalizedDialog>().Single();
+                    try
+                    {
+                        Shot((FrameworkElement)VisualTreeHelper.GetChild(dialog, 0), Path.Combine(directory, $"{tag}-manual-review-dialog.png"), scale);
+                    }
+                    finally
+                    {
+                        dialog.DialogResult = false;
+                    }
+                }, DispatcherPriority.ApplicationIdle).Task.Unwrap();
+                await model.StartManualFolderReviewCommand.ExecuteAsync(rootRow);
+                await manualDialogTask;
             }
         }
         finally
@@ -379,7 +423,8 @@ internal static partial class Program
             category == ResidueCategory.Folder ? ResidueContentKind.Directory : ResidueContentKind.Unknown,
             "StudioFixture", Guid.Empty, null, parent, children,
             [new("Uninstaller.Investigation.Snapshot", ResidueDiscoveryBasis.HistoricalPath, location)],
-            flags, length, null, null, null, null);
+            flags, length, null, null,
+            category == ResidueCategory.Folder ? new CleanupDirectoryIdentity(1, (ulong)Math.Abs(location.GetHashCode()) + 1, 1, 1) : null, null);
         return evidence.ToReviewItem(policy: policy);
     }
 

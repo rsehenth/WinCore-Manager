@@ -12837,4 +12837,23 @@ Select these items in this review?</value></data>
   <data name="Uninstaller.Review.DestinationBlocked" xml:space="preserve"><value>This item will not be removed; it stays untouched at its original location.</value></data>
   <data name="Uninstaller.Review.FolderBlockerSummaryConfirm" xml:space="preserve"><value>Items kept out of selection:</value></data>
   <data name="Uninstaller.Review.FolderIncompleteConfirmNote" xml:space="preserve"><value>Note: part of this folder was not fully examined and will remain untouched.</value></data>
+  <data name="Uninstaller.Ownership.Reason.ManualAppDataReview" xml:space="preserve"><value>Unlocked for manual review inside this user data folder (AppData). Ownership was not proven automatically; verify the path and select only what you recognize. Removed items go to quarantine with restore.</value></data>
+  <data name="Uninstaller.Review.ProtectionOrigin.WinCorePolicy" xml:space="preserve"><value>Protection source: WinCore conservative block (ownership or file type was not automatically confirmed — not a Windows restriction).</value></data>
+  <data name="Uninstaller.Review.ProtectionOrigin.WindowsPermissionOrLock" xml:space="preserve"><value>Protection source: Windows restriction or incomplete scan (access permission, file in use, or coverage limit).</value></data>
+  <data name="Uninstaller.Review.ProtectionOrigin.CriticalOrShared" xml:space="preserve"><value>Protection source: permanent safety block (critical component, link/junction, shared item, or another app).</value></data>
+  <data name="Uninstaller.Review.ManualFolderReviewButton" xml:space="preserve"><value>Advanced manual review…</value></data>
+  <data name="Uninstaller.Review.ManualFolderReviewTitle" xml:space="preserve"><value>Advanced manual review for this folder</value></data>
+  <data name="Uninstaller.Review.ManualFolderReviewBody" xml:space="preserve"><value>{0}
+
+This user data folder (AppData) has {1} item(s) held back only by WinCore's conservative protection (unconfirmed ownership or personal/backup file type).
+
+When you enable manual review for this folder:
+• Nothing is selected or removed automatically.
+• You can inspect and individually choose the items you recognize.
+• {2} item(s) under Windows restrictions, unexamined, or under permanent protection will remain blocked.
+• Everything is revalidated before moving to quarantine with restore.
+
+Do you want to open manual review for this folder?</value></data>
+  <data name="Uninstaller.Review.ManualFolderReviewActive" xml:space="preserve"><value>Advanced manual review active for this folder (session scope). Inspect the items below and check only what you recognize.</value></data>
+  <data name="Uninstaller.Review.ManualFolderReviewRunning" xml:space="preserve"><value>Revalidating folder for manual review: {0}…</value></data>
 </root>

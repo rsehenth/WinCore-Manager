@@ -924,6 +924,178 @@ public partial class ResidueScanViewModelTests : IDisposable
         }
     }
 
+    [Fact]
+    public async Task AdvancedManualReviewUnlocksWinCoreConservativeAppDataItemsWhilePreservingWindowsAndCriticalBlocks()
+    {
+        var roaming = Directory.CreateDirectory(Path.Combine(_env.Roaming, "ManualReviewApp")).FullName;
+        var machineDir = Directory.CreateDirectory(Path.Combine(_env.ProgramData, "ManualReviewApp")).FullName;
+        var externalTarget = Directory.CreateDirectory(Path.Combine(_env.Root, "ManualExternal")).FullName;
+        File.WriteAllText(Path.Combine(externalTarget, "secret.txt"), "external-keep");
+        File.WriteAllText(Path.Combine(machineDir, "machine.png"), "machine-keep");
+
+        var avatar = Path.Combine(roaming, "avatar.png");
+        var backup = Path.Combine(roaming, "settings.bak");
+        var cache = Path.Combine(roaming, "cache.db");
+        var lockedDll = Path.Combine(roaming, "locked.dll");
+        var junctionPath = Path.Combine(roaming, "LinkedExternal");
+        var avatarBytes = System.Text.Encoding.UTF8.GetBytes("png-fixture-bytes");
+        var backupBytes = System.Text.Encoding.UTF8.GetBytes("bak-fixture-bytes");
+        File.WriteAllBytes(avatar, avatarBytes);
+        File.WriteAllBytes(backup, backupBytes);
+        File.WriteAllText(cache, "cache-data");
+        File.WriteAllText(lockedDll, "dll-in-use");
+        var avatarHash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(avatarBytes));
+        var backupHash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(backupBytes));
+
+        using (var mklink = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(
+            Path.Combine(Environment.SystemDirectory, "cmd.exe"),
+            $"/d /c mklink /J \"{junctionPath}\" \"{externalTarget}\"")
+            { UseShellExecute = false, CreateNoWindow = true })!)
+        {
+            Assert.True(mklink.WaitForExit(5000));
+            Assert.Equal(0, mklink.ExitCode);
+        }
+
+        try
+        {
+            var app = new InstalledProgram
+            {
+                Name = "ManualReviewApp",
+                Publisher = "Fixture Labs",
+                DisplayVersion = "1.0",
+                RegistryPath = @"HKEY_CURRENT_USER\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\ManualReviewApp",
+                RegistryKeyName = "ManualReviewApp",
+                Is64Bit = true,
+            };
+            var scanner = new PostUninstallResidues(_env.Rules, _reader, _quarantine, _ => false);
+            var target = Assert.Single(await scanner.CaptureAsync([app], default));
+            using var dllLock = new FileStream(lockedDll, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+            var review = await scanner.ScanAsync(target, new FakeProgramInventory(), default);
+
+            var userJournal = new SelectiveResidueJournal(Path.Combine(_env.Root, "ManualReviewUser"), null);
+            var selective = new SelectiveResidueExecution(userJournal, _env.Rules, new ResidueRegistryMutation(_env.Rules),
+                _history, (_, _) => true);
+
+            var manualApproved = false;
+            var vm = new ResidueScanViewModel(app, [], new FakeResidueAnalysisService(), _planner, _executor, _quarantine,
+                new ImmediateSynchronizationContext(), _env.Rules)
+            {
+                SelectiveExecution = selective,
+                ConfirmAdditionalConsent = _ => true,
+                ConfirmManualFolderReview = _ => manualApproved,
+                ConfirmHandler = _ => Task.FromResult(true),
+                RescanInvestigation = (t, p, ct) => scanner.ScanAsync(t, new FakeProgramInventory(), p, ct),
+            };
+            var opStore = new WinGetInterruptionStore(Path.Combine(_env.Root, "manual-ops"));
+            bool Reserve(PackageChangeKind kind, string name, out PackageChangeReservation? reservation)
+            {
+                reservation = new PackageChangeReservation(opStore.BeginExternal(kind, name), () => { });
+                return true;
+            }
+            vm.InitializePostUninstallReview(review, token => scanner.ScanAsync(target, new FakeProgramInventory(), token), Reserve);
+
+            // Differentiate the 3 protection origins before manual review.
+            var avatarBefore = vm.Rows.Single(r => r.Location.Equals(avatar, StringComparison.OrdinalIgnoreCase));
+            var lockedBefore = vm.Rows.Single(r => r.Location.Equals(lockedDll, StringComparison.OrdinalIgnoreCase));
+            var junctionBefore = vm.Rows.Single(r => r.Location.Equals(junctionPath, StringComparison.OrdinalIgnoreCase));
+            var rootBefore = vm.Rows.Single(r => r.Location.Equals(roaming, StringComparison.OrdinalIgnoreCase));
+            var machineFolderBefore = vm.Rows.Single(r => r.Location.Equals(machineDir, StringComparison.OrdinalIgnoreCase));
+
+            Assert.Equal(ResidueProtectionOrigin.WinCorePolicy, avatarBefore.Item.Policy!.ProtectionOrigin);
+            Assert.Equal(ResidueProtectionOrigin.WindowsPermissionOrLock, lockedBefore.Item.Policy!.ProtectionOrigin);
+            Assert.Equal(ResidueProtectionOrigin.CriticalOrShared, junctionBefore.Item.Policy!.ProtectionOrigin);
+            Assert.False(avatarBefore.CanSelect);
+            Assert.True(rootBefore.CanStartManualFolderReview);
+            Assert.False(machineFolderBefore.CanStartManualFolderReview); // ProgramData is never eligible for user AppData manual review.
+
+            // Declining confirmation changes nothing.
+            await vm.StartManualFolderReviewCommand.ExecuteAsync(rootBefore);
+            Assert.False(vm.Rows.Single(r => r.Location.Equals(avatar, StringComparison.OrdinalIgnoreCase)).CanSelect);
+
+            // Confirming unlocks ONLY WinCore-conservative items in that exact folder; nothing is auto-selected.
+            manualApproved = true;
+            await vm.StartManualFolderReviewCommand.ExecuteAsync(rootBefore);
+            Assert.Equal(0, vm.SelectedCount);
+            Assert.True(vm.HasDirectoryFilter);
+
+            var rootAfter = vm.Rows.Single(r => r.Location.Equals(roaming, StringComparison.OrdinalIgnoreCase));
+            var avatarAfter = vm.Rows.Single(r => r.Location.Equals(avatar, StringComparison.OrdinalIgnoreCase));
+            var backupAfter = vm.Rows.Single(r => r.Location.Equals(backup, StringComparison.OrdinalIgnoreCase));
+            var lockedAfter = vm.Rows.Single(r => r.Location.Equals(lockedDll, StringComparison.OrdinalIgnoreCase));
+            var junctionAfter = vm.Rows.Single(r => r.Location.Equals(junctionPath, StringComparison.OrdinalIgnoreCase));
+            var machineFileAfter = vm.Rows.Single(r => r.Location.Equals(Path.Combine(machineDir, "machine.png"), StringComparison.OrdinalIgnoreCase));
+
+            Assert.True(avatarAfter.CanSelect);
+            Assert.True(backupAfter.CanSelect);
+            Assert.False(avatarAfter.CanSelectInBulk);
+            Assert.Equal(ResiduePolicyReason.ManualAppDataReview, avatarAfter.Item.Policy!.Reason);
+            Assert.Equal(ResidueOwnership.Unknown, avatarAfter.Item.Policy.Ownership);
+            Assert.False(lockedAfter.CanSelect);
+            Assert.False(junctionAfter.CanSelect);
+            Assert.False(rootAfter.CanSelect); // Mixed folder stays non-selectable because locked.dll & junction remain blocked!
+            Assert.False(machineFileAfter.CanSelect); // Scope never leaks outside the approved user AppData folder!
+
+            // User individually selects avatar.png & settings.bak -> quarantine -> verified SHA-256 restore.
+            avatarAfter.IsSelected = true;
+            backupAfter.IsSelected = true;
+            await vm.CleanupSelectedCommand.ExecuteAsync(null);
+
+            Assert.False(File.Exists(avatar));
+            Assert.False(File.Exists(backup));
+            Assert.True(File.Exists(lockedDll));
+            Assert.True(Directory.Exists(junctionPath));
+            Assert.Equal("external-keep", File.ReadAllText(Path.Combine(externalTarget, "secret.txt")));
+            Assert.True(File.Exists(Path.Combine(machineDir, "machine.png")));
+
+            var receipts = selective.GetReceipts().Where(r => r.State == SelectiveResidueState.Removed).ToArray();
+            Assert.Equal(2, receipts.Length);
+            foreach (var receipt in receipts)
+                Assert.Equal(QuarantineRestoreStatus.Restored, selective.Restore(receipt.Id, default).Status);
+            Assert.Equal(avatarHash, Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(avatar))));
+            Assert.Equal(backupHash, Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(backup))));
+
+            // Sub-case: missing pre-uninstall snapshot (SnapshotUnavailable) in clean user AppData folder.
+            var noSnapshotDir = Directory.CreateDirectory(Path.Combine(_env.Local, "NoSnapshotApp")).FullName;
+            var noSnapshotCache = Path.Combine(noSnapshotDir, "cache.db");
+            var noSnapshotPersonal = Path.Combine(noSnapshotDir, "readme.txt");
+            File.WriteAllText(noSnapshotCache, "cache-no-snapshot");
+            File.WriteAllText(noSnapshotPersonal, "manual-review-no-snapshot");
+            var noSnapApp = new InstalledProgram
+            {
+                Name = "NoSnapshotApp",
+                RegistryPath = @"HKEY_CURRENT_USER\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\NoSnapshotApp",
+                RegistryKeyName = "NoSnapshotApp",
+                Is64Bit = true,
+            };
+            var noSnapTarget = new PostUninstallTarget(noSnapApp); // IdentitySnapshot == null
+            var noSnapReview = await scanner.ScanAsync(noSnapTarget, new FakeProgramInventory(), default);
+            Assert.Empty(noSnapReview.Items);
+            Assert.Contains(noSnapReview.NonEligibleItems, i => i.Location == noSnapshotCache && i.Policy?.Reason == ResiduePolicyReason.SnapshotUnavailable);
+            Assert.Contains(noSnapReview.NonEligibleItems, i => i.Location == noSnapshotPersonal && i.Policy?.Reason == ResiduePolicyReason.Personal);
+            var folderEvidence = noSnapReview.NonEligibleItems.Single(i => i.Location == noSnapshotDir).Investigation!;
+            var manualScope = new ManualAppDataReviewScope(Guid.NewGuid(), noSnapshotDir, folderEvidence.DirectoryIdentity!.Value,
+                DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddMinutes(15));
+            var unlockedReview = await scanner.ScanAsync(noSnapTarget with { ManualAppDataReview = manualScope }, new FakeProgramInventory(), default);
+            Assert.Contains(unlockedReview.Items, i => i.Location == noSnapshotCache && i.Policy?.Reason == ResiduePolicyReason.ManualAppDataReview);
+            Assert.Contains(unlockedReview.Items, i => i.Location == noSnapshotPersonal && i.Policy?.Reason == ResiduePolicyReason.ManualAppDataReview);
+            Assert.Contains(unlockedReview.Items, i => i.Location == noSnapshotDir && i.Policy?.Reason == ResiduePolicyReason.ManualAppDataReview);
+
+            // Guardrails: mismatched DirectoryIdentity or still-installed app invalidates ManualAppDataReviewScope.
+            var wrongIdScope = manualScope with { DirectoryIdentity = new CleanupDirectoryIdentity(1, 2, 3, 4) };
+            Assert.Empty((await scanner.ScanAsync(noSnapTarget with { ManualAppDataReview = wrongIdScope }, new FakeProgramInventory(), default)).Items);
+            Assert.Empty((await scanner.ScanAsync(noSnapTarget with { ManualAppDataReview = manualScope }, new FakeProgramInventory(noSnapApp), default)).Items);
+            // Guardrail: Windows/shared/ProgramData paths rejected by IsUserAppDataFolder.
+            Assert.False(ResidueOwnershipPolicy.IsUserAppDataFolder(_env.Rules, _env.Roaming));
+            Assert.False(ResidueOwnershipPolicy.IsUserAppDataFolder(_env.Rules, Path.Combine(_env.Roaming, "Microsoft", "App")));
+            Assert.False(ResidueOwnershipPolicy.IsUserAppDataFolder(_env.Rules, machineDir));
+            Assert.False(ResidueOwnershipPolicy.IsUserAppDataFolder(_env.Rules, _env.WindowsDir));
+        }
+        finally
+        {
+            if (Directory.Exists(junctionPath)) Directory.Delete(junctionPath);
+        }
+    }
+
     private static async Task WaitUntilAsync(Func<bool> condition)
     {
         for (var i = 0; i < 200 && !condition(); i++)

@@ -12837,4 +12837,23 @@ Deseja selecionar estes itens nesta revisão?</value></data>
   <data name="Uninstaller.Review.DestinationBlocked" xml:space="preserve"><value>Este item não será removido; permanece intacto no local original.</value></data>
   <data name="Uninstaller.Review.FolderBlockerSummaryConfirm" xml:space="preserve"><value>Itens mantidos fora da seleção:</value></data>
   <data name="Uninstaller.Review.FolderIncompleteConfirmNote" xml:space="preserve"><value>Atenção: parte desta pasta não foi examinada por completo e permanecerá intacta.</value></data>
+  <data name="Uninstaller.Ownership.Reason.ManualAppDataReview" xml:space="preserve"><value>Liberado para revisão manual nesta pasta de dados do usuário (AppData). A propriedade não foi comprovada automaticamente; confira o caminho e selecione apenas o que reconhece. Os itens removidos vão para a quarentena com restauração.</value></data>
+  <data name="Uninstaller.Review.ProtectionOrigin.WinCorePolicy" xml:space="preserve"><value>Origem da proteção: bloqueio conservador do WinCore (propriedade ou tipo de arquivo não confirmado automaticamente — não é uma restrição do Windows).</value></data>
+  <data name="Uninstaller.Review.ProtectionOrigin.WindowsPermissionOrLock" xml:space="preserve"><value>Origem da proteção: restrição do Windows ou análise incompleta (permissão de acesso, arquivo em uso ou limite de cobertura).</value></data>
+  <data name="Uninstaller.Review.ProtectionOrigin.CriticalOrShared" xml:space="preserve"><value>Origem da proteção: bloqueio permanente de segurança (componente crítico, link/junction, item compartilhado ou de outro aplicativo).</value></data>
+  <data name="Uninstaller.Review.ManualFolderReviewButton" xml:space="preserve"><value>Revisão manual avançada…</value></data>
+  <data name="Uninstaller.Review.ManualFolderReviewTitle" xml:space="preserve"><value>Revisão manual avançada desta pasta</value></data>
+  <data name="Uninstaller.Review.ManualFolderReviewBody" xml:space="preserve"><value>{0}
+
+Esta pasta de dados do usuário (AppData) possui {1} item(ns) retido(s) apenas pela proteção conservadora do WinCore (propriedade não confirmada ou extensão pessoal/backup).
+
+Ao habilitar a revisão manual para esta pasta:
+• Nenhum item será marcado nem removido automaticamente.
+• Você poderá revisar e escolher individualmente os itens que reconhece.
+• {2} item(ns) com restrição do Windows, não examinados ou sob proteção permanente continuarão bloqueados.
+• Tudo será revalidado antes de mover para a quarentena com restauração.
+
+Deseja abrir a revisão manual para esta pasta?</value></data>
+  <data name="Uninstaller.Review.ManualFolderReviewActive" xml:space="preserve"><value>Revisão manual avançada ativa para esta pasta (escopo desta sessão). Revise os itens abaixo e marque apenas o que reconhece.</value></data>
+  <data name="Uninstaller.Review.ManualFolderReviewRunning" xml:space="preserve"><value>Revalidando pasta para revisão manual: {0}…</value></data>
 </root>

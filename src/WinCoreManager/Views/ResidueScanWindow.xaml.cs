@@ -44,10 +44,21 @@ public partial class ResidueScanWindow : Window
             }
             return LocalizedDialog.Confirm(this, loc["Uninstaller.Review.ConfirmFolderEligibleTitle"], body, symbol: "folder+inspect");
         };
+        _viewModel.ConfirmManualFolderReview = row =>
+        {
+            var loc = LocalizationService.Current;
+            var stillBlocked = row.ContainedWindowsBlockedCount + row.ContainedCriticalBlockedCount;
+            var unlockable = Math.Max(1, row.ContainedWinCoreBlockedCount);
+            var body = loc.Format("Uninstaller.Review.ManualFolderReviewBody", row.Item.Location, unlockable, stillBlocked);
+            if (row.HasIncompleteContent)
+                body += "\n\n" + loc["Uninstaller.Review.FolderIncompleteConfirmNote"];
+            return LocalizedDialog.Confirm(this, loc["Uninstaller.Review.ManualFolderReviewTitle"], body, symbol: "attention");
+        };
         Closed += (_, _) =>
         {
             _viewModel.ConfirmAdditionalConsent = null;
             _viewModel.ConfirmFolderEligibleConsent = null;
+            _viewModel.ConfirmManualFolderReview = null;
             foreach (var row in _viewModel.Rows) row.IsSelected = false;
         };
     }
