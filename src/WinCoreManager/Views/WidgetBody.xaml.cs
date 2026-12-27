@@ -98,11 +98,12 @@ internal partial class WidgetBody : UserControl
     private void Describe(WidgetCard card, WidgetItems item, LocalizationService loc)
     {
         string Bytes(ulong bytes) => HardwareReading.FormatBytes(bytes, loc.Culture);
+        string Ram(ulong bytes) => StorageSize.FormatMemory(bytes, loc.Culture);
         if (item == WidgetItems.Cpu) card.Update(loc, Telemetry.CpuName is { } cpu ? PresentationText.Translate(cpu, loc.Culture) : null);
         else if (item == WidgetItems.Gpu) card.Update(loc, Telemetry.GpuName is { } gpu ? PresentationText.Translate(gpu, loc.Culture) : loc["Widget.NoGpuTelemetry"]);
         else if (item == WidgetItems.Ram && Telemetry.Memory is { } memory)
-            card.Update(loc, null, loc.Format("Widget.UsedSlashTotal", Bytes(memory.Total - memory.Available), Bytes(memory.Total)), null,
-                loc.Format("Widget.UsedTotal", Bytes(memory.Total - memory.Available), Bytes(memory.Total)));
+            card.Update(loc, null, loc.Format("Widget.UsedSlashTotal", Ram(memory.Total - memory.Available), Ram(memory.Total)), null,
+                loc.Format("Widget.UsedTotal", Ram(memory.Total - memory.Available), Ram(memory.Total)));
         else if (item == WidgetItems.Volume && Telemetry.Volume is { } volume)
             card.Update(loc, loc.Format("Widget.VolumeUsedTotal", Bytes((ulong)volume.Used), Bytes((ulong)volume.Total)),
                 loc.Format("Widget.FreeSpace", Bytes((ulong)volume.Free)), DriveLabel(volume.Root));

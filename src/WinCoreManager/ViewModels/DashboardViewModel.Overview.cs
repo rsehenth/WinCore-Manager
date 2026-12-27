@@ -91,7 +91,7 @@ public partial class DashboardViewModel
             };
         UpdateGauge(0, cpuGauge);
         UpdateGauge(1, Gauge("RAM", "Icon.Ram", Load(ram), ram?.Readings.FirstOrDefault(reading => reading.Unit == "B") is { Value: ulong free }
-            ? LocalizationService.Source("Dashboard.Free", HardwareReading.FormatBytes(free, LocalizationService.SourceCulture)) : ""));
+            ? LocalizationService.Source("Dashboard.Free", StorageSize.FormatMemory(free, LocalizationService.SourceCulture)) : ""));
         UpdateGauge(2, ThermalGauge("GPU", "Icon.Gpu", Load(gpu), gpuTemperature));
         UpdateGauge(3, DiskGauge());
         Gauges = _gaugeItems;

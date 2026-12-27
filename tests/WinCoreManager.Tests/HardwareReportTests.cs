@@ -59,8 +59,8 @@ public sealed class HardwareReportTests
     });
 
     [Theory]
-    [InlineData("pt-BR", "Placa-mãe", "Placa de vídeo", "12,5 GB", "512,5 MB", "Sem leitura", "Acesso restrito", "Módulo 2", "Unidade 2")]
-    [InlineData("en-US", "Motherboard", "Graphics card", "12.5 GB", "512.5 MB", "No reading", "Restricted access", "Module 2", "Drive 2")]
+    [InlineData("pt-BR", "Placa-mãe", "Placa de vídeo", "11,64 GiB", "488,76 MiB", "Sem leitura", "Acesso restrito", "Módulo 2", "Unidade 2")]
+    [InlineData("en-US", "Motherboard", "Graphics card", "11.64 GiB", "488.76 MiB", "No reading", "Restricted access", "Module 2", "Drive 2")]
     public void Export_formats_the_allowlist_and_handles_partial_inventory(
         string language, string board, string gpu, string gigabytes, string megabytes, string unknown, string restricted, string module, string drive)
     {
@@ -216,7 +216,7 @@ public sealed class HardwareReportTests
             Section("Message.GraphicsCard",
                 Make("gpu", HardwareKind.Gpu, [("Message.Model", "GPU Fixture α", ""), ("Message.DedicatedVideoMemory", 12_500_000_000UL, "B"),
                     ("Message.PciDevice", "PCI-ID-PRIVATE", "")]),
-                Make("gpu2", HardwareKind.Gpu, [("Message.Model", "GPU Fixture β", ""), ("Message.DedicatedVideoMemory", 512_500_000UL, "B")])),
+                Make("gpu/2", HardwareKind.Gpu, [("Message.Model", "GPU Fixture β", ""), ("Message.DedicatedVideoMemory", 512_500_000UL, "B")])),
             Section("Message.MemoryRAM",
                 Make("ram", HardwareKind.Ram, [("Message.TotalInstalled", 24_000_000_000UL, "B")],
                     [Make("ram1", HardwareKind.Ram, [("Message.Capacity", 12_000_000_000UL, "B")]),

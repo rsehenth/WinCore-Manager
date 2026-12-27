@@ -14,7 +14,6 @@ public sealed record HardwareOverviewCategory(string Title, IReadOnlyList<Hardwa
 /// </summary>
 internal static class HardwareOverview
 {
-    private const ulong Gibibyte = 1UL << 30;
 
     internal static IReadOnlyList<HardwareOverviewCategory> Build(IReadOnlyList<HardwareSection> sections)
     {
@@ -91,8 +90,8 @@ internal static class HardwareOverview
         var sizes = modules.Select(m => Bytes(m, "Message.Capacity")).OfType<ulong>().ToArray();
         if (sizes.Length > 0 && sizes.Length == modules.Count)
             details.Add(LocalizationService.Source("Hardware.Overview.Modules", string.Join(" + ", sizes.GroupBy(s => s)
-                .OrderByDescending(g => g.Key).Select(g => g.Count() > 1 ? $"{g.Count()} × {Binary(g.Key)}" : Binary(g.Key)))));
-        yield return new(Binary(total), Join(details));
+                .OrderByDescending(g => g.Key).Select(g => g.Count() > 1 ? $"{g.Count()} × {Memory(g.Key)}" : Memory(g.Key)))));
+        yield return new(Memory(total), Join(details));
     }
 
     private static IEnumerable<HardwareOverviewItem> Graphics(HardwareSection section)
@@ -104,7 +103,7 @@ internal static class HardwareOverview
             if (name is null) continue;
             var video = Bytes(device, "Message.DedicatedVideoMemory");
             yield return new(name, video is null ? null
-                : LocalizationService.Source("Hardware.Overview.VideoMemory", Binary(video.Value)));
+                : LocalizationService.Source("Hardware.Overview.VideoMemory", Memory(video.Value)));
         }
     }
 
@@ -147,9 +146,7 @@ internal static class HardwareOverview
         "X64" => "x64", "X86" => "x86", "ARM64" => "ARM64", _ => value,
     };
 
-    // RAM is sold in binary multiples: 16 GiB must read "16 GB", not 17,18 GB.
-    private static string Binary(ulong bytes) => bytes % Gibibyte == 0
-        ? $"{bytes / Gibibyte} GB" : HardwareReading.FormatBytes(bytes, LocalizationService.SourceCulture);
+    private static string Memory(ulong bytes) => StorageSize.FormatMemory(bytes, LocalizationService.SourceCulture);
 
     private static string? Join(List<string> parts) => parts.Count == 0 ? null : string.Join(" · ", parts);
 

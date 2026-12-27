@@ -22,7 +22,7 @@ public sealed record HardwareReading(string ComponentId, string Label, object? V
         ? PresentationText.Translate(display, culture)
         : State switch
     {
-        ReadingState.Available when Unit == "B" && Value is ulong bytes => FormatBytes(bytes, culture),
+        ReadingState.Available when Unit == "B" && Value is ulong bytes => IsMemory ? StorageSize.FormatMemory(bytes, culture) : FormatBytes(bytes, culture),
         ReadingState.Available when Unit == "B/s" && Value is ulong rate => StorageSize.FormatRate(rate, culture),
         ReadingState.Available when Value is DateTime date => date.ToString("d", culture),
         ReadingState.Available when Value is TimeSpan time => string.Create(culture, $"{(int)time.TotalDays} d {time.Hours:D2} h {time.Minutes:D2} min"),
@@ -42,6 +42,9 @@ public sealed record HardwareReading(string ComponentId, string Label, object? V
         _ => LocalizationService.Source("Message.ReadingError"),
     };
 
+    private bool IsMemory => ComponentId == "ram" || ComponentId.StartsWith("ram/", StringComparison.Ordinal) ||
+        ComponentId.StartsWith("cpu/", StringComparison.Ordinal) || ComponentId.StartsWith("gpu/", StringComparison.Ordinal) ||
+        ComponentId.StartsWith("nvml/", StringComparison.Ordinal);
     public double? Percentage => State == ReadingState.Available && Unit == "%" && Value is double value ? value : null;
     public string SampleSource => $"{Source} · {Timestamp.ToLocalTime():HH:mm:ss}";
 

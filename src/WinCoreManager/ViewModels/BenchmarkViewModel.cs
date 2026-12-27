@@ -578,7 +578,7 @@ public sealed partial class BenchmarkViewModel : ViewModelBase, IModuleActivityS
         if (s.GpuClock is { } gc) parts.Add(L("Benchmark.Telemetry.GpuClock", N(gc)));
         if (s.GpuLoad is { } gl) parts.Add(L("Benchmark.Telemetry.GpuLoad", N(gl)));
         if (s.GpuPower is { } gp) parts.Add(L("Benchmark.Telemetry.GpuPower", N(gp)));
-        if (s.GpuMemoryUsed is { } vram) parts.Add(L("Benchmark.Telemetry.Vram", N(vram / StorageSize.Gigabyte, 2)));
+        if (s.GpuMemoryUsed is { } vram) parts.Add(L("Benchmark.Telemetry.Vram", N(vram / (1 << 30), 2)));
         return parts.Count == 0 ? L("Benchmark.Telemetry.None") : string.Join("  ·  ", parts);
     }
 
@@ -716,7 +716,7 @@ public sealed partial class BenchmarkViewModel : ViewModelBase, IModuleActivityS
     private string MemoryInventoryText(HardwareFingerprint hardware)
     {
         var bytes = _memoryProfile?.InstalledBytes ?? hardware.RamBytes;
-        var capacity = bytes > 0 ? StorageSize.Format(bytes, Culture) : "—";
+        var capacity = bytes > 0 ? StorageSize.FormatMemory(bytes, Culture) : "—";
         return string.Join(" · ", new[] { capacity, _memoryProfile?.Type,
             _memoryProfile?.Speed is { } speed ? $"{N(speed)} MT/s" : null }.Where(part => !string.IsNullOrEmpty(part)));
     }
@@ -870,7 +870,7 @@ public sealed partial class BenchmarkViewModel : ViewModelBase, IModuleActivityS
             Bar(L("Benchmark.Memory.Write"), m.Write, r.Write),
             Bar(L("Benchmark.Memory.Copy"), m.Copy, r.Copy),
         ];
-        MemorySetup = L("Benchmark.Memory.SetupValue", StorageSize.Format((long)m.SizeMb * StorageSize.Mebibyte, Culture), m.Threads) + ". " + L("Benchmark.Component.Measured", Date(run.At));
+        MemorySetup = L("Benchmark.Memory.SetupValue", StorageSize.FormatMemory((long)m.SizeMb * StorageSize.Mebibyte, Culture), m.Threads) + ". " + L("Benchmark.Component.Measured", Date(run.At));
     }
 
     private void RenderDisk()

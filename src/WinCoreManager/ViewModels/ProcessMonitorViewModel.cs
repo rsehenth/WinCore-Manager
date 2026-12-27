@@ -495,7 +495,8 @@ public sealed partial class ProcessMonitorViewModel : ViewModelBase
         if (value is not { } number || !double.IsFinite(number) || number < 0 || number >= (double)decimal.MaxValue)
             return L("Unavailable");
         var displayCulture = culture ?? LocalizationService.Current.Culture;
-        return rate ? StorageSize.FormatRate((decimal)number, displayCulture) : StorageSize.Format((decimal)number, displayCulture);
+        // Without a rate the value is always memory here: RAM or video memory.
+        return rate ? StorageSize.FormatRate((decimal)number, displayCulture) : StorageSize.FormatMemory((decimal)number, displayCulture);
     }
 
     internal bool Matches(ProcessRow row) =>

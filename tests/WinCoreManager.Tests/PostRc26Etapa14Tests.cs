@@ -211,7 +211,7 @@ public sealed class PostRc26Etapa14Tests
         Assert.Equal(new HardwareOverviewItem("Windows 11 Pro", "x64 · Versão 24H2 · Build 26100.1"), overview[0].Items.Single());
         Assert.Equal(new HardwareOverviewItem("ASUSTeK COMPUTER INC. PRIME B550-PLUS", "Chipset: AMD B550"), overview[1].Items.Single());
         Assert.Equal(new HardwareOverviewItem("AMD Ryzen 5 5600X 6-Core Processor", "Núcleos: 6 · Threads: 12"), overview[2].Items.Single());
-        Assert.Equal(new HardwareOverviewItem("16 GB", "DDR4 · 3200 MT/s · Módulos: 2 × 8 GB"), overview[3].Items.Single());
+        Assert.Equal(new HardwareOverviewItem("16 GiB", "DDR4 · 3200 MT/s · Módulos: 2 × 8 GiB"), overview[3].Items.Single());
     }
 
     [Fact]
@@ -220,7 +220,7 @@ public sealed class PostRc26Etapa14Tests
         var overview = HardwareOverview.Build(Sections());
         Assert.Equal(
         [
-            new HardwareOverviewItem("NVIDIA GeForce RTX 3060", "Memória de vídeo: 8 GB"),
+            new HardwareOverviewItem("NVIDIA GeForce RTX 3060", "Memória de vídeo: 8 GiB"),
             new HardwareOverviewItem("Intel UHD Graphics 770"),
         ], overview[4].Items);
         Assert.Equal(
@@ -252,9 +252,9 @@ public sealed class PostRc26Etapa14Tests
         var english = CultureInfo.GetCultureInfo("en-US");
         var overview = HardwareOverview.Build(Sections());
         Assert.Equal("Cores: 6 · Threads: 12", PresentationText.Translate(overview[2].Items[0].Secondary!, english));
-        Assert.Equal("DDR4 · 3200 MT/s · Modules: 2 × 8 GB", PresentationText.Translate(overview[3].Items[0].Secondary!, english));
+        Assert.Equal("DDR4 · 3200 MT/s · Modules: 2 × 8 GiB", PresentationText.Translate(overview[3].Items[0].Secondary!, english));
         Assert.Equal("x64 · Version 24H2 · Build 26100.1", PresentationText.Translate(overview[0].Items[0].Secondary!, english));
-        Assert.Equal("Video memory: 8 GB", PresentationText.Translate(overview[4].Items[0].Secondary!, english));
+        Assert.Equal("Video memory: 8 GiB", PresentationText.Translate(overview[4].Items[0].Secondary!, english));
         Assert.Equal("Information unavailable", PresentationText.Translate(LocalizationService.Source("Hardware.Overview.Unavailable"), english));
     }
 

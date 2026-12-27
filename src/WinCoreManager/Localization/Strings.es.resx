@@ -7896,7 +7896,7 @@ Carpeta sugerida
     <value>Versión de WinCore Manager: {0}</value>
   </data>
   <data name="Hardware.ReportUnits" xml:space="preserve">
-    <value>Las capacidades se calculan a partir de bytes en unidades decimales (1 MB = 1 000 000 bytes, 1 GB = 1 000 000 000 bytes). La capacidad nominal anunciada puede diferir.</value>
+    <value>Los discos y los archivos usan unidades decimales (1 GB = 1 000 000 000 bytes). La memoria RAM, la memoria de vídeo y la caché usan unidades binarias (1 GiB = 1 073 741 824 bytes). La capacidad nominal anunciada puede diferir.</value>
   </data>
   <data name="Hardware.ReportCpu" xml:space="preserve">
     <value>Procesador {0}</value>
@@ -9430,7 +9430,7 @@ Carpeta sugerida
     <value>GPU {0} W</value>
   </data>
   <data name="Benchmark.Telemetry.Vram" xml:space="preserve">
-    <value>VRAM {0} GB en uso</value>
+    <value>VRAM {0} GiB en uso</value>
   </data>
   <data name="Benchmark.Cpu.Intro" xml:space="preserve">
     <value>Calcula SHA-256 y BLAKE2b sobre aproximadamente 1,05 MB y comprime y descomprime texto con zlib, primero en un subproceso y luego en un subproceso por procesador lógico, cada uno fijado a su procesador. Tarda unos 15 segundos. El plan de energía de Windows no se modifica.</value>
@@ -9556,7 +9556,7 @@ Carpeta sugerida
     <value>La prueba gráfica produjo un error.</value>
   </data>
   <data name="Benchmark.Memory.Intro" xml:space="preserve">
-    <value>Mide la copia, la lectura y la escritura sobre búferes de aproximadamente 268 MB (134 MB con poca memoria libre) repartidos entre hasta 8 subprocesos, y la latencia de accesos dependientes sobre unos 67 MB. La memoria de la prueba se libera al completarse, fallar o cancelarse.</value>
+    <value>Mide la copia, la lectura y la escritura sobre búferes de aproximadamente 256 MiB (128 MiB con poca memoria libre) repartidos entre hasta 8 subprocesos, y la latencia de accesos dependientes sobre unos 64 MiB. La memoria de la prueba se libera al completarse, fallar o cancelarse.</value>
   </data>
   <data name="Benchmark.Memory.Empty" xml:space="preserve">
     <value>La memoria aún no se ha medido.</value>
@@ -9580,7 +9580,7 @@ Carpeta sugerida
     <value>Latencia</value>
   </data>
   <data name="Benchmark.Memory.LatencyNote" xml:space="preserve">
-    <value>Recorrido aleatorio sobre unos 67 MB, menos el mismo recorrido dentro de la caché L1</value>
+    <value>Recorrido aleatorio sobre unos 64 MiB, menos el mismo recorrido dentro de la caché L1</value>
   </data>
   <data name="Benchmark.Memory.Setup" xml:space="preserve">
     <value>Configuración</value>
@@ -12425,7 +12425,7 @@ La valoración no indica el rendimiento en juegos concretos ni identifica cuello
     <value>Proporción de todos los procesadores lógicos que usó este proceso en el último intervalo.</value>
   </data>
   <data name="ProcessMonitor.Tip.ProcessMemory" xml:space="preserve">
-    <value>RAM física privada en uso actual por este proceso (Conjunto de trabajo privado), equivalente a la columna Memoria del Administrador de tareas. Excluye páginas compartidas. WinCore usa unidades decimales (1 MB = 1000 KB).</value>
+    <value>RAM física privada en uso actual por este proceso (Conjunto de trabajo privado), equivalente a la columna Memoria del Administrador de tareas. Excluye páginas compartidas. WinCore muestra la memoria en unidades binarias (1 MiB = 1024 KiB), los mismos valores que el Administrador de tareas llama MB.</value>
   </data>
   <data name="ProcessMonitor.Tip.WorkingSet" xml:space="preserve">
     <value>Conjunto de trabajo total: RAM física retenida actualmente por el proceso, incluidas las páginas compartidas. No es lo mismo que la memoria privada o la memoria confirmada.</value>

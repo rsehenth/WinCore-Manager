@@ -5561,7 +5561,7 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="Hardware.ReportWriteFailed" xml:space="preserve"><value>Não foi possível gravar as informações de hardware no local selecionado.</value></data>
   <data name="Hardware.ReportTitle" xml:space="preserve"><value>WinCore Manager — Informações de hardware</value></data>
   <data name="Hardware.ReportVersion" xml:space="preserve"><value>Versão do WinCore Manager: {0}</value></data>
-  <data name="Hardware.ReportUnits" xml:space="preserve"><value>Capacidades calculadas a partir de bytes em unidades decimais (1 MB = 1.000.000 bytes, 1 GB = 1.000.000.000 bytes). A capacidade nominal anunciada pode ser diferente.</value></data>
+  <data name="Hardware.ReportUnits" xml:space="preserve"><value>Discos e arquivos usam unidades decimais (1 GB = 1.000.000.000 bytes). Memória RAM, memória de vídeo e cache usam unidades binárias (1 GiB = 1.073.741.824 bytes). A capacidade nominal anunciada pode ser diferente.</value></data>
   <data name="Hardware.ReportCpu" xml:space="preserve"><value>Processador {0}</value></data>
   <data name="Hardware.ReportGpu" xml:space="preserve"><value>Placa de vídeo {0}</value></data>
   <data name="Hardware.ReportDrive" xml:space="preserve"><value>Unidade {0}</value></data>
@@ -6075,7 +6075,7 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="Benchmark.Telemetry.GpuClock" xml:space="preserve"><value>GPU {0} MHz</value></data>
   <data name="Benchmark.Telemetry.GpuLoad" xml:space="preserve"><value>GPU {0}%</value></data>
   <data name="Benchmark.Telemetry.GpuPower" xml:space="preserve"><value>GPU {0} W</value></data>
-  <data name="Benchmark.Telemetry.Vram" xml:space="preserve"><value>VRAM {0} GB em uso</value></data>
+  <data name="Benchmark.Telemetry.Vram" xml:space="preserve"><value>VRAM {0} GiB em uso</value></data>
   <data name="Benchmark.Cpu.Intro" xml:space="preserve"><value>Calcula SHA-256 e BLAKE2b sobre cerca de 1,05 MB e comprime e descomprime texto com zlib, primeiro em uma thread e depois em uma thread por processador lógico, cada uma fixada no seu processador. Leva cerca de 15 segundos. O plano de energia do Windows não é alterado.</value></data>
   <data name="Benchmark.Cpu.Empty" xml:space="preserve"><value>O processador ainda não foi medido.</value></data>
   <data name="Benchmark.Cpu.Kernels" xml:space="preserve"><value>Vazão por algoritmo</value></data>
@@ -6117,7 +6117,7 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="Benchmark.Gpu.Hidden" xml:space="preserve"><value>O teste gráfico parou porque a janela deixou de ser exibida. Mantenha o WinCore visível enquanto ele roda.</value></data>
   <data name="Benchmark.Gpu.HostUnavailable" xml:space="preserve"><value>O teste gráfico precisa da página Benchmark aberta e visível.</value></data>
   <data name="Benchmark.Gpu.Failed" xml:space="preserve"><value>O teste gráfico falhou.</value></data>
-  <data name="Benchmark.Memory.Intro" xml:space="preserve"><value>Mede cópia, leitura e escrita sobre buffers de cerca de 268 MB (134 MB com pouca memória livre) divididos entre até 8 threads, e a latência por acesso dependente em cerca de 67 MB. A memória do teste é liberada ao concluir, falhar ou cancelar.</value></data>
+  <data name="Benchmark.Memory.Intro" xml:space="preserve"><value>Mede cópia, leitura e escrita sobre buffers de cerca de 256 MiB (128 MiB com pouca memória livre) divididos entre até 8 threads, e a latência por acesso dependente em cerca de 64 MiB. A memória do teste é liberada ao concluir, falhar ou cancelar.</value></data>
   <data name="Benchmark.Memory.Empty" xml:space="preserve"><value>A memória ainda não foi medida.</value></data>
   <data name="Benchmark.Memory.Score" xml:space="preserve"><value>Pontuação da memória</value></data>
   <data name="Benchmark.Memory.Read" xml:space="preserve"><value>Leitura</value></data>
@@ -6125,7 +6125,7 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="Benchmark.Memory.Write" xml:space="preserve"><value>Escrita</value></data>
   <data name="Benchmark.Memory.Copy" xml:space="preserve"><value>Cópia</value></data>
   <data name="Benchmark.Memory.Latency" xml:space="preserve"><value>Latência</value></data>
-  <data name="Benchmark.Memory.LatencyNote" xml:space="preserve"><value>Percurso aleatório em cerca de 67 MB, menos o mesmo percurso dentro do cache L1</value></data>
+  <data name="Benchmark.Memory.LatencyNote" xml:space="preserve"><value>Percurso aleatório em cerca de 64 MiB, menos o mesmo percurso dentro do cache L1</value></data>
   <data name="Benchmark.Memory.Setup" xml:space="preserve"><value>Configuração</value></data>
   <data name="Benchmark.Memory.SetupValue" xml:space="preserve"><value>{0} por buffer, {1} threads</value></data>
   <data name="Benchmark.Disk.Intro" xml:space="preserve"><value>Testes SEQ1M Q8, SEQ1M Q1, RND4K Q32 e RND4K Q1 com E/S sem cache e fila real (I/O completion port), num arquivo temporário exclusivo no volume escolhido.</value></data>
@@ -7086,7 +7086,7 @@ A classificação não indica desempenho em jogos específicos nem identifica ga
   <data name="ProcessMonitor.Details.Resources" xml:space="preserve"><value>Recursos em uso</value></data>
   <data name="ProcessMonitor.Details.Purpose" xml:space="preserve"><value>Para que serve</value></data>
   <data name="ProcessMonitor.Tip.Cpu" xml:space="preserve"><value>Parcela de todos os processadores lógicos que este processo usou no último intervalo.</value></data>
-  <data name="ProcessMonitor.Tip.ProcessMemory" xml:space="preserve"><value>Memória privada em uso na RAM física (Private Working Set), equivalente à coluna Memória do Gerenciador de Tarefas. Exclui páginas compartilhadas. O WinCore usa base decimal (1 MB = 1.000 KB).</value></data>
+  <data name="ProcessMonitor.Tip.ProcessMemory" xml:space="preserve"><value>Memória privada em uso na RAM física (Private Working Set), equivalente à coluna Memória do Gerenciador de Tarefas. Exclui páginas compartilhadas. O WinCore mostra memória em unidades binárias (1 MiB = 1.024 KiB), os mesmos valores que o Gerenciador de Tarefas chama de MB.</value></data>
   <data name="ProcessMonitor.Tip.WorkingSet" xml:space="preserve"><value>Working Set total: RAM física mantida agora pelo processo, incluindo páginas compartilhadas. Não é o mesmo que memória privada ou memória comprometida.</value></data>
   <data name="ProcessMonitor.Tip.Private" xml:space="preserve"><value>Memória privada comprometida: memória reservada só para este processo. Pode não estar residente na RAM.</value></data>
   <data name="ProcessMonitor.Tip.Io" xml:space="preserve"><value>E/S geral: bytes lidos e gravados por segundo em arquivos, dispositivos e outros meios. Não é atividade exclusiva de disco.</value></data>
