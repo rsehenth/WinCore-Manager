@@ -71,7 +71,7 @@
     <ScrollViewer x:Name="ResidueViewport" VerticalScrollBarVisibility="Auto"
                   HorizontalScrollBarVisibility="Disabled" Focusable="False" PanningMode="VerticalOnly">
     <!-- The height stays finite: without it the grids realize every row. -->
-    <Border Padding="24,20,24,16" Height="{Binding ActualHeight, ElementName=ResidueViewport}" MinHeight="900">
+    <Border Padding="24,20,24,16" Height="{Binding ActualHeight, ElementName=ResidueViewport}" MinHeight="840">
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
