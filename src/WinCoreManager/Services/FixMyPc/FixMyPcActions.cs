@@ -20,6 +20,8 @@ internal sealed record FixAction(string Id, FixService Service, FixRisk Risk, Fi
     bool Repairs = false, bool MayRestart = false, string? Tool = null, params string[] After)
 {
     internal MaintenanceToolDef? Definition => Tool is null ? null : MaintenanceService.Tools.Single(tool => tool.Key == Tool);
+    /// <summary>It only reads: nothing to put back, and it can stop at any time.</summary>
+    internal bool ReadsOnly => Risk == FixRisk.None && Undo == FixUndo.Nothing && Cancel == FixCancel.Anytime;
 }
 
 /// <summary>Everything FixMyPC can execute. The order of the list is the order of a plan: read first, repair next, delete last.</summary>

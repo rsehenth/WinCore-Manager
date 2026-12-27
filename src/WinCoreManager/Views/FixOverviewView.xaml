@@ -9,7 +9,7 @@
     </UserControl.Resources>
 
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False" Padding="0,0,6,0">
-        <StackPanel>
+        <StackPanel Style="{StaticResource FixColumn}">
             <Border Style="{StaticResource FixHero}">
                 <DockPanel>
                     <c:FixMyPcScene x:Name="Scene" DockPanel.Dock="Right" Width="230" Height="230" Margin="20,-6,0,-6" VerticalAlignment="Center" IsWorking="{Binding IsAnalyzing}" />
@@ -77,15 +77,16 @@
                 <ItemsControl ItemsSource="{Binding Counts}" Focusable="False" Margin="0,0,-12,0" AutomationProperties.Name="{loc:Loc FixMyPc.Page.Counts}">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>
-                            <h:TileGrid MinItemWidth="158" FillLastRow="True" NoOrphan="True" />
+                            <h:TileGrid MinItemWidth="140" FillLastRow="True" NoOrphan="True" />
                         </ItemsPanelTemplate>
                     </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <Border Style="{StaticResource FixPanel}" AutomationProperties.Name="{Binding AccessibleName}">
+                            <!-- What each count means is read by a screen reader and shown on hover. -->
+                            <Border Style="{StaticResource FixPanel}" Padding="12,10" ToolTip="{Binding Caption}" AutomationProperties.Name="{Binding AccessibleName}">
                                 <StackPanel>
                                     <DockPanel>
-                                        <c:WcSymbol DockPanel.Dock="Right" Kind="{Binding Symbol}" Width="22" Height="22" VerticalAlignment="Top">
+                                        <c:WcSymbol DockPanel.Dock="Right" Kind="{Binding Symbol}" Width="18" Height="18" VerticalAlignment="Center">
                                             <c:WcSymbol.Style>
                                                 <Style TargetType="c:WcSymbol">
                                                     <Style.Triggers>
@@ -97,10 +98,9 @@
                                                 </Style>
                                             </c:WcSymbol.Style>
                                         </c:WcSymbol>
-                                        <TextBlock Text="{Binding Value}" FontSize="28" FontWeight="Bold" Typography.NumeralAlignment="Tabular" />
+                                        <TextBlock Text="{Binding Value}" FontSize="22" FontWeight="Bold" Typography.NumeralAlignment="Tabular" />
                                     </DockPanel>
-                                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap" />
-                                    <TextBlock Text="{Binding Caption}" Style="{StaticResource FixCaption}" />
+                                    <TextBlock Text="{Binding Title}" Style="{StaticResource FixCaption}" Margin="0,2,0,0" />
                                 </StackPanel>
                             </Border>
                         </DataTemplate>
@@ -134,50 +134,51 @@
 
             <!-- How deep to look. Only the last two leave the computer, and only when chosen. -->
             <Border Style="{StaticResource CardBorder}" Margin="0,0,0,12" Visibility="{Binding IsAnalyzing, Converter={StaticResource Hide}}" IsEnabled="{Binding IsIdle}">
-                <StackPanel>
-                    <TextBlock Text="{loc:Loc FixMyPc.Page.Mode.Title}" Style="{StaticResource CardTitleText}" Margin="0,0,0,8" />
-                    <h:TileGrid MinItemWidth="290">
-                        <RadioButton GroupName="FixProfile" IsChecked="{Binding IsQuick}" Margin="0,4,16,8" AutomationProperties.Name="{loc:Loc FixMyPc.FixProfile.Quick}" AutomationProperties.HelpText="{loc:Loc FixMyPc.Page.Mode.Quick}">
-                            <StackPanel>
-                                <TextBlock Text="{loc:Loc FixMyPc.Page.Mode.QuickTitle}" FontWeight="SemiBold" TextWrapping="Wrap" />
-                                <TextBlock Text="{loc:Loc FixMyPc.Page.Mode.Quick}" Style="{StaticResource FixCaption}" Margin="0,2,0,0" />
-                            </StackPanel>
-                        </RadioButton>
-                        <RadioButton GroupName="FixProfile" IsChecked="{Binding IsComplete}" Margin="0,4,16,8" AutomationProperties.Name="{loc:Loc FixMyPc.FixProfile.Complete}" AutomationProperties.HelpText="{loc:Loc FixMyPc.Page.Mode.Complete}">
-                            <StackPanel>
-                                <TextBlock Text="{loc:Loc FixMyPc.FixProfile.Complete}" FontWeight="SemiBold" TextWrapping="Wrap" />
-                                <TextBlock Text="{loc:Loc FixMyPc.Page.Mode.Complete}" Style="{StaticResource FixCaption}" Margin="0,2,0,0" />
-                            </StackPanel>
-                        </RadioButton>
-                    </h:TileGrid>
-                    <StackPanel Visibility="{Binding IsComplete, Converter={StaticResource Show}}" Margin="28,4,0,0">
-                        <TextBlock Text="{loc:Loc FixMyPc.Page.Option.Title}" Style="{StaticResource FixLabel}" Margin="0,0,0,8" />
-                        <CheckBox IsChecked="{Binding DetailedHardware}" Margin="0,0,0,10" AutomationProperties.Name="{loc:Loc FixMyPc.Page.Option.Sensors}">
-                            <StackPanel>
-                                <TextBlock Text="{loc:Loc FixMyPc.Page.Option.Sensors}" TextWrapping="Wrap" />
-                                <TextBlock Text="{loc:Loc FixMyPc.Page.Option.SensorsText}" Style="{StaticResource FixCaption}" Margin="0,1,0,0" />
-                            </StackPanel>
-                        </CheckBox>
-                        <CheckBox IsChecked="{Binding OnlineUpdates}" Margin="0,0,0,10" AutomationProperties.Name="{loc:Loc FixMyPc.Page.Option.Updates}" AutomationProperties.HelpText="{loc:Loc FixMyPc.Page.Option.Internet}">
-                            <StackPanel>
-                                <WrapPanel>
-                                    <TextBlock Text="{loc:Loc FixMyPc.Page.Option.Updates}" TextWrapping="Wrap" Margin="0,0,8,0" />
-                                    <Border Style="{StaticResource AccentBadge}"><TextBlock Text="{loc:Loc FixMyPc.Page.Option.Internet}" FontSize="12" /></Border>
-                                </WrapPanel>
-                                <TextBlock Text="{loc:Loc FixMyPc.Page.Option.UpdatesText}" Style="{StaticResource FixCaption}" Margin="0,1,0,0" />
-                            </StackPanel>
-                        </CheckBox>
-                        <CheckBox IsChecked="{Binding OnlineConnectivity}" Margin="0,0,0,2" AutomationProperties.Name="{loc:Loc FixMyPc.Page.Option.Connectivity}" AutomationProperties.HelpText="{loc:Loc FixMyPc.Page.Option.Internet}">
-                            <StackPanel>
-                                <WrapPanel>
-                                    <TextBlock Text="{loc:Loc FixMyPc.Page.Option.Connectivity}" TextWrapping="Wrap" Margin="0,0,8,0" />
-                                    <Border Style="{StaticResource AccentBadge}"><TextBlock Text="{loc:Loc FixMyPc.Page.Option.Internet}" FontSize="12" /></Border>
-                                </WrapPanel>
-                                <TextBlock Text="{loc:Loc FixMyPc.Page.Option.ConnectivityText}" Style="{StaticResource FixCaption}" Margin="0,1,0,0" />
-                            </StackPanel>
-                        </CheckBox>
+                <Expander Header="{Binding ModeText}" AutomationProperties.Name="{Binding ModeText}" IsExpanded="{Binding ShowWelcome, Mode=OneWay}">
+                    <StackPanel Margin="0,8,0,0">
+                        <h:TileGrid MinItemWidth="290">
+                            <RadioButton GroupName="FixProfile" IsChecked="{Binding IsQuick}" Margin="0,4,16,8" AutomationProperties.Name="{loc:Loc FixMyPc.FixProfile.Quick}" AutomationProperties.HelpText="{loc:Loc FixMyPc.Page.Mode.Quick}">
+                                <StackPanel>
+                                    <TextBlock Text="{loc:Loc FixMyPc.Page.Mode.QuickTitle}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                    <TextBlock Text="{loc:Loc FixMyPc.Page.Mode.Quick}" Style="{StaticResource FixCaption}" Margin="0,2,0,0" />
+                                </StackPanel>
+                            </RadioButton>
+                            <RadioButton GroupName="FixProfile" IsChecked="{Binding IsComplete}" Margin="0,4,16,8" AutomationProperties.Name="{loc:Loc FixMyPc.FixProfile.Complete}" AutomationProperties.HelpText="{loc:Loc FixMyPc.Page.Mode.Complete}">
+                                <StackPanel>
+                                    <TextBlock Text="{loc:Loc FixMyPc.FixProfile.Complete}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                    <TextBlock Text="{loc:Loc FixMyPc.Page.Mode.Complete}" Style="{StaticResource FixCaption}" Margin="0,2,0,0" />
+                                </StackPanel>
+                            </RadioButton>
+                        </h:TileGrid>
+                        <StackPanel Visibility="{Binding IsComplete, Converter={StaticResource Show}}" Margin="28,4,0,0">
+                            <TextBlock Text="{loc:Loc FixMyPc.Page.Option.Title}" Style="{StaticResource FixLabel}" Margin="0,0,0,8" />
+                            <CheckBox IsChecked="{Binding DetailedHardware}" Margin="0,0,0,10" AutomationProperties.Name="{loc:Loc FixMyPc.Page.Option.Sensors}">
+                                <StackPanel>
+                                    <TextBlock Text="{loc:Loc FixMyPc.Page.Option.Sensors}" TextWrapping="Wrap" />
+                                    <TextBlock Text="{loc:Loc FixMyPc.Page.Option.SensorsText}" Style="{StaticResource FixCaption}" Margin="0,1,0,0" />
+                                </StackPanel>
+                            </CheckBox>
+                            <CheckBox IsChecked="{Binding OnlineUpdates}" Margin="0,0,0,10" AutomationProperties.Name="{loc:Loc FixMyPc.Page.Option.Updates}" AutomationProperties.HelpText="{loc:Loc FixMyPc.Page.Option.Internet}">
+                                <StackPanel>
+                                    <WrapPanel>
+                                        <TextBlock Text="{loc:Loc FixMyPc.Page.Option.Updates}" TextWrapping="Wrap" Margin="0,0,8,0" />
+                                        <Border Style="{StaticResource AccentBadge}"><TextBlock Text="{loc:Loc FixMyPc.Page.Option.Internet}" FontSize="12" /></Border>
+                                    </WrapPanel>
+                                    <TextBlock Text="{loc:Loc FixMyPc.Page.Option.UpdatesText}" Style="{StaticResource FixCaption}" Margin="0,1,0,0" />
+                                </StackPanel>
+                            </CheckBox>
+                            <CheckBox IsChecked="{Binding OnlineConnectivity}" Margin="0,0,0,2" AutomationProperties.Name="{loc:Loc FixMyPc.Page.Option.Connectivity}" AutomationProperties.HelpText="{loc:Loc FixMyPc.Page.Option.Internet}">
+                                <StackPanel>
+                                    <WrapPanel>
+                                        <TextBlock Text="{loc:Loc FixMyPc.Page.Option.Connectivity}" TextWrapping="Wrap" Margin="0,0,8,0" />
+                                        <Border Style="{StaticResource AccentBadge}"><TextBlock Text="{loc:Loc FixMyPc.Page.Option.Internet}" FontSize="12" /></Border>
+                                    </WrapPanel>
+                                    <TextBlock Text="{loc:Loc FixMyPc.Page.Option.ConnectivityText}" Style="{StaticResource FixCaption}" Margin="0,1,0,0" />
+                                </StackPanel>
+                            </CheckBox>
+                        </StackPanel>
                     </StackPanel>
-                </StackPanel>
+                </Expander>
             </Border>
 
             <WrapPanel Margin="2,0,0,8">

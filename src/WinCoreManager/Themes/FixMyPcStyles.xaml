@@ -71,28 +71,60 @@
         </Style.Triggers>
     </Style>
 
-    <!-- An action that can enter the plan. It is never chosen beforehand. FixText hides itself without a Text, and a text made of runs has none. -->
+    <!-- A list is read from top to bottom, in one column that does not stretch without end. -->
+    <Style x:Key="FixColumn" TargetType="StackPanel">
+        <Setter Property="MaxWidth" Value="1040" />
+    </Style>
+
+    <!-- Short marks of an action or a card: always words, never only a color. -->
+    <Style x:Key="FixTags" TargetType="ItemsControl">
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="Margin" Value="0,6,0,0" />
+        <Setter Property="ItemsPanel">
+            <Setter.Value>
+                <ItemsPanelTemplate>
+                    <WrapPanel />
+                </ItemsPanelTemplate>
+            </Setter.Value>
+        </Setter>
+        <Setter Property="ItemTemplate">
+            <Setter.Value>
+                <DataTemplate>
+                    <Border Style="{StaticResource BadgeBase}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" Margin="0,0,6,4">
+                        <TextBlock Text="{Binding Mode=OneWay}" FontSize="12" TextWrapping="Wrap" />
+                    </Border>
+                </DataTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- An action that can enter the plan. It is never chosen beforehand. -->
     <DataTemplate x:Key="FixOffer">
-        <Border Background="{DynamicResource SubtleBgBrush}" CornerRadius="{StaticResource RadiusSm}" Padding="12,10" Margin="0,8,0,0">
+        <Border BorderBrush="{DynamicResource GridLineBrush}" BorderThickness="0,1,0,0" Padding="0,10,0,0" Margin="0,10,0,0">
             <StackPanel>
                 <CheckBox IsChecked="{Binding IsSelected}" AutomationProperties.Name="{Binding Name}" AutomationProperties.HelpText="{Binding Changes}">
                     <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
                 </CheckBox>
-                <TextBlock Text="{Binding Changes}" Style="{StaticResource FixText}" />
-                <TextBlock Style="{StaticResource FixText}" Visibility="Visible">
-                    <Run Text="{loc:Loc FixMyPc.Page.Trait.Benefit}" FontWeight="SemiBold" /><Run Text=": " /><Run Text="{Binding Benefit, Mode=OneWay}" />
-                </TextBlock>
-                <TextBlock Style="{StaticResource FixText}" Visibility="Visible">
-                    <Run Text="{loc:Loc FixMyPc.Page.Trait.Care}" FontWeight="SemiBold" /><Run Text=": " /><Run Text="{Binding Risk, Mode=OneWay}" />
-                </TextBlock>
-                <ItemsControl ItemsSource="{Binding Traits}" Style="{StaticResource FixFacts}" />
+                <StackPanel Margin="28,0,0,0">
+                    <ItemsControl ItemsSource="{Binding Tags}" Style="{StaticResource FixTags}" />
+                    <ItemsControl ItemsSource="{Binding Scope}" Style="{StaticResource FixFacts}" Margin="0,2,0,0" />
+                    <TextBlock Text="{Binding Warning}" Style="{StaticResource FixText}" />
+                    <Expander Header="{loc:Loc FixMyPc.Page.ActionDetails}" AutomationProperties.Name="{Binding DetailsName}" Margin="0,4,0,0">
+                        <StackPanel>
+                            <TextBlock Text="{Binding Changes}" Style="{StaticResource FixText}" />
+                            <TextBlock Text="{Binding BenefitText}" Style="{StaticResource FixText}" />
+                            <TextBlock Text="{Binding Care}" Style="{StaticResource FixText}" />
+                            <ItemsControl ItemsSource="{Binding Traits}" Style="{StaticResource FixFacts}" />
+                        </StackPanel>
+                    </Expander>
+                </StackPanel>
             </StackPanel>
         </Border>
     </DataTemplate>
 
     <!-- An action that cannot run now. It has nothing to choose, only the reason. -->
     <DataTemplate x:Key="FixHeld">
-        <Border Background="{DynamicResource SubtleBgBrush}" CornerRadius="{StaticResource RadiusSm}" Padding="12,10" Margin="0,8,0,0">
+        <Border BorderBrush="{DynamicResource GridLineBrush}" BorderThickness="0,1,0,0" Padding="0,10,0,0" Margin="0,10,0,0">
             <StackPanel>
                 <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
                 <TextBlock Style="{StaticResource FixText}" Visibility="Visible">
@@ -102,30 +134,45 @@
         </Border>
     </DataTemplate>
 
-    <DataTemplate x:Key="FixCard">
-        <Border Style="{StaticResource FixPanel}" AutomationProperties.Name="{Binding AccessibleName}">
+    <DataTemplate x:Key="FixCluster">
+        <Border Style="{StaticResource CardBorder}" Padding="16,14" Margin="0,0,0,10" AutomationProperties.Name="{Binding AccessibleName}">
             <DockPanel>
-                <Image DockPanel.Dock="Left" Source="{Binding Art, Converter={StaticResource FixArtByKey}}" Style="{StaticResource FixArt}" Width="44" Height="44" Margin="0,0,14,0" />
+                <Image DockPanel.Dock="Left" Source="{Binding Head.Art, Converter={StaticResource FixArtByKey}}" Style="{StaticResource FixArt}" Width="36" Height="36" Margin="0,0,14,0" />
                 <StackPanel>
-                    <ContentControl Content="{Binding Badge}" ContentTemplate="{StaticResource StatusBadge}" Focusable="False" Margin="0,0,0,6" />
-                    <TextBlock Text="{Binding Title}" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" AutomationProperties.HeadingLevel="Level4" />
-                    <TextBlock Text="{Binding Name}" Style="{StaticResource FixCaption}" Margin="0,1,0,0" />
-                    <TextBlock Text="{Binding Finding}" Style="{StaticResource FixText}" />
-                    <TextBlock Text="{Binding Advice}" Style="{StaticResource FixText}" Foreground="{DynamicResource TextSecondaryBrush}" />
-                    <TextBlock Text="{Binding Note}" Style="{StaticResource FixText}" FontWeight="SemiBold" />
-                    <TextBlock Text="{Binding Physical}" Style="{StaticResource FixText}" FontWeight="SemiBold" />
-                    <ItemsControl ItemsSource="{Binding Offers}" ItemTemplate="{StaticResource FixOffer}" Focusable="False" />
-                    <ItemsControl ItemsSource="{Binding Held}" ItemTemplate="{StaticResource FixHeld}" Focusable="False" />
-                    <Expander Header="{loc:Loc FixMyPc.Page.Details}" AutomationProperties.Name="{Binding DetailsName}" Margin="0,8,0,0"
-                              Visibility="{Binding HasDetails, Converter={StaticResource Show}}">
-                        <StackPanel>
-                            <ItemsControl ItemsSource="{Binding Details}" Style="{StaticResource FixFacts}" />
-                            <TextBlock Text="{Binding Limits}" Style="{StaticResource FixCaption}" />
-                        </StackPanel>
-                    </Expander>
+                    <WrapPanel>
+                        <TextBlock Text="{Binding Head.Title}" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,10,4" VerticalAlignment="Center" AutomationProperties.HeadingLevel="Level4" />
+                        <ContentControl Content="{Binding Head.Badge}" ContentTemplate="{StaticResource StatusBadge}" Focusable="False" Margin="0,0,8,4" />
+                        <Border Style="{StaticResource AccentBadge}" Margin="0,0,0,4" Visibility="{Binding CountText, Converter={StaticResource HasText}}">
+                            <TextBlock Text="{Binding CountText}" FontSize="12" />
+                        </Border>
+                    </WrapPanel>
+                    <TextBlock Text="{Binding Name}" Style="{StaticResource FixCaption}" Margin="0,0,0,0" />
+                    <TextBlock Text="{Binding Head.Finding}" Style="{StaticResource FixText}" />
+                    <TextBlock Text="{Binding Head.KeyAdvice}" Style="{StaticResource FixText}" Foreground="{DynamicResource TextSecondaryBrush}" />
+                    <TextBlock Text="{Binding Head.Note}" Style="{StaticResource FixText}" FontWeight="SemiBold" />
+                    <TextBlock Text="{Binding Head.Physical}" Style="{StaticResource FixText}" FontWeight="SemiBold" />
+                    <ItemsControl ItemsSource="{Binding Items}" Focusable="False">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel>
+                                    <TextBlock Text="{Binding Name}" Style="{StaticResource FixText}" FontWeight="SemiBold" Margin="0,10,0,0" />
+                                    <ItemsControl ItemsSource="{Binding Card.Offers}" ItemTemplate="{StaticResource FixOffer}" Focusable="False" />
+                                    <ItemsControl ItemsSource="{Binding Card.Held}" ItemTemplate="{StaticResource FixHeld}" Focusable="False" />
+                                    <Expander Header="{loc:Loc FixMyPc.Page.Details}" AutomationProperties.Name="{Binding Card.DetailsName}" Margin="0,6,0,0"
+                                              Visibility="{Binding Card.HasDetails, Converter={StaticResource Show}}">
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Card.MoreAdvice}" Style="{StaticResource FixText}" />
+                                            <ItemsControl ItemsSource="{Binding Card.Details}" Style="{StaticResource FixFacts}" />
+                                            <TextBlock Text="{Binding Card.Limits}" Style="{StaticResource FixCaption}" />
+                                        </StackPanel>
+                                    </Expander>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
                     <!-- It opens the page where this is decided. It runs nothing. -->
-                    <Button Content="{Binding PageText}" Command="{Binding DataContext.OpenCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding Page}"
-                            Style="{StaticResource GhostButton}" HorizontalAlignment="Left" Margin="-16,8,0,0" Visibility="{Binding PageText, Converter={StaticResource HasText}}" />
+                    <Button Content="{Binding Head.PageText}" Command="{Binding DataContext.OpenCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding Head.Page}"
+                            Style="{StaticResource GhostButton}" HorizontalAlignment="Left" Margin="-16,6,0,0" Visibility="{Binding Head.PageText, Converter={StaticResource HasText}}" />
                 </StackPanel>
             </DockPanel>
         </Border>

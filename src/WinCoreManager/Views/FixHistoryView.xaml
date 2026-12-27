@@ -22,7 +22,7 @@
                 <Button Content="{loc:Loc FixMyPc.Page.History.Clear}" Command="{Binding ClearHistoryCommand}" IsEnabled="{Binding HasHistory}" VerticalAlignment="Bottom" Margin="0,0,0,8" />
             </WrapPanel>
             <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False" Padding="0,0,6,0">
-                <StackPanel>
+                <StackPanel Style="{StaticResource FixColumn}">
                     <TextBlock Text="{loc:Loc FixMyPc.Page.History.Guide}" Style="{StaticResource TabGuide}" />
                     <HeaderedContentControl Style="{StaticResource FixEmpty}" Header="{Binding HistoryEmptyText}" Visibility="{Binding HistoryEmptyText, Converter={StaticResource HasText}}" />
                     <ItemsControl ItemsSource="{Binding HistoryRows}" Focusable="False">
@@ -31,7 +31,7 @@
                                 <Border Style="{StaticResource CardBorder}" Padding="16,12" Margin="0,0,0,8" AutomationProperties.Name="{Binding AccessibleName}">
                                     <DockPanel>
                                         <WrapPanel DockPanel.Dock="Right" VerticalAlignment="Center" Margin="12,0,-8,-8">
-                                            <Button Content="{loc:Loc FixMyPc.Page.Details}" CommandParameter="{Binding}" Style="{StaticResource FixButton}"
+                                            <Button Content="{loc:Loc FixMyPc.Page.History.Open}" CommandParameter="{Binding}" Style="{StaticResource FixButton}"
                                                     Command="{Binding DataContext.ShowHistoryCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" />
                                             <Button Content="{loc:Loc FixMyPc.Page.History.Delete}" CommandParameter="{Binding}" Style="{StaticResource GhostButton}" Margin="0,0,8,8"
                                                     Command="{Binding DataContext.DeleteHistoryCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" />
@@ -60,7 +60,7 @@
                 <Button Content="{loc:Loc FixMyPc.Page.History.Delete}" Command="{Binding DeleteHistoryCommand}" CommandParameter="{Binding SelectedHistory}" Style="{StaticResource FixButton}" />
             </WrapPanel>
             <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False" Padding="0,0,6,0">
-                <StackPanel DataContext="{Binding HistoryDocument}">
+                <StackPanel DataContext="{Binding HistoryDocument}" Style="{StaticResource FixColumn}">
                     <Border Style="{StaticResource CardBorder}" Margin="0,0,0,12">
                         <StackPanel>
                             <TextBlock Text="{Binding Overall}" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap" />
@@ -68,38 +68,52 @@
                             <ItemsControl ItemsSource="{Binding Counts}" Style="{StaticResource FixFacts}" />
                         </StackPanel>
                     </Border>
-                    <ItemsControl ItemsSource="{Binding Sections}" Focusable="False">
+                    <!-- Each section opens on request. Only the hardware, the first one, starts open. -->
+                    <ItemsControl ItemsSource="{Binding Sections}" Focusable="False" AlternationCount="100">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Border Style="{StaticResource CardBorder}" Margin="0,0,0,12">
+                                <Border Style="{StaticResource CardBorder}" Margin="0,0,0,10" Padding="16,12">
                                     <StackPanel>
-                                        <TextBlock Text="{Binding Title}" Style="{StaticResource CardTitleText}" AutomationProperties.HeadingLevel="Level3" />
-                                        <TextBlock x:Name="Empty" Text="{Binding Empty}" Style="{StaticResource FixCaption}" Visibility="Collapsed" />
-                                        <ItemsControl x:Name="Entries" ItemsSource="{Binding Entries}" Focusable="False">
-                                            <ItemsControl.ItemTemplate>
-                                                <DataTemplate>
-                                                    <StackPanel Margin="0,10,0,0">
-                                                        <WrapPanel>
-                                                            <TextBlock Text="{Binding Title}" Style="{StaticResource OptionalText}" FontWeight="SemiBold" Margin="0,0,10,0" />
-                                                            <Border Style="{StaticResource BadgeBase}" Visibility="{Binding State, Converter={StaticResource HasText}}">
-                                                                <TextBlock Text="{Binding State}" FontSize="12" />
-                                                            </Border>
-                                                        </WrapPanel>
-                                                        <ItemsControl ItemsSource="{Binding Lines}" Focusable="False">
-                                                            <ItemsControl.ItemTemplate>
-                                                                <DataTemplate><TextBlock Text="{Binding Mode=OneWay}" TextWrapping="Wrap" Margin="0,2,0,0" /></DataTemplate>
-                                                            </ItemsControl.ItemTemplate>
-                                                        </ItemsControl>
-                                                        <ItemsControl ItemsSource="{Binding Facts}" Style="{StaticResource FixFacts}" Margin="0,3,0,0" />
-                                                    </StackPanel>
-                                                </DataTemplate>
-                                            </ItemsControl.ItemTemplate>
-                                        </ItemsControl>
+                                        <StackPanel x:Name="Nothing" Visibility="Collapsed">
+                                            <TextBlock Text="{Binding Title}" Style="{StaticResource CardTitleText}" AutomationProperties.HeadingLevel="Level3" />
+                                            <TextBlock Text="{Binding Empty}" Style="{StaticResource FixCaption}" />
+                                        </StackPanel>
+                                        <Expander x:Name="Section" AutomationProperties.Name="{Binding Title}">
+                                            <Expander.Header>
+                                                <TextBlock TextWrapping="Wrap" FontWeight="SemiBold" FontSize="15">
+                                                    <Run Text="{Binding Title, Mode=OneWay}" /><Run Text=" (" /><Run Text="{Binding Entries.Count, Mode=OneWay}" /><Run Text=")" />
+                                                </TextBlock>
+                                            </Expander.Header>
+                                            <ItemsControl ItemsSource="{Binding Entries}" Focusable="False">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <StackPanel Margin="0,10,0,0">
+                                                            <WrapPanel>
+                                                                <TextBlock Text="{Binding Title}" Style="{StaticResource OptionalText}" FontWeight="SemiBold" Margin="0,0,10,0" />
+                                                                <Border Style="{StaticResource BadgeBase}" Visibility="{Binding State, Converter={StaticResource HasText}}">
+                                                                    <TextBlock Text="{Binding State}" FontSize="12" />
+                                                                </Border>
+                                                            </WrapPanel>
+                                                            <ItemsControl ItemsSource="{Binding Lines}" Focusable="False">
+                                                                <ItemsControl.ItemTemplate>
+                                                                    <DataTemplate><TextBlock Text="{Binding Mode=OneWay}" TextWrapping="Wrap" Margin="0,2,0,0" /></DataTemplate>
+                                                                </ItemsControl.ItemTemplate>
+                                                            </ItemsControl>
+                                                            <ItemsControl ItemsSource="{Binding Facts}" Style="{StaticResource FixFacts}" Margin="0,3,0,0" />
+                                                        </StackPanel>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </Expander>
                                     </StackPanel>
                                 </Border>
                                 <DataTemplate.Triggers>
+                                    <DataTrigger Binding="{Binding Path=(ItemsControl.AlternationIndex), RelativeSource={RelativeSource TemplatedParent}}" Value="0">
+                                        <Setter TargetName="Section" Property="IsExpanded" Value="True" />
+                                    </DataTrigger>
                                     <DataTrigger Binding="{Binding Entries.Count}" Value="0">
-                                        <Setter TargetName="Empty" Property="Visibility" Value="Visible" />
+                                        <Setter TargetName="Nothing" Property="Visibility" Value="Visible" />
+                                        <Setter TargetName="Section" Property="Visibility" Value="Collapsed" />
                                     </DataTrigger>
                                 </DataTemplate.Triggers>
                             </DataTemplate>

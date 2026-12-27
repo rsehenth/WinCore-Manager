@@ -19394,6 +19394,16 @@ Se seleccionarán {1} elemento(s) elegible(s) con asociación no concluyente o d
   <data name="FixMyPc.Page.Export" xml:space="preserve"><value>Generar informe</value></data>
   <data name="FixMyPc.Page.Export.Done" xml:space="preserve"><value>Informe guardado: {0}</value></data>
   <data name="FixMyPc.Page.Export.Failed" xml:space="preserve"><value>No se pudo guardar el informe. Elija otra carpeta e inténtelo de nuevo.</value></data>
+  <data name="FixMyPc.Page.Kind.Check" xml:space="preserve"><value>Solo comprueba</value></data>
+  <data name="FixMyPc.Page.Kind.Change" xml:space="preserve"><value>Cambia el equipo</value></data>
+  <data name="FixMyPc.Page.Tag.Administrator" xml:space="preserve"><value>Pide permiso de administrador</value></data>
+  <data name="FixMyPc.Page.Tag.NoUndo" xml:space="preserve"><value>No se puede deshacer</value></data>
+  <data name="FixMyPc.Page.Tag.Restart" xml:space="preserve"><value>Puede requerir reiniciar</value></data>
+  <data name="FixMyPc.Page.ActionDetails" xml:space="preserve"><value>Sobre esta acción</value></data>
+  <data name="FixMyPc.Page.Cluster.Count" xml:space="preserve"><value>{0} elementos</value></data>
+  <data name="FixMyPc.Page.Evidence" xml:space="preserve"><value>Evidencias y limitaciones</value></data>
+  <data name="FixMyPc.Page.Area.More" xml:space="preserve"><value>Más resultados ({0}): {1}</value></data>
+  <data name="FixMyPc.Page.History.Open" xml:space="preserve"><value>Abrir</value></data>
   <data name="FixMyPc.Page.Details" xml:space="preserve"><value>Detalles</value></data>
   <data name="FixMyPc.Page.Open" xml:space="preserve"><value>Abrir {0}</value></data>
   <data name="FixMyPc.Page.Progress" xml:space="preserve"><value>Progreso</value></data>

@@ -66,7 +66,7 @@ internal sealed partial class FixMyPcViewModel : ViewModelBase, IModuleActivityS
     [ObservableProperty, NotifyPropertyChangedFor(nameof(ShowRunBanner), nameof(ShowAnalysisBanner))] private int _selectedTab;
     /// <summary>What went wrong outside the analysis, such as a file that could not be saved.</summary>
     [ObservableProperty] private string _notice = "";
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsQuick), nameof(IsComplete))] private FixProfile _profile;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsQuick), nameof(IsComplete), nameof(ModeText))] private FixProfile _profile;
     [ObservableProperty] private bool _detailedHardware;
     [ObservableProperty] private bool _onlineUpdates;
     [ObservableProperty] private bool _onlineConnectivity;
@@ -80,6 +80,7 @@ internal sealed partial class FixMyPcViewModel : ViewModelBase, IModuleActivityS
     [NotifyCanExecuteChangedFor(nameof(AnalyzeCommand), nameof(AnalyzeHardwareCommand), nameof(ReviewCommand), nameof(RunCommand), nameof(UndoCommand))]
     private bool _isRunning;
 
+    public string ModeText => $"{Say("Mode.Title")}: {(IsQuick ? Say("Mode.QuickTitle") : LocalizationService.Current["FixMyPc.FixProfile.Complete"])}";
     public bool IsIdle => !IsAnalyzing && !IsRunning;
     public bool IsQuick { get => Profile == FixProfile.Quick; set { if (value) Profile = FixProfile.Quick; } }
     public bool IsComplete { get => Profile == FixProfile.Complete; set { if (value) Profile = FixProfile.Complete; } }
@@ -130,6 +131,7 @@ internal sealed partial class FixMyPcViewModel : ViewModelBase, IModuleActivityS
         RenderResults();
         RenderHistory();
         OnPropertyChanged(nameof(ElapsedText));
+        OnPropertyChanged(nameof(ModeText));
     }
 
     // ---------- Analysis ----------
@@ -262,9 +264,10 @@ internal sealed partial class FixMyPcViewModel : ViewModelBase, IModuleActivityS
             var cards = analysis.Recommendations.Select(item => new FixCard(analysis, item, names, culture)).ToArray();
             var checks = analysis.Checks.Select(offer => new FixOfferRow(analysis, offer, culture)).ToArray();
             TopCards = [.. cards.Where(card => card.Item.Answer.Level != FixLevel.Unavailable).Take(3)];
-            Parts = analysis.Facts.Hardware is { } session ? [.. Enum.GetValues<DiagnosticCategory>().Select(category => Part(session, category, names))] : [];
+            // What asks for attention comes first; the healthy parts keep their usual order.
+            Parts = analysis.Facts.Hardware is { } session ? [.. Enum.GetValues<DiagnosticCategory>().Select(category => Part(session, category, names)).OrderByDescending(part => part.Rank > 2 ? part.Rank : 0)] : [];
             HardwareInfo = analysis.Facts.Hardware is { } read ? $"{DiagnosisText.Name(read.Profile, culture)} · {read.FinishedAt.ToLocalTime().ToString("g", culture)} · {DiagnosisText.Name(read.Outcome, culture)}" : "";
-            Areas = HasSystem ? AreasOf(analysis, cards) : [];
+            Areas = HasSystem ? [.. AreasOf(analysis, cards).OrderBy(area => area.First is { } first ? Array.IndexOf(cards, first) : area.Missing is null ? cards.Length + 1 : cards.Length)] : [];
             FixGroup Group(string key, IReadOnlyList<FixOfferRow> tools, Func<FixRecommendation, bool> belongs) => new(Say("Group." + key), Say($"Group.{key}.Guide"), [.. cards.Where(card => belongs(card.Item))], tools,
                 tools.Count == 0 ? [] : [.. analysis.HeldChecks.Select(held => FixHeldRow.From(held, culture))]);
             static bool Checks(FixRecommendation item) => item.Answer.Level == FixLevel.Indication || item.Answer.Level == FixLevel.Prevention && item.Offers.Concat(item.Held.Select(held => held.Offer)).Any(offer => FixActions.Find(offer.ActionId)?.Service == FixService.Maintenance);
@@ -306,7 +309,8 @@ internal sealed partial class FixMyPcViewModel : ViewModelBase, IModuleActivityS
         var badge = worst is null ? new FixBadge(Say(parts.Length > 0 ? "Part.Identified" : "Part.NotIdentified"), "") : new(DiagnosisText.Name(worst.State, culture), FixMyPcText.Tone(worst.State, worst.Severity));
         var summary = worst is null ? Say(parts.Length > 0 ? "Part.OnlyIdentity" : "Part.NoIdentity")
             : string.Join(" ", new[] { found > 0 ? Say(found == 1 ? "Part.FoundOne" : "Part.Found", found) : worst.State == DiagnosticState.Normal ? Say("Part.Fine") : "", unread > 0 ? Say(unread == 1 ? "Part.UnreadOne" : "Part.Unread", unread) : "" }.Where(text => text.Length > 0));
-        return new(category, DiagnosisText.Name(category, culture), [.. parts.Select(part => names.GetValueOrDefault(part.Id) ?? part.Name)], badge, summary,
+        var rank = worst is null ? 0 : Weight(worst.State);
+        var row = new FixPartRow(category, DiagnosisText.Name(category, culture), [.. parts.Select(part => names.GetValueOrDefault(part.Id) ?? part.Name)], badge, summary,
             parts.Length == 1 ? FixOfferRow.Facts(parts[0].Details, culture)
                 : [.. parts.Select(part => new FixFact(names.GetValueOrDefault(part.Id) ?? part.Name, string.Join(" · ", part.Details.Select(value => FixMyPcText.Value(value, culture)))))],
             [.. told.Select(item => new FixFindingRow(names.GetValueOrDefault(item.Target) is { } name && parts.Length > 1 ? $"{DiagnosisText.Title(item.Rule, culture)} · {name}" : DiagnosisText.Title(item.Rule, culture),
@@ -314,7 +318,8 @@ internal sealed partial class FixMyPcViewModel : ViewModelBase, IModuleActivityS
                 DiagnosisText.Advice(item.Rule, item.Verdict, culture), DiagnosisText.Limits(item.Rule, culture), item.Verdict.Physical ? LocalizationService.Current["Diagnosis.Physical"] : null,
                 [.. item.Verdict.Severity == DiagnosticSeverity.None ? [] : new[] { new FixFact(Say("Report.Severity"), DiagnosisText.Name(item.Verdict.Severity, culture)) },
                  .. item.Verdict.Confidence == DiagnosticConfidence.None ? [] : new[] { new FixFact(Say("Report.Confidence"), DiagnosisText.Name(item.Verdict.Confidence, culture)) },
-                 .. FixOfferRow.Facts(item.Evidence, culture)]))]);
+                 .. FixOfferRow.Facts(item.Evidence, culture)]))], rank);
+        return rank > 2 ? row with { Findings = [row.Findings[0] with { Above = true }, .. row.Findings.Skip(1)] } : row;
 
         static int Weight(DiagnosticState state) => state switch
         {

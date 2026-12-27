@@ -39,7 +39,17 @@ internal sealed partial class FixOfferRow : ObservableObject
         Changes = FixMyPcText.Changes(action, culture);
         Benefit = FixMyPcText.Benefit(action, culture);
         Risk = FixMyPcText.Risk(action, culture);
-        Traits = [.. TraitsOf(action, FixPlan.Elevation(analysis, action, offer.Target), culture), .. Facts(offer.Scope, culture)];
+        var elevation = FixPlan.Elevation(analysis, action, offer.Target);
+        Tags = [.. new[] { action.ReadsOnly ? "Kind.Check" : "Kind.Change", elevation ? "Tag.Administrator" : null, action.Undo == FixUndo.Impossible ? "Tag.NoUndo" : null, action.MayRestart ? "Tag.Restart" : null }
+            .OfType<string>().Select(key => FixMyPcText.Page(key, culture))];
+        // Care that changes the decision stays in sight; the rest is with the details of the action.
+        var warns = action.Undo == FixUndo.Impossible || action.Risk == FixRisk.Moderate || action.MayRestart;
+        var care = $"{FixMyPcText.Page("Trait.Care", culture)}: {Risk}";
+        (Warning, Care) = warns ? (care, (string?)null) : (null, care);
+        Traits = [.. TraitsOf(action, elevation, culture)];
+        Scope = Facts(offer.Scope, culture);
+        BenefitText = $"{FixMyPcText.Page("Trait.Benefit", culture)}: {Benefit}";
+        DetailsName = $"{FixMyPcText.Page("ActionDetails", culture)}: {Name}";
     }
 
     internal FixSelection Selection { get; }
@@ -47,7 +57,14 @@ internal sealed partial class FixOfferRow : ObservableObject
     public string Changes { get; }
     public string Benefit { get; }
     public string Risk { get; }
+    public IReadOnlyList<string> Tags { get; }
+    public string? Warning { get; }
+    public string? Care { get; }
+    public string BenefitText { get; }
     public IReadOnlyList<FixFact> Traits { get; }
+    /// <summary>What exactly it touches, such as the folder and the size of a cleaning.</summary>
+    public IReadOnlyList<FixFact> Scope { get; }
+    public string DetailsName { get; }
 
     internal static string Named(string title, string? name, CultureInfo culture) => name is null ? title : $"{title} · {PresentationText.Translate(name, culture)}";
     internal static IReadOnlyList<FixFact> Facts(IEnumerable<DiagnosticEvidence> evidence, CultureInfo culture) =>
@@ -90,6 +107,9 @@ internal sealed class FixCard
         ];
         Offers = [.. item.Offers.Select(offer => new FixOfferRow(analysis, offer, culture))];
         Held = [.. item.Held.Select(held => FixHeldRow.From(held, culture))];
+        // Without an action of its own, or when it is serious, the advice is the next step and is not folded away.
+        var next = Offers.Count == 0 || Badge.Tone == "Danger";
+        (KeyAdvice, MoreAdvice) = next ? (Advice, (string?)null) : (null, Advice);
         Page = item.Answer.Page;
         PageText = Page is { } page ? FixMyPcText.Page("Open", culture, FixMyPcText.Name(page, culture)) : null;
     }
@@ -101,11 +121,13 @@ internal sealed class FixCard
     public string Art { get; }
     public string Finding { get; }
     public string? Advice { get; }
+    public string? KeyAdvice { get; }
+    public string? MoreAdvice { get; }
     public string? Note { get; }
     public string? Limits { get; }
     public string? Physical { get; }
     public IReadOnlyList<FixFact> Details { get; }
-    public bool HasDetails => Details.Count > 0 || Limits is not null;
+    public bool HasDetails => Details.Count > 0 || Limits is not null || MoreAdvice is not null;
     public IReadOnlyList<FixOfferRow> Offers { get; }
     public IReadOnlyList<FixHeldRow> Held { get; }
     public FixPage? Page { get; }
@@ -130,11 +152,35 @@ internal sealed class FixCard
     };
 }
 
+internal sealed record FixClusterItem(FixCard Card, string? Name);
+
+/// <summary>Recommendations that say the same about different targets are read once. Each target keeps its own choice and details.</summary>
+internal sealed class FixCluster
+{
+    private FixCluster(IReadOnlyList<FixCard> cards)
+    {
+        Head = cards[0];
+        Items = [.. cards.Select(card => new FixClusterItem(card, cards.Count > 1 && card.Offers.Count + card.Held.Count == 0 ? card.Name : null))];
+    }
+
+    internal static IReadOnlyList<FixCluster> Of(IEnumerable<FixCard> cards) =>
+        [.. cards.GroupBy(card => (card.Title, card.Badge, card.Finding, card.KeyAdvice, card.Note, card.Physical, card.Page,
+            // Without a name or an action there is nothing to tell two of them apart, so they are not put together.
+            Alone: card.Name is null && card.Offers.Count + card.Held.Count == 0 ? card : null)).Select(group => new FixCluster([.. group]))];
+
+    public FixCard Head { get; }
+    public IReadOnlyList<FixClusterItem> Items { get; }
+    public string? Name => Items.Count == 1 ? Head.Name : null;
+    public string? CountText => Items.Count == 1 ? null : FixMyPcText.Page("Cluster.Count", LocalizationService.Current.Culture, Items.Count);
+    public string AccessibleName => Items.Count == 1 ? Head.AccessibleName : string.Join(". ", new[] { Head.Title, CountText, Head.Badge.Text, Head.Finding, Head.Note }.OfType<string>());
+}
+
 /// <param name="Checks">Tools that nobody needs to run. They are not recommendations.</param>
 /// <param name="Held">The ones of them that cannot run now.</param>
 internal sealed record FixGroup(string Title, string Guide, IReadOnlyList<FixCard> Cards, IReadOnlyList<FixOfferRow> Checks, IReadOnlyList<FixHeldRow> Held)
 {
     public bool HasChecks => Checks.Count + Held.Count > 0;
+    public IReadOnlyList<FixCluster> Clusters { get; } = FixCluster.Of(Cards);
 }
 
 /// <param name="Missing">What this analysis did not read about the area, or did not read to the end.</param>
@@ -143,12 +189,22 @@ internal sealed record FixAreaRow(string Title, string About, string Art, FixBad
     public string AccessibleName => $"{Title}. {Badge.Text}";
     public string RecommendationsName => $"{Title}: {FixMyPcText.Page("ShowRecommendations", LocalizationService.Current.Culture)}";
     public bool HasCards => Cards.Count > 0;
+    // The cards come ordered by importance: the first one is read, the others are named and open on request.
+    public FixCard? First => Cards.Count > 0 ? Cards[0] : null;
+    public IReadOnlyList<FixCard> Rest => [.. Cards.Skip(1)];
+    public string? MoreText => Cards.Count < 2 ? null : FixMyPcText.Page("Area.More", LocalizationService.Current.Culture, Cards.Count - 1, string.Join(", ", Cards.Skip(1).Select(card => card.Title).Distinct()));
 }
 
-internal sealed record FixFindingRow(string Title, FixBadge Badge, string Finding, string? Advice, string? Limits, string? Physical, IReadOnlyList<FixFact> Facts);
-
-internal sealed record FixPartRow(DiagnosticCategory Category, string Title, IReadOnlyList<string> Names, FixBadge Badge, string Summary, IReadOnlyList<FixFact> Facts, IReadOnlyList<FixFindingRow> Findings)
+/// <param name="Above">Its words are already in the summary of the part, so the details keep only the evidence.</param>
+internal sealed record FixFindingRow(string Title, FixBadge Badge, string Finding, string? Advice, string? Limits, string? Physical, IReadOnlyList<FixFact> Facts, bool Above = false)
 {
+    public bool HasEvidence => Facts.Count > 0 || Limits is not null;
+}
+
+/// <param name="Rank">How much the worst result of the part asks for attention. Above 2 it is shown with the summary.</param>
+internal sealed record FixPartRow(DiagnosticCategory Category, string Title, IReadOnlyList<string> Names, FixBadge Badge, string Summary, IReadOnlyList<FixFact> Facts, IReadOnlyList<FixFindingRow> Findings, int Rank)
+{
+    public FixFindingRow? Highlight => Rank > 2 ? Findings[0] : null;
     public string Art => "Art.part." + Category;
     public string AccessibleName => $"{Title}. {string.Join(", ", Names)}. {Badge.Text}. {Summary}";
     public string DetailsName => $"{Title}: {FixMyPcText.Page("Details", LocalizationService.Current.Culture)}";

@@ -12604,6 +12604,16 @@ Select these items in this review?</value></data>
   <data name="FixMyPc.Page.Export" xml:space="preserve"><value>Create report</value></data>
   <data name="FixMyPc.Page.Export.Done" xml:space="preserve"><value>Report saved: {0}</value></data>
   <data name="FixMyPc.Page.Export.Failed" xml:space="preserve"><value>The report could not be saved. Choose another folder and try again.</value></data>
+  <data name="FixMyPc.Page.Kind.Check" xml:space="preserve"><value>Check only</value></data>
+  <data name="FixMyPc.Page.Kind.Change" xml:space="preserve"><value>Changes the computer</value></data>
+  <data name="FixMyPc.Page.Tag.Administrator" xml:space="preserve"><value>Needs administrator permission</value></data>
+  <data name="FixMyPc.Page.Tag.NoUndo" xml:space="preserve"><value>Cannot be undone</value></data>
+  <data name="FixMyPc.Page.Tag.Restart" xml:space="preserve"><value>May require a restart</value></data>
+  <data name="FixMyPc.Page.ActionDetails" xml:space="preserve"><value>About this action</value></data>
+  <data name="FixMyPc.Page.Cluster.Count" xml:space="preserve"><value>{0} items</value></data>
+  <data name="FixMyPc.Page.Evidence" xml:space="preserve"><value>Evidence and limitations</value></data>
+  <data name="FixMyPc.Page.Area.More" xml:space="preserve"><value>More results ({0}): {1}</value></data>
+  <data name="FixMyPc.Page.History.Open" xml:space="preserve"><value>Open</value></data>
   <data name="FixMyPc.Page.Details" xml:space="preserve"><value>Details</value></data>
   <data name="FixMyPc.Page.Open" xml:space="preserve"><value>Open {0}</value></data>
   <data name="FixMyPc.Page.Progress" xml:space="preserve"><value>Progress</value></data>

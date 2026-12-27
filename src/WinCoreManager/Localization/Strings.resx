@@ -12604,6 +12604,16 @@ Deseja selecionar estes itens nesta revisão?</value></data>
   <data name="FixMyPc.Page.Export" xml:space="preserve"><value>Gerar relatório</value></data>
   <data name="FixMyPc.Page.Export.Done" xml:space="preserve"><value>Relatório salvo: {0}</value></data>
   <data name="FixMyPc.Page.Export.Failed" xml:space="preserve"><value>Não foi possível salvar o relatório. Escolha outra pasta e tente de novo.</value></data>
+  <data name="FixMyPc.Page.Kind.Check" xml:space="preserve"><value>Só verifica</value></data>
+  <data name="FixMyPc.Page.Kind.Change" xml:space="preserve"><value>Altera o computador</value></data>
+  <data name="FixMyPc.Page.Tag.Administrator" xml:space="preserve"><value>Pede permissão de administrador</value></data>
+  <data name="FixMyPc.Page.Tag.NoUndo" xml:space="preserve"><value>Não pode ser desfeito</value></data>
+  <data name="FixMyPc.Page.Tag.Restart" xml:space="preserve"><value>Pode exigir reiniciar</value></data>
+  <data name="FixMyPc.Page.ActionDetails" xml:space="preserve"><value>Sobre esta ação</value></data>
+  <data name="FixMyPc.Page.Cluster.Count" xml:space="preserve"><value>{0} itens</value></data>
+  <data name="FixMyPc.Page.Evidence" xml:space="preserve"><value>Evidências e limitações</value></data>
+  <data name="FixMyPc.Page.Area.More" xml:space="preserve"><value>Mais resultados ({0}): {1}</value></data>
+  <data name="FixMyPc.Page.History.Open" xml:space="preserve"><value>Abrir</value></data>
   <data name="FixMyPc.Page.Details" xml:space="preserve"><value>Detalhes</value></data>
   <data name="FixMyPc.Page.Open" xml:space="preserve"><value>Abrir {0}</value></data>
   <data name="FixMyPc.Page.Progress" xml:space="preserve"><value>Progresso</value></data>

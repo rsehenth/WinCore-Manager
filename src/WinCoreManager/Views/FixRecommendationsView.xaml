@@ -16,7 +16,7 @@
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
             <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False" Padding="0,0,6,0">
-                <StackPanel>
+                <StackPanel Style="{StaticResource FixColumn}">
                     <HeaderedContentControl Style="{StaticResource FixEmpty}" Header="{loc:Loc FixMyPc.Page.Recommendations.Empty}" Visibility="{Binding ShowNoRecommendations, Converter={StaticResource Show}}">
                         <Button Content="{loc:Loc FixMyPc.Page.GoAnalyze}" Command="{Binding ShowOverviewCommand}" Style="{StaticResource PrimaryButton}" />
                     </HeaderedContentControl>
@@ -26,15 +26,14 @@
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
                                 <StackPanel Margin="0,4,0,8">
-                                    <TextBlock Text="{Binding Title}" Style="{StaticResource SectionText}" TextWrapping="Wrap" AutomationProperties.HeadingLevel="Level3" />
+                                    <WrapPanel>
+                                        <TextBlock Text="{Binding Title}" Style="{StaticResource SectionText}" TextWrapping="Wrap" Margin="0,0,8,0" AutomationProperties.HeadingLevel="Level3" />
+                                        <Border Style="{StaticResource BadgeBase}" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Cards.Count}" FontSize="12" />
+                                        </Border>
+                                    </WrapPanel>
                                     <TextBlock Text="{Binding Guide}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,2,0,10" />
-                                    <ItemsControl ItemsSource="{Binding Cards}" ItemTemplate="{StaticResource FixCard}" Focusable="False" Margin="0,0,-12,0">
-                                        <ItemsControl.ItemsPanel>
-                                            <ItemsPanelTemplate>
-                                                <h:TileGrid MinItemWidth="400" Masonry="True" />
-                                            </ItemsPanelTemplate>
-                                        </ItemsControl.ItemsPanel>
-                                    </ItemsControl>
+                                    <ItemsControl ItemsSource="{Binding Clusters}" ItemTemplate="{StaticResource FixCluster}" Focusable="False" />
                                     <Border Style="{StaticResource CardBorder}" Visibility="{Binding HasChecks, Converter={StaticResource Show}}">
                                         <Expander Header="{loc:Loc FixMyPc.Page.Tools}" AutomationProperties.Name="{loc:Loc FixMyPc.Page.Tools}">
                                             <StackPanel>
@@ -50,7 +49,7 @@
                     </ItemsControl>
                 </StackPanel>
             </ScrollViewer>
-            <Border Grid.Row="1" Style="{StaticResource CardBorder}" Padding="16,10" Margin="0,8,0,0" Visibility="{Binding ShowNoRecommendations, Converter={StaticResource Hide}}">
+            <Border Grid.Row="1" Style="{StaticResource CardBorder}" Padding="16,10" Margin="0,8,0,0" MaxWidth="1040" Visibility="{Binding ShowNoRecommendations, Converter={StaticResource Hide}}">
                 <DockPanel>
                     <Button DockPanel.Dock="Right" Content="{loc:Loc FixMyPc.Page.Plan.Review}" Command="{Binding ReviewCommand}" Style="{StaticResource PrimaryButton}" Margin="14,0,0,0" />
                     <TextBlock Text="{Binding SelectionText}" TextWrapping="Wrap" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" />
