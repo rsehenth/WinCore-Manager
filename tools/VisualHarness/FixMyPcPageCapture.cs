@@ -114,7 +114,7 @@ internal static partial class Program
             await Take("cancelada");
             FixBench.Hardware = read;
         }
-        if (cases.Contains("healthy")) { FixBench.Facts = FixMyPcScenarios.Computer(); await page.AnalyzeCommand.ExecuteAsync(null); await Take("sem-problemas"); }
+        if (cases.Contains("healthy")) { FixBench.Facts = FixMyPcScenarios.Computer() with { Startup = [] }; await page.AnalyzeCommand.ExecuteAsync(null); await Take("sem-problemas"); }
         if (cases.Contains("missing"))
         {
             FixBench.Hardware = (_, _, _) => Task.FromResult(FixMyPcScenarios.Session("missing-data"));
