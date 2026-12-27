@@ -13044,4 +13044,5 @@ Para: {1}</value></data>
   <data name="Shutdown.OpFileChange" xml:space="preserve"><value>alterando um arquivo ou uma pasta</value></data>
   <data name="Tools.Power.Unit.Hours" xml:space="preserve"><value>h</value></data>
   <data name="Tools.Power.Unit.Minutes" xml:space="preserve"><value>min</value></data>
+  <data name="Essentials.App.antigravity" xml:space="preserve"><value>Aplicativo do Google para criar, orientar e acompanhar agentes de IA em tarefas de programação e de trabalho.</value></data>
 </root>

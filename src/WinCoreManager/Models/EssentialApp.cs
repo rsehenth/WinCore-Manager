@@ -130,6 +130,7 @@ internal static class EssentialAppCatalog
         new("mumuplayer", "MuMu Player", AppCategory.Games, new("https://www.mumuplayer.com/pt/"), AppOrigin.Vendor, AppNote.Optional, Publisher: "NetEase"),
         new("uv", "uv", AppCategory.Development, new("https://docs.astral.sh/uv/"), AppOrigin.Vendor, AppNote.Optional, Publisher: "Astral Software Inc."),
         new("github-cli", "GitHub CLI", AppCategory.Development, new("https://cli.github.com/"), AppOrigin.Vendor, AppNote.Optional, Publisher: "GitHub"),
+        new("antigravity", "Google Antigravity", AppCategory.Development, new("https://antigravity.google/download"), AppOrigin.Vendor, AppNote.Optional, Publisher: "Google"),
         new("skills-manager", "Skills Manager", AppCategory.Development, new("https://github.com/xingkongliang/skills-manager"), AppOrigin.GitHub, AppNote.Optional, Publisher: "xingkongliang", UnsignedInstaller: true),
         new("notepad-plus-plus", "Notepad++", AppCategory.Development, new("https://notepad-plus-plus.org/"), AppOrigin.Vendor, AppNote.Optional, Publisher: "Notepad++"),
         new("vscodium", "VSCodium", AppCategory.Development, new("https://vscodium.com/"), AppOrigin.Vendor, AppNote.Optional, Publisher: "VSCodium"),

@@ -13044,4 +13044,5 @@ To: {1}</value></data>
   <data name="Shutdown.OpFileChange" xml:space="preserve"><value>changing a file or folder</value></data>
   <data name="Tools.Power.Unit.Hours" xml:space="preserve"><value>h</value></data>
   <data name="Tools.Power.Unit.Minutes" xml:space="preserve"><value>min</value></data>
+  <data name="Essentials.App.antigravity" xml:space="preserve"><value>Google app to create, guide and follow AI agents on coding and work tasks.</value></data>
 </root>

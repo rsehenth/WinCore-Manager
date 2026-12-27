@@ -12,6 +12,15 @@
         }
       },
       {
+        "category": "New", "icon": "tools-files",
+        "title": { "pt-BR": "Ferramentas", "en-US": "Tools", "es-ES": "Herramientas" },
+        "text": {
+          "pt-BR": "Descubra qual programa está usando um arquivo e programe o computador para desligar, reiniciar ou bloquear. Tudo pede confirmação, e nenhum programa é fechado à força.",
+          "en-US": "Find out which program is using a file, and schedule the computer to shut down, restart or lock. Everything asks for confirmation, and no program is closed by force.",
+          "es-ES": "Descubra qué programa está usando un archivo y programe el equipo para apagar, reiniciar o bloquear. Todo pide confirmación y ningún programa se cierra a la fuerza."
+        }
+      },
+      {
         "category": "New", "icon": "news-gift",
         "title": { "pt-BR": "Um resumo a cada atualização", "en-US": "A summary after each update", "es-ES": "Un resumen en cada actualización" },
         "text": {
@@ -22,11 +31,11 @@
       },
       {
         "category": "New", "icon": "news-apps",
-        "title": { "pt-BR": "Quatro novos aplicativos", "en-US": "Four new apps", "es-ES": "Cuatro aplicaciones nuevas" },
+        "title": { "pt-BR": "Cinco novos aplicativos", "en-US": "Five new apps", "es-ES": "Cinco aplicaciones nuevas" },
         "text": {
-          "pt-BR": "ShadeTube, ZapFast, RustDesk e Skills Manager chegaram à Central de Apps, que agora tem 101 aplicativos.",
-          "en-US": "ShadeTube, ZapFast, RustDesk and Skills Manager are now in App Center, which lists 101 apps.",
-          "es-ES": "ShadeTube, ZapFast, RustDesk y Skills Manager llegaron a la Central de Apps, que ahora tiene 101 aplicaciones."
+          "pt-BR": "ShadeTube, ZapFast, RustDesk, Skills Manager e Google Antigravity chegaram à Central de Apps, que agora tem 102 aplicativos.",
+          "en-US": "ShadeTube, ZapFast, RustDesk, Skills Manager and Google Antigravity are now in App Center, which lists 102 apps.",
+          "es-ES": "ShadeTube, ZapFast, RustDesk, Skills Manager y Google Antigravity llegaron a la Central de Apps, que ahora tiene 102 aplicaciones."
         }
       },
       {

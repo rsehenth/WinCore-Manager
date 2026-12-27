@@ -61,12 +61,14 @@ public sealed partial class AppCenter2Tests
                 // MarkText was replaced by Markdown Core; Argus and AFFiNE install through WinGet; the other new apps open their official GitHub repository.
                 Assert.DoesNotContain(EssentialAppCatalog.Apps, app => app.Id == "marktext");
                 Assert.Null(AppCenterCatalog.PackageFor("marktext"));
-                Assert.Equal(101, EssentialAppCatalog.Apps.Count);
+                Assert.Equal(102, EssentialAppCatalog.Apps.Count);
                 Assert.Equal("Ray-lea.Argus", AppCenterCatalog.PackageFor("argus")?.Id);
                 Assert.Equal("winget", AppCenterCatalog.PackageFor("argus")?.Source);
                 Assert.Equal("ToEverything.AFFiNE", AppCenterCatalog.PackageFor("affine")?.Id);
                 Assert.Equal("winget", AppCenterCatalog.PackageFor("affine")?.Source);
                 Assert.Equal(("xingkongliang.SkillsManager", "winget"), (AppCenterCatalog.PackageFor("skills-manager")?.Id, AppCenterCatalog.PackageFor("skills-manager")?.Source));
+                Assert.Equal(("Google.Antigravity", "winget"), (AppCenterCatalog.PackageFor("antigravity")?.Id, AppCenterCatalog.PackageFor("antigravity")?.Source));
+                Assert.Single(EssentialAppCatalog.Apps, app => app.Name.Contains("Antigravity", StringComparison.OrdinalIgnoreCase));
                 foreach (var (id, search, page) in new[] { ("rustyfiles", "RustyFiles", "https://github.com/gelenmedya/rustyfiles"),
                     ("framerust", "frame rust", "https://github.com/aliumutidiz/frame-rust"),
                     ("markdown-core", "Markdown Core", "https://github.com/rsehenth/markdown-core"),

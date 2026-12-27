@@ -51,6 +51,8 @@ internal static class AppCenterCatalog
         ["ea"] = "ElectronicArts.EADesktop",
         ["uv"] = "astral-sh.uv",
         ["github-cli"] = "GitHub.cli",
+        // The app. Google.AntigravityIDE and Google.AntigravityCLI are other products.
+        ["antigravity"] = "Google.Antigravity",
         ["skills-manager"] = "xingkongliang.SkillsManager",
         ["notepad-plus-plus"] = "Notepad++.Notepad++",
         ["vscodium"] = "VSCodium.VSCodium",

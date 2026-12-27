@@ -7,8 +7,8 @@ Step 08A of the 1.1.3 cycle added nine more files supplied by the project owner,
 including `windirstat.png`, kept under CC BY 3.0. The 1.1.7 cycle added two, bringing the set to 60. The 1.1.8 cycle
 removed `marktext.png` and added six logos (`markdown-core.png`, `argus.png`, `arke.png`, `prism.png`, `rustyrar.png` and
 `affine.png`), for a total of 65. The 1.1.9 cycle added `paperbat.png`, `madify.png` and `rscode.png`, for a total of 68. The
-1.1.10 cycle added `folio.png`, for a total of 69. The 1.2.0 cycle added `shadetube.png`, `zapfast.png`, `rustdesk.png` and
-`skills-manager.png`, for the current total of 73. The Stirling PDF artwork remains in a separate resource, `src/WinCoreManager/Assets/Icons/stirling_pdf.png`.
+1.1.10 cycle added `folio.png`, for a total of 69. The 1.2.0 cycle added `shadetube.png`, `zapfast.png`, `rustdesk.png`,
+`skills-manager.png` and `antigravity.png`, for the current total of 74. The Stirling PDF artwork remains in a separate resource, `src/WinCoreManager/Assets/Icons/stirling_pdf.png`.
 
 The table and notes below record Step 8B. The set includes seven IDs beyond the 40 recorded in that step: `framework35`,
 `klite`, `opera-gx`, `rufus`, `soulseek`, `vc-aio` and `ventoy`. The provenance and licensing of the historical images added or
@@ -189,6 +189,15 @@ redrawing, recoloring or enlargement.
 
 `skills-manager` uses the WinGet package `xingkongliang.SkillsManager`. The other three have no WinGet package and open their
 official GitHub repositories.
+
+Google Antigravity was added on 2026-12-27 with the same normalization.
+
+| ID | Official source | Brand / logo terms | SHA-256 of the source file | SHA-256 of the embedded PNG |
+| --- | --- | --- | --- | --- |
+| `antigravity` | `https://antigravity.google/assets/brand/press/antigravity-symbol-full-color.png` (1024×1024), offered for download on the [press page](https://antigravity.google/press/) | The press page and the terms of service state no license for the symbol. It is a Google trademark, used here only to identify the application, under the general [Google brand rules](https://about.google/brand-resource-center/rules/): unaltered, without implying affiliation or endorsement. No explicit redistribution permission was found. | `cecb98e88d6e320db8fc12bcf59ee297ad18e64b28c483e4a66d4a069c2325ea` | `ee8ba2ff2da35ac8866f2649fa2bd242ad2638fd33518d17bcf18be2701ac15c` |
+
+`antigravity` uses the WinGet package `Google.Antigravity`. `Google.AntigravityIDE` and `Google.AntigravityCLI` are separate
+products and are not listed.
 
 ## MarkText — removed in 1.1.8 (previously added in Stable 1.0.0 Step 02)
 
