@@ -155,6 +155,7 @@ internal static partial class Program
             if (Args.ContainsKey("gaming-boost")) ConfigureGamingBoost(services);
             if (Args.ContainsKey("v119") || Args.ContainsKey("whats-new")) ConfigureV119(services);
             if (Args.ContainsKey("v1110")) ConfigureV1110(services);
+            if (Args.GetValueOrDefault("fixmypc") == "page") ConfigureFixMyPcPage(services);
         });
         if (Args.GetValueOrDefault("welcome-offer") == "minimized")
             EventManager.RegisterClassHandler(typeof(MainWindow), FrameworkElement.LoadedEvent,
@@ -199,7 +200,12 @@ internal static partial class Program
         }
         if (Args.ContainsKey("fixmypc"))
         {
-            await FixMyPcLab.RunRealAsync(window, Args);
+            await (Args["fixmypc"] switch
+            {
+                "page" => CaptureFixMyPcPageAsync(window, vm, outDir, scale),
+                "open" => FixMyPcLab.MeasurePageAsync(window, outDir, path => Shot((FrameworkElement)window.Content, path, scale)),
+                _ => FixMyPcLab.RunRealAsync(window, Args),
+            });
             return;
         }
         if (Args.ContainsKey("v1110"))

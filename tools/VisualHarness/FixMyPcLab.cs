@@ -109,6 +109,85 @@ internal static class FixMyPcLab
         string Name() => profile.ToString().ToLowerInvariant() + (request.DetailedHardware ? "-detalhada" : "") + (online ? "-online" : "") + (cancelAfter is null ? "" : "-cancelada");
     }
 
+    /// <summary>--fixmypc open: the page of the application over this computer. It only analyzes.</summary>
+    internal static async Task MeasurePageAsync(MainWindow window, string directory, Action<string> shot)
+    {
+        App.Services.GetRequiredService<MaintenanceService>().ExecutorOverride = (_, _, _) => throw new InvalidOperationException("The laboratory never runs a tool.");
+        var main = (MainViewModel)window.DataContext;
+        var page = main.FixMyPcPage!;
+        var item = main.NavItems.Single(entry => ReferenceEquals(entry.ViewModel, page));
+        var home = main.NavItems[0];
+        await Task.Delay(4000);
+        async Task<double> OpenAsync(WinCoreManager.ViewModels.NavItem target)
+        {
+            var clock = Stopwatch.StartNew();
+            target.IsSelected = true;
+            await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle);
+            return Math.Round(clock.Elapsed.TotalMilliseconds, 1);
+        }
+        async Task<object> StateAsync(int seconds = 4)
+        {
+            var cpu = await CpuPercentAsync(TimeSpan.FromSeconds(seconds));
+            GC.Collect(); GC.WaitForPendingFinalizers(); GC.Collect();
+            var now = Measure();
+            return new { idleCpuPercentOfComputer = cpu, now.PrivateMiB, managedMiB = Math.Round(GC.GetTotalMemory(true) / 1048576d, 1), now.Handles, now.Threads };
+        }
+        async Task<object> AnalyzeAsync(int? cancelAfter)
+        {
+            var (stall, last, pulse) = (0d, 0d, Stopwatch.StartNew());
+            var heart = new DispatcherTimer(DispatcherPriority.Input) { Interval = TimeSpan.FromMilliseconds(15) };
+            heart.Tick += (_, _) => { var now = pulse.Elapsed.TotalMilliseconds; stall = Math.Max(stall, now - last); last = now; };
+            heart.Start();
+            var before = Measure().Cpu;
+            var running = page.AnalyzeCommand.ExecuteAsync(null);
+            if (cancelAfter is { } wait) { await Task.Delay(wait); page.CancelAnalysisCommand.Execute(null); }
+            else { await Task.Delay(600); shot(Path.Combine(directory, "real-1-analisando.png")); }
+            await running;
+            pulse.Stop();
+            heart.Stop();
+            return new { seconds = Math.Round(pulse.Elapsed.TotalSeconds, 2), cpuSeconds = Math.Round((Measure().Cpu - before).TotalSeconds, 2), longestInterfaceStallMs = Math.Round(stall), page.OverallText, page.AnalysisInfo };
+        }
+
+        var start = await StateAsync();
+        var first = await OpenAsync(item);
+        var opened = await StateAsync();
+        var engineBeforeAnalysis = main.FixMyPc is not null;
+        await OpenAsync(home);
+        var again = new List<double>();
+        for (var i = 0; i < 5; i++) { again.Add(await OpenAsync(item)); await OpenAsync(home); }
+        await OpenAsync(item);
+        var complete = await AnalyzeAsync(null);
+        await Task.Delay(1500);
+        var after = await StateAsync();
+        shot(Path.Combine(directory, "real-2-visao-geral.png"));
+        page.SelectedTab = (int)FixTab.Hardware;
+        await Task.Delay(500);
+        shot(Path.Combine(directory, "real-3-hardware.png"));
+        page.PickReportFile = _ => Path.Combine(directory, "real-relatorio.html");
+        await page.ExportCommand.ExecuteAsync(null);
+        page.PickReportFile = _ => Path.Combine(directory, "real-relatorio.txt");
+        await page.ExportCommand.ExecuteAsync(null);
+        page.SelectedTab = (int)FixTab.Overview;
+        var cancelled = await AnalyzeAsync(700);
+        await Task.Delay(1500);
+        var afterCancel = await StateAsync();
+        page.IsComplete = true;
+        var whole = await AnalyzeAsync(null);
+        page.SelectedTab = (int)FixTab.Hardware;
+        var alone = Stopwatch.StartNew();
+        await page.AnalyzeHardwareCommand.ExecuteAsync(null);
+        alone.Stop();
+        var systemKept = page.Areas.Any(area => area.HasCards);
+        window.WindowState = WindowState.Minimized;
+        await Task.Delay(1500);
+        var minimized = await StateAsync(6);
+        File.WriteAllText(Path.Combine(directory, "medicao-pagina.json"), JsonSerializer.Serialize(new
+        {
+            start, firstOpenMs = first, opened, engineBeforeAnalysis, reopenMs = again, quick = complete, after, cancelled, afterCancel, complete = whole, hardwareOnlySeconds = Math.Round(alone.Elapsed.TotalSeconds, 2), systemKept, minimized,
+            history = page.HistoryRows.Select(row => row.Summary),
+        }, Json));
+    }
+
     private static async Task<double> CpuPercentAsync(TimeSpan window)
     {
         var before = Measure().Cpu;
