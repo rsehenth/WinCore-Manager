@@ -412,7 +412,7 @@ internal sealed partial class ResidueFileInvestigator(
                 if ((attributes & WindowsFeatures.CleanupFiles.IndirectAttributes) != 0)
                 {
                     candidate.Flags |= ResidueInspectionFlags.Indirect;
-                    scan.Note(ResidueSourceState.Unavailable);
+                    scan.Note(ResidueSourceState.Partial);
                     return candidate;
                 }
                 if ((attributes & FileAttributes.System) != 0 || IsStructural(path, directory))

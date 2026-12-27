@@ -48,8 +48,10 @@ internal sealed class WindowsStartupFileMove : IStartupFileMove
 
         public void Pin(string path, bool create = false, bool forCleanup = false)
         {
-            if (!StartupPaths.TryLocalPath(path, out var normalized))
+            var isDriveRoot = path.Length == 3 && char.IsAsciiLetter(path[0]) && path[1] == ':' && path[2] == '\\';
+            if (!StartupPaths.TryLocalPath(isDriveRoot ? path + "." : path, out var normalized))
                 throw new IOException(LocalizationService.Source("Message.TheFolderIsNotOnALocalFixed"));
+            if (isDriveRoot) normalized = path;
             var parents = new Stack<string>();
             for (string? parent = normalized; parent is not null; parent = Path.GetDirectoryName(parent))
                 parents.Push(parent);

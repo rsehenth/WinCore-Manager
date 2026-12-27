@@ -38,7 +38,12 @@ internal sealed partial class ResidueFileInvestigator
             }
 
             foreach (var limitation in snapshot.Limitations)
-                scan.Note(limitation.Issue == ResidueIdentityIssue.Limit ? ResidueSourceState.Limited : ResidueSourceState.Unavailable);
+                scan.Note(limitation.Issue switch
+                {
+                    ResidueIdentityIssue.Limit => ResidueSourceState.Limited,
+                    ResidueIdentityIssue.AccessDenied => ResidueSourceState.AccessDenied,
+                    _ => ResidueSourceState.Partial,
+                });
 
             foreach (var observation in snapshot.Observations)
             {

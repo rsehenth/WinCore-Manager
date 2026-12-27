@@ -17,7 +17,7 @@ internal enum ResidueIdentitySource
 
 internal enum ResidueIdentityKind { Directory, Executable, Installer, RegistryKey, RegistryValue, Shortcut, Task, Service, Package }
 
-internal enum ResidueIdentityIssue { Unavailable, Limit, Indirect }
+internal enum ResidueIdentityIssue { Unavailable, Limit, Indirect, AccessDenied }
 
 internal sealed record ResidueIdentityLimitation(ResidueIdentitySource Source, ResidueIdentityIssue Issue);
 

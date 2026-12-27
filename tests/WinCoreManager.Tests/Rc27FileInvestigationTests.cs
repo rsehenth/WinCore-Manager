@@ -522,7 +522,8 @@ public sealed class Rc27FileInvestigationTests(ITestOutputHelper output) : IDisp
             [new(ResidueIdentitySource.InstallLocation, ResidueIdentityKind.Directory, historical)],
             [new(ResidueIdentitySource.ExecutableMetadata, ResidueIdentityIssue.Unavailable)]);
         var result = Investigate(new(Program("MusicBox")) { IdentitySnapshot = snapshot });
-        Assert.Contains(result.Coverage, coverage => coverage.Source == Key + "Snapshot" && coverage.State == ResidueSourceState.Unavailable);
+        var expectedState = state == "incomplete" ? ResidueSourceState.Partial : ResidueSourceState.Unavailable;
+        Assert.Contains(result.Coverage, coverage => coverage.Source == Key + "Snapshot" && coverage.State == expectedState);
         Assert.Contains(result.Candidates, item => item.Path == settings);
         Assert.Equal(state == "incomplete", result.Candidates.Any(item => item.Path == historical));
     }
@@ -678,6 +679,33 @@ public sealed class Rc27FileInvestigationTests(ITestOutputHelper output) : IDisp
                 content = item.Content.ToString(), flags = item.Flags.ToString(), item.Length,
                 basis = item.Associations.Select(evidence => evidence.Basis.ToString()).Distinct() }),
         }));
+    }
+
+    [Fact]
+    public void DriveRootInstallLocationDoesNotFailPinningAndDistinguishesSnapshotAccessDenied()
+    {
+        var driveRoot = Path.GetPathRoot(_paths.Root)!;
+        using (var pins = new WinCoreManager.Services.Startup.WindowsStartupFileMove.DirectoryPins())
+            pins.Pin(driveRoot, forCleanup: true);
+
+        var absentTopLevel = Path.Combine(driveRoot, "WinCoreAbsentFixture_" + Guid.NewGuid().ToString("N"));
+        var snapshot = new ResidueIdentitySnapshot(ResidueIdentitySnapshot.CurrentVersion, Guid.NewGuid(),
+            DateTimeOffset.UtcNow, "fixture", "DriveRootApp", "FixtureVendor", "1.0", false, Guid.Empty, 0,
+            [], [new(ResidueIdentitySource.Services, ResidueIdentityIssue.AccessDenied)]);
+        var result = Investigate(new(Program("DriveRootApp", location: absentTopLevel)) { IdentitySnapshot = snapshot });
+
+        var installation = result.Coverage.Where(c => c.Source == Key + "Installation").ToArray();
+        Assert.NotEmpty(installation);
+        Assert.All(installation, entry => Assert.Equal(ResidueSourceState.Completed, entry.State));
+        Assert.Contains(result.Coverage, c => c.Source == Key + "Snapshot" && c.State == ResidueSourceState.AccessDenied);
+
+        // Verify partial transfer staging file is cleaned up on write/disk-full failure without touching source.
+        var sourceFile = FileAt(_paths.Root, "transfer-source.bin", "payload-content");
+        var staging = Path.Combine(_paths.Root, "transfer.staging");
+        Assert.Throws<IOException>(() => ResidueFileTransfer.Digest(sourceFile, default, staging,
+            afterWrite: () => throw new IOException("Simulated disk full")));
+        Assert.False(File.Exists(staging));
+        Assert.Equal("payload-content", File.ReadAllText(sourceFile));
     }
 
     private static ResidueCandidateEvidence At(ResidueFileInvestigation result, string path) =>
