@@ -9353,9 +9353,6 @@ Reduz o tempo de espera dos submenus compatíveis. Não aumenta o desempenho do 
   <data name="UpdatesDiagnostics.Advice.Undetermined" xml:space="preserve">
     <value>Reveja a mensagem de erro disponível, verifique se existe uma operação ainda em andamento e atualize a lista para conferir a versão instalada. Faça uma nova tentativa somente quando o estado do aplicativo estiver claro.</value>
   </data>
-  <data name="Message.FullBlack" xml:space="preserve">
-    <value>Full Black</value>
-  </data>
   <data name="Message.FullWhite" xml:space="preserve">
     <value>Full White</value>
   </data>
@@ -11238,7 +11235,7 @@ Deseja selecionar estes itens nesta revisão?</value></data>
     <value>Cores</value>
   </data>
   <data name="Widget.ColorHint" xml:space="preserve">
-    <value>As cores seguem o tema, para continuarem legíveis. Nos temas preto, branco e de alto contraste, só há uma cor.</value>
+    <value>As cores seguem o tema, para continuarem legíveis. Nos temas Full White e de alto contraste, só há uma cor.</value>
   </data>
   <data name="Widget.Color.Components" xml:space="preserve">
     <value>Uma por componente</value>

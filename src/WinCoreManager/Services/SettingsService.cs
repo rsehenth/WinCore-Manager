@@ -234,6 +234,8 @@ public sealed class SettingsService : ISettingsService
                 loaded.WinGetInactivitySeconds = Math.Clamp(seconds, 1, 600);
             }
             loaded.Theme = ReadString(root, nameof(AppSettings.Theme));
+            // The skin removed in 1.2.0. Dark is the closest one, and an unknown name would fall back to Light.
+            if (string.Equals(loaded.Theme?.Trim(), "FullBlack", StringComparison.OrdinalIgnoreCase)) loaded.Theme = nameof(AppTheme.Dark);
             loaded.Language = ReadString(root, nameof(AppSettings.Language));
             loaded.OfficialRepositoryUrl = ReadString(root, nameof(AppSettings.OfficialRepositoryUrl));
             loaded.UpdateChannel = ReadString(root, nameof(AppSettings.UpdateChannel));

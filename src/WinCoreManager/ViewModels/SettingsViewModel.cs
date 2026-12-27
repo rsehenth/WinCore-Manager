@@ -285,7 +285,6 @@ public partial class SettingsViewModel : ViewModelBase
     [
         new(AppTheme.Dark, LocalizationService.Source("Message.Dark")),
         new(AppTheme.Light, LocalizationService.Source("Message.Light")),
-        new(AppTheme.FullBlack, LocalizationService.Source("Message.FullBlack")),
         new(AppTheme.FullWhite, LocalizationService.Source("Message.FullWhite")),
     ];
 

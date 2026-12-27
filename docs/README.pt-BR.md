@@ -117,7 +117,7 @@ A medição de quadros usa o [PresentMon](https://github.com/GameTechDev/Present
 | **Tweaks** | Ajustes reversíveis do Windows e do Edge (plano de energia, tempos limite, Explorador, notificações, hibernação, atraso dos menus e outros) mostrando o valor atual. |
 | **Privacidade e Segurança** | Controles de políticas de privacidade, estado somente leitura de Defender, SmartScreen, Firewall e UAC, e um inspetor de 15 serviços que explica o impacto de cada um. |
 | **Boas-vindas** | Um roteiro curto pelas áreas principais. Apenas explica e não altera nada no PC. Aparece uma vez após uma instalação nova e após cada atualização, e pode ser reaberto em **Configurações**. |
-| **Configurações e Histórico** | Histórico local pesquisável; português (Brasil), inglês e espanhol; temas Claro, Escuro, Full Black, Full White e Alto Contraste; central de notificações, notificações opcionais do Windows e efeitos sonoros. |
+| **Configurações e Histórico** | Histórico local pesquisável; português (Brasil), inglês e espanhol; temas Claro, Escuro, Full White e Alto Contraste; central de notificações, notificações opcionais do Windows e efeitos sonoros. |
 
 <details>
 <summary>Notas de escopo</summary>

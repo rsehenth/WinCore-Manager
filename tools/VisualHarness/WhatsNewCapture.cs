@@ -37,7 +37,7 @@ internal static partial class Program
             news.Close();
         }
 
-        string[] themes = Args.ContainsKey("high-contrast") ? ["Dark"] : ["Light", "Dark", "FullWhite", "FullBlack"];
+        string[] themes = Args.ContainsKey("high-contrast") ? ["Dark"] : ["Light", "Dark", "FullWhite"];
         foreach (var theme in themes)
         {
             ApplyTheme(theme);

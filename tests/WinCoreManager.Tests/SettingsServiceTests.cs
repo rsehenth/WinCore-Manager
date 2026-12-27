@@ -71,6 +71,22 @@ public class SettingsServiceTests
     }
 
     [Fact]
+    public void The_removed_Full_Black_skin_becomes_Dark_and_every_other_preference_stays()
+    {
+        var root = new TestSettings().DataDirectory;
+        Directory.CreateDirectory(root);
+        File.WriteAllText(Path.Combine(root, "settings.json"),
+            """{"PortableMode":true,"Theme":"FullBlack","Language":"es-ES","HistoryRetentionDays":17,"CheckUpdatesOnStartup":false,"GamingOverlayInGames":true,"WelcomeBoardVersion":"1.1.10"}""");
+        SettingsService Open() => new(root, Path.Combine(root, "local"));
+        var settings = Open();
+        Assert.Equal(AppTheme.Dark, ThemeService.Parse(settings.Settings.Theme));
+        settings.Save();
+        var saved = Open().Settings;
+        Assert.Equal(("Dark", "es-ES", 17, false, true, "1.1.10"),
+            (saved.Theme, saved.Language, saved.HistoryRetentionDays, saved.CheckUpdatesOnStartup, saved.GamingOverlayInGames, saved.WelcomeBoardVersion));
+    }
+
+    [Fact]
     public void Marcador_portatil_legado_sem_propriedade_continua_ativando_modo_portatil()
     {
         var root = new TestSettings().DataDirectory;

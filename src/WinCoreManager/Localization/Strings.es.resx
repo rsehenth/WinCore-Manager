@@ -16143,9 +16143,6 @@ Reduce el tiempo de espera de los submenús compatibles. No aumenta el rendimien
   <data name="UpdatesDiagnostics.Advice.Undetermined" xml:space="preserve">
     <value>Revise el mensaje de error disponible, compruebe si hay una operación en curso y actualice la lista para confirmar la versión instalada. Vuelva a intentarlo solo cuando el estado de la aplicación sea claro.</value>
   </data>
-  <data name="Message.FullBlack" xml:space="preserve">
-    <value>Full Black</value>
-  </data>
   <data name="Message.FullWhite" xml:space="preserve">
     <value>Full White</value>
   </data>
@@ -18028,7 +18025,7 @@ Se seleccionarán {1} elemento(s) elegible(s) con asociación no concluyente o d
     <value>Colores</value>
   </data>
   <data name="Widget.ColorHint" xml:space="preserve">
-    <value>Los colores siguen el tema, para que sigan siendo legibles. Los temas negro, blanco y de alto contraste usan un solo color.</value>
+    <value>Los colores siguen el tema, para que sigan siendo legibles. Los temas Full White y de alto contraste usan un solo color.</value>
   </data>
   <data name="Widget.Color.Components" xml:space="preserve">
     <value>Uno por componente</value>

@@ -22,7 +22,7 @@ internal static partial class Program
     private static readonly (string File, AppTheme Theme, bool HighContrast)[] V116Themes =
     [
         ("escuro", AppTheme.Dark, false), ("claro", AppTheme.Light, false),
-        ("full-black", AppTheme.FullBlack, false), ("full-white", AppTheme.FullWhite, false), ("alto-contraste", AppTheme.Light, true),
+        ("full-white", AppTheme.FullWhite, false), ("alto-contraste", AppTheme.Light, true),
     ];
 
     private static async Task CaptureEtapa02V116Async(MainWindow window, MainViewModel main, string directory, double scale)

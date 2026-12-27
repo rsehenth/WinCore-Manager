@@ -62,7 +62,6 @@ public sealed class WelcomeBoardTests
     [InlineData(AppTheme.Dark, false)]
     [InlineData(AppTheme.Light, false)]
     [InlineData(AppTheme.FullWhite, false)]
-    [InlineData(AppTheme.FullBlack, false)]
     [InlineData(AppTheme.Dark, true)]
     public Task Every_screen_has_its_own_art_except_in_high_contrast(AppTheme theme, bool highContrast) => WpfTestThread.Run(() =>
     {

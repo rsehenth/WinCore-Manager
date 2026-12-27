@@ -9353,9 +9353,6 @@ Reduces the wait time for compatible submenus. It does not increase processor or
   <data name="UpdatesDiagnostics.Advice.Undetermined" xml:space="preserve">
     <value>Review the available error message, check whether an operation is still running, and refresh the list to verify the installed version. Try again only when the app's state is clear.</value>
   </data>
-  <data name="Message.FullBlack" xml:space="preserve">
-    <value>Full Black</value>
-  </data>
   <data name="Message.FullWhite" xml:space="preserve">
     <value>Full White</value>
   </data>
@@ -11238,7 +11235,7 @@ Select these items in this review?</value></data>
     <value>Colors</value>
   </data>
   <data name="Widget.ColorHint" xml:space="preserve">
-    <value>Colors follow the theme, so they stay readable. The black, white and high contrast themes use a single color.</value>
+    <value>Colors follow the theme, so they stay readable. The Full White and high contrast themes use a single color.</value>
   </data>
   <data name="Widget.Color.Components" xml:space="preserve">
     <value>One per component</value>

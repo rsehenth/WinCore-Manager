@@ -124,7 +124,7 @@ internal static partial class Program
         Go(updates);
 
         // Ignored offer and hidden list
-        foreach (var theme in contrast ? ["contraste"] : new[] { "Light", "FullBlack", "FullWhite", "Dark" })
+        foreach (var theme in contrast ? ["contraste"] : new[] { "Light", "FullWhite", "Dark" })
         {
             if (!contrast) ApplyTheme(theme);
             await ShotAsync($"20-atualizacoes-{theme}");

@@ -364,8 +364,7 @@ public class LocalizationTests
     [Theory]
     [InlineData("pt-BR", AppTheme.Dark)]
     [InlineData("en-US", AppTheme.Light)]
-    [InlineData("es-ES", AppTheme.FullBlack)]
-    [InlineData("pt-BR", AppTheme.FullWhite)]
+    [InlineData("es-ES", AppTheme.FullWhite)]
     public Task TodasAsAbasRenderizamComCulturaETemaSelecionados(string language, AppTheme theme) => WpfTestThread.Run(() =>
     {
         var loc = LocalizationService.Current;

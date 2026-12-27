@@ -105,14 +105,14 @@ intermediates are not versioned.
 | `thermo`, `fan`, `power` | temperature, rotation and power readings |
 | `seg-lit`, `seg-off`, `seg-warn`, `seg-crit` | cells of the segmented meter |
 
-Full White, Full Black and High Contrast keep the static flat icons and brush-drawn meters.
+Full White and High Contrast keep the static flat icons and brush-drawn meters.
 
 ## Step 01 (1.1.8) Network and Internet empty states
 
 `models_118.py` writes the `.sculta` parts and `manifest-118.json` of three illustrations (`net-scan`, `net-dns`, `net-diag`).
 Evaluate every part with `sculta eval --strict --scene --out <part>.obj < <part>.sculta`, then run `shade_iso.py` as above (240 px)
 and copy the PNGs to `src/WinCoreManager/Assets/Visual/`. Theme keys: `NetworkArt.scan`, `.dns` and `.diagnostics`
-(empty in Full White, Full Black and High Contrast).
+(empty in Full White and High Contrast).
 
 ## Step 03 (1.1.8) Process Monitor and Benchmark hardware
 
@@ -124,7 +124,7 @@ part with `node render.mjs <part>.sculta <obj>/<part> 256`, then run `python sha
 reading icons still come from `models_117.py`: do not copy its `cpu`, `gpu`, `ram` and `disk` over these.
 
 Theme keys: `HardwareArt.cpu`, `.memory`, `.gpu`, `.drive`, `.traffic` and `.io`, drawn by `HardwareGlyph`. Full White,
-Full Black and High Contrast leave them empty, and the vector symbol is drawn instead.
+High Contrast leave them empty, and the vector symbol is drawn instead.
 
 ## Step 04D (1.1.8) Gaming Boost
 

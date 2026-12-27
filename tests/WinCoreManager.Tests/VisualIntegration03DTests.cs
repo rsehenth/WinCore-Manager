@@ -463,7 +463,7 @@ public sealed partial class StartupPresentationTests
             Assert.False(spinner.ActivityMarkerVisible);
             Assert.Equal(button.Content, button.ToolTip);
 
-            ThemeResources.Install(Application.Current.Resources, AppTheme.FullBlack);
+            ThemeResources.Install(Application.Current.Resources, AppTheme.FullWhite);
             winget.ScanGate = new();
             scan = vm.Updates.RefreshCommand.ExecuteAsync(null);
             await WaitUntilAsync(() => spinner.Activity == UpdatesIconActivity.Checking);

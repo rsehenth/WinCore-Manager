@@ -104,7 +104,7 @@ internal static partial class Program
                 await AllScreensAsync(await OpenAsync(), $"{theme}-{Code(language)}");
             }
         }
-        foreach (var theme in new[] { "FullWhite", "FullBlack" })
+        foreach (var theme in new[] { "FullWhite" })
         {
             ApplyTheme(theme);
             loc.Apply(LocalizationService.Portuguese);

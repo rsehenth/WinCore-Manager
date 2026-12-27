@@ -144,7 +144,7 @@ public sealed class ModuleActivityTests
     });
 
     [Fact]
-    public Task Switching_all_five_visual_themes_never_throws_and_preserves_3d_and_static_module_icons() => WpfTestThread.Run(async () =>
+    public Task Switching_all_visual_themes_never_throws_and_preserves_3d_and_static_module_icons() => WpfTestThread.Run(async () =>
     {
         var kinds = Enum.GetValues<ModuleIcon>();
         var stack = new StackPanel();
@@ -155,7 +155,6 @@ public sealed class ModuleActivityTests
         {
             (AppTheme.Dark, false, true),
             (AppTheme.Light, false, true),
-            (AppTheme.FullBlack, false, false),
             (AppTheme.FullWhite, false, false),
             (AppTheme.Light, true, false),
             (AppTheme.Dark, false, true),

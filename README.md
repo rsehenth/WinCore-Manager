@@ -117,7 +117,7 @@ Frame measurement uses [PresentMon](https://github.com/GameTechDev/PresentMon) 2
 | **Tweaks** | Reversible Windows and Edge settings (power plan, timeouts, Explorer, notifications, hibernation, menu delay and more) showing the current value. |
 | **Privacy & Security** | Privacy policy controls, read-only Defender, SmartScreen, Firewall and UAC status, and a 15-service inspector that explains the impact of each one. |
 | **Welcome Board** | A short tour of the main areas. It only explains and changes nothing on the PC. It is shown once after a new installation and after each update, and can be reopened from **Settings**. |
-| **Settings & History** | Searchable local operation history; English, Português (Brasil) and Español; Light, Dark, Full Black, Full White and High Contrast themes; notification center, optional Windows notifications and sound effects. |
+| **Settings & History** | Searchable local operation history; English, Português (Brasil) and Español; Light, Dark, Full White and High Contrast themes; notification center, optional Windows notifications and sound effects. |
 
 <details>
 <summary>Scope notes</summary>

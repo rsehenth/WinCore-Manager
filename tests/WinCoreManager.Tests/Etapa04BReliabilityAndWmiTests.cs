@@ -17,11 +17,10 @@ namespace WinCoreManager.Tests;
 
 public sealed partial class Etapa04BReliabilityAndWmiTests
 {
-    private static readonly (string Name, AppTheme Theme, bool HighContrast)[] FiveThemes =
+    private static readonly (string Name, AppTheme Theme, bool HighContrast)[] AllThemes =
     [
         ("Dark", AppTheme.Dark, false),
         ("Light", AppTheme.Light, false),
-        ("FullBlack", AppTheme.FullBlack, false),
         ("FullWhite", AppTheme.FullWhite, false),
         ("HighContrast", AppTheme.Light, true),
     ];
@@ -410,7 +409,7 @@ public sealed partial class Etapa04BReliabilityAndWmiTests
             {
                 window.Show();
                 await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
-                foreach (var (themeName, theme, highContrast) in FiveThemes)
+                foreach (var (themeName, theme, highContrast) in AllThemes)
                 {
                     ThemeResources.Install(Application.Current.Resources, theme, highContrast);
                     foreach (var language in new[] { "pt-BR", "en-US", "es-ES" })
