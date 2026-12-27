@@ -12,19 +12,26 @@ internal sealed class FixMyPcEngine(FixMyPcSources sources, FixMyPcExecutor exec
 
     internal FixMyPcSources Sources => sources;
     internal FixMyPcExecutor Executor => executor;
-    /// <summary>The last analysis. A run replaces it, and a plan made from an older one is no longer accepted.</summary>
+    /// <summary>The last analysis, with the hardware of the last analysis of the hardware alone. A run replaces it, and a plan made from an
+    /// older one is no longer accepted.</summary>
     internal FixAnalysis? Current { get; private set; }
     internal bool IsAnalyzing { get; private set; }
     internal bool IsRunning { get; private set; }
     /// <summary>The step in progress is a repair of Windows: closing the app has to wait for it.</summary>
     internal bool IsRepairing { get; private set; }
 
+    /// <returns>What this analysis read. <see cref="Current"/> may also have what an earlier one read.</returns>
     /// <exception cref="InvalidOperationException">Another analysis or run is in progress.</exception>
     internal async Task<FixAnalysis> AnalyzeAsync(FixRequest request, IProgress<FixProgress>? progress = null, CancellationToken token = default)
     {
         using var stop = Enter(token);
         IsAnalyzing = true;
-        try { return Current = await _analyzer.RunAsync(request, progress, stop.Token); }
+        try
+        {
+            var fresh = await _analyzer.RunAsync(request, progress, stop.Token);
+            Current = request.HardwareOnly && Current is { } before ? FixMyPcAnalyzer.Merge(before, fresh) : fresh;
+            return fresh;
+        }
         finally { IsAnalyzing = false; Leave(); }
     }
 

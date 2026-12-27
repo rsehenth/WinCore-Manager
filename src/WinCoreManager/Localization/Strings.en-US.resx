@@ -12570,4 +12570,223 @@ Select these items in this review?</value></data>
   <data name="FixMyPc.Action.cleanup.files.Changes" xml:space="preserve"><value>Deletes only the files found in the analysis. What changed or is in use is kept.</value></data>
   <data name="FixMyPc.Action.cleanup.files.Benefit" xml:space="preserve"><value>Frees disk space.</value></data>
   <data name="FixMyPc.Action.cleanup.files.Risk" xml:space="preserve"><value>The files do not go to the Recycle Bin and cannot be recovered. Some will be created again with use.</value></data>
+  <data name="FixMyPc.Page.Subtitle" xml:space="preserve"><value>Smart diagnosis and assisted maintenance for your computer.</value></data>
+  <data name="FixMyPc.Page.Tab.Overview" xml:space="preserve"><value>Overview</value></data>
+  <data name="FixMyPc.Page.Tab.Hardware" xml:space="preserve"><value>Hardware</value></data>
+  <data name="FixMyPc.Page.Tab.System" xml:space="preserve"><value>System</value></data>
+  <data name="FixMyPc.Page.Tab.Recommendations" xml:space="preserve"><value>Recommendations</value></data>
+  <data name="FixMyPc.Page.Tab.History" xml:space="preserve"><value>History</value></data>
+  <data name="FixMyPc.Page.Welcome.Title" xml:space="preserve"><value>Let's analyze your computer</value></data>
+  <data name="FixMyPc.Page.Welcome.Text" xml:space="preserve"><value>FixMyPC reads the state of the hardware and of Windows, explains what it found and shows what can be done. You decide whether anything runs.</value></data>
+  <data name="FixMyPc.Page.Analyze" xml:space="preserve"><value>Analyze computer</value></data>
+  <data name="FixMyPc.Page.AnalyzeAgain" xml:space="preserve"><value>Analyze again</value></data>
+  <data name="FixMyPc.Page.GoAnalyze" xml:space="preserve"><value>Go to the analysis</value></data>
+  <data name="FixMyPc.Page.CancelAnalysis" xml:space="preserve"><value>Cancel analysis</value></data>
+  <data name="FixMyPc.Page.ShowRecommendations" xml:space="preserve"><value>See recommendations</value></data>
+  <data name="FixMyPc.Page.Export" xml:space="preserve"><value>Create report</value></data>
+  <data name="FixMyPc.Page.Export.Done" xml:space="preserve"><value>Report saved: {0}</value></data>
+  <data name="FixMyPc.Page.Export.Failed" xml:space="preserve"><value>The report could not be saved. Choose another folder and try again.</value></data>
+  <data name="FixMyPc.Page.Details" xml:space="preserve"><value>Details</value></data>
+  <data name="FixMyPc.Page.Open" xml:space="preserve"><value>Open {0}</value></data>
+  <data name="FixMyPc.Page.Progress" xml:space="preserve"><value>Progress</value></data>
+  <data name="FixMyPc.Page.Elapsed" xml:space="preserve"><value>Elapsed time: {0}</value></data>
+  <data name="FixMyPc.Page.Working.Title" xml:space="preserve"><value>Analyzing the computer</value></data>
+  <data name="FixMyPc.Page.Working.Partial" xml:space="preserve"><value>Nothing is changed. If you cancel, what was already read stays available and the analysis is shown as incomplete.</value></data>
+  <data name="FixMyPc.Page.Sources" xml:space="preserve"><value>What is being read</value></data>
+  <data name="FixMyPc.Page.Source.Reading" xml:space="preserve"><value>Reading</value></data>
+  <data name="FixMyPc.Page.Source.Done" xml:space="preserve"><value>Done</value></data>
+  <data name="FixMyPc.Page.Source.Missing" xml:space="preserve"><value>Could not be read</value></data>
+  <data name="FixMyPc.Page.Progress.Count" xml:space="preserve"><value>{0} of {1} readings done</value></data>
+  <data name="FixMyPc.Page.Progress.Reading" xml:space="preserve"><value>Reading: {0}</value></data>
+  <data name="FixMyPc.Page.Progress.Concluding" xml:space="preserve"><value>Preparing the result</value></data>
+  <data name="FixMyPc.Page.Progress.Cancelling" xml:space="preserve"><value>Cancelling and keeping what was already read</value></data>
+  <data name="FixMyPc.Page.Progress.Sensors" xml:space="preserve"><value>Sensors observed: {0:P0}</value></data>
+  <data name="FixMyPc.Page.Mode.Title" xml:space="preserve"><value>Type of analysis</value></data>
+  <data name="FixMyPc.Page.Mode.QuickTitle" xml:space="preserve"><value>Quick analysis (recommended)</value></data>
+  <data name="FixMyPc.Page.Mode.Quick" xml:space="preserve"><value>Right for most people. It takes a few seconds and does not use the internet.</value></data>
+  <data name="FixMyPc.Page.Mode.Complete" xml:space="preserve"><value>Takes longer. It adds privacy, running programs, installed programs and more temporary files.</value></data>
+  <data name="FixMyPc.Page.Option.Title" xml:space="preserve"><value>Optional checks</value></data>
+  <data name="FixMyPc.Page.Option.Internet" xml:space="preserve"><value>Uses the internet</value></data>
+  <data name="FixMyPc.Page.Option.Sensors" xml:space="preserve"><value>Watch the sensors for 1 minute</value></data>
+  <data name="FixMyPc.Page.Option.SensorsText" xml:space="preserve"><value>Shows temperatures and limits that a quick reading may miss.</value></data>
+  <data name="FixMyPc.Page.Option.Updates" xml:space="preserve"><value>Look for app updates</value></data>
+  <data name="FixMyPc.Page.Option.UpdatesText" xml:space="preserve"><value>Asks the WinGet catalogs. Nothing is installed.</value></data>
+  <data name="FixMyPc.Page.Option.Connectivity" xml:space="preserve"><value>Test the internet connection</value></data>
+  <data name="FixMyPc.Page.Option.ConnectivityText" xml:space="preserve"><value>Contacts public servers to measure response, loss and DNS.</value></data>
+  <data name="FixMyPc.Page.Promise.Local" xml:space="preserve"><value>Local diagnosis</value></data>
+  <data name="FixMyPc.Page.Promise.NoAi" xml:space="preserve"><value>No artificial intelligence</value></data>
+  <data name="FixMyPc.Page.Promise.Private" xml:space="preserve"><value>No diagnostic data sent to third parties</value></data>
+  <data name="FixMyPc.Page.Promise.NoChange" xml:space="preserve"><value>No automatic change to the computer</value></data>
+  <data name="FixMyPc.Page.Overall.Confirmed" xml:space="preserve"><value>We found confirmed problems</value></data>
+  <data name="FixMyPc.Page.Overall.Attention" xml:space="preserve"><value>There are signs that deserve attention</value></data>
+  <data name="FixMyPc.Page.Overall.Improvements" xml:space="preserve"><value>No problem found, with optional improvements</value></data>
+  <data name="FixMyPc.Page.Overall.Nothing" xml:space="preserve"><value>No problem found in what was checked</value></data>
+  <data name="FixMyPc.Page.Overall.Unknown" xml:space="preserve"><value>No result could be reached</value></data>
+  <data name="FixMyPc.Page.Overall.Cancelled" xml:space="preserve"><value>The analysis was not completed</value></data>
+  <data name="FixMyPc.Page.Overall.Note" xml:space="preserve"><value>The result covers the checks that were made. It does not prove that the whole computer is free of defects.</value></data>
+  <data name="FixMyPc.Page.Overall.PartialNote" xml:space="preserve"><value>Some information could not be read. The result only covers what was checked.</value></data>
+  <data name="FixMyPc.Page.Overall.CancelledNote" xml:space="preserve"><value>The analysis was cancelled. The results below are partial.</value></data>
+  <data name="FixMyPc.Page.Badge.Confirmed" xml:space="preserve"><value>Confirmed problems</value></data>
+  <data name="FixMyPc.Page.Badge.Attention" xml:space="preserve"><value>Deserves attention</value></data>
+  <data name="FixMyPc.Page.Badge.Improvements" xml:space="preserve"><value>Optional improvements</value></data>
+  <data name="FixMyPc.Page.Badge.Nothing" xml:space="preserve"><value>Nothing found</value></data>
+  <data name="FixMyPc.Page.Badge.Unknown" xml:space="preserve"><value>No result</value></data>
+  <data name="FixMyPc.Page.Badge.Cancelled" xml:space="preserve"><value>Incomplete analysis</value></data>
+  <data name="FixMyPc.Page.Counts" xml:space="preserve"><value>Summary of the result</value></data>
+  <data name="FixMyPc.Page.Count.Confirmed" xml:space="preserve"><value>Confirmed problems</value></data>
+  <data name="FixMyPc.Page.Count.Confirmed.About" xml:space="preserve"><value>Windows or the component itself reported the fault.</value></data>
+  <data name="FixMyPc.Page.Count.Attention" xml:space="preserve"><value>Signs that deserve attention</value></data>
+  <data name="FixMyPc.Page.Count.Attention.About" xml:space="preserve"><value>Suspicions that need investigation.</value></data>
+  <data name="FixMyPc.Page.Count.Improvements" xml:space="preserve"><value>Opportunities to improve</value></data>
+  <data name="FixMyPc.Page.Count.Improvements.About" xml:space="preserve"><value>Optional and preventive. They are not problems.</value></data>
+  <data name="FixMyPc.Page.Count.Normal" xml:space="preserve"><value>Normal checks</value></data>
+  <data name="FixMyPc.Page.Count.Normal.About" xml:space="preserve"><value>Nothing to report in these checks.</value></data>
+  <data name="FixMyPc.Page.Count.Unavailable" xml:space="preserve"><value>Unavailable information</value></data>
+  <data name="FixMyPc.Page.Count.Unavailable.About" xml:space="preserve"><value>What could not be read or concluded.</value></data>
+  <data name="FixMyPc.Page.Top" xml:space="preserve"><value>Main recommendations</value></data>
+  <data name="FixMyPc.Page.Hardware.Guide" xml:space="preserve"><value>State of each component, with the evidence used. A sign is not a confirmed fault.</value></data>
+  <data name="FixMyPc.Page.Hardware.Analyze" xml:space="preserve"><value>Analyze only the hardware</value></data>
+  <data name="FixMyPc.Page.Hardware.Detailed" xml:space="preserve"><value>Detailed: watches the sensors for 1 minute</value></data>
+  <data name="FixMyPc.Page.Hardware.Empty" xml:space="preserve"><value>The hardware was not analyzed yet</value></data>
+  <data name="FixMyPc.Page.Part.Identified" xml:space="preserve"><value>Identified</value></data>
+  <data name="FixMyPc.Page.Part.NotIdentified" xml:space="preserve"><value>No information</value></data>
+  <data name="FixMyPc.Page.Part.OnlyIdentity" xml:space="preserve"><value>The component was identified. Windows offers no other check for it.</value></data>
+  <data name="FixMyPc.Page.Part.NoIdentity" xml:space="preserve"><value>This component could not be identified.</value></data>
+  <data name="FixMyPc.Page.Part.Fine" xml:space="preserve"><value>No problem in the checks that were made.</value></data>
+  <data name="FixMyPc.Page.Part.FoundOne" xml:space="preserve"><value>1 finding.</value></data>
+  <data name="FixMyPc.Page.Part.Found" xml:space="preserve"><value>{0} findings.</value></data>
+  <data name="FixMyPc.Page.Part.UnreadOne" xml:space="preserve"><value>1 check without a conclusion.</value></data>
+  <data name="FixMyPc.Page.Part.Unread" xml:space="preserve"><value>{0} checks without a conclusion.</value></data>
+  <data name="FixMyPc.Page.System.Guide" xml:space="preserve"><value>What the analysis found in each area of Windows. Opening a module does not run any action.</value></data>
+  <data name="FixMyPc.Page.System.Empty" xml:space="preserve"><value>The system was not analyzed yet</value></data>
+  <data name="FixMyPc.Page.Area.Nothing" xml:space="preserve"><value>No recommendations</value></data>
+  <data name="FixMyPc.Page.Area.NotRead" xml:space="preserve"><value>Not checked</value></data>
+  <data name="FixMyPc.Page.Area.Missing" xml:space="preserve"><value>Not checked in this analysis: {0}.</value></data>
+  <data name="FixMyPc.Page.Area.Maintenance" xml:space="preserve"><value>Windows maintenance</value></data>
+  <data name="FixMyPc.Page.Area.Maintenance.About" xml:space="preserve"><value>System files and restore points.</value></data>
+  <data name="FixMyPc.Page.Area.Cleanup" xml:space="preserve"><value>Cleanup</value></data>
+  <data name="FixMyPc.Page.Area.Cleanup.About" xml:space="preserve"><value>Temporary files and program leftovers.</value></data>
+  <data name="FixMyPc.Page.Area.Updates" xml:space="preserve"><value>Updates</value></data>
+  <data name="FixMyPc.Page.Area.Updates.About" xml:space="preserve"><value>Apps with a new version or repeated failures.</value></data>
+  <data name="FixMyPc.Page.Area.Startup" xml:space="preserve"><value>Startup</value></data>
+  <data name="FixMyPc.Page.Area.Startup.About" xml:space="preserve"><value>Programs that open with Windows.</value></data>
+  <data name="FixMyPc.Page.Area.Performance" xml:space="preserve"><value>Performance</value></data>
+  <data name="FixMyPc.Page.Area.Performance.About" xml:space="preserve"><value>Use of processor, memory, disk and graphics.</value></data>
+  <data name="FixMyPc.Page.Area.Network" xml:space="preserve"><value>Network and Internet</value></data>
+  <data name="FixMyPc.Page.Area.Network.About" xml:space="preserve"><value>Adapters, address, DNS and connection.</value></data>
+  <data name="FixMyPc.Page.Area.Security" xml:space="preserve"><value>Privacy and Security</value></data>
+  <data name="FixMyPc.Page.Area.Security.About" xml:space="preserve"><value>Windows protections and data sharing.</value></data>
+  <data name="FixMyPc.Page.Area.Storage" xml:space="preserve"><value>Storage</value></data>
+  <data name="FixMyPc.Page.Area.Storage.About" xml:space="preserve"><value>Space, volumes and signs from the drives.</value></data>
+  <data name="FixMyPc.Page.Recommendations.Guide" xml:space="preserve"><value>Nothing comes selected. Choose what you want, review the plan and only then confirm.</value></data>
+  <data name="FixMyPc.Page.Recommendations.Empty" xml:space="preserve"><value>Recommendations appear after the analysis</value></data>
+  <data name="FixMyPc.Page.Group.Confirmed" xml:space="preserve"><value>Confirmed problems</value></data>
+  <data name="FixMyPc.Page.Group.Confirmed.Guide" xml:space="preserve"><value>Faults reported by Windows or by the component itself.</value></data>
+  <data name="FixMyPc.Page.Group.Checks" xml:space="preserve"><value>Recommended checks</value></data>
+  <data name="FixMyPc.Page.Group.Checks.Guide" xml:space="preserve"><value>Signs worth investigating.</value></data>
+  <data name="FixMyPc.Page.Group.Improvements" xml:space="preserve"><value>Optional improvements</value></data>
+  <data name="FixMyPc.Page.Group.Improvements.Guide" xml:space="preserve"><value>The computer works without them. Choose only what makes sense to you.</value></data>
+  <data name="FixMyPc.Page.Group.Guidance" xml:space="preserve"><value>Guidance and further investigation</value></data>
+  <data name="FixMyPc.Page.Group.Guidance.Guide" xml:space="preserve"><value>What could not be concluded and what can still be checked.</value></data>
+  <data name="FixMyPc.Page.Tools" xml:space="preserve"><value>Additional Windows checks</value></data>
+  <data name="FixMyPc.Page.ToolsText" xml:space="preserve"><value>None of them is needed now. Use them to investigate a symptom.</value></data>
+  <data name="FixMyPc.Page.Trait.Benefit" xml:space="preserve"><value>Benefit</value></data>
+  <data name="FixMyPc.Page.Trait.Care" xml:space="preserve"><value>Care</value></data>
+  <data name="FixMyPc.Page.Trait.Risk" xml:space="preserve"><value>Risk</value></data>
+  <data name="FixMyPc.Page.Trait.Administrator" xml:space="preserve"><value>Administrator</value></data>
+  <data name="FixMyPc.Page.Trait.Needed" xml:space="preserve"><value>Windows will ask for permission</value></data>
+  <data name="FixMyPc.Page.Trait.NotNeeded" xml:space="preserve"><value>Not needed</value></data>
+  <data name="FixMyPc.Page.Trait.Undo" xml:space="preserve"><value>Undo</value></data>
+  <data name="FixMyPc.Page.Trait.Cancel" xml:space="preserve"><value>Cancelling</value></data>
+  <data name="FixMyPc.Page.Trait.Restart" xml:space="preserve"><value>Restart</value></data>
+  <data name="FixMyPc.Page.Trait.May" xml:space="preserve"><value>May be needed</value></data>
+  <data name="FixMyPc.Page.Trait.Check" xml:space="preserve"><value>Final check</value></data>
+  <data name="FixMyPc.Page.Selection.None" xml:space="preserve"><value>No action selected</value></data>
+  <data name="FixMyPc.Page.Selection.One" xml:space="preserve"><value>1 action selected</value></data>
+  <data name="FixMyPc.Page.Selection.Many" xml:space="preserve"><value>{0} actions selected</value></data>
+  <data name="FixMyPc.Page.Plan.Review" xml:space="preserve"><value>Review plan</value></data>
+  <data name="FixMyPc.Page.Plan.Title" xml:space="preserve"><value>Review before running</value></data>
+  <data name="FixMyPc.Page.Plan.Guide" xml:space="preserve"><value>The actions below will run in this order, one at a time. Nothing has started yet.</value></data>
+  <data name="FixMyPc.Page.Plan.Run" xml:space="preserve"><value>Run plan</value></data>
+  <data name="FixMyPc.Page.Plan.Back" xml:space="preserve"><value>Go back and change the selection</value></data>
+  <data name="FixMyPc.Page.Plan.StepsOne" xml:space="preserve"><value>1 action in this plan.</value></data>
+  <data name="FixMyPc.Page.Plan.Steps" xml:space="preserve"><value>{0} actions in this plan.</value></data>
+  <data name="FixMyPc.Page.Plan.Reclaimable" xml:space="preserve"><value>It may free up to {0}.</value></data>
+  <data name="FixMyPc.Page.Plan.After" xml:space="preserve"><value>It only starts if action {0} ends well.</value></data>
+  <data name="FixMyPc.Page.Plan.Irreversible" xml:space="preserve"><value>Some actions cannot be undone.</value></data>
+  <data name="FixMyPc.Page.Plan.Administrator" xml:space="preserve"><value>Windows will ask for administrator permission.</value></data>
+  <data name="FixMyPc.Page.Plan.Restart" xml:space="preserve"><value>The computer may need to restart to finish.</value></data>
+  <data name="FixMyPc.Page.Plan.NoCancel" xml:space="preserve"><value>Some actions cannot be safely interrupted once started.</value></data>
+  <data name="FixMyPc.Page.Plan.ConfirmTitle" xml:space="preserve"><value>Run this plan?</value></data>
+  <data name="FixMyPc.Page.Run.Show" xml:space="preserve"><value>See the run</value></data>
+  <data name="FixMyPc.Page.Run.Step" xml:space="preserve"><value>Action {0} of {1}</value></data>
+  <data name="FixMyPc.Page.Run.Pending" xml:space="preserve"><value>Pending</value></data>
+  <data name="FixMyPc.Page.Run.Done" xml:space="preserve"><value>Ended</value></data>
+  <data name="FixMyPc.Page.Run.Stop" xml:space="preserve"><value>Stop</value></data>
+  <data name="FixMyPc.Page.Run.StopLater" xml:space="preserve"><value>Stop after this action</value></data>
+  <data name="FixMyPc.Page.Run.Stopping" xml:space="preserve"><value>Stopping. The next actions will not start.</value></data>
+  <data name="FixMyPc.Page.Run.InterruptTitle" xml:space="preserve"><value>Interrupt the repair?</value></data>
+  <data name="FixMyPc.Page.Run.InterruptText" xml:space="preserve"><value>{0} is in progress. Interrupting it now may leave the repair incomplete. Waiting for the end is safer.</value></data>
+  <data name="FixMyPc.Page.Run.Interrupt" xml:space="preserve"><value>Interrupt anyway</value></data>
+  <data name="FixMyPc.Page.Result.Title" xml:space="preserve"><value>Result of the run</value></data>
+  <data name="FixMyPc.Page.Result.Count" xml:space="preserve"><value>{0} of {1} actions completed. Duration:</value></data>
+  <data name="FixMyPc.Page.Result.Undone" xml:space="preserve"><value>Undone</value></data>
+  <data name="FixMyPc.Page.Result.Back" xml:space="preserve"><value>Back to the recommendations</value></data>
+  <data name="FixMyPc.Page.Next.Restart" xml:space="preserve"><value>Restart the computer to finish. Then run a new analysis.</value></data>
+  <data name="FixMyPc.Page.Next.VerifyRepair" xml:space="preserve"><value>The tool said it finished, but that does not prove the fix yet. Run the matching check later.</value></data>
+  <data name="FixMyPc.Page.Next.Verify" xml:space="preserve"><value>The effect could not be confirmed. Check the result later.</value></data>
+  <data name="FixMyPc.Page.Next.Persists" xml:space="preserve"><value>The problem remains. Open the responsible module to see the next options.</value></data>
+  <data name="FixMyPc.Page.Next.Partial" xml:space="preserve"><value>A part was left as it was. Run a new analysis to see what remains.</value></data>
+  <data name="FixMyPc.Page.Undo.Title" xml:space="preserve"><value>Undo this action?</value></data>
+  <data name="FixMyPc.Page.Undo.Text" xml:space="preserve"><value>{0}: the setting will go back to what it was before the run.</value></data>
+  <data name="FixMyPc.Page.Undo.Failed" xml:space="preserve"><value>It could not be undone: {0}.</value></data>
+  <data name="FixMyPc.Page.Kind.Hardware" xml:space="preserve"><value>Hardware only</value></data>
+  <data name="FixMyPc.Page.Kind.HardwareDetailed" xml:space="preserve"><value>Hardware only, detailed</value></data>
+  <data name="FixMyPc.Page.Filter.Kind" xml:space="preserve"><value>Type</value></data>
+  <data name="FixMyPc.Page.Filter.Kind.All" xml:space="preserve"><value>All types</value></data>
+  <data name="FixMyPc.Page.Filter.Kind.Quick" xml:space="preserve"><value>Quick analysis</value></data>
+  <data name="FixMyPc.Page.Filter.Kind.Complete" xml:space="preserve"><value>Complete analysis</value></data>
+  <data name="FixMyPc.Page.Filter.Kind.Hardware" xml:space="preserve"><value>Hardware only</value></data>
+  <data name="FixMyPc.Page.Filter.Period" xml:space="preserve"><value>Date</value></data>
+  <data name="FixMyPc.Page.Filter.Period.All" xml:space="preserve"><value>Any date</value></data>
+  <data name="FixMyPc.Page.Filter.Period.1" xml:space="preserve"><value>Today</value></data>
+  <data name="FixMyPc.Page.Filter.Period.7" xml:space="preserve"><value>Last 7 days</value></data>
+  <data name="FixMyPc.Page.Filter.Period.30" xml:space="preserve"><value>Last 30 days</value></data>
+  <data name="FixMyPc.Page.History.Guide" xml:space="preserve"><value>The 50 most recent analyses stay on this computer, without personal data. An old analysis can be read but not run.</value></data>
+  <data name="FixMyPc.Page.History.Row" xml:space="preserve"><value>Problems: {0} · Signs: {1} · Improvements: {2} · Actions: {3} · Duration: {4}</value></data>
+  <data name="FixMyPc.Page.History.Empty" xml:space="preserve"><value>No analysis in the history</value></data>
+  <data name="FixMyPc.Page.History.NoMatch" xml:space="preserve"><value>No analysis matches the filters</value></data>
+  <data name="FixMyPc.Page.History.Back" xml:space="preserve"><value>Back to the history</value></data>
+  <data name="FixMyPc.Page.History.Delete" xml:space="preserve"><value>Delete</value></data>
+  <data name="FixMyPc.Page.History.DeleteTitle" xml:space="preserve"><value>Delete this analysis?</value></data>
+  <data name="FixMyPc.Page.History.DeleteText" xml:space="preserve"><value>{1}, {0}. The record will leave the history and cannot be recovered.</value></data>
+  <data name="FixMyPc.Page.History.Clear" xml:space="preserve"><value>Clear history</value></data>
+  <data name="FixMyPc.Page.History.ClearTitle" xml:space="preserve"><value>Clear the FixMyPC history?</value></data>
+  <data name="FixMyPc.Page.History.ClearText" xml:space="preserve"><value>Records to be deleted: {0}. They cannot be recovered.</value></data>
+  <data name="FixMyPc.Page.History.Failed" xml:space="preserve"><value>The history could not be updated. The results on the screen do not change.</value></data>
+  <data name="FixMyPc.Page.Report.Version" xml:space="preserve"><value>WinCore Manager version</value></data>
+  <data name="FixMyPc.Page.Report.Date" xml:space="preserve"><value>Date</value></data>
+  <data name="FixMyPc.Page.Report.Profile" xml:space="preserve"><value>Type of analysis</value></data>
+  <data name="FixMyPc.Page.Report.Outcome" xml:space="preserve"><value>Status</value></data>
+  <data name="FixMyPc.Page.Report.Duration" xml:space="preserve"><value>Duration</value></data>
+  <data name="FixMyPc.Page.Report.Severity" xml:space="preserve"><value>Severity</value></data>
+  <data name="FixMyPc.Page.Report.Confidence" xml:space="preserve"><value>Confidence</value></data>
+  <data name="FixMyPc.Page.Report.Before" xml:space="preserve"><value>before</value></data>
+  <data name="FixMyPc.Page.Report.After" xml:space="preserve"><value>after</value></data>
+  <data name="FixMyPc.Page.Report.Available" xml:space="preserve"><value>Actions available in the analysis</value></data>
+  <data name="FixMyPc.Page.Report.Components" xml:space="preserve"><value>Components</value></data>
+  <data name="FixMyPc.Page.Report.Hardware" xml:space="preserve"><value>Hardware diagnosis</value></data>
+  <data name="FixMyPc.Page.Report.System" xml:space="preserve"><value>System diagnosis</value></data>
+  <data name="FixMyPc.Page.Report.Recommendations" xml:space="preserve"><value>Recommendations</value></data>
+  <data name="FixMyPc.Page.Report.Steps" xml:space="preserve"><value>Actions performed</value></data>
+  <data name="FixMyPc.Page.Report.Limitations" xml:space="preserve"><value>Limitations</value></data>
+  <data name="FixMyPc.Page.Report.NoHardware" xml:space="preserve"><value>The hardware was not read in this analysis.</value></data>
+  <data name="FixMyPc.Page.Report.NoSystem" xml:space="preserve"><value>No finding in what was checked.</value></data>
+  <data name="FixMyPc.Page.Report.NoRecommendations" xml:space="preserve"><value>No recommendation.</value></data>
+  <data name="FixMyPc.Page.Report.NoSteps" xml:space="preserve"><value>No action was performed.</value></data>
+  <data name="FixMyPc.Page.Report.Personal" xml:space="preserve"><value>The name of the item was left out for privacy.</value></data>
+  <data name="FixMyPc.Page.Report.Undone" xml:space="preserve"><value>Undo:</value></data>
+  <data name="FixMyPc.Page.Report.Unread" xml:space="preserve"><value>Could not be read: {0}.</value></data>
+  <data name="FixMyPc.Page.Report.Limits" xml:space="preserve"><value>The diagnosis only uses what Windows and the components report. It does not replace a technical inspection of the equipment.</value></data>
+  <data name="FixMyPc.Page.Report.Privacy" xml:space="preserve"><value>Report created on this computer by WinCore Manager. It contains no serial numbers, keys, network addresses, user names or personal paths.</value></data>
 </root>

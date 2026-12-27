@@ -329,17 +329,26 @@ public sealed class FixMyPcTests
     {
         // A new field in the report has to be written here too, by someone who thought about what it reveals.
         Assert.Equal("""
-            FixReport: Version Profile Outcome At Seconds Sources Items Steps
+            FixReport: Version App Profile HardwareOnly DetailedHardware Outcome At Seconds Sources Items Components Hardware Steps
             FixReportSource: Kind State Seconds
-            FixReportItem: Rule Answer Area Level Severity Confidence Target Component Evidence Actions
-            FixReportStep: Action Target State Reason Before After Seconds
+            FixReportItem: Rule Answer Area Level Severity Confidence Target Component Personal Evidence Actions
+            FixReportComponent: Id Category Name Details
+            FixReportResult: Rule Answer Category State Severity Confidence Target Component Told Evidence
+            FixReportStep: At Action Undo Target Name State Reason Before After Seconds
             FixReportValue: Key Value Unit
-            """, string.Join(Environment.NewLine, new[] { typeof(FixReport), typeof(FixReportSource), typeof(FixReportItem), typeof(FixReportStep), typeof(FixReportValue) }
+            """, string.Join(Environment.NewLine, new[] { typeof(FixReport), typeof(FixReportSource), typeof(FixReportItem), typeof(FixReportComponent), typeof(FixReportResult), typeof(FixReportStep), typeof(FixReportValue) }
                 .Select(type => $"{type.Name}: {string.Join(' ', type.GetProperties().Select(property => property.Name))}")), ignoreLineEndingDifferences: true);
 
         foreach (var facts in FixMyPcScenarios.All.Values.Select(scenario => scenario()))
         {
-            Private(FixReport.From(Conclude(facts)).ToJson());
+            var report = FixReport.From(Conclude(facts));
+            Private(report.ToJson());
+            foreach (var language in new[] { "pt-BR", "en-US", "es-ES" }.Select(CultureInfo.GetCultureInfo))
+            {
+                var document = FixDocument.Create(report, language);
+                Private(document.ToText());
+                Private(document.ToHtml(language, null));
+            }
             // Serializing the wrong object by accident still leaves out the facts, the paths and the names.
             Private(JsonSerializer.Serialize(Conclude(facts)));
             Private(JsonSerializer.Serialize(facts.Hardware));
@@ -349,7 +358,14 @@ public sealed class FixMyPcTests
         await bench.Engine.AnalyzeAsync(new(FixProfile.Quick));
         var plan = Plan(bench, (FixActions.DisableStartup, Heavy), (FixActions.CleanFiles, Dumps));
         var run = await bench.Engine.RunAsync(plan, plan.Confirm());
-        Private(FixReport.From(run.After, run).ToJson());
+        var told = FixReport.From(run.After, run);
+        Private(told.ToJson());
+        Private(FixDocument.Create(told, CultureInfo.GetCultureInfo("en-US")).ToText());
+        // What the history writes is this same projection, and it comes back whole.
+        var store = new FixMyPcHistoryStore(Path.Combine(bench.Files, "history", "fixmypc.json"));
+        store.Save(new(Guid.NewGuid(), told));
+        Private(File.ReadAllText(store.Path));
+        Assert.Equal(told.ToJson(), Assert.Single(store.Load()).Report.ToJson());
         Private(JsonSerializer.Serialize(plan));
         Private(JsonSerializer.Serialize(run));
 
@@ -361,6 +377,73 @@ public sealed class FixMyPcTests
             Assert.DoesNotContain("\"Facts\"", text);
             Assert.DoesNotContain("Harddisk", text);
         }
+    }
+
+    [Fact]
+    public async Task The_hardware_can_be_analyzed_alone_without_losing_what_is_known_about_the_system()
+    {
+        using var bench = new FixMyPcBench();
+        var alone = await bench.Engine.AnalyzeAsync(new(FixProfile.Quick, HardwareOnly: true));
+        Assert.Equal([FixSourceKind.Hardware], FixMyPcAnalyzer.SourcesOf(alone.Request));
+        Assert.DoesNotContain(alone.Offers, offer => offer.ActionId is FixActions.DisableStartup or FixActions.CleanFiles or FixActions.ShowExtensions);
+
+        var whole = await bench.Engine.AnalyzeAsync(new(FixProfile.Quick));
+        var offers = whole.Offers.Select(offer => (offer.ActionId, offer.Target)).ToArray();
+        Assert.NotEmpty(offers);
+        bench.Hardware = (_, _, _) => Task.FromResult(FixMyPcScenarios.Session("recurring-events"));
+        await bench.Engine.AnalyzeAsync(new(FixProfile.Quick, HardwareOnly: true));
+        var merged = bench.Engine.Current!;
+        Assert.False(merged.Request.HardwareOnly);
+        Assert.Contains(merged.Recommendations, item => item.RuleId == "system.fatal");
+        Assert.All(offers, offer => Assert.Contains(offer, merged.Offers.Select(item => (item.ActionId, item.Target))));
+
+        // Giving up on the new reading keeps the one that was complete.
+        bench.Hardware = async (_, _, token) => { await Task.Delay(Timeout.Infinite, token).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing); return FixMyPcScenarios.Session("missing-data") with { Outcome = DiagnosticOutcome.Cancelled }; };
+        var running = bench.Engine.AnalyzeAsync(new(FixProfile.Quick, HardwareOnly: true));
+        bench.Engine.Cancel();
+        Assert.Equal(FixOutcome.Cancelled, (await running).Outcome);
+        Assert.Contains(bench.Engine.Current!.Recommendations, item => item.RuleId == "system.fatal");
+    }
+
+    [Fact]
+    public void The_history_survives_a_damaged_file_and_keeps_only_the_newest()
+    {
+        using var bench = new FixMyPcBench();
+        var store = new FixMyPcHistoryStore(Path.Combine(bench.Files, "history", "fixmypc.json"));
+        Assert.Empty(store.Load());
+        var report = FixReport.From(Conclude(FixMyPcScenarios.Computer()));
+        var entries = Enumerable.Range(0, FixMyPcHistoryStore.MaxEntries + 1).Select(day => new FixHistoryEntry(Guid.NewGuid(), report with { At = report.At.AddDays(day) })).ToArray();
+        foreach (var entry in entries) store.Save(entry);
+        Assert.Equal(entries.Reverse().Take(FixMyPcHistoryStore.MaxEntries).Select(entry => entry.Id), store.Load().Select(entry => entry.Id));
+        store.Save(entries[^1]);
+        store.Delete(entries[^2].Id);
+        Assert.Equal(FixMyPcHistoryStore.MaxEntries - 1, store.Load().Count);
+
+        File.WriteAllText(store.Path, "[{\"Id\":");
+        Assert.Empty(store.Load());
+        Assert.True(File.Exists(store.Path + ".bad"));
+        store.Save(entries[0]);
+        Assert.Single(store.Load());
+        store.Clear();
+        Assert.Empty(Directory.GetFiles(Path.GetDirectoryName(store.Path)!));
+    }
+
+    [Fact]
+    public void An_exported_page_is_complete_by_itself_and_treats_every_name_as_text()
+    {
+        const string Hostile = "<img src=x onerror=alert(1)> & \"GPU\" 'A'";
+        var culture = CultureInfo.GetCultureInfo("pt-BR");
+        var report = FixReport.From(Conclude(FixMyPcScenarios.Computer()));
+        report = report with { Components = [.. report.Components.Select(part => part with { Name = Hostile })] };
+        var document = FixDocument.Create(report, culture);
+        var html = document.ToHtml(culture, [1, 2, 3]);
+        Assert.DoesNotContain("<img src=x", html);
+        Assert.Contains("&lt;img src=x onerror=alert(1)&gt; &amp;", html);
+        Assert.DoesNotContain("<script", html, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("http://", html);
+        Assert.DoesNotContain("https://", html);
+        Assert.Contains("default-src 'none'", html);
+        Assert.Contains(Hostile, document.ToText());
     }
 
     [Fact]

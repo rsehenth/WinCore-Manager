@@ -1,8 +1,7 @@
 # FixMyPC engine
 
 FixMyPC reads what the services of WinCore Manager already know about the computer, says what deserves attention and runs only the
-actions a person chose, reviewed and confirmed. It uses no artificial intelligence and sends nothing about the computer anywhere. It has
-no screen yet: this document is the contract for the one that comes next.
+actions a person chose, reviewed and confirmed. It uses no artificial intelligence and sends nothing about the computer anywhere.
 
 The code is in `src/WinCoreManager/Services/FixMyPc/`. The application builds the engine only when something asks for it
 (`App.xaml.cs`), and `MainViewModel.Attach` gives it the locks of the existing pages.
@@ -126,6 +125,20 @@ analysis found.
 `FixFacts` prints only its own name. `FixReport` is the only shape that may be saved, compared or exported. Its fields are copied one by
 one, names that came from the computer are left out, and `FixMyPcTests` keeps the list of what is allowed.
 
+## The page
+
+`FixMyPcViewModel` holds the session that the five tabs of `FixMyPcPage` show. Opening the page or changing tabs analyzes nothing, and the
+engine is only built by the first analysis.
+
+- A request with `HardwareOnly` runs only the hardware diagnosis. When the system was already analyzed, `Current` keeps what is known about
+  it and takes the new hardware.
+- The plan on the screen is the one that `Confirm()` accepts. Choosing something else, or a new analysis, discards it. A plan with something
+  that cannot be undone, or that may restart Windows, asks once more; interrupting a repair has its own warning.
+- `FixMyPcHistoryStore` keeps the 50 newest reports in `fixmypc-history.json`, next to the other histories. A report has no plan, so an old
+  entry can be read and exported and never run.
+- `FixDocument` is what the history detail, the HTML and the TXT show. The HTML has everything inside it, asks for nothing on the internet
+  and treats every value as text.
+
 ## What it cannot do
 
 - A result says what the tools reported. It does not prove that the computer is fast, safe or free of malware.
@@ -137,3 +150,6 @@ one, names that came from the computer are left out, and `FixMyPcTests` keeps th
 
 `tools/VisualHarness --fixmypc quick|complete|catalog|scenarios|simulate --out <folder>` writes the texts, the reports and the measurements.
 The real modes only analyze. `--detailed`, `--online`, `--cancel-after <seconds>` and `--runs <n>` change the analysis.
+
+`tools/VisualHarness --fixmypc page --out <folder>` captures the page over an invented computer, with `--language`, `--theme`,
+`--high-contrast`, `--size` and `--scale`. The simulation is compiled only into the harness and the tests.

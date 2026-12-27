@@ -56,11 +56,11 @@ internal sealed record FixPlan(Guid Id, Guid AnalysisId, IReadOnlyList<FixPlanSt
         var ordered = FixActions.All.SelectMany(action => chosen.Where(item => item.Action == action).OrderBy(item => item.Offer!.Target, StringComparer.Ordinal)).ToArray();
         return new(Guid.NewGuid(), analysis.Id, [.. ordered.Select((item, index) => new FixPlanStep(item.Action!, item.Offer!.Target, item.Offer.Name, item.Offer.Scope,
             [.. Enumerable.Range(0, index).Where(earlier => item.Action!.After.Contains(ordered[earlier].Action!.Id))])
-            { NeedsElevation = Elevation(analysis.Facts, item.Action!, item.Offer.Target) })]);
+            { NeedsElevation = Elevation(analysis, item.Action!, item.Offer.Target) })]);
     }
 
-    private static bool Elevation(FixFacts facts, FixAction action, string target) => action.Definition?.RequiresElevation == true ||
-        action.Id == FixActions.DisableStartup && facts.Startup.Any(entry => "startup/" + entry.Id == target && entry.RequiresElevation);
+    internal static bool Elevation(FixAnalysis analysis, FixAction action, string target) => action.Definition?.RequiresElevation == true ||
+        action.Id == FixActions.DisableStartup && analysis.Facts.Startup.Any(entry => "startup/" + entry.Id == target && entry.RequiresElevation);
 }
 
 internal sealed record FixConfirmation(Guid PlanId, string Fingerprint);

@@ -25,6 +25,54 @@ internal static class FixMyPcText
     internal static string Label(DiagnosticEvidence evidence, CultureInfo culture) => Optional($"FixMyPc.Evidence.{evidence.Key}", culture) ?? DiagnosisText.Label(evidence, culture);
     internal static string Value(DiagnosticEvidence evidence, CultureInfo culture) => DiagnosisText.Value(evidence, culture);
 
+    /// <summary>The words of the page itself.</summary>
+    internal static string Page(string key, CultureInfo culture, params object[] values) =>
+        values.Length == 0 ? Text("FixMyPc.Page." + key, culture) : string.Format(culture, Text("FixMyPc.Page." + key, culture), values);
+
+    internal static string Kind(FixReport report, CultureInfo culture) => report switch
+    {
+        { HardwareOnly: true, DetailedHardware: true } => Page("Kind.HardwareDetailed", culture),
+        { HardwareOnly: true } => Page("Kind.Hardware", culture),
+        _ => Name(report.Profile, culture),
+    };
+
+    internal static string Time(TimeSpan time, CultureInfo culture) => time.TotalSeconds < 60
+        ? string.Create(culture, $"{time.TotalSeconds:0.#} s") : string.Create(culture, $"{(int)time.TotalMinutes} min {time.Seconds:00} s");
+
+    /// <summary>What the result leaves for the person to do.</summary>
+    internal static string? Next(FixStepState state, FixAction action, bool undo, CultureInfo culture) => state switch
+    {
+        FixStepState.RestartRequired => Page("Next.Restart", culture),
+        FixStepState.Unverified => Page(action.Repairs ? "Next.VerifyRepair" : "Next.Verify", culture),
+        FixStepState.ProblemPersists => Page("Next.Persists", culture),
+        FixStepState.Partial when !undo => Page("Next.Partial", culture),
+        _ => null,
+    };
+
+    /// <summary>Tones of the StatusBadge template. Something optional never looks like a problem.</summary>
+    internal static string Tone(FixLevel level, DiagnosticSeverity severity) => level switch
+    {
+        FixLevel.ConfirmedProblem => severity >= DiagnosticSeverity.High ? "Danger" : "Warning",
+        FixLevel.Indication => "Warning",
+        FixLevel.Unavailable => "",
+        _ => "Info",
+    };
+    internal static string Tone(DiagnosticState state, DiagnosticSeverity severity) => state switch
+    {
+        DiagnosticState.Normal => "Success",
+        DiagnosticState.Confirmed => severity >= DiagnosticSeverity.High ? "Danger" : "Warning",
+        DiagnosticState.Indication or DiagnosticState.Attention => "Warning",
+        _ => "",
+    };
+    internal static string Tone(FixStepState state) => state switch
+    {
+        FixStepState.Verified => "Success",
+        FixStepState.Unverified => "Info",
+        FixStepState.Failed => "Danger",
+        FixStepState.NotRun or FixStepState.Cancelled => "",
+        _ => "Warning",
+    };
+
     private static string Text(string key, CultureInfo culture) => Optional(key, culture) ?? key;
     private static string? Optional(string key, CultureInfo culture) => LocalizationService.Resources.GetString(key, culture);
 }

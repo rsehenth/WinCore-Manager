@@ -1,6 +1,6 @@
 # Hardware diagnosis engine
 
-A local, read-only engine that answers what the evidence on this computer allows to say about its hardware. It has no screen yet, never starts by itself, sends nothing anywhere and changes nothing. The same facts always give the same answer: no AI, no score.
+A local, read-only engine that answers what the evidence on this computer allows to say about its hardware. FixMyPC shows its results. It never starts by itself, sends nothing anywhere and changes nothing. The same facts always give the same answer: no AI, no score.
 
 Code: `src/WinCoreManager/Services/HardwareDiagnosis/`.
 

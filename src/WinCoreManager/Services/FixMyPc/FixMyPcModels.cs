@@ -25,10 +25,16 @@ internal enum FixPage { MyComputer, DiskHealth, Updates, Maintenance, Uninstalle
 /// <param name="DetailedHardware">Watches the sensors for one minute. Only in the complete profile.</param>
 /// <param name="OnlineUpdates">Asks WinGet for updates, which contacts its catalogs. Only in the complete profile.</param>
 /// <param name="OnlineConnectivity">Runs the connectivity diagnosis, which contacts public servers. Only in the complete profile.</param>
-internal sealed record FixRequest(FixProfile Profile, bool DetailedHardware = false, bool OnlineUpdates = false, bool OnlineConnectivity = false);
+/// <param name="HardwareOnly">Reads the hardware and nothing else. What an earlier analysis read about the system is kept.</param>
+internal sealed record FixRequest(FixProfile Profile, bool DetailedHardware = false, bool OnlineUpdates = false, bool OnlineConnectivity = false, bool HardwareOnly = false);
 
 internal sealed record FixSource(FixSourceKind Kind, ReadingState State, TimeSpan Took, bool Cancelled = false);
-internal sealed record FixProgress(int FinishedSources, int TotalSources, DiagnosticProgress? Hardware);
+/// <param name="Wanted">Every source of this analysis. All of them start together, so the ones not finished are being read.</param>
+internal sealed record FixProgress(IReadOnlyList<FixSource> Finished, IReadOnlyList<FixSourceKind> Wanted, DiagnosticProgress? Hardware)
+{
+    internal int FinishedSources => Finished.Count;
+    internal int TotalSources => Wanted.Count;
+}
 
 /// <summary>Known: WinGet answered. Hidden: how many offers the person chose not to see.</summary>
 internal sealed record UpdateFacts(bool Known, IReadOnlyList<WinGetPackage> Packages, int Hidden, DateTimeOffset At);

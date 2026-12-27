@@ -1,6 +1,7 @@
 using System.IO;
 using System.Net;
 using System.Net.NetworkInformation;
+using WinCoreManager.Localization;
 using WinCoreManager.Models;
 using WinCoreManager.Models.Network;
 using WinCoreManager.Services;
@@ -118,7 +119,7 @@ internal static class FixMyPcScenarios
     private static ConnectivityDiagnosticResult Network(params (DiagnosticCheckKind Kind, DiagnosticCheckState State)[] checks) => new()
     { AdapterId = "SECRET-ADAPTER", AdapterAddress = "192.168.77.77", Checks = [.. checks.Select(check => new DiagnosticCheck(check.Kind, check.State, "", "SECRET-TARGET"))] };
 
-    private static CleanupSnapshot Cleanup(params (string Id, long Bytes)[] categories) => new(null, [.. categories.Select(item => new CleanupCategory(item.Id, item.Id, "", item.Bytes, "", "", true, "", 40)
+    private static CleanupSnapshot Cleanup(params (string Id, long Bytes)[] categories) => new(null, [.. categories.Select(item => new CleanupCategory(item.Id, CleanupCatalog.Definitions.FirstOrDefault(known => known.Id == item.Id) is { } known ? LocalizationService.Source(known.NameKey) : item.Id, "", item.Bytes, "", "", true, "", 40)
         { FileScan = item.Id == CleanupService.RecycleBin ? null : new(null!, [], [Folder + "file.tmp"], [], [], 40) })], false, "");
 
     private static IReadOnlyList<FixSource> Sources(params (FixSourceKind Kind, ReadingState State)[] broken) => [.. Enum.GetValues<FixSourceKind>().Select(kind =>
@@ -129,14 +130,14 @@ internal static class FixMyPcScenarios
 internal sealed class FixMyPcBench : IDisposable
 {
     private readonly DirectoryInfo _folder = Directory.CreateTempSubdirectory("WinCoreFixMyPcTest-");
-    private readonly List<StartupEntry> _startup;
+    internal List<StartupEntry> StartupItems { get; }
 
     internal FixMyPcBench(string hardware = "healthy")
     {
         Hardware = (_, _, _) => Task.FromResult(FixMyPcScenarios.Session(hardware));
         foreach (var number in Enumerable.Range(1, 3)) Dump($"{number}.dmp");
         File.WriteAllText(Path.Combine(Files, "keep.txt"), "personal");
-        _startup = [FixMyPcScenarios.Entry("heavy", impact: StartupImpactLevel.High), FixMyPcScenarios.Entry("light")];
+        StartupItems = [FixMyPcScenarios.Entry("heavy", impact: StartupImpactLevel.High), FixMyPcScenarios.Entry("light")];
         var maintenance = new MaintenanceService(History)
         {
             ExecutorOverride = (path, arguments, token) =>
@@ -151,17 +152,20 @@ internal sealed class FixMyPcBench : IDisposable
         Engine = new(new()
         {
             Hardware = (profile, progress, token) => Hardware(profile, progress, token),
-            Cleanup = (categories, token) => cleanup.ReadAsync(token, null, only: categories),
-            Startup = _ => Task.FromResult(new StartupInventoryResult([.. _startup], [])),
-            WinGet = WinGet, UpdateHistory = () => Task.FromResult<IReadOnlyList<HistoryRecord>>([]), Adapters = () => [FixMyPcScenarios.Adapter()],
-            Connectivity = (_, _) => { ConnectivityRuns++; return Task.FromResult(new ConnectivityDiagnosticResult()); },
-            Protections = _ => Task.FromResult<IReadOnlyList<ProtectionReading>>([new("uac", ProtectionState.Enabled, "")]),
-            Privacy = _ => Task.FromResult<IReadOnlyList<PrivacyControlReading>>([]), FolderOptions = tweaks.ReadFolderOptionsAsync,
-            RestorePoint = _ => Task.FromResult(new RestorePointInfo(RestoreQueryState.Found, FixMyPcScenarios.At)), Processes = new Idle(),
+            Cleanup = (categories, token) => Facts?.Cleanup is { } files ? Task.FromResult(files) : cleanup.ReadAsync(token, null, only: categories),
+            Startup = _ => Task.FromResult(new StartupInventoryResult([.. Facts is { } facts ? facts.Startup ?? [] : StartupItems], [])),
+            WinGet = WinGet, UpdateHistory = () => Task.FromResult(Facts?.UpdateHistory ?? []), Adapters = () => Facts?.Adapters ?? [FixMyPcScenarios.Adapter()],
+            Connectivity = (_, _) => { ConnectivityRuns++; return Task.FromResult(Facts?.Connectivity ?? new ConnectivityDiagnosticResult()); },
+            Protections = _ => Task.FromResult(Facts?.Protections ?? [new("uac", ProtectionState.Enabled, "")]),
+            Privacy = _ => Task.FromResult(Facts?.Privacy ?? []),
+            FolderOptions = token => Facts?.FileExtensions is { } shown ? Task.FromResult<IReadOnlyList<TweakReading>>([shown]) : tweaks.ReadFolderOptionsAsync(token),
+            RestorePoint = _ => Task.FromResult(Facts?.RestorePoint ?? new RestorePointInfo(RestoreQueryState.Found, FixMyPcScenarios.At)), Processes = new Idle(),
             Programs = _ => Task.FromResult<IReadOnlyList<InstalledProgram>>([]), ScanDrives = () => ["C"],
         }, new(maintenance, cleanup, new Inventory(this), Startup = new(this), tweaks));
     }
 
+    /// <summary>What the sources of the system read, instead of the computer of the bench.</summary>
+    internal FixFacts? Facts { get; set; }
     internal string Files => _folder.CreateSubdirectory("CrashDumps").FullName;
     internal FixMyPcEngine Engine { get; }
     internal Records History { get; } = new();
@@ -247,7 +251,7 @@ internal sealed class FixMyPcBench : IDisposable
 
     private sealed class Inventory(FixMyPcBench bench) : IStartupInventory
     {
-        public Task<StartupInventoryResult> LoadAsync(CancellationToken cancellationToken) => Task.FromResult(new StartupInventoryResult([.. bench._startup], []));
+        public Task<StartupInventoryResult> LoadAsync(CancellationToken cancellationToken) => Task.FromResult(new StartupInventoryResult([.. bench.StartupItems], []));
     }
 
     internal sealed class Changes(FixMyPcBench bench) : IStartupChanges
@@ -257,8 +261,8 @@ internal sealed class FixMyPcBench : IDisposable
         public Task<StartupChangeResult> SetEnabledAsync(StartupEntry expected, bool enabled, CancellationToken token)
         {
             if (Refusal is { } refusal) return Task.FromResult(new StartupChangeResult(refusal, ""));
-            var index = bench._startup.FindIndex(entry => entry.Id == expected.Id);
-            bench._startup[index] = bench._startup[index] with { Status = enabled ? StartupStatus.Enabled : StartupStatus.Disabled };
+            var index = bench.StartupItems.FindIndex(entry => entry.Id == expected.Id);
+            bench.StartupItems[index] = bench.StartupItems[index] with { Status = enabled ? StartupStatus.Enabled : StartupStatus.Disabled };
             Done.Add((expected.Id, enabled));
             return Task.FromResult(new StartupChangeResult(StartupChangeStatus.Applied, ""));
         }

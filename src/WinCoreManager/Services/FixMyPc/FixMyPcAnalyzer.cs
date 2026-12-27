@@ -14,7 +14,7 @@ internal sealed class FixMyPcAnalyzer(FixMyPcSources sources, TimeProvider? time
     private readonly TimeProvider _clock = time ?? TimeProvider.System;
     internal TimeSpan ProcessPause { get; init; } = TimeSpan.FromSeconds(1);
 
-    internal static IReadOnlyList<FixSourceKind> SourcesOf(FixRequest request) =>
+    internal static IReadOnlyList<FixSourceKind> SourcesOf(FixRequest request) => request.HardwareOnly ? [FixSourceKind.Hardware] :
     [
         FixSourceKind.Hardware, FixSourceKind.Cleanup, FixSourceKind.Startup, FixSourceKind.UpdateHistory, FixSourceKind.Network,
         FixSourceKind.Protections, FixSourceKind.FileExtensions, FixSourceKind.RestorePoint,
@@ -31,7 +31,7 @@ internal sealed class FixMyPcAnalyzer(FixMyPcSources sources, TimeProvider? time
         var wanted = SourcesOf(request);
         var read = new List<FixSource>();
         DiagnosticProgress? hardwareProgress = null;
-        var known = sources.KnownUpdates();
+        var known = request.HardwareOnly ? null : sources.KnownUpdates();
 
         var hardware = Source(FixSourceKind.Hardware, stop => sources.Hardware(complete && request.DetailedHardware ? DiagnosticProfile.Detailed : DiagnosticProfile.Quick,
             new Relay<DiagnosticProgress>(value => { hardwareProgress = value; Report(); }), stop), HardwareLimit);
@@ -74,9 +74,7 @@ internal sealed class FixMyPcAnalyzer(FixMyPcSources sources, TimeProvider? time
             Protections = protections.Result ?? [], Privacy = privacy.Result ?? [], FileExtensions = folder.Result, RestorePoint = restore.Result,
             Processes = loads!, Programs = programs.Result, ScanDrives = sources.ScanDrives(), Sources = [.. read.OrderBy(source => source.Kind)],
         };
-        var outcome = token.IsCancellationRequested ? FixOutcome.Cancelled
-            : session?.Outcome != DiagnosticOutcome.Completed || facts.Sources.Any(source => source.State != ReadingState.Available) ? FixOutcome.Partial : FixOutcome.Completed;
-        return Conclude(facts, outcome, started);
+        return Conclude(facts, token.IsCancellationRequested ? FixOutcome.Cancelled : Outcome(facts), started);
 
         // One source that fails, hangs or is refused leaves its own part empty and never stops the others.
         async Task<T?> Source<T>(FixSourceKind kind, Func<CancellationToken, Task<T>> action, TimeSpan? limit = null)
@@ -115,9 +113,9 @@ internal sealed class FixMyPcAnalyzer(FixMyPcSources sources, TimeProvider? time
 
         void Report()
         {
-            int finished;
-            lock (read) finished = read.Count;
-            progress?.Report(new(finished, wanted.Count, hardwareProgress));
+            FixSource[] finished;
+            lock (read) finished = [.. read];
+            progress?.Report(new(finished, wanted, hardwareProgress));
         }
     }
 
@@ -127,6 +125,23 @@ internal sealed class FixMyPcAnalyzer(FixMyPcSources sources, TimeProvider? time
         var (recommendations, checks) = FixMyPcRules.Evaluate(facts);
         return new(Guid.NewGuid(), facts.Request, outcome, started, facts.At, recommendations, checks, facts.Sources, facts);
     }
+
+    /// <summary>An analysis of the hardware alone takes the place of the hardware in the analysis that already exists. One that was cancelled
+    /// does not replace a session that was read to the end.</summary>
+    internal static FixAnalysis Merge(FixAnalysis before, FixAnalysis fresh)
+    {
+        if (fresh is { Outcome: FixOutcome.Cancelled } && before.Facts.Hardware is not null) return before;
+        if (before.Request.HardwareOnly) return fresh;
+        var facts = before.Facts with
+        {
+            Hardware = fresh.Facts.Hardware, ScanDrives = fresh.Facts.ScanDrives,
+            Sources = [.. before.Facts.Sources.Where(source => source.Kind != FixSourceKind.Hardware).Concat(fresh.Facts.Sources).OrderBy(source => source.Kind)],
+        };
+        return Conclude(facts, before.Outcome == FixOutcome.Cancelled ? FixOutcome.Cancelled : Outcome(facts), before.StartedAt);
+    }
+
+    private static FixOutcome Outcome(FixFacts facts) => facts.Hardware?.Outcome != DiagnosticOutcome.Completed ||
+        facts.Sources.Any(source => source.State != ReadingState.Available) ? FixOutcome.Partial : FixOutcome.Completed;
 
     private static string? NameOf(int pid)
     {
