@@ -1,6 +1,6 @@
 """Scenes of models_121.py (OBJ parts exported by Sculta) -> layered RGBA PNGs with cast shadows and glow.
 usage: python shade_welcome.py <manifest-121.json> <obj dir> <output dir> [scene prefix]
-Writes welcome-<scene>-<layer>.png (news scenes keep their own name); every layer of a scene shares one camera frame, so they stack exactly."""
+Writes welcome-<scene>-<layer>.png (news and fixmypc scenes keep their own name); every layer of a scene shares one camera frame, so they stack exactly."""
 import json
 import sys
 
@@ -223,7 +223,7 @@ def main():
         for layer, meshes in built.items():
             image = render(meshes, shadow, half, centre, px)
             suffix = "" if len(built) == 1 else f"-{layer}"
-            cv2.imwrite(f"{output}/{"" if name.startswith("news") else "welcome-"}{name}{suffix}.png", image, [cv2.IMWRITE_PNG_COMPRESSION, 9])
+            cv2.imwrite(f"{output}/{"" if name.startswith(("news", "fixmypc")) else "welcome-"}{name}{suffix}.png", image, [cv2.IMWRITE_PNG_COMPRESSION, 9])
         print(name, px)
 
 

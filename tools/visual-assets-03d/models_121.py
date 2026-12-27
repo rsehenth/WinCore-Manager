@@ -442,6 +442,66 @@ add("hero", WHITE, [upright(rrect(0.32, 0.11, 0.03, -0.46, 0.94), -0.11, 0.08, 0
 for colour, dx, dz in [(CYAN, 0.0, 0.15), (PINK, 0.15, 0.0), (GOLD, 0.0, -0.15), (GREEN, -0.15, 0.0)]:
     add("hero", colour, sphere(0.48 + dx, -0.09, 0.94 + dz, 0.078), glow=0.2)
 
+# ---------------------------------------------------------------- 1.2.0 FixMyPC: a computer under examination
+def pulse(x0, x1, y, z, k):
+    """Heartbeat line between two points of a screen."""
+    w = x1 - x0
+    return [(x0 + w*a, y, z + k*b) for a, b in [(0, 0), (0.26, 0), (0.36, 0.55), (0.48, -0.60), (0.60, 0.90), (0.70, 0), (1, 0)]]
+
+
+def lens(add, layer, x, y, z, r, tick=GREEN):
+    """Magnifier with a confirmation inside the glass."""
+    add(layer, STEEL, upright(circle(r, x, z, 80), y, r*0.32, r*0.09, [circle(r*0.78, x, z, 80)]), metal=True)
+    add(layer, INK, upright(circle(r*0.79, x, z, 72), y + r*0.05, r*0.08, 0.0))
+    add(layer, CYAN, torus(x, y - r*0.17, z, r*0.80, r*0.035, rot=(90, 0, 0)), glow=0.8)
+    add(layer, tick, rod([(x - r*0.36, y - r*0.10, z + r*0.02), (x - r*0.08, y - r*0.10, z - r*0.28), (x + r*0.42, y - r*0.10, z + r*0.32)], r*0.105), glow=0.55)
+    c = math.sqrt(0.5)
+    add(layer, STEEL, rod([(x + r*c, y, z - r*c), (x + r*c*1.30, y, z - r*c*1.30)], r*0.13), metal=True)
+    add(layer, ORANGE, rod([(x + r*c*1.38, y, z - r*c*1.38), (x + r*c*2.05, y, z - r*c*2.05)], r*0.19))
+
+
+add = scene("fixmypc")
+# Tower with a lit fan, behind the monitor.
+add("back", NAVY, box(0.56, 0.34, 0.66, 0.52, 0.62, 1.30, bevel=0.05))
+add("back", INK, upright(rrect(0.40, 1.14, 0.05, 0.56, 0.67), 0.02, 0.03, 0.0))
+add("back", CYAN, [torus(0.56, 0.0, z, 0.145, 0.016, rot=(90, 0, 0)) for z in (0.98, 0.58)], glow=1.0)
+add("back", SKY, [upright(band(0.045, 0.125, a, a + 34, 0.56, z, 6), 0.0, 0.02, 0.0) for z in (0.98, 0.58) for a in range(0, 360, 60)], glow=0.25)
+add("back", GREEN, upright(rrect(0.16, 0.03, 0.014, 0.56, 0.24), 0.0, 0.02, 0.0), glow=0.9)
+# Monitor with the heartbeat of the computer.
+add("back", STEEL, [box(-0.22, 0.02, 0.05, 0.56, 0.36, 0.06, bevel=0.025), box(-0.22, 0.06, 0.26, 0.15, 0.10, 0.42, bevel=0.02)], metal=True)
+add("back", STEEL, upright(rrect(1.34, 0.94, 0.10, -0.22, 0.94), -0.04, 0.13, 0.035), metal=True)
+add("back", INK, upright(rrect(1.20, 0.78, 0.05, -0.22, 0.95), -0.115, 0.03, 0.0))
+add("back", BLUE, upright(rrect(1.18, 0.11, 0.045, -0.22, 1.27), -0.135, 0.03, 0.0))
+for i, colour in enumerate([RED, GOLD, GREEN]):
+    add("back", colour, sphere(-0.74 + 0.085*i, -0.16, 1.27, 0.026, 14), glow=0.4)
+add("back", CYAN, rod(pulse(-0.76, 0.32, -0.15, 0.95, 0.26), 0.028), glow=0.9)
+for i, (w, colour) in enumerate([(0.26, VIOLET), (0.18, SKY), (0.30, GREEN)]):
+    add("back", colour, rod([(-0.74 + 0.36*i, -0.15, 0.67), (-0.74 + 0.36*i + w*0.8, -0.15, 0.67)], 0.024), glow=0.55)
+lens(add, "hero", 0.42, -0.52, 0.62, 0.34)
+# What is examined: a processor, a memory module and a drive.
+add("front", GREEN, box(-0.74, -0.54, 0.09, 0.36, 0.36, 0.08, rot=(0, 0, 16), bevel=0.02))
+add("front", INK, box(-0.74, -0.54, 0.150, 0.23, 0.23, 0.05, rot=(0, 0, 16), bevel=0.015))
+add("front", CYAN, box(-0.74, -0.54, 0.182, 0.10, 0.10, 0.02, rot=(0, 0, 16)), glow=0.9)
+add("front", VIOLET, box(-0.22, -0.74, 0.12, 0.42, 0.05, 0.18, rot=(0, 0, 10), bevel=0.012))
+add("front", INK, [box(-0.22 + d, -0.772 + d*0.18, 0.14, 0.075, 0.02, 0.08, rot=(0, 0, 10)) for d in (-0.14, -0.045, 0.05, 0.145)])
+sparkles(add, [(-0.88, -0.2, 1.54, 0.13), (0.20, -0.3, 1.60, 0.08), (1.00, -0.3, 1.26, 0.09), (-1.06, -0.2, 0.62, 0.06)])
+motes(add, 12, 10, SKY)
+
+# Module icon: the monitor stays and the lens moves while there is work.
+add = scene("fixmypc-icon", stage=False)
+add("hero", STEEL, [box(-0.10, 0.02, 0.07, 0.74, 0.34, 0.09, bevel=0.03), box(-0.10, 0.06, 0.24, 0.20, 0.12, 0.34, bevel=0.02)], metal=True)
+add("hero", BLUE, upright(rrect(1.62, 1.16, 0.15, -0.10, 0.96), 0.0, 0.20, 0.06))
+add("hero", INK, upright(rrect(1.36, 0.88, 0.07, -0.10, 0.98), -0.10, 0.04, 0.0))
+add("hero", CYAN, rod(pulse(-0.66, 0.46, -0.15, 1.04, 0.32), 0.055), glow=0.85)
+lens(add, "front", 0.48, -0.42, 0.52, 0.42)
+
+# Stability card: a steady heartbeat over a plate.
+add = scene("fixmypc-stability", stage=False)
+add("hero", NAVY, upright(shield(1.02, 0, 0.8), 0.10, 0.18, 0.05))
+add("hero", BLUE, upright(shield(0.88, 0, 0.8), -0.02, 0.14, 0.06))
+add("hero", INK, upright(shield(0.70, 0, 0.8), -0.09, 0.06, 0.0))
+add("hero", GREEN, rod(pulse(-0.36, 0.36, -0.16, 0.86, 0.30), 0.052), glow=0.85)
+
 manifest = {}
 for name, layers in SCENES.items():
     manifest[name] = {}

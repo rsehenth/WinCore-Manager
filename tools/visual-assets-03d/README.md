@@ -153,3 +153,15 @@ high contrast hides it. From a copy of this folder in a scratch directory with e
 
 `models_121.py` also writes the `news` scene (rocket, `back`, `hero` and `front` layers) and the `news-*` icons of the cards.
 Run the same three steps, with `news` as the fourth argument of `shade_welcome.py` to render only them.
+
+## Etapa 03C (1.2.0) FixMyPC
+
+`models_121.py` also generates the FixMyPC scenes and `shade_welcome.py manifest-121.json . <output> fixmypc` shades them. Every skin uses
+the same render.
+
+| Output | Use |
+|---|---|
+| `fixmypc-back.png`, `fixmypc-front.png`, `fixmypc-hero.png` | Scene of the Overview tab (computer, parts and lens), in three layers with one camera frame |
+| `fixmypc-icon-hero.png`, `fixmypc-icon-front.png` | Module icon in the header and in the sidebar |
+| `Assets/Icons/fixmypc.png`, `news-fixmypc.png` | The two layers of the module icon in one image, for the skins without effects and the news window |
+| `fixmypc-stability.png` | Stability card of the Hardware tab |
