@@ -477,6 +477,8 @@ internal sealed class CleanupFiles
     internal static bool IsProtected(string path) => ProtectedPaths.Value.Any(root => Paths.Equals(root, path)
         || StartupPaths.IsWithin(path, root));
 
+    internal static IReadOnlyList<string> PersonalFolders => ProtectedPaths.Value;
+
     private static string[] GetProtectedPaths()
     {
         var profile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
