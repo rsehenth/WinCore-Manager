@@ -11,7 +11,7 @@
     <Border Padding="24,20">
     <StackPanel>
         <DockPanel>
-            <Image DockPanel.Dock="Right" Source="{StaticResource Art.tools.power}" Width="112" Height="112" Margin="16,0,0,0" VerticalAlignment="Top" RenderOptions.BitmapScalingMode="HighQuality" Visibility="{DynamicResource WelcomeArtVisibility}" />
+            <Image DockPanel.Dock="Right" Source="/WinCoreManager;component/Assets/Visual/tools-power.png" Width="112" Height="112" Margin="16,0,0,0" VerticalAlignment="Top" RenderOptions.BitmapScalingMode="HighQuality" Visibility="{DynamicResource WelcomeArtVisibility}" />
             <StackPanel>
                 <TextBlock Text="{Binding ActionText}" Style="{StaticResource PageTitleText}" TextWrapping="Wrap" AutomationProperties.HeadingLevel="Level1" />
                 <TextBlock Text="{Binding RemainingText}" FontSize="44" FontWeight="Bold" Typography.NumeralAlignment="Tabular" AutomationProperties.HelpText="{loc:Loc Tools.Power.Remaining}" />

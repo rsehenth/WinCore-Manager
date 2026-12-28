@@ -25,7 +25,7 @@
 
             <Border Style="{StaticResource FixHero}" Visibility="{Binding IsActive, Converter={StaticResource Show}}">
                 <DockPanel>
-                    <Image DockPanel.Dock="Right" Source="{StaticResource Art.tools.power}" Width="150" Height="150" Margin="20,0,0,0" RenderOptions.BitmapScalingMode="HighQuality" Visibility="{DynamicResource WelcomeArtVisibility}" />
+                    <Image DockPanel.Dock="Right" Source="/WinCoreManager;component/Assets/Visual/tools-power.png" Width="150" Height="150" Margin="20,0,0,0" RenderOptions.BitmapScalingMode="HighQuality" Visibility="{DynamicResource WelcomeArtVisibility}" />
                     <StackPanel VerticalAlignment="Center">
                         <TextBlock Text="{loc:Loc Tools.Power.Active}" Style="{StaticResource CaptionText}" />
                         <TextBlock Text="{Binding ActionText}" Style="{StaticResource FixHeroTitle}" />
