@@ -355,6 +355,56 @@
                 </StackPanel>
             </Border>
 
+            <!-- Tecla Print Screen (Ferramenta de Captura): ajuste direto, reversível e por usuário. -->
+            <Border x:Name="PrintScreenCard" Style="{StaticResource CardBorder}" Margin="0,0,0,16"
+                    Visibility="{Binding HasPrintScreen, Converter={StaticResource Show}}">
+                <StackPanel>
+                    <Grid Margin="0,0,0,12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Image Source="{StaticResource Art.tweaks}" Style="{StaticResource ArtIcon}" Width="40" Height="40" />
+                        <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Center">
+                            <TextBlock Text="{loc:Loc PrintScreen.Title}" Style="{StaticResource CardTitleText}" TextWrapping="Wrap" />
+                            <TextBlock Text="{loc:Loc PrintScreen.Description}" Style="{StaticResource CaptionText}"
+                                       TextWrapping="Wrap" Margin="0,3,0,0" />
+                            <Border Style="{StaticResource BadgeBase}" HorizontalAlignment="Left" Margin="0,6,0,0">
+                                <TextBlock FontSize="12" TextWrapping="Wrap" AutomationProperties.Name="{loc:Loc PrintScreen.Title}"><Run Text="&#xE70F;" FontFamily="{StaticResource FontIcons}" Foreground="{DynamicResource TextSecondaryBrush}" /><Run Text="  " /><Run Text="{loc:Localized PrintScreen.StateText}" /></TextBlock>
+                            </Border>
+                        </StackPanel>
+                    </Grid>
+                    <ContentControl Focusable="False" IsTabStop="False">
+                        <ContentControl.Style>
+                            <Style TargetType="ContentControl">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsPrintScreenLoading}" Value="True">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                        <Setter Property="Content" Value="{Binding}" />
+                                        <Setter Property="ContentTemplate" Value="{StaticResource InlineLoadingIndicator}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </ContentControl.Style>
+                    </ContentControl>
+                    <TextBlock Text="{loc:Localized PrintScreen.RegistryText}" Style="{StaticResource OptionalText}" TextWrapping="Wrap" />
+                    <TextBlock Text="{loc:Loc PrintScreen.SessionHint}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                    <TextBlock Text="{loc:Localized PrintScreen.BackupText}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                    <TextBlock Text="{loc:Localized PrintScreen.RestrictionText}" Style="{StaticResource OptionalText}"
+                               Foreground="{DynamicResource WarningBrush}" TextWrapping="Wrap" />
+                    <TextBlock Text="{loc:Localized PrintScreenStatus}" Style="{StaticResource OptionalText}"
+                               Foreground="{DynamicResource WarningBrush}" AutomationProperties.LiveSetting="Polite" />
+                    <TextBlock Text="{loc:Localized PrintScreenResult}" Style="{StaticResource OptionalText}" AutomationProperties.LiveSetting="Polite" />
+                    <WrapPanel Margin="0,8,0,0">
+                        <Button x:Name="TogglePrintScreenButton" Content="{loc:Localized PrintScreen.ToggleActionLabel}"
+                                Command="{Binding TogglePrintScreenCommand}" Margin="0,0,8,6" />
+                        <Button x:Name="RevertPrintScreenButton" Content="{loc:Loc PrintScreen.Revert}"
+                                Command="{Binding RevertPrintScreenCommand}" Margin="0,0,0,6" />
+                    </WrapPanel>
+                </StackPanel>
+            </Border>
+
             <!-- Opções de Pasta -->
             <Border Style="{StaticResource CardBorder}" Margin="0,0,0,16">
                 <StackPanel>

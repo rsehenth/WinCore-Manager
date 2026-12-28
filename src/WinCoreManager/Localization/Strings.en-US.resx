@@ -3804,7 +3804,7 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Essentials.App.java" xml:space="preserve"><value>Runtime for Java apps. Some apps require a specific version or distribution.</value></data>
   <data name="Essentials.App.winrar" xml:space="preserve"><value>Compresses and extracts archives, including RAR and ZIP.</value></data>
   <data name="Essentials.App.stirling" xml:space="preserve"><value>Tools for editing, organizing, and converting PDF files.</value></data>
-  <data name="Essentials.App.artcraft" xml:space="preserve"><value>Creative tool for composing scenes and generating images and video with AI.</value></data>
+  <data name="Essentials.App.artcraft" xml:space="preserve"><value>Official launcher to install, update, and open apps in the ArtCraft suite.</value></data>
   <data name="Essentials.App.windirstat" xml:space="preserve"><value>Visual map of the files and folders that use disk space.</value></data>
   <data name="Essentials.App.recordly" xml:space="preserve"><value>Records your screen and helps edit demos.</value></data>
   <data name="Essentials.App.nextgenup" xml:space="preserve"><value>AI tools for enhancing images and video.</value></data>
@@ -5212,7 +5212,7 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Functional.AppError.InstallationFailed" xml:space="preserve"><value>Could not complete the queue. Check Updates for pending recovery.</value></data>
   <data name="Functional.AppError.KitSaveFailed" xml:space="preserve"><value>Could not save the kit. Check its name and the 32-kit limit.</value></data>
   <data name="Functional.AppError.KitDeleteFailed" xml:space="preserve"><value>Could not delete the kit.</value></data>
-  <data name="Functional.AppBlocked" xml:space="preserve"><value>Installs are unavailable while another package operation is running or requires review in Updates.</value></data>
+  <data name="Functional.AppBlocked" xml:space="preserve"><value>Installs are paused while another package operation is running or requires review.</value></data>
   <data name="Functional.AppHistoryIncomplete" xml:space="preserve"><value>History may be incomplete. Check each item’s result in the queue.</value></data>
   <data name="Functional.AppConfirmTitle" xml:space="preserve"><value>Review app installation</value></data>
   <data name="Functional.AppConfirm" xml:space="preserve"><value>By confirming, you accept the agreements for the listed packages and sources. The installers are interactive and may ask for elevation (UAC).</value></data>
@@ -5226,11 +5226,13 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Functional.NotInstalled" xml:space="preserve"><value>Not installed</value></data>
   <data name="Functional.InstallState.Waiting" xml:space="preserve"><value>Waiting</value></data>
   <data name="Functional.InstallState.Installing" xml:space="preserve"><value>Installing</value></data>
+  <data name="Functional.InstallState.Verifying" xml:space="preserve"><value>Verifying installation</value></data>
   <data name="Functional.InstallState.AlreadyInstalled" xml:space="preserve"><value>Already installed</value></data>
   <data name="Functional.InstallState.Installed" xml:space="preserve"><value>Installation verified</value></data>
-  <data name="Functional.InstallState.Failed" xml:space="preserve"><value>Failed or installation unconfirmed</value></data>
+  <data name="Functional.InstallState.Unconfirmed" xml:space="preserve"><value>Completed without confirmation</value></data>
+  <data name="Functional.InstallState.Failed" xml:space="preserve"><value>Confirmed failure</value></data>
   <data name="Functional.InstallState.Cancelled" xml:space="preserve"><value>Cancelled</value></data>
-  <data name="Functional.InstallState.Interrupted" xml:space="preserve"><value>Interrupted. Review in Updates.</value></data>
+  <data name="Functional.InstallState.Interrupted" xml:space="preserve"><value>Interrupted — review in Queue</value></data>
   <data name="Functional.InstallState.RestartRequired" xml:space="preserve"><value>Restart required</value></data>
   <data name="Functional.ExitCode" xml:space="preserve"><value>Code {0} (0x{0:X8})</value></data>
   <data name="Functional.ReadCount" xml:space="preserve"><value>{0:N0}</value></data>
@@ -13056,4 +13058,64 @@ To: {1}</value></data>
   <data name="Tools.Power.Unit.Hours" xml:space="preserve"><value>h</value></data>
   <data name="Tools.Power.Unit.Minutes" xml:space="preserve"><value>min</value></data>
   <data name="Essentials.App.antigravity" xml:space="preserve"><value>Google app to create, guide and follow AI agents on coding and work tasks.</value></data>
+  <data name="Essentials.App.lightshot" xml:space="preserve"><value>Lightweight tool to capture screen regions, add quick annotations, and save or share screenshots.</value></data>
+  <data name="Essentials.AppName.windows11-mct" xml:space="preserve"><value>Media Creation Tool (Windows 11)</value></data>
+  <data name="Essentials.App.windows11-mct" xml:space="preserve"><value>Opens the official Microsoft page to download the Windows 11 Media Creation Tool (USB or ISO). Warning: creating installation media can modify or erase all contents of the chosen USB drive.</value></data>
+  <data name="Essentials.AppName.windows10-mct" xml:space="preserve"><value>Media Creation Tool (Windows 10)</value></data>
+  <data name="Essentials.App.windows10-mct" xml:space="preserve"><value>Opens the official Microsoft page for Windows 10 installation media (tool or ISO). Official Windows 10 support ended on October 14, 2025, with no further free security updates; Microsoft recommends moving to Windows 11. Warning: creating installation media can modify or erase all contents of the chosen USB drive.</value></data>
+  <data name="AppHub.MethodMediaTool" xml:space="preserve"><value>Official media tool · Microsoft page</value></data>
+  <data name="AppHub.MediaToolState" xml:space="preserve"><value>Media creation tool</value></data>
+  <data name="AppHub.MediaToolWindows10State" xml:space="preserve"><value>Support ended (Oct 14, 2025)</value></data>
+  <data name="AppHub.Recovery.Heading" xml:space="preserve"><value>Operation pending review</value></data>
+  <data name="AppHub.Recovery.Recheck" xml:space="preserve"><value>Check again</value></data>
+  <data name="AppHub.Recovery.Details" xml:space="preserve"><value>Details</value></data>
+  <data name="AppHub.Recovery.Checking" xml:space="preserve"><value>Checking operation status</value></data>
+  <data name="AppHub.ResumeQueue" xml:space="preserve"><value>Resume queue</value></data>
+  <data name="AppHub.ClearQueue" xml:space="preserve"><value>Clear queue</value></data>
+  <data name="AppHub.RemovePendingItem" xml:space="preserve"><value>Remove from queue</value></data>
+  <data name="AppHub.QueueItemPaused" xml:space="preserve"><value>Waiting to resume once the pending item is resolved.</value></data>
+  <data name="AppHub.QueueLogTitle" xml:space="preserve"><value>Installation log — {0}</value></data>
+  <data name="AppHub.CancelPendingConfirm" xml:space="preserve"><value>Cancel the {0} items still waiting in the queue?</value></data>
+  <data name="AppHub.CancelPendingActiveConfirm" xml:space="preserve"><value>Cancel the {0} pending items in the queue? The active installation will finish safely and will not be force-closed.</value></data>
+  <data name="AppHub.PendingCancelledActiveContinues" xml:space="preserve"><value>Pending items were cancelled. The active installation will continue until it finishes safely.</value></data>
+  <data name="AppHub.QueueRestoredNotice" xml:space="preserve"><value>Queue restored and revalidated after reopening WinCore. Already installed apps will not be reinstalled automatically.</value></data>
+  <data name="AppHub.QueueRestoredInterrupted" xml:space="preserve"><value>WinCore closed while this item was running. Check its result before resuming.</value></data>
+  <data name="SettingsPage.Phase.PrintScreen" xml:space="preserve"><value>Print Screen key</value></data>
+  <data name="PrintScreen.Title" xml:space="preserve"><value>Print Screen key (Snipping Tool)</value></data>
+  <data name="PrintScreen.Description" xml:space="preserve"><value>Controls only whether the Print Screen key opens Windows Snipping Tool. Turning it off frees the key for other capture apps such as Lightshot without disabling the key itself.</value></data>
+  <data name="PrintScreen.SessionHint" xml:space="preserve"><value>The change usually takes effect immediately; if Windows or another capture app does not reflect it right away, sign out and back in or restart Windows.</value></data>
+  <data name="PrintScreen.Enable" xml:space="preserve"><value>Enable Snipping Tool on Print Screen</value></data>
+  <data name="PrintScreen.Disable" xml:space="preserve"><value>Disable Snipping Tool on Print Screen</value></data>
+  <data name="PrintScreen.Revert" xml:space="preserve"><value>Revert to original</value></data>
+  <data name="PrintScreen.EnableConfirm" xml:space="preserve"><value>Set the Print Screen key to open Windows Snipping Tool?</value></data>
+  <data name="PrintScreen.DisableConfirm" xml:space="preserve"><value>Stop the Print Screen key from opening Windows Snipping Tool so you can use classic capture or another screenshot app?</value></data>
+  <data name="PrintScreen.RevertConfirm" xml:space="preserve"><value>Restore the original Print Screen setting saved before the first change? ({0})</value></data>
+  <data name="PrintScreen.State.Enabled" xml:space="preserve"><value>Enabled (opens Snipping Tool)</value></data>
+  <data name="PrintScreen.State.Disabled" xml:space="preserve"><value>Disabled (free for classic capture or other apps)</value></data>
+  <data name="PrintScreen.State.DefaultEnabled" xml:space="preserve"><value>Enabled (Windows 11 default)</value></data>
+  <data name="PrintScreen.State.DefaultDisabled" xml:space="preserve"><value>Disabled (Windows default)</value></data>
+  <data name="PrintScreen.State.Invalid" xml:space="preserve"><value>Unexpected Registry value</value></data>
+  <data name="PrintScreen.State.Unavailable" xml:space="preserve"><value>Unavailable in this session</value></data>
+  <data name="PrintScreen.RegistryDefault" xml:space="preserve"><value>Registry: value absent (using Windows default in HKCU\Control Panel\Keyboard)</value></data>
+  <data name="PrintScreen.RegistryValue" xml:space="preserve"><value>Registry: PrintScreenKeyForSnippingEnabled = {0} (REG_DWORD)</value></data>
+  <data name="PrintScreen.RegistryInvalid" xml:space="preserve"><value>PrintScreenKeyForSnippingEnabled has an unexpected format in the Registry and was not modified.</value></data>
+  <data name="PrintScreen.BackupOriginal" xml:space="preserve"><value>Original backup saved: {0}</value></data>
+  <data name="PrintScreen.BackupValueEnabled" xml:space="preserve"><value>Enabled (1)</value></data>
+  <data name="PrintScreen.BackupValueDisabled" xml:space="preserve"><value>Disabled (0)</value></data>
+  <data name="PrintScreen.BackupValueDefault" xml:space="preserve"><value>Absent (Windows default)</value></data>
+  <data name="PrintScreen.NoBackupStored" xml:space="preserve"><value>No backup saved yet; the original state will be recorded before the first change.</value></data>
+  <data name="PrintScreen.BackupOtherUser" xml:space="preserve"><value>The saved backup belongs to another Windows user.</value></data>
+  <data name="PrintScreen.BackupUnreadable" xml:space="preserve"><value>The Print Screen backup could not be read.</value></data>
+  <data name="PrintScreen.NoBackup" xml:space="preserve"><value>There is no saved original backup to revert.</value></data>
+  <data name="PrintScreen.UnsupportedWindows" xml:space="preserve"><value>This Windows version does not support the Print Screen Snipping Tool setting.</value></data>
+  <data name="PrintScreen.UnsupportedType" xml:space="preserve"><value>The Registry value uses an incompatible type and cannot be safely overwritten.</value></data>
+  <data name="PrintScreen.Unavailable" xml:space="preserve"><value>Could not read the current Print Screen setting on this Windows version.</value></data>
+  <data name="PrintScreen.AlreadyApplied" xml:space="preserve"><value>The requested setting is already applied.</value></data>
+  <data name="PrintScreen.AlreadyRestored" xml:space="preserve"><value>The original setting is already restored.</value></data>
+  <data name="PrintScreen.EnabledResult" xml:space="preserve"><value>Snipping Tool enabled on Print Screen and verified. Sign out and back in if needed.</value></data>
+  <data name="PrintScreen.DisabledResult" xml:space="preserve"><value>Snipping Tool disabled on Print Screen and verified. Other capture apps can now use the key (sign out and back in if needed).</value></data>
+  <data name="PrintScreen.Reverted" xml:space="preserve"><value>Original Print Screen setting restored and verified.</value></data>
+  <data name="PrintScreen.VerifyFailed" xml:space="preserve"><value>Could not verify the value written to the Registry. The original backup was preserved.</value></data>
+  <data name="PrintScreen.OperationFailed" xml:space="preserve"><value>Could not change the Print Screen setting.</value></data>
+  <data name="Shell.DevBuildNotice" xml:space="preserve"><value>Development candidate ({0}): installations, uninstalls, and tweaks triggered by this executable affect the real Windows installation.</value></data>
 </root>

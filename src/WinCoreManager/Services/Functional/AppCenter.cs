@@ -10,11 +10,54 @@ public sealed record AppKit(string Name, IReadOnlyList<AppPackageIdentity> Packa
     public IReadOnlyList<string> AppIds => Packages.Select(AppCenterCatalog.SelectionKey).ToArray();
 }
 
-public enum AppInstallState { Waiting, Installing, AlreadyInstalled, Installed, Failed, Cancelled, Interrupted, RestartRequired }
-public sealed record AppInstallProgress(string AppId, AppInstallState State, string? Stage = null, int? ExitCode = null, double? Percent = null, string? InstalledVersion = null);
+public enum AppInstallState { Waiting, Installing, Verifying, AlreadyInstalled, Installed, Unconfirmed, Failed, Cancelled, Interrupted, RestartRequired }
+public sealed record AppInstallProgress(string AppId, AppInstallState State, string? Stage = null, int? ExitCode = null, double? Percent = null, string? InstalledVersion = null, string? LogExcerpt = null);
 public sealed record AppInstallReport(IReadOnlyList<AppInstallProgress> Results, bool QueueBlocked, bool HistoryIncomplete,
     bool RevalidationFailed = false);
 internal sealed record AppCenterCheckProgress(int Completed, int Total, string? CurrentAppName);
+
+/// <summary>Live control over pending items in a running App Center queue without aborting the active installer.</summary>
+internal sealed class AppInstallQueueController
+{
+    private readonly Lock _gate = new();
+    private readonly HashSet<string> _removed = new(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<string> _activeOrDone = new(StringComparer.OrdinalIgnoreCase);
+    private bool _cancelPending;
+
+    internal bool TryRemovePending(string appId)
+    {
+        lock (_gate)
+        {
+            if (_activeOrDone.Contains(appId) || !_removed.Add(appId)) return false;
+            return true;
+        }
+    }
+
+    internal bool CancelPendingOnly()
+    {
+        lock (_gate)
+        {
+            if (_cancelPending) return false;
+            _cancelPending = true;
+            return true;
+        }
+    }
+
+    internal bool TryBeginItem(string appId, out bool removed, out bool pendingCancelled)
+    {
+        lock (_gate)
+        {
+            removed = _removed.Contains(appId);
+            pendingCancelled = !removed && _cancelPending;
+            if (removed || pendingCancelled) return false;
+            _activeOrDone.Add(appId);
+            return true;
+        }
+    }
+
+    internal bool IsRemoved(string appId) { lock (_gate) return _removed.Contains(appId); }
+    internal bool IsPendingCancelled { get { lock (_gate) return _cancelPending; } }
+}
 
 internal static class AppCenterCatalog
 {
@@ -85,7 +128,8 @@ internal static class AppCenterCatalog
         ["opencode"] = "Anomaly.OpenCode.Desktop",
         ["qoder"] = "Alibaba.Qoder",
         ["commandcode"] = "CommandCode.CommandCodeDesktop",
-        ["artcraft"] = "ArtCraft.ArtCraft",
+        ["artcraft"] = "ArtCraft.CraftLauncher",
+        ["lightshot"] = "Skillbrains.Lightshot",
         ["recordly"] = "Webadderall.Recordly",
         ["arroxy"] = "AntonioOrionus.Arroxy",
         ["misterdownload"] = "AhmedNefzaoui.MisterDownloadManager",
@@ -165,6 +209,8 @@ internal interface IAppWinGet
     Task<EssentialDetection> DetectAppAsync(WinGetPackage package, CancellationToken token) =>
         AppCenterCatalog.RecommendedKey(package.Id, package.Source) is { } key
             ? DetectAppAsync(key, token) : Task.FromResult(new EssentialDetection(EssentialState.NotVerified));
+    Task<EssentialDetection> DetectCorroboratedLocalAsync(WinGetPackage package, CancellationToken token) =>
+        Task.FromResult(new EssentialDetection(EssentialState.NotVerified));
     Task<ProcessRunResult> InstallAppAsync(WinGetPackage package, Action<string, double?> stage, WinGetProcessControl control,
         CancellationToken token) => AppCenterCatalog.RecommendedKey(package.Id, package.Source) is { } key
             ? InstallAppAsync(key, stage, control, token) : Task.FromResult(new ProcessRunResult
@@ -177,8 +223,15 @@ internal interface IAppWinGet
 internal sealed class AppCenter(IAppWinGet winGet, IHistoryService history, ICuratedAppInstallation? curated = null)
 {
     internal AppCatalog? Catalog { get; } = winGet is IAppCatalogSource source ? new(source) : null;
+    internal IReadOnlyList<TimeSpan> VerificationDelays { get; set; } = [TimeSpan.FromSeconds(1.5), TimeSpan.FromSeconds(3), TimeSpan.FromSeconds(4.5)];
+    internal TimeSpan PostInstallCheckDelay { get; set; } = TimeSpan.FromMilliseconds(1500);
+    internal Func<WinGetProcessIdentity, bool> PostInstallSurvivorCheck { get; set; } =
+        identity => WinGetPostInstallApp.IsInstalledApplicationProcess(identity);
 
     internal Task<string?> CheckInstallationAsync(CancellationToken token) => winGet.CheckAppInstallationAsync(token);
+
+    internal Task<EssentialDetection> RecheckPackageAsync(WinGetPackage package, CancellationToken token) =>
+        DetectWithCorroborationAsync(package, token, afterInstall: true);
 
     internal bool CanInstallWithoutWinGet(WinGetPackage package) => curated?.CanUse(package) == true ||
         package.Id == CuratedAppInstallation.StirlingId && package.Source == "winget" &&
@@ -209,8 +262,13 @@ internal sealed class AppCenter(IAppWinGet winGet, IHistoryService history, ICur
         return result;
     }
 
+    internal Task<AppInstallReport> RunAsync(IEnumerable<string> selection, Func<IReadOnlyList<WinGetPackage>, bool> confirm,
+        TryReserveOperation reserve, Action<AppInstallProgress> progress, CancellationToken token) =>
+        RunAsync(selection, confirm, reserve, progress, token, controller: null);
+
     internal async Task<AppInstallReport> RunAsync(IEnumerable<string> selection, Func<IReadOnlyList<WinGetPackage>, bool> confirm,
-        TryReserveOperation reserve, Action<AppInstallProgress> progress, CancellationToken token)
+        TryReserveOperation reserve, Action<AppInstallProgress> progress, CancellationToken token,
+        AppInstallQueueController? controller)
     {
         var requested = selection.Take(AppCenterCatalog.SelectionLimit + 1).Select(id => AppCenterCatalog.PackageForSelection(id)
             ?? throw new ArgumentException("Invalid package identity.", nameof(selection))).ToArray();
@@ -246,12 +304,26 @@ internal sealed class AppCenter(IAppWinGet winGet, IHistoryService history, ICur
         using (lease)
         {
             var results = new List<AppInstallProgress>();
+            var processedCount = 0;
             var hold = false;
             var historyIncomplete = false;
             foreach (var (id, package) in ids.Zip(packages))
             {
                 if (token.IsCancellationRequested || hold) break;
+                if (controller is not null && !controller.TryBeginItem(id, out var removed, out var pendingCancelled))
+                {
+                    processedCount++;
+                    if (removed) continue;
+                    var cancelledItem = new AppInstallProgress(id, AppInstallState.Cancelled);
+                    results.Add(cancelledItem);
+                    progress(cancelledItem);
+                    continue;
+                }
+                processedCount++;
                 var control = lease.CreateAppInstallControl(AppCenterCatalog.ReceiptTarget(package));
+                control.PostInstallCheckDelay = PostInstallCheckDelay;
+                control.CheckPostInstallSurvivorsAsync = (active, ct) =>
+                    ConfirmPostInstallSurvivorsAsync(package, active, ct);
                 ProcessRunResult? run = null;
                 var outcomeRecorded = false;
                 AppInstallState state;
@@ -259,7 +331,7 @@ internal sealed class AppCenter(IAppWinGet winGet, IHistoryService history, ICur
                 string? failureDetail = null;
                 try
                 {
-                    var installed = await DetectPackageAsync(package, token);
+                    var installed = await DetectWithCorroborationAsync(package, token);
                     if (installed.State == EssentialState.Installed)
                     {
                         installedVersion = installed.Version;
@@ -271,34 +343,146 @@ internal sealed class AppCenter(IAppWinGet winGet, IHistoryService history, ICur
                         using var cancel = token.Register(control.RequestBatchStop);
                         run = await InstallPackageAsync(package,
                             (stage, percent) => progress(new(id, AppInstallState.Installing, stage, Percent: percent)), control, token);
-                        var safe = !control.LaunchIntentPersisted && run is { StartFailed: true, Interrupted: false }
-                            || lease.CanAdvance(run, control);
-                        if (control.LaunchIntentPersisted) safe &= lease.RecordOutcome(run);
-                        hold = !safe || WinGetAttemptDecision.RequiresRestart(run);
-                        outcomeRecorded = !hold;
-                        state = run.Interrupted ? AppInstallState.Interrupted
-                            : run.HasExitCode && WinGetAttemptDecision.RequiresRestart(run) ? AppInstallState.RestartRequired
-                            : hold ? AppInstallState.Interrupted
-                            : run.Cancelled || token.IsCancellationRequested && run.StartFailed ? AppInstallState.Cancelled
-                            : AppInstallState.Failed;
-                        if (state == AppInstallState.Failed && run is { StartFailed: false, HasExitCode: true, ExitCode: 0 })
+
+                        var noLaunch = !control.LaunchIntentPersisted && run is { StartFailed: true, Interrupted: false };
+                        var restartRequired = WinGetAttemptDecision.RequiresRestart(run);
+                        var busy = !run.StartFailed && run.HasExitCode && WingetExitCodes.InstallationInProgress(run.ExitCode);
+                        var windowsCancelled = WingetExitCodes.ReportsWindowsCancellation(run);
+                        var userCancelled = run.Cancelled || windowsCancelled ||
+                            (!run.StartFailed && run.HasExitCode && WingetExitCodes.IsCancelled(run.ExitCode));
+                        var alreadyInstalledCode = !run.StartFailed && run.HasExitCode && WingetExitCodes.IsAlreadyInstalled(run.ExitCode);
+
+                        // If root exited 0 cleanly with only surviving non-installer app processes, check inventory
+                        // before deciding to hold the queue: an opened installed app (e.g. OpenCode, Firefox) must
+                        // not falsely report "Interrupted (code 0)".
+                        if (!noLaunch && !restartRequired && !busy && !userCancelled &&
+                            run is { StartFailed: false, HasExitCode: true, ExitCode: 0, Interrupted: false } &&
+                            !lease.CanAdvance(run, control) &&
+                            control is { IdentityPersisted: true, IdentityPersistenceError: null })
                         {
-                            installed = await DetectPackageAsync(package, CancellationToken.None, afterInstall: true);
+                            var activeDelegates = await Task.Run(control.ReadActiveDelegates);
+                            if (activeDelegates.Count > 0 && !WinGetNative.WindowsInstallerBusy() &&
+                                await ConfirmPostInstallSurvivorsAsync(package, activeDelegates, CancellationToken.None))
+                            {
+                                control.MarkConfirmedPostInstallApps(activeDelegates);
+                                run = new ProcessRunResult
+                                {
+                                    ExitCode = run.ExitCode,
+                                    HasExitCode = run.HasExitCode,
+                                    StartFailed = run.StartFailed,
+                                    StartError = run.StartError,
+                                    StartErrorCode = run.StartErrorCode,
+                                    Cancelled = run.Cancelled,
+                                    Interrupted = run.Interrupted,
+                                    OutputIncomplete = run.OutputIncomplete,
+                                    Output = run.Output,
+                                    Errors = run.Errors,
+                                    DurationMs = run.DurationMs,
+                                    MsiResult = run.MsiResult,
+                                    RestartRequestedByInstaller = run.RestartRequestedByInstaller,
+                                    InstallerFailureDetail = run.InstallerFailureDetail,
+                                    Observation = new(ControlledProcessState.Exited, DelegatedProcessState.Possible, run.Observation.Contract),
+                                };
+                            }
+                        }
+
+                        var safe = noLaunch || lease.CanAdvance(run, control);
+                        var pendingReason = restartRequired ? WinGetPendingReason.RestartRequired
+                            : busy || run.Observation.ControlledProcesses == ControlledProcessState.Active ||
+                              run.Observation.Delegation == DelegatedProcessState.KnownActive ? WinGetPendingReason.Active
+                            : run.Interrupted ? WinGetPendingReason.Interrupted
+                            : !noLaunch && !run.HasExitCode ? WinGetPendingReason.TerminationUnverified
+                            : !noLaunch && (!control.IdentityPersisted || control.IdentityPersistenceError is not null)
+                                ? WinGetPendingReason.ReceiptIncomplete
+                            : WinGetPendingReason.Unspecified;
+
+                        if (control.LaunchIntentPersisted) safe &= lease.RecordOutcome(run, pendingReason);
+                        hold = !safe || restartRequired || busy;
+                        outcomeRecorded = !hold;
+
+                        if (run.Interrupted)
+                        {
+                            state = AppInstallState.Interrupted;
+                        }
+                        else if (restartRequired)
+                        {
+                            state = AppInstallState.RestartRequired;
+                            failureDetail = run.HasExitCode && WingetExitCodes.RequiresReboot(run.ExitCode)
+                                ? WingetExitCodes.Describe(run.ExitCode)
+                                : "UpdateOperation.RecoveryInstallerRestart";
+                        }
+                        else if (hold)
+                        {
+                            state = AppInstallState.Interrupted;
+                            failureDetail = WinGetAttemptDecision.RecoveryNote(pendingReason);
+                        }
+                        else if (userCancelled || token.IsCancellationRequested && run.StartFailed)
+                        {
+                            state = AppInstallState.Cancelled;
+                            if (windowsCancelled) failureDetail = "UpdateOperation.WindowsCancelled";
+                            else if (run.HasExitCode && WingetExitCodes.IsCancelled(run.ExitCode))
+                                failureDetail = WingetExitCodes.Describe(run.ExitCode);
+                        }
+                        else if (alreadyInstalledCode)
+                        {
+                            progress(new(id, AppInstallState.Verifying, "UpdateOperation.Confirming"));
+                            installed = await ConfirmInstalledAfterExitAsync(package, CancellationToken.None);
+                            if (installed.State == EssentialState.Installed)
+                            {
+                                installedVersion = installed.Version;
+                                state = AppInstallState.AlreadyInstalled;
+                            }
+                            else
+                            {
+                                state = AppInstallState.Unconfirmed;
+                                failureDetail = "Functional.AppError.InventoryNotConfirmed";
+                            }
+                        }
+                        else if (run is { StartFailed: false, HasExitCode: true, ExitCode: 0 })
+                        {
+                            progress(new(id, AppInstallState.Verifying, "UpdateOperation.Confirming"));
+                            installed = await ConfirmInstalledAfterExitAsync(package, CancellationToken.None);
                             if (await Task.Run(control.HasActivityAtRelease))
                             {
-                                hold = true;
-                                state = AppInstallState.Interrupted;
-                                if (control.LaunchIntentPersisted) lease.RecordOutcome(run, WinGetPendingReason.Active);
+                                var activeAfter = await Task.Run(control.ReadActiveDelegates);
+                                if (installed.State == EssentialState.Installed && activeAfter.Count > 0 &&
+                                    !WinGetNative.WindowsInstallerBusy() &&
+                                    activeAfter.All(identity => WinGetNative.IsSystemConsoleHost(identity) || PostInstallSurvivorCheck(identity)))
+                                {
+                                    control.MarkConfirmedPostInstallApps(activeAfter);
+                                    installedVersion = installed.Version;
+                                    state = AppInstallState.Installed;
+                                }
+                                else
+                                {
+                                    hold = true;
+                                    state = AppInstallState.Interrupted;
+                                    failureDetail = WinGetAttemptDecision.RecoveryNote(WinGetPendingReason.Active);
+                                    if (control.LaunchIntentPersisted) lease.RecordOutcome(run, WinGetPendingReason.Active);
+                                }
                             }
                             else if (installed.State == EssentialState.Installed)
                             {
                                 installedVersion = installed.Version;
                                 state = AppInstallState.Installed;
                             }
-                            else failureDetail = "Functional.AppError.InventoryNotConfirmed";
+                            else
+                            {
+                                // Process returned 0 and all observed activity ended cleanly, but inventory
+                                // could not confirm installation yet. Report inconclusive without inventing
+                                // failure or verified success, and do not hold the queue lock.
+                                state = AppInstallState.Unconfirmed;
+                                failureDetail = "Functional.AppError.InventoryNotConfirmed";
+                            }
                         }
-                        else if (state == AppInstallState.Failed && run is { StartFailed: false, HasExitCode: true })
-                            failureDetail = WingetExitCodes.Describe(run.ExitCode);
+                        else
+                        {
+                            state = AppInstallState.Failed;
+                            if (run is { StartFailed: false, HasExitCode: true })
+                                failureDetail = !string.IsNullOrWhiteSpace(run.InstallerFailureDetail)
+                                    ? run.InstallerFailureDetail
+                                    : WingetExitCodes.Describe(run.ExitCode);
+                        }
                     }
                 }
                 catch (OperationCanceledException) when (token.IsCancellationRequested)
@@ -311,11 +495,16 @@ internal sealed class AppCenter(IAppWinGet winGet, IHistoryService history, ICur
                     hold = control.LaunchIntentPersisted && !outcomeRecorded;
                     state = hold ? AppInstallState.Interrupted : AppInstallState.Failed;
                     if (outcomeRecorded && run is { StartFailed: false, HasExitCode: true, ExitCode: 0 })
+                    {
+                        state = AppInstallState.Unconfirmed;
                         failureDetail = "Functional.AppError.InventoryNotConfirmed";
+                    }
                 }
 
+                var excerpt = run is not null ? BuildSanitizedExcerpt(run) : null;
                 var entry = new AppInstallProgress(id, state,
-                    run?.StartError ?? failureDetail, run?.HasExitCode == true ? run.ExitCode : null, InstalledVersion: installedVersion);
+                    run?.StartError ?? failureDetail, run?.HasExitCode == true ? run.ExitCode : null,
+                    InstalledVersion: installedVersion, LogExcerpt: excerpt);
                 results.Add(entry);
                 progress(entry);
                 try
@@ -327,7 +516,7 @@ internal sealed class AppCenter(IAppWinGet winGet, IHistoryService history, ICur
                         {
                             AppInstallState.Installed or AppInstallState.AlreadyInstalled => HistoryStatus.Success,
                             AppInstallState.Cancelled => HistoryStatus.Cancelled,
-                            AppInstallState.Interrupted or AppInstallState.RestartRequired => HistoryStatus.Interrupted,
+                            AppInstallState.Interrupted or AppInstallState.RestartRequired or AppInstallState.Unconfirmed => HistoryStatus.Interrupted,
                             _ => HistoryStatus.Failure,
                         },
                         Message = state.ToString(), ExitCode = entry.ExitCode, DurationMs = run?.DurationMs, VersionTo = installedVersion ?? "",
@@ -349,15 +538,76 @@ internal sealed class AppCenter(IAppWinGet winGet, IHistoryService history, ICur
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { hold = true; }
             }
 
-            foreach (var id in ids.Skip(results.Count))
+            foreach (var id in ids.Skip(processedCount))
             {
-                var entry = new AppInstallProgress(id, hold ? AppInstallState.Waiting : AppInstallState.Cancelled);
+                if (controller?.IsRemoved(id) == true) continue;
+                var remainingState = controller?.IsPendingCancelled == true || (!hold && token.IsCancellationRequested)
+                    ? AppInstallState.Cancelled
+                    : hold ? AppInstallState.Waiting : AppInstallState.Cancelled;
+                var entry = new AppInstallProgress(id, remainingState);
                 results.Add(entry);
                 progress(entry);
             }
             if (results.Any(item => item.State != AppInstallState.Waiting)) Catalog?.InvalidateInventory();
             return new(results, hold, historyIncomplete);
         }
+    }
+
+    private async Task<bool> ConfirmPostInstallSurvivorsAsync(WinGetPackage package,
+        IReadOnlyList<WinGetProcessIdentity> active, CancellationToken token)
+    {
+        if (active.Count == 0 || WinGetNative.WindowsInstallerBusy()) return false;
+        if (!active.All(identity => WinGetNative.IsSystemConsoleHost(identity) || PostInstallSurvivorCheck(identity)))
+            return false;
+        var detection = await DetectWithCorroborationAsync(package, token, afterInstall: true).ConfigureAwait(false);
+        return detection.State == EssentialState.Installed;
+    }
+
+    private async Task<EssentialDetection> ConfirmInstalledAfterExitAsync(WinGetPackage package, CancellationToken token)
+    {
+        var detected = await DetectWithCorroborationAsync(package, token, afterInstall: true).ConfigureAwait(false);
+        if (detected.State == EssentialState.Installed) return detected;
+        foreach (var delay in VerificationDelays)
+        {
+            if (delay > TimeSpan.Zero)
+            {
+                try { await Task.Delay(delay, token).ConfigureAwait(false); }
+                catch (OperationCanceledException) { break; }
+            }
+            detected = await DetectWithCorroborationAsync(package, token, afterInstall: true).ConfigureAwait(false);
+            if (detected.State == EssentialState.Installed) return detected;
+        }
+        return detected;
+    }
+
+    private async Task<EssentialDetection> DetectWithCorroborationAsync(WinGetPackage package, CancellationToken token,
+        bool afterInstall = false)
+    {
+        var primary = await DetectPackageAsync(package, token, afterInstall).ConfigureAwait(false);
+        if (primary.State == EssentialState.Installed || CuratedAppInstallation.IsIdentity(package.Id, package.Source))
+            return primary;
+        var local = await winGet.DetectCorroboratedLocalAsync(package, token).ConfigureAwait(false);
+        return local.State == EssentialState.Installed ? local : primary;
+    }
+
+    private static string? BuildSanitizedExcerpt(ProcessRunResult run)
+    {
+        var lines = run.Output.Concat(run.Errors).Append(run.StartError ?? string.Empty)
+            .Select(WinGetDownloadProgress.StripControls)
+            .Select(line => line.Trim())
+            .Where(line => line.Length > 0 && !WinGetDownloadProgress.IsTransientFrame(line))
+            .TakeLast(12)
+            .Select(line => SanitizeLogLine(line))
+            .ToArray();
+        return lines.Length == 0 ? null : string.Join(Environment.NewLine, lines);
+    }
+
+    private static string SanitizeLogLine(string line)
+    {
+        var profile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        if (!string.IsNullOrEmpty(profile))
+            line = line.Replace(profile, "%USERPROFILE%", StringComparison.OrdinalIgnoreCase);
+        return line.Length > 280 ? line[..280] : line;
     }
 
     // App Hangar's serial queue stays shared for every source. The WinGet path retains source verification

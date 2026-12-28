@@ -66,7 +66,7 @@ internal static class EssentialAppCatalog
         new("affine", "AFFiNE", AppCategory.Productivity, new("https://github.com/toeverything/AFFiNE"), AppOrigin.GitHub, AppNote.Optional, Publisher: "TOEVERYTHING PTE. LTD."),
         new("stirling", "Stirling PDF", AppCategory.Productivity, new("https://github.com/Stirling-Tools/Stirling-PDF"), AppOrigin.GitHub, AppNote.Optional, Publisher: "Stirling Tools"),
         new("paperbat", "Paperbat", AppCategory.Productivity, new("https://github.com/TargetZero1/paperbat"), AppOrigin.GitHub, AppNote.Optional, Publisher: "TargetZero1", UnsignedInstaller: true),
-        new("artcraft", "ArtCraft", AppCategory.Media, new("https://getartcraft.com/"), AppOrigin.Vendor, AppNote.Optional, Publisher: "artcraft"),
+        new("artcraft", "ArtCraft Launcher", AppCategory.Media, new("https://github.com/storytold/craft-launcher"), AppOrigin.GitHub, AppNote.Optional, Publisher: "Learning Machines LLC"),
         new("windirstat", "WinDirStat", AppCategory.Productivity, new("https://github.com/windirstat/windirstat"), AppOrigin.GitHub, AppNote.Optional, Publisher: "The WinDirStat Team"),
         new("markdown-core", "Markdown Core", AppCategory.Productivity, new("https://github.com/rsehenth/markdown-core"), AppOrigin.GitHub, AppNote.Optional, Publisher: "Lucas Sehnem", UnsignedInstaller: true),
         new("openbot", "OpenBot", AppCategory.Productivity, new("https://openbot.run/"), AppOrigin.Vendor, AppNote.Optional, Publisher: "Synthetify Labs"),
@@ -138,6 +138,7 @@ internal static class EssentialAppCatalog
         new("virtualbox", "Oracle VM VirtualBox", AppCategory.Development, new("https://www.virtualbox.org/"), AppOrigin.Vendor, AppNote.Optional, Publisher: "Oracle"),
         new("rufus", "Rufus", AppCategory.Utilities, new("https://rufus.ie/"), AppOrigin.Vendor, AppNote.Optional, Publisher: "Pete Batard"),
         new("ventoy", "Ventoy", AppCategory.Utilities, new("https://www.ventoy.net/"), AppOrigin.Vendor, AppNote.Optional, Publisher: "Ventoy"),
+        new("lightshot", "Lightshot", AppCategory.Utilities, new("https://app.prntscr.com/pt-br/index.html"), AppOrigin.Vendor, AppNote.Optional, Publisher: "Skillbrains"),
         new("soulseek", "Soulseek", AppCategory.Utilities, new("https://www.slsknet.org/news/node/1"), AppOrigin.Vendor, AppNote.ThirdParty),
         new("7zip", "7-Zip", AppCategory.Utilities, new("https://www.7-zip.org/"), AppOrigin.Vendor, AppNote.Optional, Publisher: "Igor Pavlov"),
         new("peazip", "PeaZip", AppCategory.Utilities, new("https://peazip.github.io/"), AppOrigin.Vendor, AppNote.Optional, Publisher: "Giorgio Tani"),
@@ -151,5 +152,7 @@ internal static class EssentialAppCatalog
         new("xna", "Microsoft XNA Framework Redistributable 4.0 Refresh", AppCategory.System, new("https://www.microsoft.com/download/details.aspx?id=20914"), AppOrigin.Vendor, AppNote.Compatibility, Publisher: "Microsoft Corporation"),
         new("webview2", "Microsoft Edge WebView2 Runtime", AppCategory.System, new("https://developer.microsoft.com/microsoft-edge/webview2/"), AppOrigin.Vendor, AppNote.Compatibility, Publisher: "Microsoft Corporation"),
         new("aspnet10", "Microsoft ASP.NET Core Runtime 10", AppCategory.System, new("https://dotnet.microsoft.com/download/dotnet/10.0"), AppOrigin.Vendor, AppNote.Compatibility, Publisher: "Microsoft Corporation"),
+        new("windows11-mct", "Media Creation Tool (Windows 11)", AppCategory.System, new("https://www.microsoft.com/software-download/windows11"), AppOrigin.Microsoft, AppNote.Optional, NameKey: "Essentials.AppName.windows11-mct", Publisher: "Microsoft Corporation"),
+        new("windows10-mct", "Media Creation Tool (Windows 10)", AppCategory.System, new("https://www.microsoft.com/software-download/windows10"), AppOrigin.Microsoft, AppNote.Unsupported, NameKey: "Essentials.AppName.windows10-mct", Publisher: "Microsoft Corporation"),
     ]);
 }

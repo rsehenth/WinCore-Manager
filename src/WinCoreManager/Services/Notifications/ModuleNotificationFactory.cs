@@ -1111,13 +1111,14 @@ internal static class ModuleNotificationFactory
         var installed = report.Results.Count(r => r.State == AppInstallState.Installed);
         var alreadyInstalled = report.Results.Count(r => r.State == AppInstallState.AlreadyInstalled);
         var restart = report.Results.Count(r => r.State == AppInstallState.RestartRequired);
+        var unconfirmed = report.Results.Count(r => r.State == AppInstallState.Unconfirmed);
         var failed = report.Results.Count(r => r.State == AppInstallState.Failed);
         var cancelled = report.Results.Count(r => r.State == AppInstallState.Cancelled);
         var interrupted = report.Results.Count(r => r.State == AppInstallState.Interrupted);
         var waiting = report.Results.Count(r => r.State == AppInstallState.Waiting);
         var rebootRequired = restart > 0;
         var succeeded = installed + restart;
-        var issues = failed + cancelled + interrupted + waiting;
+        var issues = failed + cancelled + interrupted + unconfirmed + waiting;
 
         NotificationOutcome outcome;
         NotificationText title;
@@ -1156,7 +1157,7 @@ internal static class ModuleNotificationFactory
             title = new("Notification.AppCenter.Install.TitlePartial");
             summary = new("Notification.AppCenter.Install.SummaryPartial", succeeded, Math.Max(1, issues));
         }
-        else if (interrupted > 0 || report.QueueBlocked)
+        else if (interrupted > 0 || unconfirmed > 0 || report.QueueBlocked)
         {
             outcome = NotificationOutcome.Inconclusive;
             title = new("Notification.AppCenter.Install.TitleInconclusive");

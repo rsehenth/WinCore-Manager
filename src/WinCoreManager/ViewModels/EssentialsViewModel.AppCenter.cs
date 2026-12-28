@@ -35,10 +35,54 @@ public partial class EssentialsViewModel : IModuleActivitySource
     internal TryReserveOperation? TryReservePackageChange { get; set; }
     internal WindowsServicingGate? ServicingGate { get; set; }
     internal WinGetPreparer? WinGetPreparer { get; set; }
+    internal WinGetInterruptionStore? QueueStore { get; set; }
+    internal UpdatesViewModel? RecoveryHost { get; private set; }
+    internal AppCenter? AppCenterService => _appCenter;
+    private AppInstallQueueController? _activeQueueController;
+    private bool _queueRestoredLoaded;
+    private bool _queueRestoredFromDisk;
+    private bool _hadRecoveryBefore;
     private CancellationTokenSource? _winGetCancellation;
     private bool _retryWinGet;
     private WinGetComponentProgress? _winGetStep;
     private WinGetComponentOutcome? _winGetProblem;
+
+    internal void AttachPackageRecovery(UpdatesViewModel updates)
+    {
+        if (ReferenceEquals(RecoveryHost, updates)) return;
+        RecoveryHost = updates;
+        _hadRecoveryBefore = updates.HasInterruptedUpdate;
+        updates.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName is nameof(UpdatesViewModel.HasInterruptedUpdate)
+                or nameof(UpdatesViewModel.IsCheckingInterruption)
+                or nameof(UpdatesViewModel.InterruptionTarget)
+                or nameof(UpdatesViewModel.InterruptionState)
+                or nameof(UpdatesViewModel.InterruptionNote)
+                or nameof(UpdatesViewModel.InterruptionDetails)
+                or nameof(UpdatesViewModel.RecoveryHeading)
+                or nameof(UpdatesViewModel.RecoveryFeedback)
+                or nameof(UpdatesViewModel.RecoveryActionStatus)
+                or nameof(UpdatesViewModel.RecoveryCompletion)
+                or nameof(UpdatesViewModel.ShowInterruptionReview)
+                or nameof(UpdatesViewModel.IsWarningDismissalAvailable)
+                or nameof(UpdatesViewModel.WarningDismissalGuidance)
+                or nameof(UpdatesViewModel.BlocksPackageChanges))
+            {
+                if (e.PropertyName == nameof(UpdatesViewModel.HasInterruptedUpdate))
+                {
+                    var nowBlocked = updates.HasInterruptedUpdate;
+                    if (_hadRecoveryBefore && !nowBlocked && LastInstallReport is { QueueBlocked: true })
+                    {
+                        LastInstallReport = LastInstallReport with { QueueBlocked = false };
+                        PersistCurrentQueue();
+                    }
+                    _hadRecoveryBefore = nowBlocked;
+                }
+                AppHub?.UpdateAvailability();
+            }
+        };
+    }
 
     /// <summary>Step of the automatic preparation of WinGet; null while it is not running.</summary>
     internal WinGetComponentProgress? WinGetStep { get => _winGetStep; private set => SetProperty(ref _winGetStep, value); }
@@ -61,6 +105,10 @@ public partial class EssentialsViewModel : IModuleActivitySource
     [ObservableProperty] private AppInstallReport? _lastInstallReport;
     [ObservableProperty] private string? _appCenterError;
     [ObservableProperty] private string? _installationAvailabilityReason;
+    [ObservableProperty] private bool _pendingQueueCancelled;
+    [ObservableProperty] private bool _isRecheckingQueueItem;
+    [ObservableProperty] private bool _hasRestoredQueue;
+    public Func<int, bool>? ConfirmCancelPending { get; set; }
     [ObservableProperty] private bool _appCenterAvailabilityChecked;
     [ObservableProperty] private bool _appCenterChecked;
     [ObservableProperty] private AppCenterCheckStage _appCenterCheckStage;
@@ -200,6 +248,7 @@ public partial class EssentialsViewModel : IModuleActivitySource
             if (generation != _checkGeneration) return;
             AppInstallationHistory = history;
             AppKits = kits;
+            await RestoreSavedQueueIfNeededAsync(center, token);
         }
     }
 
@@ -448,13 +497,223 @@ public partial class EssentialsViewModel : IModuleActivitySource
         AppCenterCheckNotVerified = notVerified;
     }
 
+    internal async Task RestoreSavedQueueIfNeededAsync(AppCenter center, CancellationToken token)
+    {
+        if (_queueRestoredLoaded || InstallationProgress.Count > 0 || QueueStore is not { } store) return;
+        _queueRestoredLoaded = true;
+        var saved = await Task.Run(store.LoadAppQueue, token);
+        if (saved is null || saved.Items.Length == 0) return;
+
+        var hasReceipt = HasPackageRecovery?.Invoke() == true || store.HasReceipt;
+        var revalidated = new List<AppInstallProgress>(saved.Items.Length);
+        var states = new Dictionary<string, EssentialDetection>(_catalogStates);
+        foreach (var item in saved.Items)
+        {
+            token.ThrowIfCancellationRequested();
+            var package = AppCenterCatalog.PackageForSelection(item.AppId);
+            var state = item.State;
+            var stage = item.Stage;
+            var version = item.InstalledVersion;
+
+            if (package is not null && state is AppInstallState.Waiting or AppInstallState.Installing or AppInstallState.Verifying or AppInstallState.Unconfirmed or AppInstallState.Interrupted)
+            {
+                var detection = await center.RecheckPackageAsync(package, token);
+                if (detection.State == EssentialState.Installed)
+                {
+                    version = detection.Version ?? version;
+                    state = state == AppInstallState.Waiting ? AppInstallState.AlreadyInstalled : AppInstallState.Installed;
+                    stage = null;
+                    if (AppCenterCatalog.PackageFor(item.AppId) is not null)
+                        states[item.AppId] = new(EssentialState.Installed, version);
+                    AppHub?.MarkInstalled(item.AppId, version);
+                }
+                else if (state is AppInstallState.Installing or AppInstallState.Verifying)
+                {
+                    state = AppInstallState.Interrupted;
+                    stage = "AppHub.QueueRestoredInterrupted";
+                }
+            }
+            revalidated.Add(new AppInstallProgress(item.AppId, state, stage, item.ExitCode, InstalledVersion: version, LogExcerpt: item.LogExcerpt));
+        }
+
+        _catalogStates = states;
+        UpdateResults();
+        var hasPending = revalidated.Any(row => row.State is AppInstallState.Waiting or AppInstallState.Interrupted or AppInstallState.Unconfirmed or AppInstallState.RestartRequired);
+        if (!hasPending && !hasReceipt)
+        {
+            await Task.Run(store.ClearAppQueue, token);
+            return;
+        }
+        _queueRestoredFromDisk = true;
+        HasRestoredQueue = true;
+        InstallationProgress = revalidated;
+        LastInstallReport = new AppInstallReport(revalidated, QueueBlocked: hasReceipt, HistoryIncomplete: false);
+        PersistCurrentQueue();
+    }
+
+    internal bool TryRemovePendingFromQueue(string appId)
+    {
+        var current = InstallationProgress.FirstOrDefault(row => row.AppId.Equals(appId, StringComparison.OrdinalIgnoreCase));
+        if (current is not { State: AppInstallState.Waiting }) return false;
+        if (InstallSelectedAppsCommand.IsRunning)
+        {
+            if (_activeQueueController is null || !_activeQueueController.TryRemovePending(appId)) return false;
+        }
+        InstallationProgress = InstallationProgress
+            .Where(row => !row.AppId.Equals(appId, StringComparison.OrdinalIgnoreCase))
+            .ToArray();
+        if (InstallationProgress.Count == 0)
+        {
+            LastInstallReport = null;
+            HasRestoredQueue = false;
+        }
+        PersistCurrentQueue();
+        return true;
+    }
+
+    internal bool CancelPendingQueueItems()
+    {
+        var waitingCount = InstallationProgress.Count(row => row.State == AppInstallState.Waiting);
+        if (waitingCount == 0) return false;
+        if (ConfirmCancelPending is { } confirm && !confirm(waitingCount)) return false;
+        _activeQueueController?.CancelPendingOnly();
+        PendingQueueCancelled = true;
+        InstallationProgress = InstallationProgress
+            .Select(row => row.State == AppInstallState.Waiting ? row with { State = AppInstallState.Cancelled } : row)
+            .ToArray();
+        PersistCurrentQueue();
+        return true;
+    }
+
+    internal void ClearFinishedQueue()
+    {
+        if (InstallSelectedAppsCommand.IsRunning) return;
+        InstallationProgress = [];
+        LastInstallReport = null;
+        PendingQueueCancelled = false;
+        HasRestoredQueue = false;
+        _queueRestoredFromDisk = false;
+        try { QueueStore?.ClearAppQueue(); }
+        catch (Exception ex) when (AppCenterFailure(ex)) { }
+    }
+
+    private void PersistCurrentQueue()
+    {
+        if (QueueStore is not { } store) return;
+        try
+        {
+            if (InstallationProgress.Count == 0)
+            {
+                store.ClearAppQueue();
+                return;
+            }
+            var hasActionable = InstallationProgress.Any(row =>
+                row.State is AppInstallState.Waiting or AppInstallState.Installing or AppInstallState.Verifying
+                    or AppInstallState.Interrupted or AppInstallState.Unconfirmed or AppInstallState.RestartRequired);
+            if (!hasActionable && LastInstallReport?.QueueBlocked != true)
+            {
+                store.ClearAppQueue();
+                return;
+            }
+            var saved = new WinGetInterruptionStore.SavedAppInstallQueue(
+                InstallationProgress.Select(row => new WinGetInterruptionStore.SavedAppQueueItem(
+                    row.AppId, row.State, row.Stage, row.ExitCode, row.InstalledVersion, row.LogExcerpt)).ToArray(),
+                LastInstallReport?.QueueBlocked == true,
+                DateTime.UtcNow.Ticks);
+            store.SaveAppQueue(saved);
+        }
+        catch (Exception ex) when (AppCenterFailure(ex))
+        {
+            DiagnosticTrace.Operation("app-center.queue-save", ex, "queue persistence skipped");
+        }
+    }
+
     [RelayCommand(IncludeCancelCommand = true)]
     private async Task InstallSelectedAppsAsync(CancellationToken token)
     {
         if (_appCenter is null || TryReservePackageChange is null || ConfirmInstallation is null || SelectedAppIds.Count == 0) return;
-        AppCenterError = null;
-        LastInstallReport = null;
         var selection = SelectedAppIds.ToArray();
+        _queueRestoredFromDisk = false;
+        HasRestoredQueue = false;
+        await RunQueueBatchAsync(selection, preservePriorRows: false, requireConfirm: true, token);
+    }
+
+    internal async Task ResumeQueueAsync(CancellationToken token = default)
+    {
+        if (_appCenter is null || TryReservePackageChange is null || InstallSelectedAppsCommand.IsRunning) return;
+        var waiting = InstallationProgress.Where(row => row.State == AppInstallState.Waiting).Select(row => row.AppId).ToArray();
+        if (waiting.Length == 0) return;
+        var requireConfirm = _queueRestoredFromDisk && ConfirmInstallation is not null;
+        _queueRestoredFromDisk = false;
+        HasRestoredQueue = false;
+        await RunQueueBatchAsync(waiting, preservePriorRows: true, requireConfirm: requireConfirm, token);
+    }
+
+    internal async Task RetryQueueItemAsync(string appId, CancellationToken token = default)
+    {
+        if (_appCenter is null || TryReservePackageChange is null || InstallSelectedAppsCommand.IsRunning) return;
+        var row = InstallationProgress.FirstOrDefault(item => item.AppId.Equals(appId, StringComparison.OrdinalIgnoreCase));
+        if (row is null || row.State is AppInstallState.Installed or AppInstallState.AlreadyInstalled or AppInstallState.Installing or AppInstallState.Verifying)
+            return;
+        InstallationProgress = InstallationProgress
+            .Select(item => item.AppId.Equals(appId, StringComparison.OrdinalIgnoreCase)
+                ? new AppInstallProgress(item.AppId, AppInstallState.Waiting) : item)
+            .ToArray();
+        await RunQueueBatchAsync([appId], preservePriorRows: true, requireConfirm: false, token);
+    }
+
+    internal async Task RecheckQueueItemAsync(string appId, CancellationToken token = default)
+    {
+        if (_appCenter is null || InstallSelectedAppsCommand.IsRunning || IsRecheckingQueueItem) return;
+        var package = AppCenterCatalog.PackageForSelection(appId);
+        if (package is null) return;
+        IsRecheckingQueueItem = true;
+        try
+        {
+            InstallationProgress = InstallationProgress
+                .Select(item => item.AppId.Equals(appId, StringComparison.OrdinalIgnoreCase)
+                    ? item with { State = AppInstallState.Verifying, Stage = "UpdateOperation.Confirming" } : item)
+                .ToArray();
+            var detected = await _appCenter.RecheckPackageAsync(package, token);
+            if (detected.State == EssentialState.Installed)
+            {
+                InstallationProgress = InstallationProgress
+                    .Select(item => item.AppId.Equals(appId, StringComparison.OrdinalIgnoreCase)
+                        ? new AppInstallProgress(item.AppId, AppInstallState.Installed, InstalledVersion: detected.Version) : item)
+                    .ToArray();
+                var states = new Dictionary<string, EssentialDetection>(_catalogStates);
+                if (AppCenterCatalog.PackageFor(appId) is not null)
+                    states[appId] = new(EssentialState.Installed, detected.Version);
+                _catalogStates = states;
+                AppHub?.MarkInstalled(appId, detected.Version);
+                UpdateResults();
+            }
+            else
+            {
+                InstallationProgress = InstallationProgress
+                    .Select(item => item.AppId.Equals(appId, StringComparison.OrdinalIgnoreCase)
+                        ? item with { State = AppInstallState.Unconfirmed, Stage = "Functional.AppError.InventoryNotConfirmed" } : item)
+                    .ToArray();
+            }
+            PersistCurrentQueue();
+        }
+        catch (Exception ex) when (AppCenterFailure(ex))
+        {
+            DiagnosticTrace.Operation("app-center.recheck", ex, "queue item recheck failed");
+            InstallationProgress = InstallationProgress
+                .Select(item => item.AppId.Equals(appId, StringComparison.OrdinalIgnoreCase)
+                    ? item with { State = AppInstallState.Unconfirmed, Stage = "Functional.AppError.InventoryNotConfirmed" } : item)
+                .ToArray();
+        }
+        finally { IsRecheckingQueueItem = false; }
+    }
+
+    private async Task RunQueueBatchAsync(string[] selection, bool preservePriorRows, bool requireConfirm, CancellationToken token)
+    {
+        if (_appCenter is null || TryReservePackageChange is null) return;
+        AppCenterError = null;
+        PendingQueueCancelled = false;
+        if (!preservePriorRows) LastInstallReport = null;
         var reserve = TryReservePackageChange;
         // Only the .NET Framework 3.5 feature runs DISM; every other App Center install leaves SFC/DISM alone.
         if (ServicingGate is { } gate && selection.Contains("framework35"))
@@ -466,31 +725,53 @@ public partial class EssentialsViewModel : IModuleActivitySource
             }
             reserve = gate.Around(reserve, CuratedAppInstallation.Feature().Name);
         }
+        var controller = new AppInstallQueueController();
+        _activeQueueController = controller;
         var progress = new Progress<AppInstallProgress>(item =>
         {
             var previous = InstallationProgress.FirstOrDefault(existing => existing.AppId == item.AppId);
-            if (previous?.State != AppInstallState.Waiting && previous?.State != AppInstallState.Installing) return;
+            if (previous?.State is not (AppInstallState.Waiting or AppInstallState.Installing or AppInstallState.Verifying)) return;
             InstallationProgress = InstallationProgress.Select(value => value.AppId == item.AppId ? item : value).ToArray();
+            if (item.State is not (AppInstallState.Installing or AppInstallState.Verifying))
+                PersistCurrentQueue();
         });
         var installOperationId = $"appcenter:install:{Guid.NewGuid():N}";
-        InstallationProgress = selection.Select(id => new AppInstallProgress(id, AppInstallState.Waiting)).ToArray();
+        if (!preservePriorRows)
+            InstallationProgress = selection.Select(id => new AppInstallProgress(id, AppInstallState.Waiting)).ToArray();
         IsValidatingApps = true;
         try
         {
             var report = await _appCenter.RunAsync(selection, packages =>
             {
                 IsValidatingApps = false;
+                if (!requireConfirm)
+                {
+                    Activity.Begin();
+                    return true;
+                }
                 Activity.Wait();
-                var accepted = ConfirmInstallation(packages);
+                var accepted = ConfirmInstallation!(packages);
                 if (accepted) Activity.Begin();
                 else _activity.MarkIncomplete();
                 return accepted;
-            }, reserve, ((IProgress<AppInstallProgress>)progress).Report, token);
+            }, reserve, ((IProgress<AppInstallProgress>)progress).Report, token, controller);
             LastInstallReport = report;
-            InstallationProgress = report.Results;
+            if (preservePriorRows)
+            {
+                var updatedById = report.Results.ToDictionary(item => item.AppId, StringComparer.OrdinalIgnoreCase);
+                InstallationProgress = InstallationProgress
+                    .Where(item => !controller.IsRemoved(item.AppId))
+                    .Select(item => updatedById.TryGetValue(item.AppId, out var updated) ? updated : item)
+                    .ToArray();
+            }
+            else
+            {
+                InstallationProgress = report.Results;
+            }
+            PersistCurrentQueue();
             var installed = report.Results.Where(item => item.State is AppInstallState.Installed or AppInstallState.AlreadyInstalled).ToArray();
             if (report.QueueBlocked || report.RevalidationFailed ||
-                report.Results.Any(item => item.State is AppInstallState.Failed or AppInstallState.Cancelled))
+                report.Results.Any(item => item.State is AppInstallState.Failed or AppInstallState.Cancelled or AppInstallState.Unconfirmed))
                 _activity.MarkIncomplete();
             // One effect per finished install batch, only when every requested app is now installed.
             var playedSound = false;
@@ -513,7 +794,9 @@ public partial class EssentialsViewModel : IModuleActivitySource
         catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
             _activity.RequestCancel();
-            InstallationProgress = selection.Select(id => new AppInstallProgress(id, AppInstallState.Cancelled)).ToArray();
+            if (!preservePriorRows)
+                InstallationProgress = selection.Select(id => new AppInstallProgress(id, AppInstallState.Cancelled)).ToArray();
+            PersistCurrentQueue();
             var cancelReport = new AppInstallReport(InstallationProgress, QueueBlocked: false, HistoryIncomplete: false);
             if (ModuleNotificationFactory.ForAppInstall(installOperationId, cancelReport, selection.Length, alreadyPlayedSound: false) is { } cancelNotification)
                 Notifications?.Publish(cancelNotification);
@@ -523,12 +806,18 @@ public partial class EssentialsViewModel : IModuleActivitySource
             _activity.MarkIncomplete();
             DiagnosticTrace.Operation("app-center.install", ex, "see package recovery");
             AppCenterError = "InstallationFailed";
-            var failedResults = selection.Select(id => new AppInstallProgress(id, AppInstallState.Failed)).ToArray();
-            var failReport = new AppInstallReport(failedResults, QueueBlocked: false, HistoryIncomplete: false);
+            if (!preservePriorRows)
+                InstallationProgress = selection.Select(id => new AppInstallProgress(id, AppInstallState.Failed)).ToArray();
+            PersistCurrentQueue();
+            var failReport = new AppInstallReport(InstallationProgress, QueueBlocked: false, HistoryIncomplete: false);
             if (ModuleNotificationFactory.ForAppInstall(installOperationId, failReport, selection.Length, alreadyPlayedSound: false) is { } failNotification)
                 Notifications?.Publish(failNotification);
         }
-        finally { IsValidatingApps = false; }
+        finally
+        {
+            _activeQueueController = null;
+            IsValidatingApps = false;
+        }
     }
 
     [ObservableProperty] private bool _isValidatingApps;

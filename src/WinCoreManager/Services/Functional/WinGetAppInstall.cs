@@ -22,6 +22,47 @@ public sealed partial class WinGetService
     Task<EssentialDetection> IAppWinGet.DetectAppAsync(WinGetPackage package, CancellationToken token) =>
         DetectCatalogAppAsync(package, token);
 
+    Task<EssentialDetection> IAppWinGet.DetectCorroboratedLocalAsync(WinGetPackage package, CancellationToken token) =>
+        _readLocalApp(package, token);
+
+    internal static async Task<EssentialDetection> ReadCorroboratedLocalAppAsync(WinGetPackage package, CancellationToken token)
+    {
+        if (!WinGetTrust.IsAllowedSource(package.Source) || !AppPackageIdentity.IsValid(package.Id, package.Source))
+            return new(EssentialState.NotVerified);
+        if (package.Source == "winget" && EdgeRegistrationVersion(package.Id) is { } registered)
+            return new(EssentialState.Installed, registered);
+        var identity = AppPackageIdentity.From(package);
+        var registry = await Task.Run(() => ReadRecommendedRegistry([package], token), token).ConfigureAwait(false);
+        if (registry.Matches.TryGetValue(identity, out var regMatch) && regMatch.State == EssentialState.Installed)
+            return regMatch;
+        if (RecommendedStoreFamily(identity) is not null)
+        {
+            var store = await ReadRecommendedStoreAsync([package], token).ConfigureAwait(false);
+            if (store.Matches.TryGetValue(identity, out var storeMatch) && storeMatch.State == EssentialState.Installed)
+                return storeMatch;
+        }
+        return new(EssentialState.NotVerified);
+    }
+
+    internal static async Task<bool> ConfirmInstalledForWorkerAsync(WinGetPackage package, CancellationToken token)
+    {
+        if (!WinGetTrust.IsAllowedSource(package.Source) || !AppPackageIdentity.IsValid(package.Id, package.Source))
+            return false;
+        if (package.Source == "winget" && EdgeRegistrationVersion(package.Id) is not null)
+            return true;
+        var identity = AppPackageIdentity.From(package);
+        var registry = await Task.Run(() => ReadRecommendedRegistry([package], token), token).ConfigureAwait(false);
+        if (registry.Matches.TryGetValue(identity, out var regMatch) && regMatch.State == EssentialState.Installed)
+            return true;
+        if (RecommendedStoreFamily(identity) is not null)
+        {
+            var store = await ReadRecommendedStoreAsync([package], token).ConfigureAwait(false);
+            if (store.Matches.TryGetValue(identity, out var storeMatch) && storeMatch.State == EssentialState.Installed)
+                return true;
+        }
+        return false;
+    }
+
     private async Task<EssentialDetection> DetectCatalogAppAsync(WinGetPackage package, CancellationToken token)
     {
         if (!WinGetTrust.IsAllowedSource(package.Source) || !AppPackageIdentity.IsValid(package.Id, package.Source))

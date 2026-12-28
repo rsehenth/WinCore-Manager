@@ -53,13 +53,22 @@ internal sealed class WinGetProcessControl
     /// </summary>
     internal string? PreflightNote { get; set; }
     internal Func<WinGetProcessIdentity, bool>? IsPostInstallApp { get; set; }
+    internal Func<IReadOnlyList<WinGetProcessIdentity>, CancellationToken, Task<bool>>? CheckPostInstallSurvivorsAsync { get; set; }
+    internal TimeSpan PostInstallCheckDelay { get; set; } = TimeSpan.FromMilliseconds(1500);
     // How long a known delegate or MSI transaction may keep working after WinGet exits before the attempt is
     // reported as "installer still active". Zero disables the wait.
     internal TimeSpan DelegateSettleWindow { get; set; } = TimeSpan.FromMinutes(2);
     internal string? IdentityPersistenceError { get; private set; }
     internal bool IdentityPersisted { get; private set; }
     private readonly HashSet<WinGetProcessIdentity> _delegates = [];
+    private readonly HashSet<WinGetProcessIdentity> _confirmedPostInstallApps = [];
     private bool _delegatesDirty;
+
+    internal void MarkConfirmedPostInstallApps(IEnumerable<WinGetProcessIdentity> processes) =>
+        _confirmedPostInstallApps.UnionWith(processes);
+
+    internal IReadOnlyList<WinGetProcessIdentity> ReadActiveDelegates() =>
+        _delegates.Where(identity => WinGetNative.OriginalProcessMayStillBeActive(identity, out _)).ToArray();
 
     internal void CaptureRoot(Process process) => CaptureRoot(process.SafeHandle, process.Id);
 
@@ -94,10 +103,13 @@ internal sealed class WinGetProcessControl
         foreach (var identity in WinGetNative.FindDescendants(root, _delegates))
             added |= _delegates.Add(identity);
         if (added) Persist(() => PersistDelegates?.Invoke([.. _delegates]));
-        if (IsPostInstallApp is null)
-            return _delegates.Any(identity => WinGetNative.OriginalProcessMayStillBeActive(identity, out _));
         var active = _delegates.Where(identity => WinGetNative.OriginalProcessMayStillBeActive(identity, out _)).ToArray();
-        return active.Length > 0 && !OnlyPostInstallAppAndConsoleHosts(active);
+        if (active.Length == 0) return false;
+        if (_confirmedPostInstallApps.Count > 0 &&
+            active.All(identity => _confirmedPostInstallApps.Contains(identity) || WinGetNative.IsSystemConsoleHost(identity)))
+            return false;
+        if (IsPostInstallApp is null) return true;
+        return !OnlyPostInstallAppAndConsoleHosts(active);
     }
 
     internal bool OnlyPostInstallAppAndConsoleHosts(IReadOnlyList<WinGetProcessIdentity> active) =>

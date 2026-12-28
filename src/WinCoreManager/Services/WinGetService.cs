@@ -69,6 +69,7 @@ public sealed partial class WinGetService : IControlledWinGetService, Functional
     private readonly Func<WinGetPackage, CancellationToken, Task<bool>> _readMsiMetadata;
     private readonly Func<string, MsiProductRegistration?> _readMsiRegistration;
     private readonly Func<WinGetPackage, bool> _readMachineScope;
+    private readonly Func<WinGetPackage, CancellationToken, Task<EssentialDetection>> _readLocalApp;
     private readonly WinGetBattleNetInstallation? _battleNetInstallation;
     private readonly WinGetInterruptionStore? _directUpgradeStore;
     private static readonly Version MinimumBoundedUpgradeClient = new(1, 12, 470);
@@ -80,7 +81,7 @@ public sealed partial class WinGetService : IControlledWinGetService, Functional
         this(ResolveLaunchPath, RunInUserContextAsync,
              WinGetTrust.ReadRegisteredPackageNames, WinGetInstallerRequirements.ReadLocationRequirementAsync,
              WinGetBattleNetInstallation.Windows, WinGetInstallerRequirements.ReadAuditedMsiAsync,
-             WinGetMsiInventory.Read, IsMachineOnlyInstall) => _directUpgradeStore = store;
+             WinGetMsiInventory.Read, IsMachineOnlyInstall, ReadCorroboratedLocalAppAsync) => _directUpgradeStore = store;
 
     internal WinGetService(Func<string?> resolveExecutable,
         Func<ProcessStartInfo, Action<string>?, CancellationToken, WinGetProcessControl?, bool, Task<ProcessRunResult>> run,
@@ -89,9 +90,11 @@ public sealed partial class WinGetService : IControlledWinGetService, Functional
         WinGetBattleNetInstallation? battleNetInstallation = null,
         Func<WinGetPackage, CancellationToken, Task<bool>>? readMsiMetadata = null,
         Func<string, MsiProductRegistration?>? readMsiRegistration = null,
-        Func<WinGetPackage, bool>? readMachineScope = null)
+        Func<WinGetPackage, bool>? readMachineScope = null,
+        Func<WinGetPackage, CancellationToken, Task<EssentialDetection>>? readLocalApp = null)
     {
         _readMachineScope = readMachineScope ?? (_ => false);
+        _readLocalApp = readLocalApp ?? ((_, _) => Task.FromResult(new EssentialDetection(EssentialState.NotVerified)));
         _resolveExecutable = resolveExecutable;
         _run = run;
         _readRegisteredPackages = readRegisteredPackages ?? (_ => []);
@@ -748,6 +751,9 @@ public static class WingetExitCodes
 
     internal static bool InstallationInProgress(int exitCode) => exitCode is 1618 or unchecked((int)0x8A150102);
 
+    internal static bool IsAlreadyInstalled(int exitCode) =>
+        unchecked((uint)exitCode) is 0x8A15002B or 0x8A150061;
+
     public static string Describe(int exitCode)
     {
         return exitCode switch
@@ -761,6 +767,7 @@ public static class WingetExitCodes
             1618 or unchecked((int)0x8A150102) => LocalizationService.Source("Message.0AnotherInstallationWasInProgress", FormatCode(exitCode)),
             1605 => LocalizationService.Source("Message.1605ThePackageIsNotInstalledForThis"),
             unchecked((int)0x8A15002B) => LocalizationService.Source("Message.0x8A15002BNoApplicablePackageUpdate"),
+            unchecked((int)0x8A150061) => LocalizationService.Source("Functional.InstallState.AlreadyInstalled"),
             unchecked((int)0x8A15005F) => LocalizationService.Source("UpdateOperation.InstallLocationRequired"),
             unchecked((int)0x8A150107) => LocalizationService.Source("Message.0x8A150107InstallationRequiresAnInternetConnection"),
             unchecked((int)0x8A15010A) => LocalizationService.Source("Message.0x8A15010AInstallationFailedRestartWindowsAndTryAgain"),

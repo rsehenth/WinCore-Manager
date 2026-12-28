@@ -3804,7 +3804,7 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="Essentials.App.java" xml:space="preserve"><value>Runtime para aplicativos Java. Alguns exigem uma versão ou distribuição específica.</value></data>
   <data name="Essentials.App.winrar" xml:space="preserve"><value>Compacta e extrai arquivos, incluindo RAR e ZIP.</value></data>
   <data name="Essentials.App.stirling" xml:space="preserve"><value>Ferramentas para editar, organizar e converter arquivos PDF.</value></data>
-  <data name="Essentials.App.artcraft" xml:space="preserve"><value>Ferramenta criativa para planejar cenas e gerar imagens e vídeos com IA.</value></data>
+  <data name="Essentials.App.artcraft" xml:space="preserve"><value>Launcher oficial para instalar, atualizar e abrir os aplicativos da suíte ArtCraft.</value></data>
   <data name="Essentials.App.windirstat" xml:space="preserve"><value>Mapa visual dos arquivos e pastas que ocupam espaço em disco.</value></data>
   <data name="Essentials.App.recordly" xml:space="preserve"><value>Grava a tela e ajuda a editar demonstrações.</value></data>
   <data name="Essentials.App.nextgenup" xml:space="preserve"><value>Ferramentas de IA para aprimorar imagens e vídeos.</value></data>
@@ -5212,7 +5212,7 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="Functional.AppError.InstallationFailed" xml:space="preserve"><value>Não foi possível concluir a fila. Consulte Atualizações se houver recuperação pendente.</value></data>
   <data name="Functional.AppError.KitSaveFailed" xml:space="preserve"><value>Não foi possível salvar o kit. Verifique o nome e o limite de 32 kits.</value></data>
   <data name="Functional.AppError.KitDeleteFailed" xml:space="preserve"><value>Não foi possível excluir o kit.</value></data>
-  <data name="Functional.AppBlocked" xml:space="preserve"><value>Instalações indisponíveis enquanto outra operação de pacotes estiver em andamento ou exigir revisão em Atualizações.</value></data>
+  <data name="Functional.AppBlocked" xml:space="preserve"><value>Instalações pausadas enquanto outra operação de pacotes estiver em andamento ou exigir revisão.</value></data>
   <data name="Functional.AppHistoryIncomplete" xml:space="preserve"><value>O histórico pode estar incompleto. Confira o resultado de cada item na fila.</value></data>
   <data name="Functional.AppConfirmTitle" xml:space="preserve"><value>Revisar instalação de aplicativos</value></data>
   <data name="Functional.AppConfirm" xml:space="preserve"><value>Ao confirmar, você aceita as condições dos pacotes e das fontes escolhidas. Os instaladores são interativos e podem solicitar elevação (UAC).</value></data>
@@ -5226,11 +5226,13 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="Functional.NotInstalled" xml:space="preserve"><value>Não instalado</value></data>
   <data name="Functional.InstallState.Waiting" xml:space="preserve"><value>Aguardando</value></data>
   <data name="Functional.InstallState.Installing" xml:space="preserve"><value>Instalando</value></data>
+  <data name="Functional.InstallState.Verifying" xml:space="preserve"><value>Verificando instalação</value></data>
   <data name="Functional.InstallState.AlreadyInstalled" xml:space="preserve"><value>Já instalado</value></data>
   <data name="Functional.InstallState.Installed" xml:space="preserve"><value>Instalação verificada</value></data>
-  <data name="Functional.InstallState.Failed" xml:space="preserve"><value>Falha ou instalação não confirmada</value></data>
+  <data name="Functional.InstallState.Unconfirmed" xml:space="preserve"><value>Concluído sem confirmação</value></data>
+  <data name="Functional.InstallState.Failed" xml:space="preserve"><value>Falha confirmada</value></data>
   <data name="Functional.InstallState.Cancelled" xml:space="preserve"><value>Cancelado</value></data>
-  <data name="Functional.InstallState.Interrupted" xml:space="preserve"><value>Interrompido. Revise em Atualizações.</value></data>
+  <data name="Functional.InstallState.Interrupted" xml:space="preserve"><value>Interrompido — revise na Fila</value></data>
   <data name="Functional.InstallState.RestartRequired" xml:space="preserve"><value>Reinicialização necessária</value></data>
   <data name="Functional.ExitCode" xml:space="preserve"><value>Código {0} (0x{0:X8})</value></data>
   <data name="Functional.ReadCount" xml:space="preserve"><value>{0:N0}</value></data>
@@ -13056,4 +13058,64 @@ Para: {1}</value></data>
   <data name="Tools.Power.Unit.Hours" xml:space="preserve"><value>h</value></data>
   <data name="Tools.Power.Unit.Minutes" xml:space="preserve"><value>min</value></data>
   <data name="Essentials.App.antigravity" xml:space="preserve"><value>Aplicativo do Google para criar, orientar e acompanhar agentes de IA em tarefas de programação e de trabalho.</value></data>
+  <data name="Essentials.App.lightshot" xml:space="preserve"><value>Ferramenta leve para capturar áreas da tela, fazer anotações rápidas e salvar ou compartilhar imagens.</value></data>
+  <data name="Essentials.AppName.windows11-mct" xml:space="preserve"><value>Media Creation Tool (Windows 11)</value></data>
+  <data name="Essentials.App.windows11-mct" xml:space="preserve"><value>Abre a página oficial da Microsoft para baixar a Ferramenta de Criação de Mídia do Windows 11 (pendrive ou ISO). Atenção: criar mídia de instalação pode modificar ou apagar todo o conteúdo da unidade USB escolhida.</value></data>
+  <data name="Essentials.AppName.windows10-mct" xml:space="preserve"><value>Media Creation Tool (Windows 10)</value></data>
+  <data name="Essentials.App.windows10-mct" xml:space="preserve"><value>Abre a página oficial da Microsoft para mídia de instalação do Windows 10 (ferramenta ou ISO). O suporte oficial do Windows 10 terminou em 14 de outubro de 2025, sem novas atualizações gratuitas de segurança; a Microsoft recomenda migrar para o Windows 11. Atenção: criar mídia pode modificar ou apagar todo o conteúdo da unidade USB escolhida.</value></data>
+  <data name="AppHub.MethodMediaTool" xml:space="preserve"><value>Ferramenta oficial de mídia · página da Microsoft</value></data>
+  <data name="AppHub.MediaToolState" xml:space="preserve"><value>Ferramenta de mídia</value></data>
+  <data name="AppHub.MediaToolWindows10State" xml:space="preserve"><value>Suporte encerrado (14/10/2025)</value></data>
+  <data name="AppHub.Recovery.Heading" xml:space="preserve"><value>Operação pendente de revisão</value></data>
+  <data name="AppHub.Recovery.Recheck" xml:space="preserve"><value>Verificar novamente</value></data>
+  <data name="AppHub.Recovery.Details" xml:space="preserve"><value>Detalhes</value></data>
+  <data name="AppHub.Recovery.Checking" xml:space="preserve"><value>Verificando estado da operação</value></data>
+  <data name="AppHub.ResumeQueue" xml:space="preserve"><value>Retomar fila</value></data>
+  <data name="AppHub.ClearQueue" xml:space="preserve"><value>Limpar fila</value></data>
+  <data name="AppHub.RemovePendingItem" xml:space="preserve"><value>Remover da fila</value></data>
+  <data name="AppHub.QueueItemPaused" xml:space="preserve"><value>Aguardando retomada após resolução da pendência.</value></data>
+  <data name="AppHub.QueueLogTitle" xml:space="preserve"><value>Registro da instalação — {0}</value></data>
+  <data name="AppHub.CancelPendingConfirm" xml:space="preserve"><value>Cancelar os {0} itens que ainda estão aguardando na fila?</value></data>
+  <data name="AppHub.CancelPendingActiveConfirm" xml:space="preserve"><value>Cancelar os {0} itens pendentes na fila? A instalação em andamento continuará até terminar com segurança e não será encerrada à força.</value></data>
+  <data name="AppHub.PendingCancelledActiveContinues" xml:space="preserve"><value>Os itens pendentes foram cancelados. A instalação ativa continuará até concluir com segurança.</value></data>
+  <data name="AppHub.QueueRestoredNotice" xml:space="preserve"><value>Fila restaurada e revalidada após reabrir o WinCore. Itens já instalados não serão reinstalados automaticamente.</value></data>
+  <data name="AppHub.QueueRestoredInterrupted" xml:space="preserve"><value>O WinCore foi fechado enquanto este item estava em processamento. Verifique o resultado antes de retomar.</value></data>
+  <data name="SettingsPage.Phase.PrintScreen" xml:space="preserve"><value>Tecla Print Screen</value></data>
+  <data name="PrintScreen.Title" xml:space="preserve"><value>Tecla Print Screen (Ferramenta de Captura)</value></data>
+  <data name="PrintScreen.Description" xml:space="preserve"><value>Controla apenas se a tecla Print Screen abre a Ferramenta de Captura do Windows. Desligar esta opção libera a tecla para outros aplicativos de captura, como o Lightshot, sem desabilitar fisicamente a tecla.</value></data>
+  <data name="PrintScreen.SessionHint" xml:space="preserve"><value>A alteração costuma valer imediatamente; se o Windows ou outro aplicativo de captura não refletir a mudança, encerre a sessão e entre novamente ou reinicie o Windows.</value></data>
+  <data name="PrintScreen.Enable" xml:space="preserve"><value>Ligar Ferramenta de Captura no Print Screen</value></data>
+  <data name="PrintScreen.Disable" xml:space="preserve"><value>Desligar Ferramenta de Captura no Print Screen</value></data>
+  <data name="PrintScreen.Revert" xml:space="preserve"><value>Reverter original</value></data>
+  <data name="PrintScreen.EnableConfirm" xml:space="preserve"><value>Configurar a tecla Print Screen para abrir a Ferramenta de Captura do Windows?</value></data>
+  <data name="PrintScreen.DisableConfirm" xml:space="preserve"><value>Desligar a abertura da Ferramenta de Captura do Windows pela tecla Print Screen para usar o comportamento clássico ou outro aplicativo de captura?</value></data>
+  <data name="PrintScreen.RevertConfirm" xml:space="preserve"><value>Restaurar a configuração original da tecla Print Screen salva antes da primeira alteração? ({0})</value></data>
+  <data name="PrintScreen.State.Enabled" xml:space="preserve"><value>Ligado (abre a Ferramenta de Captura)</value></data>
+  <data name="PrintScreen.State.Disabled" xml:space="preserve"><value>Desligado (livre para captura clássica ou outros apps)</value></data>
+  <data name="PrintScreen.State.DefaultEnabled" xml:space="preserve"><value>Ligado (padrão do Windows 11)</value></data>
+  <data name="PrintScreen.State.DefaultDisabled" xml:space="preserve"><value>Desligado (padrão do Windows)</value></data>
+  <data name="PrintScreen.State.Invalid" xml:space="preserve"><value>Valor inesperado no Registro</value></data>
+  <data name="PrintScreen.State.Unavailable" xml:space="preserve"><value>Indisponível nesta sessão</value></data>
+  <data name="PrintScreen.RegistryDefault" xml:space="preserve"><value>Registro: valor ausente (usando o padrão do Windows em HKCU\Control Panel\Keyboard)</value></data>
+  <data name="PrintScreen.RegistryValue" xml:space="preserve"><value>Registro: PrintScreenKeyForSnippingEnabled = {0} (REG_DWORD)</value></data>
+  <data name="PrintScreen.RegistryInvalid" xml:space="preserve"><value>O valor PrintScreenKeyForSnippingEnabled está em formato inesperado no Registro e não foi alterado.</value></data>
+  <data name="PrintScreen.BackupOriginal" xml:space="preserve"><value>Backup original salvo: {0}</value></data>
+  <data name="PrintScreen.BackupValueEnabled" xml:space="preserve"><value>Ligado (1)</value></data>
+  <data name="PrintScreen.BackupValueDisabled" xml:space="preserve"><value>Desligado (0)</value></data>
+  <data name="PrintScreen.BackupValueDefault" xml:space="preserve"><value>Valor ausente (padrão do Windows)</value></data>
+  <data name="PrintScreen.NoBackupStored" xml:space="preserve"><value>Nenhum backup salvo ainda; o estado original será gravado antes da primeira alteração.</value></data>
+  <data name="PrintScreen.BackupOtherUser" xml:space="preserve"><value>O backup salvo pertence a outro usuário do Windows.</value></data>
+  <data name="PrintScreen.BackupUnreadable" xml:space="preserve"><value>O backup da tecla Print Screen não pôde ser lido.</value></data>
+  <data name="PrintScreen.NoBackup" xml:space="preserve"><value>Não há backup original salvo para reverter.</value></data>
+  <data name="PrintScreen.UnsupportedWindows" xml:space="preserve"><value>Esta versão do Windows não oferece a configuração da tecla Print Screen para a Ferramenta de Captura.</value></data>
+  <data name="PrintScreen.UnsupportedType" xml:space="preserve"><value>O valor no Registro usa um tipo incompatível e não pode ser substituído com segurança.</value></data>
+  <data name="PrintScreen.Unavailable" xml:space="preserve"><value>Não foi possível ler o estado atual da tecla Print Screen nesta versão do Windows.</value></data>
+  <data name="PrintScreen.AlreadyApplied" xml:space="preserve"><value>A configuração solicitada já está aplicada.</value></data>
+  <data name="PrintScreen.AlreadyRestored" xml:space="preserve"><value>A configuração original já está restaurada.</value></data>
+  <data name="PrintScreen.EnabledResult" xml:space="preserve"><value>Ferramenta de Captura ligada na tecla Print Screen e verificada. Se necessário, encerre a sessão e entre novamente.</value></data>
+  <data name="PrintScreen.DisabledResult" xml:space="preserve"><value>Ferramenta de Captura desligada na tecla Print Screen e verificada. Outros aplicativos de captura já podem usar a tecla (se necessário, encerre a sessão e entre novamente).</value></data>
+  <data name="PrintScreen.Reverted" xml:space="preserve"><value>Configuração original da tecla Print Screen restaurada e verificada.</value></data>
+  <data name="PrintScreen.VerifyFailed" xml:space="preserve"><value>Não foi possível confirmar o valor gravado no Registro. O backup original foi preservado.</value></data>
+  <data name="PrintScreen.OperationFailed" xml:space="preserve"><value>Não foi possível alterar a configuração da tecla Print Screen.</value></data>
+  <data name="Shell.DevBuildNotice" xml:space="preserve"><value>Candidata de desenvolvimento ({0}): instalações, desinstalações e tweaks acionados por este executável afetam o Windows real.</value></data>
 </root>

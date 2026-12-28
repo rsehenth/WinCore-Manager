@@ -453,6 +453,11 @@ public partial class App : Application
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WinCoreManager", "Tweaks")));
         services.AddSingleton(sp => new MenuShowDelayService(sp.GetRequiredService<IMenuShowDelayPlatform>(),
             sp.GetRequiredService<IMenuShowDelayStore>()));
+        services.AddSingleton<IPrintScreenSnippingPlatform>(_ => new WindowsPrintScreenSnippingPlatform());
+        services.AddSingleton<IPrintScreenSnippingStore>(_ => new WindowsPrintScreenSnippingStore(Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WinCoreManager", "Tweaks")));
+        services.AddSingleton(sp => new PrintScreenSnippingService(sp.GetRequiredService<IPrintScreenSnippingPlatform>(),
+            sp.GetRequiredService<IPrintScreenSnippingStore>(), sp.GetRequiredService<IHistoryService>()));
         services.AddSingleton<IBackgroundAppsPlatform, WindowsBackgroundAppsPlatform>();
         services.AddSingleton<IBackgroundAppsJournal>(_ => new WindowsBackgroundAppsJournal(Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WinCoreManager", "BackgroundApps")));
@@ -472,6 +477,7 @@ public partial class App : Application
                 sp.GetRequiredService<IWindowsFeatureConfirmation>(), sp.GetRequiredService<BackgroundAppsViewModel>(),
                 sp.GetRequiredService<MenuShowDelayService>(), sp.GetRequiredService<ISoundService>());
             model.AttachOptimization(sp.GetRequiredService<OptimizationService>(), sp.GetRequiredService<HibernationService>());
+            model.AttachPrintScreen(sp.GetRequiredService<PrintScreenSnippingService>());
             model.ConfigureSession();
             return model;
         });
@@ -540,7 +546,10 @@ public partial class App : Application
                     new AppKitStore(new FunctionalStateStore(Path.Combine(sp.GetRequiredService<ISettingsService>().DataDirectory, "AppKits"))),
                     AppCenterIcons.CreateOnline(new FunctionalStateStore(Path.Combine(sp.GetRequiredService<ISettingsService>().DataDirectory, "AppIconCache"))),
                     sp.GetRequiredService<IProgramInventoryService>(), sp.GetRequiredService<ISoundService>())
-                    { WinGetPreparer = sp.GetService<WinGetPreparer>() }
+                    {
+                        WinGetPreparer = sp.GetService<WinGetPreparer>(),
+                        QueueStore = sp.GetService<WinGetInterruptionStore>(),
+                    }
                 : new EssentialsViewModel(navigation, detection);
         });
         services.AddSingleton(sp => new UpdatesViewModel(sp.GetRequiredService<IWinGetService>(),

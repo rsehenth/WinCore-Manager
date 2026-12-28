@@ -29,6 +29,19 @@ internal static class WinGetPostInstallApp
         { return false; }
     }
 
+    internal static bool IsInstalledApplicationProcess(WinGetProcessIdentity identity,
+        Func<WinGetProcessIdentity, string?>? readImage = null)
+    {
+        try
+        {
+            var path = (readImage ?? WinGetNative.ReadOriginalImage)(identity);
+            if (path is null || !StartupPaths.IsSafeFile(path)) return false;
+            return !WinGetNative.IsLikelyInstallerImage(path);
+        }
+        catch (Exception ex) when (StartupErrors.Expected(ex) || ex is Win32Exception or InvalidOperationException)
+        { return false; }
+    }
+
     internal static bool IsInstalledImage(string location, string image)
     {
         if (!StartupPaths.TryLocalPath(Path.TrimEndingDirectorySeparator(location), out var installRoot) ||

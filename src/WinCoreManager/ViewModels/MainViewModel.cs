@@ -41,6 +41,15 @@ public partial class MainViewModel : ObservableObject
 
     public AboutViewModel About { get; }
     public string AppVersion => About.AppVersion;
+    public bool IsDevelopmentBuild => AppVersion.Contains("-dev", StringComparison.OrdinalIgnoreCase);
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowDevBuildNotice))]
+    private bool _devBuildNoticeDismissed;
+    public bool ShowDevBuildNotice => IsDevelopmentBuild && !DevBuildNoticeDismissed;
+    public string DevBuildNoticeText => LocalizationService.Current.Format("Shell.DevBuildNotice", AppVersion);
+
+    [RelayCommand]
+    private void DismissDevBuildNotice() => DevBuildNoticeDismissed = true;
     public bool IsAdministrator => WindowsSessionCapabilities.IsAdministrator;
 
     /// <summary>"Continuar no modo padrão" esconde o cartão do Painel até o próximo início do aplicativo.</summary>
@@ -283,6 +292,7 @@ public partial class MainViewModel : ObservableObject
             (Uninstallers.IsUninstalling ? LocalizationService.Source("Message.PackageAction.UninstallRunning") : null);
         Essentials.HasPackageRecovery = () => Updates.HasInterruptedUpdate;
         Essentials.OpenAppPackageRecovery = Uninstallers.NavigateToPackageRecovery = () => OnNavigateRequested(Updates);
+        Essentials.AttachPackageRecovery(Updates);
         Essentials.TryReservePackageChange = Uninstallers.TryReservePackageChange =
             Maintenance.TryReservePackageChange = Updates.TryReservePackageChange;
         // Operation-level compatibility: SFC/DISM share only the servicing stack with the few app

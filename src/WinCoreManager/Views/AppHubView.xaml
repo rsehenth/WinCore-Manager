@@ -541,11 +541,54 @@
             <!-- ───── Fila ───── -->
             <TabItem Header="{loc:Loc AppHub.TabQueue}">
                 <DockPanel Cursor="Arrow">
-                    <Button DockPanel.Dock="Top" Content="{loc:Loc Functional.OpenUpdates}" Command="{Binding OpenPackageRecoveryCommand}"
-                            HorizontalAlignment="Left" Margin="0,0,0,6" Visibility="{Binding ShowPackageRecovery, Converter={StaticResource Show}}" />
+                    <!-- Resolução de pendência diretamente na Central de Apps, reutilizando o serviço compartilhado. -->
+                    <Border x:Name="AppCenterRecoveryPanel" DockPanel.Dock="Top" Style="{StaticResource WarningBanner}" Margin="0,0,0,10"
+                            Visibility="{Binding ShowPackageRecovery, Converter={StaticResource Show}}"
+                            AutomationProperties.LiveSetting="Polite">
+                        <StackPanel>
+                            <TextBlock Text="{Binding RecoveryHeadingText}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                            <TextBlock Text="{Binding RecoveryTargetText}" Style="{StaticResource CaptionText}" TextWrapping="Wrap"
+                                       Margin="0,3,0,0" Visibility="{Binding RecoveryTargetText, Converter={StaticResource HasText}}" />
+                            <TextBlock Text="{Binding RecoveryStateText}" Style="{StaticResource CaptionText}" TextWrapping="Wrap"
+                                       Margin="0,2,0,0" Visibility="{Binding RecoveryStateText, Converter={StaticResource HasText}}" />
+                            <TextBlock Text="{Binding RecoveryStatusText}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                            <TextBlock Text="{Binding RecoveryDismissGuidance}" Style="{StaticResource CaptionText}" TextWrapping="Wrap"
+                                       Margin="0,3,0,0" Visibility="{Binding RecoveryDismissGuidance, Converter={StaticResource HasText}}" />
+                            <ProgressBar IsIndeterminate="True" Margin="0,6,0,0"
+                                         Visibility="{Binding IsCheckingRecovery, Converter={StaticResource Show}}"
+                                         AutomationProperties.Name="{loc:Loc AppHub.Recovery.Checking}" />
+                            <WrapPanel Margin="0,8,0,0">
+                                <Button Content="{loc:Loc AppHub.Recovery.Recheck}" Command="{Binding RecheckRecoveryCommand}"
+                                        Margin="0,0,8,4" Visibility="{Binding HasRecoveryHost, Converter={StaticResource Show}}" />
+                                <Button Content="{loc:Loc UpdateOperation.ReviewVersion}" Command="{Binding ReviewRecoveryCommand}"
+                                        Style="{StaticResource PrimaryButton}" Margin="0,0,8,4"
+                                        Visibility="{Binding CanReviewRecovery, Converter={StaticResource Show}}" />
+                                <Button Content="{loc:Loc UpdateOperation.DismissWarning}" Command="{Binding DismissRecoveryWarningCommand}"
+                                        Style="{StaticResource GhostButton}" Margin="0,0,8,4"
+                                        Visibility="{Binding CanDismissRecoveryWarning, Converter={StaticResource Show}}" />
+                                <Button Content="{loc:Loc AppHub.Recovery.Details}" Command="{Binding ViewRecoveryDetailsCommand}"
+                                        Style="{StaticResource GhostButton}" Margin="0,0,8,4"
+                                        Visibility="{Binding HasRecoveryHost, Converter={StaticResource Show}}" />
+                                <Button Content="{loc:Loc AppHub.TabHistory}" Command="{Binding OpenHistoryTabCommand}"
+                                        Style="{StaticResource GhostButton}" Margin="0,0,8,4" />
+                                <Button Content="{loc:Loc Functional.OpenUpdates}" Command="{Binding OpenPackageRecoveryCommand}"
+                                        Style="{StaticResource GhostButton}" Margin="0,0,0,4" />
+                            </WrapPanel>
+                        </StackPanel>
+                    </Border>
                     <TextBlock DockPanel.Dock="Top" Text="{Binding QueueMessage}" TextWrapping="Wrap" Margin="0,0,0,8"
                                Foreground="{DynamicResource WarningBrush}" AutomationProperties.LiveSetting="Polite"
                                Visibility="{Binding QueueMessage, Converter={StaticResource HasText}}" />
+                    <Border DockPanel.Dock="Top" Style="{StaticResource InfoBanner}" Margin="0,0,0,10"
+                            Visibility="{Binding ShowPendingCancelledNotice, Converter={StaticResource Show}}"
+                            AutomationProperties.LiveSetting="Polite">
+                        <TextBlock Text="{loc:Loc AppHub.PendingCancelledActiveContinues}" TextWrapping="Wrap" />
+                    </Border>
+                    <Border DockPanel.Dock="Top" Style="{StaticResource InfoBanner}" Margin="0,0,0,10"
+                            Visibility="{Binding ShowRestoredQueueNotice, Converter={StaticResource Show}}"
+                            AutomationProperties.LiveSetting="Polite">
+                        <TextBlock Text="{loc:Loc AppHub.QueueRestoredNotice}" TextWrapping="Wrap" />
+                    </Border>
                     <Border DockPanel.Dock="Top" Style="{StaticResource WarningBanner}" Margin="0,0,0,10"
                             Visibility="{Binding RestartRequired, Converter={StaticResource Show}}">
                         <DockPanel>
@@ -556,17 +599,25 @@
                     </Border>
                     <Border DockPanel.Dock="Top" Style="{StaticResource CardBorder}" Padding="14,10" Margin="0,0,0,10"
                             Visibility="{Binding HasQueue, Converter={StaticResource Show}}">
-                        <DockPanel>
-                            <Button DockPanel.Dock="Right" Content="{loc:Loc AppHub.CancelPending}" Command="{Binding CancelAllCommand}"
-                                    Margin="14,0,0,0" />
-                            <StackPanel VerticalAlignment="Center">
-                                <TextBlock Text="{Binding QueueText}" Margin="0,0,0,6" AutomationProperties.LiveSetting="Polite" />
-                                <ProgressBar Maximum="{Binding QueueTotal, Mode=OneWay}" Value="{Binding QueueDone, Mode=OneWay}"
-                                             c:WinCoreMarquee.Failed="{Binding QueueHasFailures, Mode=OneWay}"
-                                             c:WinCoreMarquee.Canceled="{Binding QueueHasCancellations, Mode=OneWay}"
-                                             AutomationProperties.Name="{loc:Loc AppHub.TabQueue}" />
-                            </StackPanel>
-                        </DockPanel>
+                        <StackPanel>
+                            <WrapPanel Margin="0,0,0,6">
+                                <TextBlock Text="{Binding QueueText}" VerticalAlignment="Center" Margin="0,0,12,4"
+                                           AutomationProperties.LiveSetting="Polite" />
+                                <Button x:Name="ResumeQueueButton" Content="{loc:Loc AppHub.ResumeQueue}"
+                                        Command="{Binding ResumeQueueCommand}" Style="{StaticResource PrimaryButton}"
+                                        Margin="0,0,8,4"
+                                        Visibility="{Binding CanShowResumeQueue, Converter={StaticResource Show}}" />
+                                <Button x:Name="CancelPendingButton" Content="{loc:Loc AppHub.CancelPending}"
+                                        Command="{Binding CancelPendingQueueCommand}" Margin="0,0,8,4" />
+                                <Button x:Name="ClearQueueButton" Content="{loc:Loc AppHub.ClearQueue}"
+                                        Command="{Binding ClearQueueCommand}" Style="{StaticResource GhostButton}"
+                                        Margin="0,0,0,4" />
+                            </WrapPanel>
+                            <ProgressBar Maximum="{Binding QueueTotal, Mode=OneWay}" Value="{Binding QueueDone, Mode=OneWay}"
+                                         c:WinCoreMarquee.Failed="{Binding QueueHasFailures, Mode=OneWay}"
+                                         c:WinCoreMarquee.Canceled="{Binding QueueHasCancellations, Mode=OneWay}"
+                                         AutomationProperties.Name="{loc:Loc AppHub.TabQueue}" />
+                        </StackPanel>
                     </Border>
                     <ScrollViewer VerticalScrollBarVisibility="Auto">
                         <StackPanel>
@@ -580,21 +631,49 @@
                                     <DataTemplate>
                                         <Border Style="{StaticResource CardBorder}" Padding="14,10" Margin="0,0,0,8">
                                             <DockPanel>
-                                                <c:AppIcon DockPanel.Dock="Left" Margin="0,0,12,0" Title="{Binding Name}"
+                                                <c:AppIcon DockPanel.Dock="Left" Margin="0,0,12,0" VerticalAlignment="Top" Title="{Binding Name}"
                                                            Loader="{Binding IconLoader}" FallbackGeometry="{Binding FallbackGeometry}" />
                                                 <StackPanel VerticalAlignment="Center">
                                                     <WrapPanel>
-                                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,10,0" />
+                                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap"
+                                                                   VerticalAlignment="Center" Margin="0,0,10,2" />
                                                         <ContentControl Content="{Binding Stage}" Focusable="False"
-                                                                        ContentTemplate="{StaticResource StatusBadge}" />
+                                                                        ContentTemplate="{StaticResource StatusBadge}" Margin="0,0,0,2" />
                                                         <TextBlock Text="{Binding PercentText}" Style="{StaticResource CaptionText}" VerticalAlignment="Center"
-                                                                   Margin="10,0,0,0" />
+                                                                   Margin="10,0,0,2" />
                                                     </WrapPanel>
                                                     <ProgressBar Margin="0,6,0,0" Maximum="100" Value="{Binding PercentValue, Mode=OneWay}"
                                                                  IsIndeterminate="{Binding IsIndeterminate, Mode=OneWay}"
                                                                  AutomationProperties.Name="{Binding Name}"
                                                                  Visibility="{Binding IsActive, Converter={StaticResource Show}}" />
-                                                    <TextBlock Text="{Binding Detail}" Style="{StaticResource OptionalCaptionText}" Margin="0,4,0,0" />
+                                                    <TextBlock Text="{Binding Detail}" Style="{StaticResource OptionalCaptionText}"
+                                                               TextWrapping="Wrap" Margin="0,4,0,0" />
+                                                    <WrapPanel Margin="0,6,0,0" Visibility="{Binding HasRowActions, Converter={StaticResource Show}}">
+                                                        <Button Content="{loc:Loc AppHub.RemovePendingItem}" Style="{StaticResource GhostButton}"
+                                                                MinHeight="28" Padding="8,0" Margin="0,0,8,2"
+                                                                AutomationProperties.HelpText="{Binding Name}"
+                                                                Command="{Binding DataContext.RemoveFromQueueCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                                CommandParameter="{Binding}"
+                                                                Visibility="{Binding CanRemovePending, Converter={StaticResource Show}}" />
+                                                        <Button Content="{loc:Loc AppHub.Recovery.Recheck}" Style="{StaticResource GhostButton}"
+                                                                MinHeight="28" Padding="8,0" Margin="0,0,8,2"
+                                                                AutomationProperties.HelpText="{Binding Name}"
+                                                                Command="{Binding DataContext.RecheckQueueItemCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                                CommandParameter="{Binding}"
+                                                                Visibility="{Binding CanRecheck, Converter={StaticResource Show}}" />
+                                                        <Button Content="{loc:Loc Common.Retry}" Style="{StaticResource GhostButton}"
+                                                                MinHeight="28" Padding="8,0" Margin="0,0,8,2"
+                                                                AutomationProperties.HelpText="{Binding Name}"
+                                                                Command="{Binding DataContext.RetryQueueItemCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                                CommandParameter="{Binding}"
+                                                                Visibility="{Binding CanRetry, Converter={StaticResource Show}}" />
+                                                        <Button Content="{loc:Loc AppHub.Recovery.Details}" Style="{StaticResource GhostButton}"
+                                                                MinHeight="28" Padding="8,0" Margin="0,0,0,2"
+                                                                AutomationProperties.HelpText="{Binding Name}"
+                                                                Command="{Binding DataContext.ViewQueueItemLogCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                                CommandParameter="{Binding}"
+                                                                Visibility="{Binding HasLogExcerpt, Converter={StaticResource Show}}" />
+                                                    </WrapPanel>
                                                 </StackPanel>
                                             </DockPanel>
                                         </Border>

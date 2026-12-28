@@ -9,6 +9,7 @@ using System.Security.Principal;
 using System.Text.Json;
 using Microsoft.Win32.SafeHandles;
 using WinCoreManager.Localization;
+using WinCoreManager.Models;
 using WinCoreManager.Services.Functional;
 
 namespace WinCoreManager.Services;
@@ -132,11 +133,26 @@ internal static class StandardWinGetWorker
                 return 1;
             using var cancel = new CancellationTokenSource();
             using var finished = new CancellationTokenSource();
+            var installId = ArgumentValue("--id");
+            var installSource = ArgumentValue("--source");
             var control = request.ExternalInstaller ? new WinGetProcessControl
             {
                 DetachOnCancellation = WinGetComponentCommands.IsMutation(request.Arguments),
                 DelegateSettleWindow = TimeSpan.FromMilliseconds(request.SettleMilliseconds),
-                IsPostInstallApp = WinGetPostInstallApp.For(ArgumentValue("--id"), ArgumentValue("--source")),
+                IsPostInstallApp = WinGetPostInstallApp.For(installId, installSource),
+                CheckPostInstallSurvivorsAsync = request.Arguments.Length > 0 && request.Arguments[0] == "install" &&
+                    AppPackageIdentity.IsValid(installId, installSource)
+                    ? async (active, ct) =>
+                    {
+                        if (active.Count == 0 || WinGetNative.WindowsInstallerBusy()) return false;
+                        if (!active.All(identity => WinGetNative.IsSystemConsoleHost(identity) ||
+                            WinGetPostInstallApp.IsInstalledApplicationProcess(identity)))
+                            return false;
+                        return await WinGetService.ConfirmInstalledForWorkerAsync(
+                            new WinGetPackage { Id = installId, Name = installId, Source = installSource }, ct)
+                            .ConfigureAwait(false);
+                    }
+                    : null,
                 PersistRoot = root => SendFrame(new(Root: root)),
                 PersistDelegates = delegates => SendFrame(new(Delegates: delegates)),
             } : null;
