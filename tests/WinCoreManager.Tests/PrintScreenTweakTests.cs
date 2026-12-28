@@ -35,6 +35,20 @@ public sealed class PrintScreenTweakTests : IDisposable
     }
 
     [Fact]
+    public async Task A_print_screen_value_changed_after_it_was_shown_is_left_alone()
+    {
+        var platform = new FakePrintScreenPlatform(osBuild: 26300, exists: false, rawValue: null);
+        var service = new PrintScreenSnippingService(platform, new WindowsPrintScreenSnippingStore(_root, "S-1-5-21-100-1000"));
+        var shown = (await service.ReadAsync(default)).Observation;
+        platform.Apply(false);
+
+        Assert.False((await service.SetEnabledAsync(enabled: false, confirmed: true, shown)).Success);
+        var current = (await service.ReadAsync(default)).Observation;
+        Assert.True((await service.SetEnabledAsync(enabled: true, confirmed: true, current)).Success);
+        Assert.Equal(1, platform.RawValue);
+    }
+
+    [Fact]
     public async Task Disabling_from_windows11_default_saves_absent_backup_and_revert_deletes_value()
     {
         var platform = new FakePrintScreenPlatform(osBuild: 26300, exists: false, rawValue: null);

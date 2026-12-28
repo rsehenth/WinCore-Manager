@@ -116,6 +116,7 @@ internal static partial class Program
             if (Args.ContainsKey("rc22-etapa16b-capture") || Args.ContainsKey("rc22-etapa16b-profile"))
                 ConfigureEtapa16B(services);
             if (Args.ContainsKey("tweaks-removal-capture")) ConfigureTweaksRemoval(services);
+            if (Args.ContainsKey("windows-settings")) ConfigureWindowsSettingsFixtures(services);
             if (Args.ContainsKey("appcenter-2") || Args.ContainsKey("rc20-applogos") || Args.ContainsKey("rc21-appcenter") ||
                 Args.ContainsKey("rc22-appcenter") || Args.ContainsKey("stable-1.0.1") || Args.ContainsKey("etapa04-apps")) ConfigureAppCenter2Capture(services);
             if (Args.ContainsKey("nebula") || Args.ContainsKey("rc20-cleanup")) ConfigureNebula(services);
@@ -440,6 +441,11 @@ internal static partial class Program
         if (Args.ContainsKey("rc22-etapa15-capture"))
         {
             await CaptureEtapa15Async(window, vm, outDir, tag, scale);
+            return;
+        }
+        if (Args.ContainsKey("windows-settings"))
+        {
+            await CaptureWindowsSettingsAsync(window, vm, outDir, scale);
             return;
         }
         if (Args.ContainsKey("tweaks-removal-capture"))

@@ -26,7 +26,7 @@ internal static partial class Program
     {
         async Task Open(object viewModel)
         {
-            main.NavItems.Single(item => ReferenceEquals(item.ViewModel, viewModel)).IsSelected = true;
+            main.OnNavigateRequested((ViewModelBase)viewModel);
             await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
             await Settle(400);
         }

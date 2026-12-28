@@ -104,6 +104,21 @@ public sealed class StableEtapa09cTests
     private static extern bool SystemParametersInfoSet(uint action, uint uiParam, IntPtr value, uint flags);
 
     [Fact]
+    public async Task A_menu_delay_changed_after_it_was_shown_is_left_alone()
+    {
+        var platform = new FakePlatform { Exists = true, Kind = MenuDelayRegistryKind.String, Raw = "400" };
+        var store = new MemoryStore();
+        var service = new MenuShowDelayService(platform, store);
+        var shown = (await service.ReadAsync(default)).Observation;
+        (platform.Raw, platform.Effective) = ("300", 300);
+
+        Assert.False((await service.ApplyAsync(true, shown)).Success);
+        Assert.Equal("300", platform.Raw);
+        Assert.Null(store.Backup);
+        Assert.True((await service.ApplyAsync(true, (await service.ReadAsync(default)).Observation)).Success);
+    }
+
+    [Fact]
     public async Task Applying_from_the_conventional_400_ms_preserves_the_original_and_restores_it_exactly()
     {
         var platform = new FakePlatform { Exists = true, Kind = MenuDelayRegistryKind.String, Raw = "400" };

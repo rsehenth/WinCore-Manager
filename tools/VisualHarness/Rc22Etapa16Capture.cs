@@ -86,7 +86,7 @@ internal static partial class Program
         var fixture = App.Services!.GetRequiredService<Etapa16Fixture>();
         try
         {
-            main.NavItems.Single(item => item.ViewModel == model).IsSelected = true;
+            main.OnNavigateRequested(model);
             await model.RefreshCommand.ExecutionTask!.WaitAsync(TimeSpan.FromSeconds(12));
             var page = Descendants<PrivacyView>(window).Single();
 
@@ -176,7 +176,8 @@ internal static partial class Program
         var fixture = App.Services!.GetRequiredService<Etapa16Fixture>();
         Etapa16Fixture.Delay = 140;
         var model = main.Privacy!;
-        var route = main.NavItems.Single(item => item.ViewModel == model);
+        main.WindowsSettings.Section = WindowsSettingsSection.Privacy;
+        var route = main.NavItems.Single(item => item.ViewModel == main.WindowsSettings);
         var away = main.AboutNavItem;
         away.IsSelected = true;
         await Settle(1800);

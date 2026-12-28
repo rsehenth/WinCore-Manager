@@ -42,7 +42,8 @@ internal static partial class Program
         var trace = App.Services!.GetRequiredService<TweaksProfileTrace>();
         var model = vm.Tweaks;
         var apps = model.BackgroundApps!;
-        var tweaks = vm.NavItems.Single(item => item.ViewModel == model);
+        vm.WindowsSettings.Section = WindowsSettingsSection.System;
+        var tweaks = vm.NavItems.Single(item => item.ViewModel == vm.WindowsSettings);
         var dashboard = vm.NavItems.Single(item => item.ViewModel == vm.Dashboard);
         var history = vm.NavItems.Single(item => item.ViewModel == vm.History);
         using var stop = new CancellationTokenSource();
@@ -222,7 +223,7 @@ internal static partial class Program
     private static async Task CaptureRc21TweaksAsync(MainWindow window, MainViewModel vm, string outDir, string tag, double scale)
     {
         var model = vm.Tweaks;
-        vm.NavItems.Single(item => item.ViewModel == model).IsSelected = true;
+        vm.OnNavigateRequested(model);
         await model.OpenAsync().WaitAsync(TimeSpan.FromSeconds(8));
         await model.AdvancedRead.WaitAsync(TimeSpan.FromSeconds(8));
         await Settle(250);

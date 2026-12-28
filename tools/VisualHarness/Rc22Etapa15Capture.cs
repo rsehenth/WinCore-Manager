@@ -53,7 +53,7 @@ internal static partial class Program
         var hibernation = App.Services!.GetRequiredService<HibernationService>();
         try
         {
-            main.NavItems.Single(item => item.ViewModel == settings).IsSelected = true;
+            main.OnNavigateRequested(settings);
             await settings.OpenAsync().WaitAsync(TimeSpan.FromSeconds(12));
             await settings.RefreshCommand.ExecuteAsync(null).WaitAsync(TimeSpan.FromSeconds(12));
             var page = Descendants<TweaksPage>(window).Single();
