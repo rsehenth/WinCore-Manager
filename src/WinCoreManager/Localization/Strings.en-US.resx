@@ -2582,7 +2582,7 @@ Estimated size: {1}. Check for files you want to restore.</value>
     <value>Turn off display · plugged in</value>
   </data>
   <data name="Message.Tweaks" xml:space="preserve">
-    <value>Windows Settings</value>
+    <value>Windows Adjustments</value>
   </data>
   <data name="Message.Type" xml:space="preserve">
     <value>Type</value>
@@ -3511,7 +3511,7 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
     <value>GPLv3 for the distributed product · © 2026 Lucas Sehnem and contributors. See the third-party notices included with the app.</value>
   </data>
   <data name="UI.Tweaks" xml:space="preserve">
-    <value>Windows Settings</value>
+    <value>Windows Adjustments</value>
   </data>
   <data name="UI.Type" xml:space="preserve">
     <value>Type</value>
@@ -12352,9 +12352,9 @@ Select these items in this review?</value></data>
   <data name="FixMyPc.FixPage.Uninstaller" xml:space="preserve"><value>Uninstaller</value></data>
   <data name="FixMyPc.FixPage.Startup" xml:space="preserve"><value>Startup</value></data>
   <data name="FixMyPc.FixPage.Cleanup" xml:space="preserve"><value>Cleanup</value></data>
-  <data name="FixMyPc.FixPage.Tweaks" xml:space="preserve"><value>Windows Settings · System and performance</value></data>
+  <data name="FixMyPc.FixPage.Tweaks" xml:space="preserve"><value>Windows Adjustments · System and performance</value></data>
   <data name="FixMyPc.FixPage.ProcessMonitor" xml:space="preserve"><value>Process Monitor</value></data>
-  <data name="FixMyPc.FixPage.Privacy" xml:space="preserve"><value>Windows Settings · Privacy</value></data>
+  <data name="FixMyPc.FixPage.Privacy" xml:space="preserve"><value>Windows Adjustments · Privacy</value></data>
   <data name="FixMyPc.FixPage.Network" xml:space="preserve"><value>Network and Internet</value></data>
   <data name="FixMyPc.FixRisk.None" xml:space="preserve"><value>No known risk</value></data>
   <data name="FixMyPc.FixRisk.Low" xml:space="preserve"><value>Low risk</value></data>
@@ -12525,7 +12525,7 @@ Select these items in this review?</value></data>
   <data name="FixMyPc.security.protection.Unknown.Advice" xml:space="preserve"><value>Check in Windows Security.</value></data>
   <data name="FixMyPc.privacy.sharing.Title" xml:space="preserve"><value>Data sharing</value></data>
   <data name="FixMyPc.privacy.sharing.Review" xml:space="preserve"><value>Several options that send data for ads, suggestions or optional diagnostics are on.</value></data>
-  <data name="FixMyPc.privacy.sharing.Review.Advice" xml:space="preserve"><value>This is your choice, not a problem. Review it in Windows Settings › Privacy.</value></data>
+  <data name="FixMyPc.privacy.sharing.Review.Advice" xml:space="preserve"><value>This is your choice, not a problem. Review it in Windows Adjustments › Privacy.</value></data>
   <data name="FixMyPc.settings.extensions.Title" xml:space="preserve"><value>File extensions</value></data>
   <data name="FixMyPc.settings.extensions.Hidden" xml:space="preserve"><value>Windows is hiding file extensions.</value></data>
   <data name="FixMyPc.settings.extensions.Hidden.Advice" xml:space="preserve"><value>Showing the extension helps you notice a program disguised as a document, such as "photo.jpg.exe".</value></data>
@@ -13125,7 +13125,7 @@ To: {1}</value></data>
   <data name="Cleanup.SelectionAtLeastMany" xml:space="preserve"><value>{0} categories selected · at least {1} estimated</value></data>
   <data name="Cleanup.AnalysisCancelled" xml:space="preserve"><value>Analysis stopped. No partial result was kept.</value></data>
   <data name="Cleanup.TempAnalysisCancelled" xml:space="preserve"><value>Temporary file analysis stopped. Earlier results were kept.</value></data>
-  <data name="WindowsSettings.Title" xml:space="preserve"><value>Windows Settings</value></data>
+  <data name="WindowsSettings.Title" xml:space="preserve"><value>Windows Adjustments</value></data>
   <data name="WindowsSettings.Subtitle" xml:space="preserve"><value>Windows options, privacy, services and protections in one place. Nothing changes without your confirmation.</value></data>
   <data name="WindowsSettings.Tab.Overview" xml:space="preserve"><value>Overview</value></data>
   <data name="WindowsSettings.Tab.System" xml:space="preserve"><value>System and performance</value></data>
@@ -13148,7 +13148,7 @@ To: {1}</value></data>
   <data name="WindowsSettings.Group.Appearance" xml:space="preserve"><value>Appearance and responsiveness</value></data>
   <data name="WindowsSettings.Group.Keyboard" xml:space="preserve"><value>Keyboard and File Explorer</value></data>
   <data name="WindowsSettings.Group.Apps" xml:space="preserve"><value>Windows and apps</value></data>
-  <data name="FixMyPc.FixPage.Security" xml:space="preserve"><value>Windows Settings · Security</value></data>
+  <data name="FixMyPc.FixPage.Security" xml:space="preserve"><value>Windows Adjustments · Security</value></data>
   <data name="WindowsSettings.CustomValue" xml:space="preserve"><value>{0} (custom value)</value></data>
   <data name="WindowsSettings.Reversal" xml:space="preserve"><value>To go back, use &quot;Undo last change&quot; while this is the last change made here.</value></data>
   <data name="WindowsSettings.Effect.ActivePlan" xml:space="preserve"><value>Changes the active power plan. Energy use, performance and timeouts then follow that plan.</value></data>
