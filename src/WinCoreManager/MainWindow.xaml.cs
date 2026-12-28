@@ -211,16 +211,7 @@ public partial class MainWindow : Window
         void UpdateSettingsVisibility()
         {
             var visible = IsVisible && WindowState != WindowState.Minimized;
-            if (viewModel.CurrentViewModel == viewModel.Tweaks)
-            {
-                if (visible) _ = viewModel.Tweaks.OpenAsync();
-                else viewModel.Tweaks.SuspendQueries();
-            }
-            if (viewModel.CurrentViewModel == viewModel.Privacy && viewModel.Privacy?.Page.TracksSession == true)
-            {
-                if (visible) viewModel.Privacy.Open();
-                else viewModel.Privacy.Leave();
-            }
+            if (viewModel.CurrentViewModel == viewModel.WindowsSettings) viewModel.WindowsSettings.SetVisible(visible);
         }
         void OnSessionSwitch(object sender, SessionSwitchEventArgs e)
         {

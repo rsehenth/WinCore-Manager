@@ -2582,7 +2582,7 @@ Estimativa de {1}. Confira os arquivos que ainda deseja recuperar.</value>
     <value>Desligar o monitor · tomada</value>
   </data>
   <data name="Message.Tweaks" xml:space="preserve">
-    <value>Tweaks</value>
+    <value>Ajustes do Windows</value>
   </data>
   <data name="Message.Type" xml:space="preserve">
     <value>Tipo</value>
@@ -3390,9 +3390,6 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="UI.RequiresAdministratorApprovalUAC" xml:space="preserve">
     <value>Requer elevação de administrador (UAC)</value>
   </data>
-  <data name="UI.ReviewAndAdjustWindowsSettingsEachSettingShows" xml:space="preserve">
-    <value>Consulte e ajuste configurações do Windows. Cada ajuste mostra o valor atual e só muda quando você clica em Aplicar.</value>
-  </data>
   <data name="UI.Run" xml:space="preserve">
     <value>Executar</value>
   </data>
@@ -3514,7 +3511,7 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
     <value>GPLv3 para o produto distribuído · © 2026 Lucas Sehnem e colaboradores. Consulte os avisos de terceiros junto ao aplicativo.</value>
   </data>
   <data name="UI.Tweaks" xml:space="preserve">
-    <value>Tweaks</value>
+    <value>Ajustes do Windows</value>
   </data>
   <data name="UI.Type" xml:space="preserve">
     <value>Tipo</value>
@@ -4283,7 +4280,6 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="Tweaks.VisualTitle" xml:space="preserve"><value>Desempenho visual do Windows</value></data>
   <data name="Tweaks.VisualDescription" xml:space="preserve"><value>Personalize animações, efeitos visuais e a aparência das janelas utilizando as configurações avançadas do próprio Windows.</value></data>
   <data name="Tweaks.VisualOpen" xml:space="preserve"><value>Abrir opções de desempenho</value></data>
-  <data name="Tweaks.WindowsSettings" xml:space="preserve"><value>Outros ajustes do Windows</value></data>
   <data name="Startup.ApprovalEnabled" xml:space="preserve"><value>Entrada ativada. A mudança vale a partir do próximo login.</value></data>
   <data name="Startup.ApprovalRestored" xml:space="preserve"><value>Entrada desativada. O estado original do Windows foi restaurado.</value></data>
   <data name="Startup.Unsupported" xml:space="preserve"><value>Origem não suportada</value></data>
@@ -5169,10 +5165,7 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="Startup.Location" xml:space="preserve"><value>Origem: </value></data>
   <data name="Startup.File" xml:space="preserve"><value>Arquivo: </value></data>
   <data name="Startup.Arguments" xml:space="preserve"><value>Argumentos: </value></data>
-  <data name="Privacy.Title" xml:space="preserve"><value>Privacidade e Segurança</value></data>
-  <data name="Privacy.Subtitle" xml:space="preserve"><value>Políticas de dados e leitura das proteções do Windows.</value></data>
   <data name="Privacy.CheckAgain" xml:space="preserve"><value>Verificar novamente</value></data>
-  <data name="Privacy.TabOverview" xml:space="preserve"><value>Visão geral</value></data>
   <data name="Privacy.TabTracking" xml:space="preserve"><value>Rastreamento e diagnóstico</value></data>
   <data name="Privacy.TabPermissions" xml:space="preserve"><value>Permissões</value></data>
   <data name="Privacy.TabSecurity" xml:space="preserve"><value>Segurança do Windows</value></data>
@@ -5180,7 +5173,6 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="Privacy.Reading" xml:space="preserve"><value>Lendo as configurações</value></data>
   <data name="Privacy.CardReview" xml:space="preserve"><value>Itens para revisar</value></data>
   <data name="Privacy.CardProtections" xml:space="preserve"><value>Proteções ativas</value></data>
-  <data name="Privacy.CardChanges" xml:space="preserve"><value>Alterações registradas</value></data>
   <data name="Privacy.Findings" xml:space="preserve"><value>O que revisar</value></data>
   <data name="Privacy.NoSettings" xml:space="preserve"><value>Nenhum ajuste disponível aqui</value></data>
   <data name="Privacy.NoSettingsBody" xml:space="preserve"><value>Esta versão do WinCore não altera itens desta seção. Use as Configurações do Windows.</value></data>
@@ -5248,7 +5240,7 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="Functional.PrivacyUndoConfirm" xml:space="preserve"><value>Remover a política criada pelo WinCore para restaurar o valor anterior salvo.</value></data>
   <data name="Functional.ScopeDevice" xml:space="preserve"><value>Escopo do dispositivo. Requer administrador.</value></data>
   <data name="Functional.ScopeUser" xml:space="preserve"><value>Escopo do usuário atual.</value></data>
-  <data name="Functional.PrivacyVerifyNote" xml:space="preserve"><value>O WinCore relê a política após a gravação. O efeito final depende da edição e das políticas do Windows.</value></data>
+  <data name="Functional.PrivacyVerifyNote" xml:space="preserve"><value>O WinCore relê a política após a gravação e confirma apenas o valor gravado. O efeito depende da edição e das políticas do Windows e pode exigir reiniciar ou entrar novamente.</value></data>
   <data name="Functional.PrivacyState.Unconfigured" xml:space="preserve"><value>Valor local de política ausente</value></data>
   <data name="Functional.PrivacyState.Restricted" xml:space="preserve"><value>Configurada pelo WinCore</value></data>
   <data name="Functional.PrivacyState.ConfiguredExternally" xml:space="preserve"><value>Valor existente sem backup</value></data>
@@ -5748,7 +5740,7 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="DiskSpace.Hero.ReadOnly" xml:space="preserve"><value>Somente leitura: nenhum arquivo é excluído automaticamente.</value></data>
   <data name="DiskSpace.Hero.Action" xml:space="preserve"><value>Analisar espaço</value></data>
   <data name="Privacy.TabServices" xml:space="preserve"><value>Serviços</value></data>
-  <data name="Privacy.Services.ReadOnly" xml:space="preserve"><value>Altere a inicialização dos serviços opcionais com confirmação, backup e restauração. Antes de gravar, o WinCore confere identidade, dependentes, impressoras, autoridade e políticas; depois, relê o resultado. Alterar a inicialização não para nem inicia o serviço; para isso, abra Detalhes.</value></data>
+  <data name="Privacy.Services.ReadOnly" xml:space="preserve"><value>Altere a inicialização dos serviços opcionais com confirmação, backup e restauração. Antes de gravar, o WinCore confere identidade, dependentes, impressoras, autoridade e políticas; depois, relê o resultado. Alterar a inicialização não para nem inicia o serviço; para isso, abra Detalhes. Estado é como o serviço está agora; inicialização vale a partir das próximas vezes.</value></data>
   <data name="Privacy.Services.FilterLabel" xml:space="preserve"><value>Filtrar serviços</value></data>
   <data name="Privacy.Services.Filter.All" xml:space="preserve"><value>Todos</value></data>
   <data name="Privacy.Services.Filter.Running" xml:space="preserve"><value>Em execução</value></data>
@@ -5768,7 +5760,7 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="Privacy.ServiceStart.Manual" xml:space="preserve"><value>Inicialização: manual</value></data>
   <data name="Privacy.ServiceStart.Disabled" xml:space="preserve"><value>Inicialização: desabilitada</value></data>
   <data name="Privacy.ServiceStart.Unknown" xml:space="preserve"><value>Inicialização: desconhecida</value></data>
-  <data name="Privacy.Service.DiagTrack.Name" xml:space="preserve"><value>Telemetria do Windows</value></data>
+  <data name="Privacy.Service.DiagTrack.Name" xml:space="preserve"><value>Experiências do Usuário Conectado e Telemetria</value></data>
   <data name="Privacy.Service.DiagTrack.Description" xml:space="preserve"><value>Diagnósticos e experiências conectadas; desativar pode afetar diagnósticos e recursos relacionados.</value></data>
   <data name="Privacy.Service.dmwappushservice.Name" xml:space="preserve"><value>Mensagens WAP Push</value></data>
   <data name="Privacy.Service.dmwappushservice.Description" xml:space="preserve"><value>Roteia mensagens WAP Push usadas pelo gerenciamento de dispositivos (Intune/MDM).</value></data>
@@ -5942,7 +5934,7 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="Privacy.ServiceResult.Unavailable" xml:space="preserve"><value>Alteração indisponível para este serviço nesta sessão.</value></data>
   <data name="Privacy.ServiceResult.Failed" xml:space="preserve"><value>Falha ao consultar ou alterar o serviço. Nada foi gravado.</value></data>
   <data name="Privacy.ServiceResult.Unconfirmed" xml:space="preserve"><value>Gravação sem confirmação. O backup foi preservado; atualize a leitura.</value></data>
-  <data name="Privacy.Service.DiagTrack.Effect" xml:space="preserve"><value>Consequência: o serviço deixa de coletar e enviar diagnósticos. A política de dados de diagnóstico não muda, e recursos que dependem dela podem ser afetados.</value></data>
+  <data name="Privacy.Service.DiagTrack.Effect" xml:space="preserve"><value>Consequência de desativar: o serviço não inicia nas próximas vezes; se estiver em execução, continua até ser parado ou o Windows reiniciar. A política de dados de diagnóstico não muda, e recursos que dependem do serviço podem ser afetados.</value></data>
   <data name="Privacy.Service.dmwappushservice.Effect" xml:space="preserve"><value>Consequência: o registro e a sincronização com gerenciamento de dispositivos (Intune/MDM) podem falhar. Dispositivos gerenciados por organização já ficam bloqueados.</value></data>
   <data name="Privacy.Service.RemoteRegistry.Effect" xml:space="preserve"><value>Consequência: outros computadores deixam de editar o Registro deste PC. O WinCore nunca o configura para iniciar sozinho, porque isso abre acesso remoto.</value></data>
   <data name="Privacy.Service.WerSvc.Effect" xml:space="preserve"><value>Consequência: relatórios de falhas podem deixar de ser enviados. A Microsoft recomenda não desabilitá-lo, por isso só são oferecidas as inicializações automática e manual.</value></data>
@@ -7520,10 +7512,10 @@ Solicitado: {1}
   <data name="Privacy16.Impact.tailored-experiences" xml:space="preserve"><value>A leitura se refere ao uso de dados de diagnóstico. Outras recomendações, anúncios e fontes de personalização podem continuar.</value></data>
   <data name="Privacy16.Name.spotlight" xml:space="preserve"><value>Destaque do Windows (Spotlight)</value></data>
   <data name="Privacy16.Description.spotlight" xml:space="preserve"><value>Gerencie imagens da tela de bloqueio e, no Windows 11, da área de trabalho separadamente. As opções variam por edição e versão.</value></data>
-  <data name="Privacy16.Impact.spotlight" xml:space="preserve"><value>Quando disponível, ajuste o conteúdo promocional na tela de bloqueio sem trocar a imagem. Dicas e boas-vindas gerais ficam em Tweaks.</value></data>
+  <data name="Privacy16.Impact.spotlight" xml:space="preserve"><value>Quando disponível, ajuste o conteúdo promocional na tela de bloqueio sem trocar a imagem. Dicas e boas-vindas gerais ficam em Sistema e desempenho.</value></data>
   <data name="Privacy16.Name.windows-tips" xml:space="preserve"><value>Política anterior de dicas do Windows</value></data>
   <data name="Privacy16.Description.windows-tips" xml:space="preserve"><value>Recupere a configuração registrada por uma versão anterior do WinCore.</value></data>
-  <data name="Privacy16.Impact.windows-tips" xml:space="preserve"><value>Para gerenciar dicas e boas-vindas, use Tweaks.</value></data>
+  <data name="Privacy16.Impact.windows-tips" xml:space="preserve"><value>Para gerenciar dicas e boas-vindas, use Sistema e desempenho.</value></data>
   <data name="Privacy16.Name.activity-history" xml:space="preserve"><value>Histórico de atividades</value></data>
   <data name="Privacy16.Description.activity-history" xml:space="preserve"><value>Controle o armazenamento local de atividades na versão instalada do Windows.</value></data>
   <data name="Privacy16.Impact.activity-history" xml:space="preserve"><value>Desativar pode limitar recursos que usam o histórico. A limpeza é uma ação separada e os dados excluídos não podem ser recuperados aqui.</value></data>
@@ -7547,7 +7539,7 @@ Solicitado: {1}
   <data name="Privacy16.Impact.microphone" xml:space="preserve"><value>Restrições podem afetar chamadas, gravações e reconhecimento de fala. O dispositivo físico continua disponível ao Windows.</value></data>
   <data name="Privacy16.Name.notifications" xml:space="preserve"><value>Acesso e exibição de notificações</value></data>
   <data name="Privacy16.Description.notifications" xml:space="preserve"><value>Acesso permite que aplicativos compatíveis leiam notificações. Exibição controla remetentes e apresentação no Windows.</value></data>
-  <data name="Privacy16.Impact.notifications" xml:space="preserve"><value>Revise remetentes individualmente. Dicas promocionais ficam em Tweaks. Notificações de segurança e a bandeja do WinCore usam controles próprios.</value></data>
+  <data name="Privacy16.Impact.notifications" xml:space="preserve"><value>Revise remetentes individualmente. Dicas promocionais ficam em Sistema e desempenho. Notificações de segurança e a bandeja do WinCore usam controles próprios.</value></data>
   <data name="Privacy16.Name.clipboard-sync" xml:space="preserve"><value>Sincronização da área de transferência</value></data>
   <data name="Privacy16.Description.clipboard-sync" xml:space="preserve"><value>Controle o compartilhamento entre dispositivos que usam a mesma conta Microsoft ou Microsoft Entra, quando a política permitir.</value></data>
   <data name="Privacy16.Impact.clipboard-sync" xml:space="preserve"><value>Copiar e colar no dispositivo e o histórico local têm controles separados. Aplicar a política interrompe novos compartilhamentos.</value></data>
@@ -7559,7 +7551,7 @@ Solicitado: {1}
   <data name="Privacy16.Impact.recall" xml:space="preserve"><value>Políticas e comandos nativos podem excluir instantâneos permanentemente. Consulte o controle nativo antes de alterar o salvamento.</value></data>
   <data name="Privacy16.Name.delivery-optimization" xml:space="preserve"><value>Otimização de Entrega entre dispositivos</value></data>
   <data name="Privacy16.Description.delivery-optimization" xml:space="preserve"><value>Consulte a origem e o modo ativo. Em Configurações, escolha compartilhamento local, pela internet ou downloads sem pares, conforme a política.</value></data>
-  <data name="Privacy16.Impact.delivery-optimization" xml:space="preserve"><value>Alterar o compartilhamento preserva o download normal pelo Windows Update. O controle é compartilhado com Tweaks.</value></data>
+  <data name="Privacy16.Impact.delivery-optimization" xml:space="preserve"><value>Alterar o compartilhamento preserva o download normal pelo Windows Update. O controle é compartilhado com Sistema e desempenho.</value></data>
   <data name="Functional.PrivacyName.cloud-search" xml:space="preserve"><value>Pesquisa de conteúdo na nuvem</value></data>
   <data name="Functional.PrivacyDescription.cloud-search" xml:space="preserve"><value>A conta Microsoft inclui fontes como OneDrive pessoal e Outlook. A opção de trabalho ou escola inclui OneDrive corporativo, Outlook e SharePoint.</value></data>
   <data name="Functional.PrivacyEffect.cloud-search" xml:space="preserve"><value>O Windows permite escolher por tipo de conta. A política opcional restringe as duas origens para todo o dispositivo e preserva contas, arquivos e sincronização do OneDrive.</value></data>
@@ -12361,9 +12353,9 @@ Deseja selecionar estes itens nesta revisão?</value></data>
   <data name="FixMyPc.FixPage.Uninstaller" xml:space="preserve"><value>Desinstalador</value></data>
   <data name="FixMyPc.FixPage.Startup" xml:space="preserve"><value>Inicializar</value></data>
   <data name="FixMyPc.FixPage.Cleanup" xml:space="preserve"><value>Limpeza</value></data>
-  <data name="FixMyPc.FixPage.Tweaks" xml:space="preserve"><value>Tweaks</value></data>
+  <data name="FixMyPc.FixPage.Tweaks" xml:space="preserve"><value>Ajustes do Windows · Sistema e desempenho</value></data>
   <data name="FixMyPc.FixPage.ProcessMonitor" xml:space="preserve"><value>Monitor de Processos</value></data>
-  <data name="FixMyPc.FixPage.Privacy" xml:space="preserve"><value>Privacidade e Segurança</value></data>
+  <data name="FixMyPc.FixPage.Privacy" xml:space="preserve"><value>Ajustes do Windows · Privacidade</value></data>
   <data name="FixMyPc.FixPage.Network" xml:space="preserve"><value>Rede e Internet</value></data>
   <data name="FixMyPc.FixRisk.None" xml:space="preserve"><value>Sem risco conhecido</value></data>
   <data name="FixMyPc.FixRisk.Low" xml:space="preserve"><value>Risco baixo</value></data>
@@ -13134,4 +13126,46 @@ Para: {1}</value></data>
   <data name="Cleanup.SelectionAtLeastMany" xml:space="preserve"><value>{0} categorias selecionadas · pelo menos {1} estimados</value></data>
   <data name="Cleanup.AnalysisCancelled" xml:space="preserve"><value>Análise interrompida. Nenhum resultado parcial foi mantido.</value></data>
   <data name="Cleanup.TempAnalysisCancelled" xml:space="preserve"><value>Análise dos temporários interrompida. Os resultados anteriores foram mantidos.</value></data>
+  <data name="WindowsSettings.Title" xml:space="preserve"><value>Ajustes do Windows</value></data>
+  <data name="WindowsSettings.Subtitle" xml:space="preserve"><value>Ajustes, privacidade, serviços e proteções do Windows em um só lugar. Nada muda sem a sua confirmação.</value></data>
+  <data name="WindowsSettings.Tab.Overview" xml:space="preserve"><value>Visão geral</value></data>
+  <data name="WindowsSettings.Tab.System" xml:space="preserve"><value>Sistema e desempenho</value></data>
+  <data name="WindowsSettings.Tab.Privacy" xml:space="preserve"><value>Privacidade</value></data>
+  <data name="WindowsSettings.Tab.Services" xml:space="preserve"><value>Serviços</value></data>
+  <data name="WindowsSettings.Tab.Security" xml:space="preserve"><value>Segurança</value></data>
+  <data name="WindowsSettings.Tab.History" xml:space="preserve"><value>Histórico de alterações</value></data>
+  <data name="WindowsSettings.Open" xml:space="preserve"><value>Abrir</value></data>
+  <data name="WindowsSettings.Overview.Intro" xml:space="preserve"><value>Escolha uma área para ver o estado atual. Alterações só acontecem quando você confirma.</value></data>
+  <data name="WindowsSettings.Overview.System" xml:space="preserve"><value>Energia, efeitos visuais, menus, teclado, Explorador e outras opções do Windows.</value></data>
+  <data name="WindowsSettings.Overview.Privacy" xml:space="preserve"><value>Diagnósticos, personalização, permissões de aplicativos e outros controles de dados.</value></data>
+  <data name="WindowsSettings.Overview.Services" xml:space="preserve"><value>Serviços opcionais: estado agora, inicialização e controles para iniciar e parar.</value></data>
+  <data name="WindowsSettings.Overview.Security" xml:space="preserve"><value>Proteções do Windows lidas agora e Restauração do Sistema.</value></data>
+  <data name="WindowsSettings.Overview.History" xml:space="preserve"><value>O que o WinCore alterou e o que ainda pode ser desfeito.</value></data>
+  <data name="WindowsSettings.Security.Protections" xml:space="preserve"><value>Proteções do Windows</value></data>
+  <data name="WindowsSettings.Security.ReadOnly" xml:space="preserve"><value>Somente leitura. Para mudar uma proteção, use a Segurança do Windows.</value></data>
+  <data name="WindowsSettings.Privacy.Search" xml:space="preserve"><value>Pesquisar ajustes de privacidade</value></data>
+  <data name="WindowsSettings.System.Search" xml:space="preserve"><value>Pesquisar ajustes</value></data>
+  <data name="WindowsSettings.NoMatches" xml:space="preserve"><value>Nenhum ajuste corresponde à pesquisa.</value></data>
+  <data name="WindowsSettings.Group.Appearance" xml:space="preserve"><value>Aparência e resposta</value></data>
+  <data name="WindowsSettings.Group.Keyboard" xml:space="preserve"><value>Teclado e Explorador</value></data>
+  <data name="WindowsSettings.Group.Apps" xml:space="preserve"><value>Windows e aplicativos</value></data>
+  <data name="FixMyPc.FixPage.Security" xml:space="preserve"><value>Ajustes do Windows · Segurança</value></data>
+  <data name="WindowsSettings.CustomValue" xml:space="preserve"><value>{0} (valor personalizado)</value></data>
+  <data name="WindowsSettings.Reversal" xml:space="preserve"><value>Para voltar, use &quot;Desfazer último ajuste&quot; enquanto esta for a última alteração feita aqui.</value></data>
+  <data name="WindowsSettings.Effect.ActivePlan" xml:space="preserve"><value>Troca o plano de energia em uso. Consumo, desempenho e tempos de tela passam a seguir o plano escolhido.</value></data>
+  <data name="WindowsSettings.Effect.MonitorAc" xml:space="preserve"><value>Define depois de quanto tempo sem uso a tela desliga, na tomada.</value></data>
+  <data name="WindowsSettings.Effect.MonitorDc" xml:space="preserve"><value>Define depois de quanto tempo sem uso a tela desliga, na bateria.</value></data>
+  <data name="WindowsSettings.Effect.SleepAc" xml:space="preserve"><value>Define depois de quanto tempo sem uso o computador suspende, na tomada.</value></data>
+  <data name="WindowsSettings.Effect.SleepDc" xml:space="preserve"><value>Define depois de quanto tempo sem uso o computador suspende, na bateria.</value></data>
+  <data name="WindowsSettings.Effect.WindowAnimation" xml:space="preserve"><value>Liga ou desliga a animação ao minimizar e maximizar janelas.</value></data>
+  <data name="WindowsSettings.Effect.ControlAnimation" xml:space="preserve"><value>Liga ou desliga as animações de controles e elementos da interface.</value></data>
+  <data name="WindowsSettings.Effect.MenuAnimation" xml:space="preserve"><value>Liga ou desliga a animação de abertura dos menus.</value></data>
+  <data name="WindowsSettings.Effect.PointerShadow" xml:space="preserve"><value>Mostra ou oculta a sombra sob o ponteiro do mouse.</value></data>
+  <data name="WindowsSettings.Effect.FontSmoothing" xml:space="preserve"><value>Liga ou desliga a suavização das bordas das letras.</value></data>
+  <data name="WindowsSettings.Effect.FullWindowDrag" xml:space="preserve"><value>Define se o conteúdo da janela aparece enquanto ela é arrastada.</value></data>
+  <data name="WindowsSettings.Effect.Thumbnails" xml:space="preserve"><value>Define se o Explorador mostra miniaturas em vez de só ícones.</value></data>
+  <data name="WindowsSettings.Effect.FileExtensions" xml:space="preserve"><value>Define se o Explorador mostra a extensão dos nomes de arquivo, como .exe ou .pdf.</value></data>
+  <data name="WindowsSettings.Effect.HiddenFiles" xml:space="preserve"><value>Define se o Explorador mostra arquivos e pastas ocultos.</value></data>
+  <data name="WindowsSettings.Services.DisabledButRunning" xml:space="preserve"><value>Não vai iniciar nas próximas vezes, mas ainda está em execução agora. Para parar, abra Detalhes.</value></data>
+  <data name="WindowsSettings.Services.TelemetryScope" xml:space="preserve"><value>Desativar este serviço não desativa toda a telemetria do Windows.</value></data>
 </root>

@@ -51,7 +51,8 @@ internal static class WindowsPowerSettings
 
         uint[] standard = monitor ? [0, 60, 300, 600, 900, 1800, 3600] : [0, 300, 600, 900, 1800, 3600, 7200];
         var options = standard.Where(seconds => InRange(seconds, min, max, step)).Append(value).Distinct().Order()
-            .Select(seconds => new TweakChoice(new(seconds), FormatTime(seconds))).ToArray();
+            .Select(seconds => new TweakChoice(new(seconds), standard.Contains(seconds) ? FormatTime(seconds)
+                : LocalizationService.Source("WindowsSettings.CustomValue", FormatTime(seconds)))).ToArray();
         return new(address, label, new(value), options, access);
     }
 

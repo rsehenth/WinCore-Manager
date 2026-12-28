@@ -25,6 +25,7 @@ public partial class MainViewModel : ObservableObject
     public StartupViewModel Startup { get; }
     public CleanupViewModel Cleanup { get; }
     public TweaksViewModel Tweaks { get; }
+    public WindowsSettingsViewModel WindowsSettings { get; }
     public HardwareViewModel Hardware { get; }
     public SensorPanelViewModel Sensors { get; }
     public ProcessMonitorViewModel ProcessMonitor { get; }
@@ -107,6 +108,7 @@ public partial class MainViewModel : ObservableObject
         Startup = startup;
         Cleanup = cleanup;
         Tweaks = tweaks;
+        WindowsSettings = new(tweaks, privacy);
         Hardware = hardware;
         Sensors = hardware.CreateSensorPanel();
         Essentials = essentials;
@@ -153,7 +155,7 @@ public partial class MainViewModel : ObservableObject
             new(LocalizationService.Source("Message.Uninstaller"), "Art.uninstaller", Uninstallers, false, OnNavSelected),
             new(LocalizationService.Source("Message.Startup"), "Art.startup", Startup, false, OnNavSelected),
             new(LocalizationService.Source("Message.Cleanup"), "Art.cleanup", Cleanup, false, OnNavSelected),
-            new(LocalizationService.Source("Message.Tweaks"), "Art.tweaks", Tweaks, false, OnNavSelected),
+            new(LocalizationService.Source("WindowsSettings.Title"), "Art.tweaks", WindowsSettings, false, OnNavSelected),
             new(LocalizationService.Source("UI.Sensors"), "Art.sensors", Sensors, false, OnNavSelected),
             new(LocalizationService.Source("ProcessMonitor.Title"), "Art.performance_settings", ProcessMonitor, false, OnNavSelected),
             new(LocalizationService.Source("Message.Essentials"), "Art.central_apps", Essentials, false, OnNavSelected),
@@ -167,9 +169,6 @@ public partial class MainViewModel : ObservableObject
             navigation.Insert(navigation.FindIndex(item => item.ViewModel == ProcessMonitor) + 1,
                 new(LocalizationService.Source("Benchmark.Title"), "Art.performance_settings", benchmark, false, OnNavSelected));
         }
-        if (privacy is not null)
-            navigation.Insert(navigation.FindIndex(item => item.ViewModel == Tweaks) + 1,
-                new(LocalizationService.Source("Functional.Privacy"), "Art.privacy_security", privacy, false, OnNavSelected));
         if (gamingBoost is not null)
             navigation.Insert(navigation.FindIndex(item => item.ViewModel == Essentials),
                 new(LocalizationService.Source("GamingBoost.Title"), "Art.gaming", gamingBoost, false, OnNavSelected));
@@ -395,8 +394,8 @@ public partial class MainViewModel : ObservableObject
         DashboardViewModel => AdministratorPage.Dashboard,
         SensorPanelViewModel => AdministratorPage.Sensors,
         StartupViewModel => AdministratorPage.Startup,
-        PrivacyViewModel => AdministratorPage.Privacy,
-        TweaksViewModel => AdministratorPage.Tweaks,
+        WindowsSettingsViewModel { Section: WindowsSettingsSection.System } => AdministratorPage.Tweaks,
+        WindowsSettingsViewModel => AdministratorPage.Privacy,
         MaintenanceViewModel => AdministratorPage.Maintenance,
         UninstallersViewModel => AdministratorPage.Uninstaller,
         _ => AdministratorPage.Settings,
@@ -569,8 +568,17 @@ public partial class MainViewModel : ObservableObject
         OnNavigateRequested(History);
     }
 
+    internal void OpenWindowsSettings(WindowsSettingsSection section)
+    {
+        WindowsSettings.Section = section;
+        OnNavigateRequested(WindowsSettings);
+    }
+
     internal void OnNavigateRequested(ViewModelBase target)
     {
+        // Links written for the former separate pages open the matching section of the module.
+        if (target == Tweaks) { OpenWindowsSettings(WindowsSettingsSection.System); return; }
+        if (Privacy is not null && target == Privacy) { OpenWindowsSettings(WindowsSettingsSection.Privacy); return; }
         var item = NavItems.FirstOrDefault(n => n.ViewModel == target);
         if (item is not null)
         {
@@ -589,8 +597,7 @@ public partial class MainViewModel : ObservableObject
     private void OnNavSelected(NavItem item)
     {
         if (_clearNoticeOnNavigation) NotificationNoticeText = string.Empty;
-        if (CurrentViewModel == Tweaks && item.ViewModel != Tweaks) Tweaks.SuspendQueries();
-        if (CurrentViewModel is PrivacyViewModel previousPrivacy && previousPrivacy != item.ViewModel) previousPrivacy.Leave();
+        if (CurrentViewModel == WindowsSettings && item.ViewModel != WindowsSettings) WindowsSettings.Deactivate();
         if (item.ViewModel == Updates) Updates.RefreshInterruptionState();
         foreach (var other in NavItems.Append(AboutNavItem))
             if (other != item) other.IsSelected = false;
@@ -616,17 +623,13 @@ public partial class MainViewModel : ObservableObject
         {
             essentials.OpenAppCenterCommand.Execute(null);
         }
-        else if (item.ViewModel is PrivacyViewModel privacy)
+        else if (item.ViewModel is WindowsSettingsViewModel windowsSettings)
         {
-            privacy.Open();
+            windowsSettings.Activate();
         }
         else if (item.ViewModel is GamingBoostViewModel gamingBoost)
         {
             gamingBoost.Open();
-        }
-        else if (item.ViewModel is TweaksViewModel tweaks)
-        {
-            _ = tweaks.OpenAsync();
         }
         else if (item.ViewModel is HardwareViewModel hardware)
         {

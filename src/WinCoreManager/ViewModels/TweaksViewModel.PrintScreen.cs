@@ -107,14 +107,19 @@ public partial class TweaksViewModel
     private Task TogglePrintScreenAsync()
     {
         var enable = PrintScreen?.EffectiveEnabled != true;
+        var shown = PrintScreen?.Status.Observation;
         var prompt = LocalizationService.Source(enable ? "PrintScreen.EnableConfirm" : "PrintScreen.DisableConfirm");
-        return ChangePrintScreenAsync(prompt, service => service.SetEnabledAsync(enable, confirmed: true));
+        return ChangePrintScreenAsync(prompt, service => service.SetEnabledAsync(enable, confirmed: true, shown));
     }
 
     [RelayCommand(CanExecute = nameof(CanRevertPrintScreen))]
-    private Task RevertPrintScreenAsync() => ChangePrintScreenAsync(
-        LocalizationService.Source("PrintScreen.RevertConfirm", PrintScreen?.BackupText ?? ""),
-        service => service.RevertAsync(confirmed: true));
+    private Task RevertPrintScreenAsync()
+    {
+        var shown = PrintScreen?.Status.Observation;
+        return ChangePrintScreenAsync(
+            LocalizationService.Source("PrintScreen.RevertConfirm", PrintScreen?.BackupText ?? ""),
+            service => service.RevertAsync(confirmed: true, shown));
+    }
 
     private async Task ChangePrintScreenAsync(string prompt, Func<PrintScreenSnippingService, Task<WindowsActionResult>> change)
     {

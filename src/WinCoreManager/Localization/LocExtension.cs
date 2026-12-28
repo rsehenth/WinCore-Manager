@@ -214,7 +214,9 @@ internal static partial class PresentationText
         }
 
         // Only arguments that the code fills with a source-language label are translated; app names and paths stay literal.
-        formatted = template.Key is "Message.ThemeChangedTo0" or "Message.Current0" ||
+        formatted = template.Key is "Message.ThemeChangedTo0" or "Message.Current0" or "WindowsSettings.CustomValue" or
+                "MenuDelay.BackupOriginal" or "MenuDelay.ApplyConfirm" or "MenuDelay.RevertConfirm" or
+                "PrintScreen.BackupOriginal" or "PrintScreen.RevertConfirm" ||
             (index == 0 && template.Key is "Message.0IncompleteScan" or "Message.0PartialStatus" or
                 "Message.0CouldNotVerifyThePath" or "Message.0AFileCouldNotBeRead" or
                 "Message.TheClassificationChangedTo0SinceThePreview" or "Message.Uninstaller.UpdateRunningItem") ||
@@ -282,7 +284,9 @@ internal static partial class PresentationText
                 !key.StartsWith("Advanced.", StringComparison.Ordinal) &&
                 !key.StartsWith("WindowsCard.", StringComparison.Ordinal) &&
                 !key.StartsWith("Settings.StartWithWindows.", StringComparison.Ordinal) &&
-                !key.StartsWith("MenuDelay.", StringComparison.Ordinal))
+                !key.StartsWith("MenuDelay.", StringComparison.Ordinal) &&
+                !key.StartsWith("PrintScreen.", StringComparison.Ordinal) &&
+                !key.StartsWith("WindowsSettings.", StringComparison.Ordinal) && key != "Tweaks.CategoryReadFailed")
             {
                 continue;
             }

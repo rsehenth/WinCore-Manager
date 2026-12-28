@@ -83,36 +83,40 @@ public sealed class PrintScreenSnippingService
         return new PrintScreenSnippingStatus(observation, backup, problem);
     }, token);
 
-    internal async Task<WindowsActionResult> SetEnabledAsync(bool enabled, bool confirmed)
+    // expected: what the person was shown. A different live value is left alone.
+    internal async Task<WindowsActionResult> SetEnabledAsync(bool enabled, bool confirmed, PrintScreenSnippingObservation? expected = null)
     {
         if (!confirmed) return new(false, LocalizationService.Source("Message.ChangeCanceled"));
         await _gate.WaitAsync().ConfigureAwait(false);
         try
         {
-            var result = await Task.Run(() => Apply(enabled)).ConfigureAwait(false);
+            var result = await Task.Run(() => Apply(enabled, expected)).ConfigureAwait(false);
             return await RecordHistoryAsync(result, undo: false).ConfigureAwait(false);
         }
         finally { _gate.Release(); }
     }
 
-    internal async Task<WindowsActionResult> RevertAsync(bool confirmed)
+    internal async Task<WindowsActionResult> RevertAsync(bool confirmed, PrintScreenSnippingObservation? expected = null)
     {
         if (!confirmed) return new(false, LocalizationService.Source("Message.ChangeCanceled"));
         await _gate.WaitAsync().ConfigureAwait(false);
         try
         {
-            var result = await Task.Run(Revert).ConfigureAwait(false);
+            var result = await Task.Run(() => Revert(expected)).ConfigureAwait(false);
             return await RecordHistoryAsync(result, undo: true).ConfigureAwait(false);
         }
         finally { _gate.Release(); }
     }
 
-    private WindowsActionResult Apply(bool enabled)
+    private static WindowsActionResult Stale() => new(false, LocalizationService.Source("Message.TheSettingOrOptionChangedSinceTheLast"));
+
+    private WindowsActionResult Apply(bool enabled, PrintScreenSnippingObservation? expected)
     {
         try
         {
             using var operation = _store.Lock();
             var live = _platform.Read();
+            if (expected is not null && live != expected) return Stale();
             if (live.Restriction is not null) return new(false, live.Restriction);
             if (live.EffectiveEnabled is null) return new(false, LocalizationService.Source("PrintScreen.Unavailable"));
             if (live.Exists && live.Kind == PrintScreenRegistryKind.Other)
@@ -146,7 +150,7 @@ public sealed class PrintScreenSnippingService
         { return new(false, Failure(ex)); }
     }
 
-    private WindowsActionResult Revert()
+    private WindowsActionResult Revert(PrintScreenSnippingObservation? expected)
     {
         try
         {
@@ -154,6 +158,7 @@ public sealed class PrintScreenSnippingService
             var backup = _store.Read() ?? throw new InvalidDataException();
             if (!MatchesOwner(backup)) return new(false, LocalizationService.Source("PrintScreen.BackupOtherUser"));
             var live = _platform.Read();
+            if (expected is not null && live != expected) return Stale();
             if (live.Restriction is not null) return new(false, live.Restriction);
             if (MatchesOriginal(live, backup))
             {

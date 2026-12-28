@@ -93,28 +93,32 @@ public sealed class MenuShowDelayService
         return new MenuDelayStatus(observation, backup, problem);
     }, token);
 
-    internal async Task<WindowsActionResult> ApplyAsync(bool confirmed)
+    // expected: what the person was shown. A different live value is left alone.
+    internal async Task<WindowsActionResult> ApplyAsync(bool confirmed, MenuDelayObservation? expected = null)
     {
         if (!confirmed) return new(false, LocalizationService.Source("Message.ChangeCanceled"));
         await _gate.WaitAsync().ConfigureAwait(false);
-        try { return await Task.Run(Apply).ConfigureAwait(false); }
+        try { return await Task.Run(() => Apply(expected)).ConfigureAwait(false); }
         finally { _gate.Release(); }
     }
 
-    internal async Task<WindowsActionResult> RevertAsync(bool confirmed)
+    internal async Task<WindowsActionResult> RevertAsync(bool confirmed, MenuDelayObservation? expected = null)
     {
         if (!confirmed) return new(false, LocalizationService.Source("Message.ChangeCanceled"));
         await _gate.WaitAsync().ConfigureAwait(false);
-        try { return await Task.Run(Revert).ConfigureAwait(false); }
+        try { return await Task.Run(() => Revert(expected)).ConfigureAwait(false); }
         finally { _gate.Release(); }
     }
 
-    private WindowsActionResult Apply()
+    private static WindowsActionResult Stale() => new(false, LocalizationService.Source("Message.TheSettingOrOptionChangedSinceTheLast"));
+
+    private WindowsActionResult Apply(MenuDelayObservation? expected)
     {
         try
         {
             using var operation = _store.Lock();
             var live = _platform.Read();
+            if (expected is not null && live != expected) return Stale();
             if (live.Restriction is not null) return new(false, live.Restriction);
             if (live.EffectiveMilliseconds is null) return new(false, LocalizationService.Source("MenuDelay.ApiUnavailable"));
             // Only REG_SZ and REG_DWORD can be written back exactly; any other type would be lost on revert.
@@ -140,7 +144,7 @@ public sealed class MenuShowDelayService
         { return new(false, Failure(ex)); }
     }
 
-    private WindowsActionResult Revert()
+    private WindowsActionResult Revert(MenuDelayObservation? expected)
     {
         try
         {
@@ -148,6 +152,7 @@ public sealed class MenuShowDelayService
             var backup = _store.Read() ?? throw new InvalidDataException();
             if (!MatchesOwner(backup)) return new(false, LocalizationService.Source("MenuDelay.BackupOtherUser"));
             var live = _platform.Read();
+            if (expected is not null && live != expected) return Stale();
             if (live.Restriction is not null) return new(false, live.Restriction);
             if (MatchesOriginal(live, backup) && backup.OriginalEffective == live.EffectiveMilliseconds)
             {

@@ -104,15 +104,15 @@ internal static class FixMyPcRules
              new("NoInternet", Indication, Severity.Moderate, High, FixPage.Network), new("Unstable", Indication, Severity.Low, Medium, FixPage.Network)], Internet),
 
         new("security.protection", FixArea.Security, FixSourceKind.Protections,
-            [new("Defender", Indication, Severity.High, Medium, FixPage.Privacy), new("Firewall", Indication, Severity.High, Medium, FixPage.Privacy),
-             new("Uac", ConfirmedProblem, Severity.High, High, FixPage.Privacy), new("SmartScreen", Indication, Severity.Moderate, High, FixPage.Privacy),
-             new("MemoryIntegrity", Prevention, Severity.Low, High, FixPage.Privacy), new("Unknown", Unavailable, Page: FixPage.Privacy)], Protections),
+            [new("Defender", Indication, Severity.High, Medium, FixPage.Security), new("Firewall", Indication, Severity.High, Medium, FixPage.Security),
+             new("Uac", ConfirmedProblem, Severity.High, High, FixPage.Security), new("SmartScreen", Indication, Severity.Moderate, High, FixPage.Security),
+             new("MemoryIntegrity", Prevention, Severity.Low, High, FixPage.Security), new("Unknown", Unavailable, Page: FixPage.Security)], Protections),
         new("privacy.sharing", FixArea.Privacy, FixSourceKind.Privacy, [new("Review", Optional, Page: FixPage.Privacy)], Privacy),
 
         new("settings.extensions", FixArea.Settings, FixSourceKind.FileExtensions,
             [new("Hidden", Prevention, Severity.Low, High, FixPage.Tweaks, FixActions.ShowExtensions)], Extensions),
         new("settings.restore", FixArea.Settings, FixSourceKind.RestorePoint,
-            [new("Disabled", Prevention, Severity.Moderate, High, FixPage.Tweaks), new("Empty", Prevention, Severity.Low, High, FixPage.Tweaks)], Restore),
+            [new("Disabled", Prevention, Severity.Moderate, High, FixPage.Security), new("Empty", Prevention, Severity.Low, High, FixPage.Security)], Restore),
         new("programs.entries", FixArea.Programs, FixSourceKind.Programs, [new("MissingFolder", Optional, Severity.None, Medium, FixPage.Uninstaller)],
             facts => facts.Programs is { MissingFolder: > 0 } programs
                 ? [new("MissingFolder", "programs", null, [Seen(facts, "Entries", (uint)programs.MissingFolder), Seen(facts, "Programs", (uint)programs.Registered)])] : []),

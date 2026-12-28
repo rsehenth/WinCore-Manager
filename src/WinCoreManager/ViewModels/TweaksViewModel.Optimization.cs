@@ -70,7 +70,9 @@ public partial class TweaksViewModel
     private TweakChange? _animationUndo;
 
     // Flat in catalog order: each setting is its own card, with no category expanders or counters.
-    [ObservableProperty] private IReadOnlyList<OptimizationRow> _optimizationRows = [];
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(VisibleOptimizationRows))]
+    private IReadOnlyList<OptimizationRow> _optimizationRows = [];
     [ObservableProperty] private bool _hasOptimization;
     [ObservableProperty] private bool _isOptimizationLoading;
     [ObservableProperty] private string _optimizationStatus = "";

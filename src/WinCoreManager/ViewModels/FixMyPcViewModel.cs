@@ -338,7 +338,7 @@ internal sealed partial class FixMyPcViewModel : ViewModelBase, IModuleActivityS
             Area("Startup", "Art.startup", FixPage.Startup, id => Is(id, "startup"), FixSourceKind.Startup),
             Area("Performance", "Art.performance_settings", FixPage.ProcessMonitor, id => Is(id, "process") || id is "cpu.load" or "gpu.memory" or "ram.pressure", FixSourceKind.Hardware, FixSourceKind.Processes),
             Area("Network", "Art.network", FixPage.Network, id => Is(id, "network"), FixSourceKind.Network, FixSourceKind.Connectivity),
-            Area("Security", "Art.privacy_security", FixPage.Privacy, id => Is(id, "security", "privacy") || id == "settings.extensions", FixSourceKind.Protections, FixSourceKind.Privacy, FixSourceKind.FileExtensions),
+            Area("Security", "Art.privacy_security", FixPage.Security, id => Is(id, "security", "privacy") || id == "settings.extensions", FixSourceKind.Protections, FixSourceKind.Privacy, FixSourceKind.FileExtensions),
             Area("Storage", "Art.part.Storage", FixPage.DiskHealth, id => Is(id, "disk", "volume") || id == "alert.disk-failing", FixSourceKind.Hardware),
         ];
 

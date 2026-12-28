@@ -2582,7 +2582,7 @@ Estimated size: {1}. Check for files you want to restore.</value>
     <value>Turn off display · plugged in</value>
   </data>
   <data name="Message.Tweaks" xml:space="preserve">
-    <value>Tweaks</value>
+    <value>Windows Settings</value>
   </data>
   <data name="Message.Type" xml:space="preserve">
     <value>Type</value>
@@ -3390,9 +3390,6 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="UI.RequiresAdministratorApprovalUAC" xml:space="preserve">
     <value>Requires administrator approval (UAC)</value>
   </data>
-  <data name="UI.ReviewAndAdjustWindowsSettingsEachSettingShows" xml:space="preserve">
-    <value>Review and adjust Windows settings. Each setting shows its current value. Select Apply to make a change.</value>
-  </data>
   <data name="UI.Run" xml:space="preserve">
     <value>Run</value>
   </data>
@@ -3514,7 +3511,7 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
     <value>GPLv3 for the distributed product · © 2026 Lucas Sehnem and contributors. See the third-party notices included with the app.</value>
   </data>
   <data name="UI.Tweaks" xml:space="preserve">
-    <value>Tweaks</value>
+    <value>Windows Settings</value>
   </data>
   <data name="UI.Type" xml:space="preserve">
     <value>Type</value>
@@ -4283,7 +4280,6 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Tweaks.VisualTitle" xml:space="preserve"><value>Windows visual performance</value></data>
   <data name="Tweaks.VisualDescription" xml:space="preserve"><value>Customize animations, visual effects, and window appearance in Windows advanced settings.</value></data>
   <data name="Tweaks.VisualOpen" xml:space="preserve"><value>Open performance options</value></data>
-  <data name="Tweaks.WindowsSettings" xml:space="preserve"><value>Other Windows settings</value></data>
   <data name="Startup.ApprovalEnabled" xml:space="preserve"><value>Startup enabled. The change takes effect at the next sign-in.</value></data>
   <data name="Startup.ApprovalRestored" xml:space="preserve"><value>Startup disabled. The original Windows state was restored.</value></data>
   <data name="Startup.Unsupported" xml:space="preserve"><value>Unsupported source</value></data>
@@ -5169,10 +5165,7 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Startup.Location" xml:space="preserve"><value>Source:</value></data>
   <data name="Startup.File" xml:space="preserve"><value>File:</value></data>
   <data name="Startup.Arguments" xml:space="preserve"><value>Arguments:</value></data>
-  <data name="Privacy.Title" xml:space="preserve"><value>Privacy &amp; Security</value></data>
-  <data name="Privacy.Subtitle" xml:space="preserve"><value>Data policies and Windows protection readings.</value></data>
   <data name="Privacy.CheckAgain" xml:space="preserve"><value>Check again</value></data>
-  <data name="Privacy.TabOverview" xml:space="preserve"><value>Overview</value></data>
   <data name="Privacy.TabTracking" xml:space="preserve"><value>Tracking &amp; diagnostics</value></data>
   <data name="Privacy.TabPermissions" xml:space="preserve"><value>Permissions</value></data>
   <data name="Privacy.TabSecurity" xml:space="preserve"><value>Windows Security</value></data>
@@ -5180,7 +5173,6 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Privacy.Reading" xml:space="preserve"><value>Reading settings</value></data>
   <data name="Privacy.CardReview" xml:space="preserve"><value>Items to review</value></data>
   <data name="Privacy.CardProtections" xml:space="preserve"><value>Protections on</value></data>
-  <data name="Privacy.CardChanges" xml:space="preserve"><value>Recorded changes</value></data>
   <data name="Privacy.Findings" xml:space="preserve"><value>What to review</value></data>
   <data name="Privacy.NoSettings" xml:space="preserve"><value>No settings available here</value></data>
   <data name="Privacy.NoSettingsBody" xml:space="preserve"><value>This WinCore version does not change anything in this section. Use Windows Settings.</value></data>
@@ -5248,7 +5240,7 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Functional.PrivacyUndoConfirm" xml:space="preserve"><value>Remove the policy created by WinCore to restore the saved previous value.</value></data>
   <data name="Functional.ScopeDevice" xml:space="preserve"><value>Device scope. Requires administrator.</value></data>
   <data name="Functional.ScopeUser" xml:space="preserve"><value>Current user scope.</value></data>
-  <data name="Functional.PrivacyVerifyNote" xml:space="preserve"><value>WinCore rereads the policy after writing. The effective behavior depends on the Windows edition and policies.</value></data>
+  <data name="Functional.PrivacyVerifyNote" xml:space="preserve"><value>WinCore reads the policy again after writing it and confirms only the stored value. The effect depends on the Windows edition and policies and may require a restart or signing in again.</value></data>
   <data name="Functional.PrivacyState.Unconfigured" xml:space="preserve"><value>Local policy value absent</value></data>
   <data name="Functional.PrivacyState.Restricted" xml:space="preserve"><value>Configured by WinCore</value></data>
   <data name="Functional.PrivacyState.ConfiguredExternally" xml:space="preserve"><value>Existing value without backup</value></data>
@@ -5748,7 +5740,7 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="DiskSpace.Hero.ReadOnly" xml:space="preserve"><value>Read-only: no file is deleted automatically.</value></data>
   <data name="DiskSpace.Hero.Action" xml:space="preserve"><value>Analyze space</value></data>
   <data name="Privacy.TabServices" xml:space="preserve"><value>Services</value></data>
-  <data name="Privacy.Services.ReadOnly" xml:space="preserve"><value>Change the startup type of optional services with confirmation, backup and restore. Before writing, WinCore checks identity, dependents, printers, authority and policies, then reads the result back. Changing the startup type does not stop or start the service; open Details for that.</value></data>
+  <data name="Privacy.Services.ReadOnly" xml:space="preserve"><value>Change the startup type of optional services with confirmation, backup and restore. Before writing, WinCore checks identity, dependents, printers, authority and policies, then reads the result back. Changing the startup type does not stop or start the service; open Details for that. State is how the service is right now; startup type applies from the next start on.</value></data>
   <data name="Privacy.Services.FilterLabel" xml:space="preserve"><value>Filter services</value></data>
   <data name="Privacy.Services.Filter.All" xml:space="preserve"><value>All</value></data>
   <data name="Privacy.Services.Filter.Running" xml:space="preserve"><value>Running</value></data>
@@ -5768,7 +5760,7 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Privacy.ServiceStart.Manual" xml:space="preserve"><value>Startup: manual</value></data>
   <data name="Privacy.ServiceStart.Disabled" xml:space="preserve"><value>Startup: disabled</value></data>
   <data name="Privacy.ServiceStart.Unknown" xml:space="preserve"><value>Startup: unknown</value></data>
-  <data name="Privacy.Service.DiagTrack.Name" xml:space="preserve"><value>Windows telemetry</value></data>
+  <data name="Privacy.Service.DiagTrack.Name" xml:space="preserve"><value>Connected User Experiences and Telemetry</value></data>
   <data name="Privacy.Service.DiagTrack.Description" xml:space="preserve"><value>Diagnostics and connected experiences; disabling may affect diagnostics and related features.</value></data>
   <data name="Privacy.Service.dmwappushservice.Name" xml:space="preserve"><value>WAP Push messages</value></data>
   <data name="Privacy.Service.dmwappushservice.Description" xml:space="preserve"><value>Routes WAP Push messages used by device management (Intune/MDM).</value></data>
@@ -5942,7 +5934,7 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Privacy.ServiceResult.Unavailable" xml:space="preserve"><value>Change unavailable for this service in this session.</value></data>
   <data name="Privacy.ServiceResult.Failed" xml:space="preserve"><value>Failed to query or change the service. Nothing was written.</value></data>
   <data name="Privacy.ServiceResult.Unconfirmed" xml:space="preserve"><value>Write not confirmed. The backup was kept; refresh the reading.</value></data>
-  <data name="Privacy.Service.DiagTrack.Effect" xml:space="preserve"><value>Consequence: the service stops collecting and sending diagnostics. The diagnostic data policy does not change, and features that rely on it may be affected.</value></data>
+  <data name="Privacy.Service.DiagTrack.Effect" xml:space="preserve"><value>Effect of disabling: the service does not start next time; if it is running, it keeps running until stopped or Windows restarts. The diagnostic data policy does not change, and features that depend on the service may be affected.</value></data>
   <data name="Privacy.Service.dmwappushservice.Effect" xml:space="preserve"><value>Consequence: enrolling in and syncing with device management (Intune/MDM) may fail. Organization-managed devices are already blocked.</value></data>
   <data name="Privacy.Service.RemoteRegistry.Effect" xml:space="preserve"><value>Consequence: other computers can no longer edit this PC's registry. WinCore never sets it to start on its own, because that opens remote access.</value></data>
   <data name="Privacy.Service.WerSvc.Effect" xml:space="preserve"><value>Consequence: crash reports may no longer be sent. Microsoft recommends not disabling it, so only automatic and manual startup are offered.</value></data>
@@ -7520,10 +7512,10 @@ Requested: {1}
   <data name="Privacy16.Impact.tailored-experiences" xml:space="preserve"><value>The status covers the use of diagnostic data. Other recommendations, ads and personalization sources may continue.</value></data>
   <data name="Privacy16.Name.spotlight" xml:space="preserve"><value>Windows Spotlight</value></data>
   <data name="Privacy16.Description.spotlight" xml:space="preserve"><value>Manage lock screen pictures and, on Windows 11, desktop pictures separately. Options vary by edition and version.</value></data>
-  <data name="Privacy16.Impact.spotlight" xml:space="preserve"><value>Where available, manage lock screen promotional content separately from the picture. General Windows tips and welcome options are in Tweaks.</value></data>
+  <data name="Privacy16.Impact.spotlight" xml:space="preserve"><value>Where available, manage lock screen promotional content separately from the picture. General Windows tips and welcome options are in System and performance.</value></data>
   <data name="Privacy16.Name.windows-tips" xml:space="preserve"><value>Previous Windows tips policy</value></data>
   <data name="Privacy16.Description.windows-tips" xml:space="preserve"><value>Restore the configuration recorded by an earlier version of WinCore.</value></data>
-  <data name="Privacy16.Impact.windows-tips" xml:space="preserve"><value>Use Tweaks to manage tips and welcome notifications.</value></data>
+  <data name="Privacy16.Impact.windows-tips" xml:space="preserve"><value>Use System and performance to manage tips and welcome notifications.</value></data>
   <data name="Privacy16.Name.activity-history" xml:space="preserve"><value>Activity history</value></data>
   <data name="Privacy16.Description.activity-history" xml:space="preserve"><value>Control local activity storage in your installed Windows version.</value></data>
   <data name="Privacy16.Impact.activity-history" xml:space="preserve"><value>Turning it off may limit features that use activity history. Clearing is a separate action, and deleted data cannot be recovered here.</value></data>
@@ -7547,7 +7539,7 @@ Requested: {1}
   <data name="Privacy16.Impact.microphone" xml:space="preserve"><value>Restrictions may affect calls, recording and speech recognition. The physical device stays available to Windows.</value></data>
   <data name="Privacy16.Name.notifications" xml:space="preserve"><value>Notification access and display</value></data>
   <data name="Privacy16.Description.notifications" xml:space="preserve"><value>Access lets compatible apps read notifications. Display controls senders and presentation in Windows.</value></data>
-  <data name="Privacy16.Impact.notifications" xml:space="preserve"><value>Review senders individually. Promotional tips are in Tweaks. Security notifications and the WinCore tray use separate controls.</value></data>
+  <data name="Privacy16.Impact.notifications" xml:space="preserve"><value>Review senders individually. Promotional tips are in System and performance. Security notifications and the WinCore tray use separate controls.</value></data>
   <data name="Privacy16.Name.clipboard-sync" xml:space="preserve"><value>Clipboard sync</value></data>
   <data name="Privacy16.Description.clipboard-sync" xml:space="preserve"><value>Control sharing between devices using the same Microsoft or Microsoft Entra account, when policy permits.</value></data>
   <data name="Privacy16.Impact.clipboard-sync" xml:space="preserve"><value>Local copy and paste and local history have separate controls. Applying the policy stops new sharing.</value></data>
@@ -7559,7 +7551,7 @@ Requested: {1}
   <data name="Privacy16.Impact.recall" xml:space="preserve"><value>Policies and native commands can permanently delete snapshots. Review the native controls before changing snapshot saving.</value></data>
   <data name="Privacy16.Name.delivery-optimization" xml:space="preserve"><value>Delivery Optimization peer sharing</value></data>
   <data name="Privacy16.Description.delivery-optimization" xml:space="preserve"><value>Check the active mode and its source. In Settings, choose local, internet or no peer sharing, as permitted by policy.</value></data>
-  <data name="Privacy16.Impact.delivery-optimization" xml:space="preserve"><value>Changing peer sharing preserves normal Windows Update downloads. This control is shared with Tweaks.</value></data>
+  <data name="Privacy16.Impact.delivery-optimization" xml:space="preserve"><value>Changing peer sharing preserves normal Windows Update downloads. This control is shared with System and performance.</value></data>
   <data name="Functional.PrivacyName.cloud-search" xml:space="preserve"><value>Cloud content search</value></data>
   <data name="Functional.PrivacyDescription.cloud-search" xml:space="preserve"><value>A Microsoft account includes sources like personal OneDrive and Outlook. Work or school search includes OneDrive for Business, Outlook and SharePoint.</value></data>
   <data name="Functional.PrivacyEffect.cloud-search" xml:space="preserve"><value>Windows lets you choose by account type. The optional policy restricts both sources on the device while preserving accounts, files and OneDrive syncing.</value></data>
@@ -12361,9 +12353,9 @@ Select these items in this review?</value></data>
   <data name="FixMyPc.FixPage.Uninstaller" xml:space="preserve"><value>Uninstaller</value></data>
   <data name="FixMyPc.FixPage.Startup" xml:space="preserve"><value>Startup</value></data>
   <data name="FixMyPc.FixPage.Cleanup" xml:space="preserve"><value>Cleanup</value></data>
-  <data name="FixMyPc.FixPage.Tweaks" xml:space="preserve"><value>Tweaks</value></data>
+  <data name="FixMyPc.FixPage.Tweaks" xml:space="preserve"><value>Windows Settings · System and performance</value></data>
   <data name="FixMyPc.FixPage.ProcessMonitor" xml:space="preserve"><value>Process Monitor</value></data>
-  <data name="FixMyPc.FixPage.Privacy" xml:space="preserve"><value>Privacy and Security</value></data>
+  <data name="FixMyPc.FixPage.Privacy" xml:space="preserve"><value>Windows Settings · Privacy</value></data>
   <data name="FixMyPc.FixPage.Network" xml:space="preserve"><value>Network and Internet</value></data>
   <data name="FixMyPc.FixRisk.None" xml:space="preserve"><value>No known risk</value></data>
   <data name="FixMyPc.FixRisk.Low" xml:space="preserve"><value>Low risk</value></data>
@@ -13134,4 +13126,46 @@ To: {1}</value></data>
   <data name="Cleanup.SelectionAtLeastMany" xml:space="preserve"><value>{0} categories selected · at least {1} estimated</value></data>
   <data name="Cleanup.AnalysisCancelled" xml:space="preserve"><value>Analysis stopped. No partial result was kept.</value></data>
   <data name="Cleanup.TempAnalysisCancelled" xml:space="preserve"><value>Temporary file analysis stopped. Earlier results were kept.</value></data>
+  <data name="WindowsSettings.Title" xml:space="preserve"><value>Windows Settings</value></data>
+  <data name="WindowsSettings.Subtitle" xml:space="preserve"><value>Windows options, privacy, services and protections in one place. Nothing changes without your confirmation.</value></data>
+  <data name="WindowsSettings.Tab.Overview" xml:space="preserve"><value>Overview</value></data>
+  <data name="WindowsSettings.Tab.System" xml:space="preserve"><value>System and performance</value></data>
+  <data name="WindowsSettings.Tab.Privacy" xml:space="preserve"><value>Privacy</value></data>
+  <data name="WindowsSettings.Tab.Services" xml:space="preserve"><value>Services</value></data>
+  <data name="WindowsSettings.Tab.Security" xml:space="preserve"><value>Security</value></data>
+  <data name="WindowsSettings.Tab.History" xml:space="preserve"><value>Change history</value></data>
+  <data name="WindowsSettings.Open" xml:space="preserve"><value>Open</value></data>
+  <data name="WindowsSettings.Overview.Intro" xml:space="preserve"><value>Choose an area to see the current state. Changes happen only when you confirm them.</value></data>
+  <data name="WindowsSettings.Overview.System" xml:space="preserve"><value>Power, visual effects, menus, keyboard, File Explorer and other Windows options.</value></data>
+  <data name="WindowsSettings.Overview.Privacy" xml:space="preserve"><value>Diagnostics, personalization, app permissions and other data controls.</value></data>
+  <data name="WindowsSettings.Overview.Services" xml:space="preserve"><value>Optional services: current state, startup type, and start and stop controls.</value></data>
+  <data name="WindowsSettings.Overview.Security" xml:space="preserve"><value>Windows protections as read now, and System Restore.</value></data>
+  <data name="WindowsSettings.Overview.History" xml:space="preserve"><value>What WinCore changed and what can still be undone.</value></data>
+  <data name="WindowsSettings.Security.Protections" xml:space="preserve"><value>Windows protections</value></data>
+  <data name="WindowsSettings.Security.ReadOnly" xml:space="preserve"><value>Read-only. To change a protection, use Windows Security.</value></data>
+  <data name="WindowsSettings.Privacy.Search" xml:space="preserve"><value>Search privacy settings</value></data>
+  <data name="WindowsSettings.System.Search" xml:space="preserve"><value>Search settings</value></data>
+  <data name="WindowsSettings.NoMatches" xml:space="preserve"><value>No setting matches your search.</value></data>
+  <data name="WindowsSettings.Group.Appearance" xml:space="preserve"><value>Appearance and responsiveness</value></data>
+  <data name="WindowsSettings.Group.Keyboard" xml:space="preserve"><value>Keyboard and File Explorer</value></data>
+  <data name="WindowsSettings.Group.Apps" xml:space="preserve"><value>Windows and apps</value></data>
+  <data name="FixMyPc.FixPage.Security" xml:space="preserve"><value>Windows Settings · Security</value></data>
+  <data name="WindowsSettings.CustomValue" xml:space="preserve"><value>{0} (custom value)</value></data>
+  <data name="WindowsSettings.Reversal" xml:space="preserve"><value>To go back, use &quot;Undo last change&quot; while this is the last change made here.</value></data>
+  <data name="WindowsSettings.Effect.ActivePlan" xml:space="preserve"><value>Changes the active power plan. Energy use, performance and timeouts then follow that plan.</value></data>
+  <data name="WindowsSettings.Effect.MonitorAc" xml:space="preserve"><value>Sets how long without use before the screen turns off, when plugged in.</value></data>
+  <data name="WindowsSettings.Effect.MonitorDc" xml:space="preserve"><value>Sets how long without use before the screen turns off, on battery.</value></data>
+  <data name="WindowsSettings.Effect.SleepAc" xml:space="preserve"><value>Sets how long without use before the computer sleeps, when plugged in.</value></data>
+  <data name="WindowsSettings.Effect.SleepDc" xml:space="preserve"><value>Sets how long without use before the computer sleeps, on battery.</value></data>
+  <data name="WindowsSettings.Effect.WindowAnimation" xml:space="preserve"><value>Turns the minimize and maximize window animation on or off.</value></data>
+  <data name="WindowsSettings.Effect.ControlAnimation" xml:space="preserve"><value>Turns animations of controls and interface elements on or off.</value></data>
+  <data name="WindowsSettings.Effect.MenuAnimation" xml:space="preserve"><value>Turns the menu opening animation on or off.</value></data>
+  <data name="WindowsSettings.Effect.PointerShadow" xml:space="preserve"><value>Shows or hides the shadow under the mouse pointer.</value></data>
+  <data name="WindowsSettings.Effect.FontSmoothing" xml:space="preserve"><value>Turns smoothing of text edges on or off.</value></data>
+  <data name="WindowsSettings.Effect.FullWindowDrag" xml:space="preserve"><value>Controls whether window contents are shown while dragging.</value></data>
+  <data name="WindowsSettings.Effect.Thumbnails" xml:space="preserve"><value>Controls whether File Explorer shows thumbnails instead of icons only.</value></data>
+  <data name="WindowsSettings.Effect.FileExtensions" xml:space="preserve"><value>Controls whether File Explorer shows file name extensions such as .exe or .pdf.</value></data>
+  <data name="WindowsSettings.Effect.HiddenFiles" xml:space="preserve"><value>Controls whether File Explorer shows hidden files and folders.</value></data>
+  <data name="WindowsSettings.Services.DisabledButRunning" xml:space="preserve"><value>It will not start next time, but it is still running now. To stop it, open Details.</value></data>
+  <data name="WindowsSettings.Services.TelemetryScope" xml:space="preserve"><value>Disabling this service does not turn off all Windows telemetry.</value></data>
 </root>

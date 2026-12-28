@@ -20,6 +20,7 @@ public partial class TweakRow : ObservableObject
     public bool Changed => Choice is not null && Choice.Value != Reading.Current;
 
     [ObservableProperty] private TweakChoice? _choice;
+    [ObservableProperty] private string _result = "";
 
     public TweakRow(TweakReading reading)
     {
@@ -202,7 +203,10 @@ public partial class TweaksViewModel : ViewModelBase
     {
         if (!CanApply(row) || row?.Choice is not { } choice) return;
         await ChangeAsync(row.Reading.Address.Setting, LocalizationService.Source("Message.ApplyChange"),
-            LocalizationService.Source("Message.0Current1New2", row.Label, row.CurrentText, choice.Label),
+            string.Join("\n\n",
+                LocalizationService.Current.Format("Message.0Current1New2", Shown(row.Label), Shown(row.CurrentText), Shown(choice.Label)),
+                LocalizationService.Current[$"WindowsSettings.Effect.{row.Reading.Address.Setting}"],
+                LocalizationService.Current["WindowsSettings.Reversal"]),
             () => _service.ApplyAsync(row.Reading, choice.Value, confirmed: true));
     }
 
@@ -214,9 +218,12 @@ public partial class TweaksViewModel : ViewModelBase
         var previous = row?.Choices.FirstOrDefault(choice => choice.Value == undo.Before)?.Label
             ?? LocalizationService.Source("Message.PreviousStateSaved");
         await ChangeAsync(undo.Address.Setting, LocalizationService.Source("Message.UndoChange"),
-            LocalizationService.Source("Message.0Restore1", TweakService.Label(undo.Address.Setting), previous),
+            LocalizationService.Current.Format("Message.0Restore1", Shown(TweakService.Label(undo.Address.Setting)), Shown(previous)),
             () => _service.UndoAsync(undo, confirmed: true));
     }
+
+    // Dialog texts are composed already in the selected language: the catalog cannot take apart a multi-line composite.
+    private static string Shown(string text) => PresentationText.Translate(text, LocalizationService.Current.Culture);
 
     private async Task ChangeAsync(TweakSetting setting, string title, string prompt, Func<Task<WindowsActionResult>> change)
     {
@@ -235,6 +242,8 @@ public partial class TweaksViewModel : ViewModelBase
                     : Task.CompletedTask;
             await Task.WhenAll(affected, ReloadPhaseAsync("SettingsPage.Phase.Recovery", LoadUndoAsync, () => !Status.Keys.Any()));
             Message = result.Message;
+            // The outcome stays next to the setting that was changed, verified or not.
+            if (Rows().FirstOrDefault(row => row.Reading.Address.Setting == setting) is { } changed) changed.Result = result.Message;
             if (result.Success) _sounds?.NotifyTaskCompleted();
         }
         finally { IsChanging = false; _changingSetting = null; }

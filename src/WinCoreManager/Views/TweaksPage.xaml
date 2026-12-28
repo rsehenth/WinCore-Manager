@@ -70,6 +70,7 @@
                     <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
                         <TextBlock Text="{loc:Localized Label}" FontWeight="SemiBold" TextWrapping="Wrap" />
                         <TextBlock Text="{loc:Localized Details}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,3,0,0" />
+                        <TextBlock Text="{loc:Localized Result}" Style="{StaticResource OptionalText}" AutomationProperties.LiveSetting="Polite" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                         <ComboBox ItemsSource="{Binding Choices}" SelectedItem="{Binding Choice, Mode=TwoWay}"
@@ -135,7 +136,7 @@
                         <TextBlock Text="{loc:Localized Detail}" Style="{StaticResource OptionalText}" TextWrapping="Wrap" />
                         <TextBlock Text="{loc:Localized Description}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
                         <TextBlock Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,5,0,0" AutomationProperties.Name="{loc:Localized ActionKindText}"><Run Text="{Binding ActionGlyph, Mode=OneWay}" FontFamily="{StaticResource FontIcons}" Foreground="{DynamicResource TextMutedBrush}" /><Run Text="  " /><Run Text="{loc:Localized ActionKindText}" /></TextBlock>
-                        <Expander Header="{loc:Loc SettingsPage.Consequences}" Margin="0,4,0,0">
+                        <Expander Header="{loc:Loc SettingsPage.Consequences}" AutomationProperties.Name="{loc:Loc SettingsPage.Consequences}" Margin="0,4,0,0">
                             <ContentControl Content="{Binding}" ContentTemplate="{StaticResource OptimizationConsequences}" Focusable="False" />
                         </Expander>
                         <WrapPanel Margin="0,8,0,0" Visibility="{Binding IsDelivery, Converter={StaticResource Show}}">
@@ -174,16 +175,8 @@
         </ResourceDictionary>
     </UserControl.Resources>
     <ScrollViewer x:Name="TweaksScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-        <StackPanel Margin="{StaticResource PagePadding}" MaxWidth="1040">
-            <HeaderedContentControl Style="{StaticResource PageHeader}" Tag="{StaticResource Art.tweaks}">
-                <HeaderedContentControl.Header>
-                    <StackPanel>
-                        <TextBlock Text="{loc:Localized Title}" Style="{StaticResource PageTitleText}" />
-                        <TextBlock Text="{loc:Loc UI.ReviewAndAdjustWindowsSettingsEachSettingShows}" Style="{StaticResource PageSubtitleText}" Margin="0,2,0,0" />
-                    </StackPanel>
-                </HeaderedContentControl.Header>
-            </HeaderedContentControl>
-            <views:SettingsPageToolbar DataContext="{Binding Page}" Margin="0,12,0,0" />
+        <StackPanel Margin="28,10,28,24" MaxWidth="1040">
+            <views:SettingsPageToolbar DataContext="{Binding Page}" />
             <views:SettingsPageLoader DataContext="{Binding Page.Load}" />
             <WrapPanel Margin="0,0,0,4">
                 <Button x:Name="UndoTweakButton" Content="{loc:Loc UI.UndoLastChange}" Command="{Binding UndoCommand}" Margin="0,0,8,4" />
@@ -223,8 +216,12 @@
                 </ContentControl.Style>
             </ContentControl>
 
+            <c:SearchField x:Name="SettingsSearch" Width="320" HorizontalAlignment="Left" Margin="0,8,0,4"
+                           Placeholder="{loc:Loc WindowsSettings.System.Search}" Query="{Binding Search, Mode=TwoWay}" />
+            <TextBlock Text="{loc:Loc WindowsSettings.NoMatches}" Style="{StaticResource EmptyStateText}" Margin="0,16" Visibility="{Binding NoSearchResults, Converter={StaticResource Show}}" />
+
             <!-- Energia -->
-            <Border Style="{StaticResource CardBorder}" Margin="0,8,0,16">
+            <Border Style="{StaticResource CardBorder}" Margin="0,8,0,16" Visibility="{Binding PowerMatches, Converter={StaticResource Show}}">
                 <StackPanel>
                     <Grid Margin="0,0,0,12">
                         <Grid.ColumnDefinitions>
@@ -257,13 +254,15 @@
                     </ContentControl>
                     <TextBlock Text="{loc:Localized PowerStatus}" Style="{StaticResource OptionalText}"
                                Foreground="{DynamicResource WarningBrush}" AutomationProperties.LiveSetting="Polite" />
-                    <ItemsControl x:Name="PowerRows" ItemsSource="{Binding Power}" ItemTemplate="{StaticResource TweakRowTemplate}"
+                    <ItemsControl Focusable="False" x:Name="PowerRows" ItemsSource="{Binding Power}" ItemTemplate="{StaticResource TweakRowTemplate}"
                                   IsEnabled="{Binding CanEditPower}" />
                 </StackPanel>
             </Border>
 
+            <TextBlock Text="{loc:Loc WindowsSettings.Group.Appearance}" Style="{StaticResource SectionText}" TextWrapping="Wrap" Margin="0,8,0,10"
+                       AutomationProperties.HeadingLevel="Level2" Visibility="{Binding AppearanceMatches, Converter={StaticResource Show}}" />
             <!-- Desempenho -->
-            <Border Style="{StaticResource CardBorder}" Margin="0,0,0,16">
+            <Border Style="{StaticResource CardBorder}" Margin="0,0,0,16" Visibility="{Binding VisualMatches, Converter={StaticResource Show}}">
                 <StackPanel>
                     <Grid Margin="0,0,0,12">
                         <Grid.ColumnDefinitions>
@@ -319,6 +318,7 @@
             </Border>
 
             <!-- Abertura de menus: ajuste direto, reversível e por usuário. -->
+            <StackPanel Visibility="{Binding MenuDelayMatches, Converter={StaticResource Show}}">
             <Border x:Name="MenuDelayCard" Style="{StaticResource CardBorder}" Margin="0,0,0,16"
                     Visibility="{Binding HasMenuDelay, Converter={StaticResource Show}}">
                 <StackPanel>
@@ -354,8 +354,12 @@
                     </WrapPanel>
                 </StackPanel>
             </Border>
+            </StackPanel>
 
+            <TextBlock Text="{loc:Loc WindowsSettings.Group.Keyboard}" Style="{StaticResource SectionText}" TextWrapping="Wrap" Margin="0,8,0,10"
+                       AutomationProperties.HeadingLevel="Level2" Visibility="{Binding KeyboardMatches, Converter={StaticResource Show}}" />
             <!-- Tecla Print Screen (Ferramenta de Captura): ajuste direto, reversível e por usuário. -->
+            <StackPanel Visibility="{Binding PrintScreenMatches, Converter={StaticResource Show}}">
             <Border x:Name="PrintScreenCard" Style="{StaticResource CardBorder}" Margin="0,0,0,16"
                     Visibility="{Binding HasPrintScreen, Converter={StaticResource Show}}">
                 <StackPanel>
@@ -404,9 +408,10 @@
                     </WrapPanel>
                 </StackPanel>
             </Border>
+            </StackPanel>
 
             <!-- Opções de Pasta -->
-            <Border Style="{StaticResource CardBorder}" Margin="0,0,0,16">
+            <Border Style="{StaticResource CardBorder}" Margin="0,0,0,16" Visibility="{Binding FoldersMatches, Converter={StaticResource Show}}">
                 <StackPanel>
                     <Grid Margin="0,0,0,12">
                         <Grid.ColumnDefinitions>
@@ -439,13 +444,15 @@
                     </ContentControl>
                     <TextBlock Text="{loc:Localized FolderStatus}" Style="{StaticResource OptionalText}"
                                Foreground="{DynamicResource WarningBrush}" AutomationProperties.LiveSetting="Polite" />
-                    <ItemsControl x:Name="FolderRows" ItemsSource="{Binding FolderOptions}" ItemTemplate="{StaticResource TweakRowTemplate}"
+                    <ItemsControl Focusable="False" x:Name="FolderRows" ItemsSource="{Binding FolderOptions}" ItemTemplate="{StaticResource TweakRowTemplate}"
                                   IsEnabled="{Binding CanEditFolders}" />
                 </StackPanel>
             </Border>
 
+            <TextBlock Text="{loc:Loc WindowsSettings.Group.Apps}" Style="{StaticResource SectionText}" TextWrapping="Wrap" Margin="0,8,0,10"
+                       AutomationProperties.HeadingLevel="Level2" Visibility="{Binding AppsMatches, Converter={StaticResource Show}}" />
             <!-- Notificações do Windows: atalho nativo não destrutivo, disponível em qualquer modo. -->
-            <Border x:Name="NotificationsCard" Style="{StaticResource CardBorder}" Margin="0,0,0,16">
+            <Border x:Name="NotificationsCard" Style="{StaticResource CardBorder}" Margin="0,0,0,16" Visibility="{Binding NotificationsMatches, Converter={StaticResource Show}}">
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
@@ -464,14 +471,12 @@
             </Border>
 
             <!-- Ajustes do Windows: um cartão por ajuste, sem categorias, contadores ou expansores. -->
-            <TextBlock Text="{loc:Loc Tweaks.WindowsSettings}" Style="{StaticResource SectionText}" TextWrapping="Wrap"
-                       Margin="0,0,0,2" Visibility="{Binding ShowOptimization, Converter={StaticResource Show}}" />
             <TextBlock Text="{loc:Loc Message.ReadingWindowsSettings}" Style="{StaticResource CaptionText}" Margin="0,0,0,8"
                        Visibility="{Binding IsOptimizationLoading, Converter={StaticResource Show}}" AutomationProperties.LiveSetting="Polite" />
             <TextBlock Text="{loc:Localized OptimizationStatus}" Style="{StaticResource OptionalText}" AutomationProperties.LiveSetting="Polite" />
             <ItemsControl x:Name="OptimizationOptions" ItemTemplate="{StaticResource OptimizationCardTemplate}" Focusable="False">
                 <ItemsControl.Resources>
-                    <CollectionViewSource x:Key="OptimizationByAction" Source="{Binding OptimizationRows}">
+                    <CollectionViewSource x:Key="OptimizationByAction" Source="{Binding VisibleOptimizationRows}">
                         <CollectionViewSource.GroupDescriptions>
                             <PropertyGroupDescription PropertyName="ActionKind" />
                         </CollectionViewSource.GroupDescriptions>
@@ -508,35 +513,6 @@
                 </ItemsControl.GroupStyle>
             </ItemsControl>
 
-            <!-- Restauração do Sistema -->
-            <Border Style="{StaticResource CardBorder}">
-                <StackPanel>
-                    <Grid Margin="0,0,0,12">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-                        <Image Source="{StaticResource Art.system_restore}" Style="{StaticResource ArtIcon}" Width="40" Height="40" />
-                        <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Center">
-                            <TextBlock Text="{loc:Loc UI.SystemRestore}" Style="{StaticResource CardTitleText}" />
-                            <DockPanel Margin="0,3,0,0">
-                                <c:WinCoreLoader Variant="Small" Margin="0,0,10,0"
-                                                 Visibility="{Binding IsRestoreLoading, Converter={StaticResource Show}}" />
-                                <TextBlock x:Name="RestoreSummary" Text="{loc:Localized RestoreStatus}" TextWrapping="Wrap"
-                                           AutomationProperties.LiveSetting="Polite" />
-                            </DockPanel>
-                            <Border Style="{StaticResource BadgeBase}" HorizontalAlignment="Left" Margin="0,6,0,0">
-                                <TextBlock FontSize="12" TextWrapping="Wrap" AutomationProperties.Name="{loc:Loc SettingsPage.Kind.Windows}"><Run Text="&#xE8A7;" FontFamily="{StaticResource FontIcons}" Foreground="{DynamicResource TextSecondaryBrush}" /><Run Text="  " /><Run Text="{loc:Loc SettingsPage.Kind.Windows}" /></TextBlock>
-                            </Border>
-                        </StackPanel>
-                    </Grid>
-                    <TextBlock Text="{loc:Localized RestoreDescription}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
-                    <TextBlock Text="{loc:Localized ProtectionStatus}" Style="{StaticResource OptionalText}"
-                               Foreground="{DynamicResource WarningBrush}" AutomationProperties.LiveSetting="Polite" />
-                    <Button x:Name="OpenProtectionButton" Content="{loc:Loc UI.OpenSystemProtection}" HorizontalAlignment="Left"
-                            Command="{Binding OpenProtectionCommand}" Margin="0,10,0,0" />
-                </StackPanel>
-            </Border>
         </StackPanel>
     </ScrollViewer>
 </UserControl>

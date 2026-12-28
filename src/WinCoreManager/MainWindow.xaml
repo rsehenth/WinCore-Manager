@@ -47,8 +47,8 @@
         <DataTemplate DataType="{x:Type vm:CleanupViewModel}">
             <views:CleanupPage />
         </DataTemplate>
-        <DataTemplate DataType="{x:Type vm:TweaksViewModel}">
-            <views:TweaksPage />
+        <DataTemplate DataType="{x:Type vm:WindowsSettingsViewModel}">
+            <views:WindowsSettingsPage />
         </DataTemplate>
         <DataTemplate DataType="{x:Type vm:HardwareViewModel}">
             <views:HardwarePage />
@@ -81,9 +81,6 @@
                     </Style>
                 </ContentControl.Style>
             </ContentControl>
-        </DataTemplate>
-        <DataTemplate DataType="{x:Type vm:PrivacyViewModel}">
-            <views:PrivacyView DataContext="{Binding Presentation}" />
         </DataTemplate>
         <DataTemplate DataType="{x:Type vm:HistoryViewModel}">
             <views:HistoryPage />

@@ -44,6 +44,7 @@ public partial class MainViewModel
     internal void OpenFixPage(FixPage page)
     {
         if (page == FixPage.DiskHealth) { OpenDiskHealth(); return; }
+        if (page == FixPage.Security) { OpenWindowsSettings(WindowsSettingsSection.Security); return; }
         ViewModelBase? target = page switch
         {
             FixPage.Updates => Updates,

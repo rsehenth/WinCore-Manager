@@ -27,7 +27,7 @@
                 <Border Style="{StaticResource CardBorder}" Padding="18,12" Margin="0,0,0,12">
                     <StackPanel>
                         <TextBlock Text="{Binding Name}" Style="{StaticResource SectionText}" Margin="0,0,0,4" />
-                        <ItemsControl ItemsSource="{Binding Settings}" KeyboardNavigation.TabNavigation="Continue">
+                        <ItemsControl Focusable="False" ItemsSource="{Binding Settings}" KeyboardNavigation.TabNavigation="Continue">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
                                     <Border BorderBrush="{DynamicResource GridLineBrush}" BorderThickness="0,1,0,0" Padding="0,10">
@@ -195,7 +195,7 @@
                         </WrapPanel>
                         <TextBlock Text="{Binding Detail}" Style="{StaticResource OptionalCaptionText}" TextWrapping="Wrap"
                                    Visibility="{Binding Detail, Converter={StaticResource HasText}}" Margin="0,4,0,0" />
-                        <ItemsControl ItemsSource="{Binding NativeActions}" Margin="0,5,0,0">
+                        <ItemsControl Focusable="False" ItemsSource="{Binding NativeActions}" Margin="0,5,0,0">
                             <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
@@ -238,23 +238,13 @@
         </ResourceDictionary>
     </UserControl.Resources>
 
-    <Grid Margin="{StaticResource PagePadding}">
+    <Grid Margin="28,10,28,24">
         <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <HeaderedContentControl Style="{StaticResource PageHeader}" Tag="{StaticResource Art.privacy_security}" Margin="0,0,0,12">
-            <HeaderedContentControl.Header>
-                <StackPanel>
-                    <TextBlock Text="{loc:Loc Privacy.Title}" Style="{StaticResource PageTitleText}" TextWrapping="Wrap" />
-                    <TextBlock Text="{loc:Loc Privacy.Subtitle}" Style="{StaticResource PageSubtitleText}" Margin="0,2,0,0" />
-                </StackPanel>
-            </HeaderedContentControl.Header>
-        </HeaderedContentControl>
-
-        <StackPanel Grid.Row="1">
+        <StackPanel>
             <views:SettingsPageToolbar DataContext="{Binding Page}" />
             <Border Style="{StaticResource DangerBanner}" Margin="0,0,0,10" Visibility="{Binding Error, Converter={StaticResource HasText}}">
                 <DockPanel>
@@ -271,7 +261,7 @@
                        Visibility="{Binding ControlReadTime, Converter={StaticResource HasText}}" />
         </StackPanel>
 
-        <TabControl x:Name="Tabs" Grid.Row="2" SelectedIndex="{Binding SelectedTab}">
+        <TabControl x:Name="Tabs" Grid.Row="1" SelectedIndex="{Binding SelectedTab}">
             <TabControl.Style>
                 <Style TargetType="TabControl" BasedOn="{StaticResource {x:Type TabControl}}">
                     <Style.Triggers>
@@ -290,115 +280,57 @@
             <TabControl.Template>
                 <ControlTemplate TargetType="TabControl">
                     <DockPanel KeyboardNavigation.TabNavigation="Local">
-                        <Border DockPanel.Dock="Top" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
+                        <!-- The module tabs choose Services and History; only the two privacy groups are tabs here. -->
+                        <Border x:Name="Headers" DockPanel.Dock="Top" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
                             <UniformGrid IsItemsHost="True" Rows="1" MaxWidth="900" HorizontalAlignment="Left"
                                          KeyboardNavigation.TabIndex="1" />
                         </Border>
                         <ContentPresenter x:Name="PART_SelectedContentHost" ContentSource="SelectedContent" Margin="0,8,0,0" />
                     </DockPanel>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="SelectedIndex" Value="0"><Setter TargetName="Headers" Property="Visibility" Value="Collapsed" /></Trigger>
+                        <Trigger Property="SelectedIndex" Value="3"><Setter TargetName="Headers" Property="Visibility" Value="Collapsed" /></Trigger>
+                        <Trigger Property="SelectedIndex" Value="4"><Setter TargetName="Headers" Property="Visibility" Value="Collapsed" /></Trigger>
+                    </ControlTemplate.Triggers>
                 </ControlTemplate>
             </TabControl.Template>
-            <TabItem>
-                <TabItem.Header><TextBlock Text="{loc:Loc Privacy.TabOverview}" TextWrapping="Wrap" TextAlignment="Center" /></TabItem.Header>
-                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                    <StackPanel>
-                        <TextBlock Text="{loc:Loc Privacy.OverviewUnknown}" TextWrapping="Wrap" Margin="0,0,0,10" />
-                        <h:TileGrid MinItemWidth="170" Margin="0,0,-12,0">
-                            <Border Style="{StaticResource StatCard}">
-                                <StackPanel>
-                                    <TextBlock Text="{loc:Loc Privacy.CardReview}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
-                                    <TextBlock Text="{Binding ToReviewText}" Style="{StaticResource ValueText}" FontSize="20" />
-                                </StackPanel>
-                            </Border>
-                            <Border Style="{StaticResource StatCard}">
-                                <StackPanel>
-                                    <TextBlock Text="{loc:Loc Privacy.CardProtections}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
-                                    <TextBlock Text="{Binding ProtectionsText}" Style="{StaticResource ValueText}" FontSize="20" />
-                                </StackPanel>
-                            </Border>
-                            <Border Style="{StaticResource StatCard}">
-                                <StackPanel>
-                                    <TextBlock Text="{loc:Loc Privacy.CardChanges}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
-                                    <TextBlock Text="{Binding ChangesText}" Style="{StaticResource ValueText}" FontSize="20" />
-                                </StackPanel>
-                            </Border>
-                        </h:TileGrid>
-                        <!-- Achados com próximo passo. Sem nota de 0 a 100: nenhum serviço a mede. -->
-                        <Border Style="{StaticResource CardBorder}" Padding="18,12">
-                            <StackPanel>
-                                <TextBlock Text="{loc:Loc Privacy.Findings}" Style="{StaticResource SectionText}" Margin="0,0,0,6" />
-                                <ItemsControl ItemsSource="{Binding Findings}" KeyboardNavigation.TabNavigation="Continue">
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate>
-                                            <Border BorderBrush="{DynamicResource GridLineBrush}" BorderThickness="0,1,0,0" Padding="0,10">
-                                                <DockPanel>
-                                                    <Button DockPanel.Dock="Right" Content="{Binding ActionLabel}" Margin="12,0,0,0"
-                                                            VerticalAlignment="Center" AutomationProperties.HelpText="{Binding Title}"
-                                                            Command="{Binding DataContext.OpenFindingCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                            CommandParameter="{Binding}" />
-                                                    <StackPanel>
-                                                        <WrapPanel Margin="0,0,0,2">
-                                                            <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,10,2"
-                                                                       VerticalAlignment="Center" />
-                                                            <ContentControl Content="{Binding Severity}" Focusable="False"
-                                                                            ContentTemplate="{StaticResource StatusBadge}" />
-                                                        </WrapPanel>
-                                                        <TextBlock Text="{Binding Description}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
-                                                    </StackPanel>
-                                                </DockPanel>
-                                            </Border>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-                                <TextBlock Text="{loc:Loc Privacy.NoFindings}" Margin="0,16">
-                                    <TextBlock.Style>
-                                        <Style TargetType="TextBlock" BasedOn="{StaticResource EmptyStateText}">
-                                            <Setter Property="Visibility" Value="Collapsed" />
-                                            <Style.Triggers>
-                                                <MultiDataTrigger>
-                                                    <MultiDataTrigger.Conditions>
-                                                        <Condition Binding="{Binding HasRead}" Value="True" />
-                                                        <Condition Binding="{Binding Findings.Count}" Value="0" />
-                                                    </MultiDataTrigger.Conditions>
-                                                    <Setter Property="Visibility" Value="Visible" />
-                                                </MultiDataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </TextBlock.Style>
-                                </TextBlock>
-                            </StackPanel>
-                        </Border>
-                    </StackPanel>
-                </ScrollViewer>
-            </TabItem>
+            <!-- Index 0 stays empty so tab numbers keep their meaning; its content lives in the module overview and Security. -->
+            <TabItem Visibility="Collapsed" />
 
             <TabItem AutomationProperties.AutomationId="PrivacyDataTab" AutomationProperties.Name="{Binding PersonalTabLabel}">
                 <TabItem.Header><TextBlock Text="{Binding PersonalTabLabel}" TextWrapping="Wrap" TextAlignment="Center" /></TabItem.Header>
                 <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                     <StackPanel MaxWidth="1100">
+                        <TextBlock Text="{loc:Loc Privacy.OverviewUnknown}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,0,0,8" />
                         <StackPanel Visibility="{Binding HasExpandedControls, Converter={StaticResource Show}}">
-                            <ContentControl Focusable="False" IsTabStop="False">
-                                <ContentControl.Style>
-                                    <Style TargetType="ContentControl">
-                                        <Setter Property="Visibility" Value="Collapsed" />
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding HasExpandedControls}" Value="True">
-                                                <Setter Property="Visibility" Value="Visible" />
-                                                <Setter Property="Content" Value="{Binding}" />
-                                                <Setter Property="ContentTemplate" Value="{StaticResource PersonalCategoryPicker}" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </ContentControl.Style>
-                            </ContentControl>
-                            <ItemsControl ItemsSource="{Binding PersonalControls}" ItemTemplate="{StaticResource ExpandedPrivacyControl}" />
+                            <c:SearchField Width="320" HorizontalAlignment="Left" Margin="0,0,0,8" Placeholder="{loc:Loc WindowsSettings.Privacy.Search}"
+                                           Query="{Binding ControlSearch, Mode=TwoWay}" />
+                            <StackPanel Visibility="{Binding IsSearchingControls, Converter={StaticResource Hide}}">
+                                <ContentControl Focusable="False" IsTabStop="False">
+                                    <ContentControl.Style>
+                                        <Style TargetType="ContentControl">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding HasExpandedControls}" Value="True">
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                    <Setter Property="Content" Value="{Binding}" />
+                                                    <Setter Property="ContentTemplate" Value="{StaticResource PersonalCategoryPicker}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </ContentControl.Style>
+                                </ContentControl>
+                            </StackPanel>
+                            <ItemsControl Focusable="False" ItemsSource="{Binding PersonalControls}" ItemTemplate="{StaticResource ExpandedPrivacyControl}" />
+                            <TextBlock Text="{loc:Loc WindowsSettings.NoMatches}" Style="{StaticResource EmptyStateText}" Margin="0,8"
+                                       Visibility="{Binding NoControlMatches, Converter={StaticResource Show}}" />
                         </StackPanel>
                         <HeaderedContentControl Style="{StaticResource EmptyPanel}" Tag="{StaticResource Icon.Shield}"
                                                 Header="{loc:Loc Privacy.NoSettings}"
                                                 Visibility="{Binding IsTrackingEmpty, Converter={StaticResource Show}}">
                             <TextBlock Text="{loc:Loc Privacy.NoSettingsBody}" Style="{StaticResource EmptyStateText}" />
                         </HeaderedContentControl>
-                        <ItemsControl ItemsSource="{Binding Tracking}" ItemTemplate="{StaticResource SettingGroup}"
+                        <ItemsControl Focusable="False" ItemsSource="{Binding Tracking}" ItemTemplate="{StaticResource SettingGroup}"
                                       KeyboardNavigation.TabNavigation="Continue" />
                     </StackPanel>
                 </ScrollViewer>
@@ -408,35 +340,42 @@
                 <TabItem.Header><TextBlock Text="{Binding DeviceTabLabel}" TextWrapping="Wrap" TextAlignment="Center" /></TabItem.Header>
                 <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                     <StackPanel MaxWidth="1100">
+                        <TextBlock Text="{loc:Loc Privacy.OverviewUnknown}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,0,0,8" />
                         <StackPanel Visibility="{Binding HasExpandedControls, Converter={StaticResource Show}}">
-                            <ContentControl Focusable="False" IsTabStop="False">
-                                <ContentControl.Style>
-                                    <Style TargetType="ContentControl">
-                                        <Setter Property="Visibility" Value="Collapsed" />
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding HasExpandedControls}" Value="True">
-                                                <Setter Property="Visibility" Value="Visible" />
-                                                <Setter Property="Content" Value="{Binding}" />
-                                                <Setter Property="ContentTemplate" Value="{StaticResource DeviceCategoryPicker}" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </ContentControl.Style>
-                            </ContentControl>
-                            <ItemsControl ItemsSource="{Binding DeviceControls}" ItemTemplate="{StaticResource ExpandedPrivacyControl}" />
+                            <c:SearchField Width="320" HorizontalAlignment="Left" Margin="0,0,0,8" Placeholder="{loc:Loc WindowsSettings.Privacy.Search}"
+                                           Query="{Binding ControlSearch, Mode=TwoWay}" />
+                            <StackPanel Visibility="{Binding IsSearchingControls, Converter={StaticResource Hide}}">
+                                <ContentControl Focusable="False" IsTabStop="False">
+                                    <ContentControl.Style>
+                                        <Style TargetType="ContentControl">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding HasExpandedControls}" Value="True">
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                    <Setter Property="Content" Value="{Binding}" />
+                                                    <Setter Property="ContentTemplate" Value="{StaticResource DeviceCategoryPicker}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </ContentControl.Style>
+                                </ContentControl>
+                            </StackPanel>
+                            <ItemsControl Focusable="False" ItemsSource="{Binding DeviceControls}" ItemTemplate="{StaticResource ExpandedPrivacyControl}" />
+                            <TextBlock Text="{loc:Loc WindowsSettings.NoMatches}" Style="{StaticResource EmptyStateText}" Margin="0,8"
+                                       Visibility="{Binding NoControlMatches, Converter={StaticResource Show}}" />
                         </StackPanel>
                         <HeaderedContentControl Style="{StaticResource EmptyPanel}" Tag="{StaticResource Icon.Shield}"
                                                 Header="{loc:Loc Privacy.NoSettings}"
                                                 Visibility="{Binding IsPermissionsEmpty, Converter={StaticResource Show}}">
                             <TextBlock Text="{loc:Loc Privacy.NoSettingsBody}" Style="{StaticResource EmptyStateText}" />
                         </HeaderedContentControl>
-                        <ItemsControl ItemsSource="{Binding Permissions}" ItemTemplate="{StaticResource SettingGroup}"
+                        <ItemsControl Focusable="False" ItemsSource="{Binding Permissions}" ItemTemplate="{StaticResource SettingGroup}"
                                       KeyboardNavigation.TabNavigation="Continue" />
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>
 
-            <TabItem>
+            <TabItem Visibility="Collapsed">
                 <TabItem.Header><TextBlock Text="{loc:Loc Privacy.TabServices}" TextWrapping="Wrap" TextAlignment="Center" /></TabItem.Header>
                 <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                     <StackPanel MaxWidth="1100">
@@ -501,7 +440,7 @@
                                         </WrapPanel>
                                     </h:SplitPanel>
                                 </Border>
-                                <ItemsControl ItemsSource="{Binding Services}" KeyboardNavigation.TabNavigation="Continue">
+                                <ItemsControl Focusable="False" ItemsSource="{Binding Services}" KeyboardNavigation.TabNavigation="Continue">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
                                             <Border BorderBrush="{DynamicResource GridLineBrush}" BorderThickness="0,1,0,0" Padding="16,8">
@@ -530,6 +469,7 @@
                                                                 <TextBlock Text="{Binding TechnicalName}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
                                                                 <TextBlock Text="{Binding Summary}" Style="{StaticResource CaptionText}" TextWrapping="Wrap"
                                                                            Margin="0,3,12,4" />
+                                                                <TextBlock Text="{Binding StateNote}" Style="{StaticResource OptionalText}" Margin="0,0,12,4" />
                                                             </StackPanel>
                                                         </DockPanel>
                                                         <WrapPanel VerticalAlignment="Center">
@@ -579,7 +519,7 @@
                 </ScrollViewer>
             </TabItem>
 
-            <TabItem>
+            <TabItem Visibility="Collapsed">
                 <TabItem.Header><TextBlock Text="{loc:Loc Privacy.TabHistory}" TextWrapping="Wrap" TextAlignment="Center" /></TabItem.Header>
                 <DockPanel>
                     <Grid>

@@ -19,7 +19,7 @@ internal enum FixSourceKind { Hardware, Cleanup, Startup, Updates, UpdateHistory
 internal enum FixOutcome { Completed, Partial, Cancelled }
 
 /// <summary>The existing page where the person reviews and decides. FixMyPC never repeats what those pages do.</summary>
-internal enum FixPage { MyComputer, DiskHealth, Updates, Maintenance, Uninstaller, Startup, Cleanup, Tweaks, ProcessMonitor, Privacy, Network }
+internal enum FixPage { MyComputer, DiskHealth, Updates, Maintenance, Uninstaller, Startup, Cleanup, Tweaks, ProcessMonitor, Privacy, Network, Security }
 
 /// <summary>What to analyze. Everything that leaves the computer or takes long is off until someone asks for it.</summary>
 /// <param name="DetailedHardware">Watches the sensors for one minute. Only in the complete profile.</param>
