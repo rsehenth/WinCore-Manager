@@ -36,7 +36,12 @@ internal sealed record PackageChangeReview(string Fingerprint, string Boot, stri
                 delegation = observed;
                 activeDelegatePid ??= process.Pid;
                 active.Add(process);
-                installerActivity |= WinGetNative.IsInstallerOrUnverified(process);
+                // An App Center install releases the queue, so anything that may still be installing counts.
+                // Other operations keep the Windows Installer / WinGet rule: an Inno uninstaller legitimately
+                // lingers as _iu*.tmp, and console hosts run from System32.
+                installerActivity |= receipt.Kind == PackageChangeKind.AppInstall
+                    ? !WinGetNative.IsSystemConsoleHost(process) && WinGetNative.IsInstallerOrUnverified(process)
+                    : WinGetNative.IsWindowsInstallerClientOrUnverified(process);
                 continue;
             }
             unknownDelegate |= observed == PackageProcessState.Unverified;

@@ -61,7 +61,7 @@ public sealed partial class AppCenter2Tests
                 // MarkText was replaced by Markdown Core, and Markdown Rust sits beside it as a preview; Argus and AFFiNE install through WinGet; the other new apps open their official GitHub repository.
                 Assert.DoesNotContain(EssentialAppCatalog.Apps, app => app.Id == "marktext");
                 Assert.Null(AppCenterCatalog.PackageFor("marktext"));
-                Assert.Equal(105, EssentialAppCatalog.Apps.Count);
+                Assert.Equal(106, EssentialAppCatalog.Apps.Count);
                 Assert.Equal(("ArtCraft.CraftLauncher", "winget"), (AppCenterCatalog.PackageFor("artcraft")?.Id, AppCenterCatalog.PackageFor("artcraft")?.Source));
                 Assert.Equal(("Skillbrains.Lightshot", "winget"), (AppCenterCatalog.PackageFor("lightshot")?.Id, AppCenterCatalog.PackageFor("lightshot")?.Source));
                 Assert.Null(AppCenterCatalog.PackageFor("windows11-mct"));

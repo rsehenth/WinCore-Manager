@@ -215,6 +215,10 @@ internal static partial class WinGetNative
     internal static bool IsInstallerOrUnverified(WinGetProcessIdentity identity) =>
         IsLikelyInstallerProcess(identity, out _);
 
+    internal static bool IsWindowsInstallerClientOrUnverified(WinGetProcessIdentity identity) =>
+        ReadOriginalImage(identity) is not { } image || Path.GetFileNameWithoutExtension(image).ToUpperInvariant()
+            is "MSIEXEC" or "WINGET" or "WINGETSERVER" or "APPINSTALLERCLI" or "WINDOWSPACKAGEMANAGERSERVER";
+
     internal static bool IsLikelyInstallerProcess(WinGetProcessIdentity identity, out string? imagePath)
     {
         imagePath = ReadOriginalImage(identity);
