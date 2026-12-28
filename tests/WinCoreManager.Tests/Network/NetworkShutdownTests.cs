@@ -85,7 +85,7 @@ public sealed partial class StartupPresentationTests
         var expected = new ViewModelBase[]
         {
             main.Dashboard, main.Hardware, main.Updates, main.Maintenance, main.Uninstallers, main.Startup,
-            main.Cleanup, main.Tweaks, main.Sensors, main.ProcessMonitor, benchmark, network,
+            main.Cleanup, main.WindowsSettings, main.Sensors, main.ProcessMonitor, benchmark, network,
             main.Essentials, main.History, main.Settings,
         };
         Assert.Equal(expected, main.NavItems.Select(item => item.ViewModel));

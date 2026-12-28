@@ -445,7 +445,8 @@ internal static partial class Program
         }
         if (Args.ContainsKey("windows-settings"))
         {
-            await CaptureWindowsSettingsAsync(window, vm, outDir, scale);
+            if (Args.ContainsKey("perf")) await MeasureWindowsSettingsAsync(vm, outDir);
+            else await CaptureWindowsSettingsAsync(window, vm, outDir, scale);
             return;
         }
         if (Args.ContainsKey("tweaks-removal-capture"))

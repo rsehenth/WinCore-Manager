@@ -537,7 +537,7 @@ public partial class ThemeTests
             Assert.Contains("Criado por", texts);
             Assert.Equal("Lucas Sehnem", ((TextBlock)page.FindName("AboutAuthor")!).Text);
             Assert.Contains("github.com/rsehenth", texts);
-            foreach (var module in new[] { "Atualizações", "Manutenção", "Desinstalador", "Inicializar", "Limpeza", "Tweaks", "Meu Computador", "Histórico" })
+            foreach (var module in new[] { "Atualizações", "Manutenção", "Desinstalador", "Inicializar", "Limpeza", "Ajustes do Windows", "Meu Computador", "Histórico" })
             {
                 Assert.Contains(module, texts);
             }

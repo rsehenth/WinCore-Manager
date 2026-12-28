@@ -155,7 +155,8 @@ public sealed partial class FunctionalRc4OperationsTests
                 Render(startup);
 
                 var privacy = model.Privacy!;
-                await Visit(privacy, () => privacy.RefreshCommand.ExecutionTask);
+                model.WindowsSettings.Section = WindowsSettingsSection.Privacy;
+                await Visit(model.WindowsSettings, () => privacy.RefreshCommand.ExecutionTask);
                 var privacyView = Assert.Single(Visuals<PrivacyView>(window));
                 privacyViewForCapture = privacyView;
                 Assert.Equal(8, privacy.Presentation.Tracking.Concat(privacy.Presentation.Permissions).Sum(group => group.Settings.Count));

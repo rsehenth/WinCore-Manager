@@ -277,7 +277,7 @@ public sealed partial class StartupPresentationTests
             for (var i = 0; i < 6; i++)
             {
                 await Visit(vm.Updates);
-                await Visit(vm.Tweaks);
+                await Visit(vm.WindowsSettings);
                 await Visit(vm.Dashboard);
             }
             Assert.Equal(baseline, MotionGate.AttachedCount);

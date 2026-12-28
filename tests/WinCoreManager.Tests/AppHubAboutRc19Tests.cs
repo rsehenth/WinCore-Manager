@@ -109,10 +109,10 @@ public sealed partial class StartupPresentationTests
                 var about = Assert.Single(Descendants<AboutPage>(window));
                 var grid = Assert.IsType<TileGrid>(about.FindName("FeatureGrid"));
                 var modules = grid.Children.Cast<HeaderedContentControl>().ToArray();
-                Assert.Equal(20, modules.Length);
+                Assert.Equal(19, modules.Length);
                 Assert.Equal(locale["About.FeatureDashboard"], modules[0].Header);
                 Assert.Equal(locale["DriverInfo.Title"], modules[2].Header);
-                Assert.Equal(locale["Functional.Privacy"], modules[9].Header);
+                Assert.Equal(locale["UI.Tweaks"], modules[8].Header);
                 AssertModule("ProcessMonitor.Title", locale["About.FeatureProcessMonitorDetails"]);
                 AssertModule("Widget.Title", locale["About.FeatureWidgetDetails"]);
                 AssertModule("About.FeatureEssentials",
