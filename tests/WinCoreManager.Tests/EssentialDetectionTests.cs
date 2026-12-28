@@ -21,13 +21,14 @@ public sealed partial class AppCenterInventoryTests
     {
         var result = EssentialInstallationService.Evaluate(new EssentialInventory(
             [new("rustyfiles", "1.3.3", "Özer Güzel"), new("frame-rust", "2.5.0", "frame-rust Contributors"),
-             new("Markdown Rust", "0.5.3", null), new("Arke", "0.14.2", "Arke contributors"),
+             new("Markdown Rust", "0.5.3", null), new("Markdown Core", "1.0.0", "Markdown Core Contributors"), new("Arke", "0.14.2", "Arke contributors"),
              new("Prism", "1.4.3", "Prism"), new("RustyRAR", "0.3.9", "Sujalx7"),
              new("Paperbat", "1.1.4", "paperbat"), new("Madify", "1.2.2", "Madify"), new("RSCode 1.151.0.5", "1.151.0.5", "RSCode")],
             true, true, [], true, [], EssentialState.NotInstalled, []));
         Assert.Equal(new EssentialDetection(EssentialState.Installed, "1.3.3"), result["rustyfiles"]);
         Assert.Equal(new EssentialDetection(EssentialState.Installed, "2.5.0"), result["framerust"]);
         Assert.Equal(new EssentialDetection(EssentialState.Installed, "0.5.3"), result["markdown-rust"]);
+        Assert.Equal(new EssentialDetection(EssentialState.Installed, "1.0.0"), result["markdown-core"]);
         Assert.Equal(new EssentialDetection(EssentialState.Installed, "0.14.2"), result["arke"]);
         Assert.Equal(EssentialState.NotVerified, result["prism"].State);
         Assert.Equal(new EssentialDetection(EssentialState.Installed, "0.3.9"), result["rustyrar"]);

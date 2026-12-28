@@ -58,11 +58,9 @@ public sealed partial class AppCenter2Tests
                     card.IsSelected = true;
                     Assert.False(card.IsSelected);
                 }
-                // MarkText and Markdown Core were replaced by Markdown Rust; Argus and AFFiNE install through WinGet; the other new apps open their official GitHub repository.
+                // MarkText was replaced by Markdown Core, and Markdown Rust sits beside it as a preview; Argus and AFFiNE install through WinGet; the other new apps open their official GitHub repository.
                 Assert.DoesNotContain(EssentialAppCatalog.Apps, app => app.Id == "marktext");
-                Assert.DoesNotContain(EssentialAppCatalog.Apps, app => app.Id == "markdown-core");
                 Assert.Null(AppCenterCatalog.PackageFor("marktext"));
-                Assert.Null(AppCenterCatalog.PackageFor("markdown-core"));
                 Assert.Equal(105, EssentialAppCatalog.Apps.Count);
                 Assert.Equal(("ArtCraft.CraftLauncher", "winget"), (AppCenterCatalog.PackageFor("artcraft")?.Id, AppCenterCatalog.PackageFor("artcraft")?.Source));
                 Assert.Equal(("Skillbrains.Lightshot", "winget"), (AppCenterCatalog.PackageFor("lightshot")?.Id, AppCenterCatalog.PackageFor("lightshot")?.Source));
@@ -77,7 +75,8 @@ public sealed partial class AppCenter2Tests
                 Assert.Single(EssentialAppCatalog.Apps, app => app.Name.Contains("Antigravity", StringComparison.OrdinalIgnoreCase));
                 foreach (var (id, search, page) in new[] { ("rustyfiles", "RustyFiles", "https://github.com/gelenmedya/rustyfiles"),
                     ("framerust", "frame rust", "https://github.com/aliumutidiz/frame-rust"),
-                    ("markdown-rust", "Markdown Rust", "https://github.com/rsehenth/MarkdownRust"),
+                    ("markdown-core", "Markdown Core", "https://github.com/rsehenth/markdown-core"),
+                    ("markdown-rust", "Markdown Rust (Preview)", "https://github.com/rsehenth/MarkdownRust"),
                     ("arke", "Arke", "https://github.com/Koimsurai/Arke"),
                     ("prism", "Prism Download Manager", "https://github.com/FortoGraphy/prism-download-manager"),
                     ("rustyrar", "RustyRAR", "https://github.com/Sujalx77/Rustyrar"),

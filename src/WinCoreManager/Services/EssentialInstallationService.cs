@@ -95,7 +95,7 @@ internal sealed partial class EssentialInstallationService : IEssentialInstallat
         }
 
         // Short or generic names: only the publisher written by the official installer tells the product apart.
-        foreach (var (id, publisher) in new[] { ("arke", "Arke contributors"), ("rustyrar", "Sujalx7"),
+        foreach (var (id, publisher) in new[] { ("markdown-core", "Markdown Core Contributors"), ("arke", "Arke contributors"), ("rustyrar", "Sujalx7"),
             ("madify", "Madify"), ("rscode", "RSCode") })
         {
             var app = EssentialAppCatalog.Apps.Single(a => a.Id == id);
