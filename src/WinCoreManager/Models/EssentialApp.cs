@@ -68,7 +68,7 @@ internal static class EssentialAppCatalog
         new("paperbat", "Paperbat", AppCategory.Productivity, new("https://github.com/TargetZero1/paperbat"), AppOrigin.GitHub, AppNote.Optional, Publisher: "TargetZero1", UnsignedInstaller: true),
         new("artcraft", "ArtCraft Launcher", AppCategory.Media, new("https://github.com/storytold/craft-launcher"), AppOrigin.GitHub, AppNote.Optional, Publisher: "Learning Machines LLC"),
         new("windirstat", "WinDirStat", AppCategory.Productivity, new("https://github.com/windirstat/windirstat"), AppOrigin.GitHub, AppNote.Optional, Publisher: "The WinDirStat Team"),
-        new("markdown-core", "Markdown Core", AppCategory.Productivity, new("https://github.com/rsehenth/markdown-core"), AppOrigin.GitHub, AppNote.Optional, Publisher: "Lucas Sehnem", UnsignedInstaller: true),
+        new("markdown-rust", "Markdown Rust", AppCategory.Productivity, new("https://github.com/rsehenth/MarkdownRust"), AppOrigin.GitHub, AppNote.Optional, Publisher: "Lucas Sehnem", UnsignedInstaller: true),
         new("openbot", "OpenBot", AppCategory.Productivity, new("https://openbot.run/"), AppOrigin.Vendor, AppNote.Optional, Publisher: "Synthetify Labs"),
         new("recordly", "Recordly", AppCategory.Media, new("https://github.com/webadderallorg/Recordly"), AppOrigin.GitHub, AppNote.Optional, Publisher: "webadderall"),
         new("nextgenup", "NextGenUp", AppCategory.Media, new("https://github.com/riponcm/nextgenUp"), AppOrigin.GitHub, AppNote.Optional),

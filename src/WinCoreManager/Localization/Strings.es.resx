@@ -8749,8 +8749,8 @@ Carpeta sugerida
   <data name="Essentials.App.notepad-plus-plus" xml:space="preserve">
     <value>Editor de texto y código con resaltado de sintaxis.</value>
   </data>
-  <data name="Essentials.App.markdown-core" xml:space="preserve">
-    <value>Editor y lector Markdown de código abierto para documentación técnica, código, registros e informes. Incluye resaltado de sintaxis, numeración de líneas, temas independientes y funciona sin conexión. Solo para Windows de 64 bits (x64); los ejecutables no tienen firma de código.</value>
+  <data name="Essentials.App.markdown-rust" xml:space="preserve">
+    <value>Editor y lector nativo de Markdown escrito en Rust para Windows x64, orientado a documentación técnica, informes y análisis de registros. Permite alternar entre edición visual, código fuente y lectura, con temas, exportación a PDF/HTML y uso sin conexión. Los ejecutables no tienen firma de código.</value>
   </data>
   <data name="Essentials.App.vscodium" xml:space="preserve">
     <value>Editor de código de código abierto creado a partir del proyecto VS Code y distribuido de forma independiente.</value>

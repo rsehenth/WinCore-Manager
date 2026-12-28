@@ -5849,7 +5849,7 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="Essentials.App.uv" xml:space="preserve"><value>Gerenciador de projetos e pacotes Python da Astral.</value></data>
   <data name="Essentials.App.github-cli" xml:space="preserve"><value>Ferramenta de linha de comando para trabalhar com o GitHub.</value></data>
   <data name="Essentials.App.notepad-plus-plus" xml:space="preserve"><value>Editor de texto e código com realce de sintaxe.</value></data>
-  <data name="Essentials.App.markdown-core" xml:space="preserve"><value>Editor e leitor Markdown de código aberto para documentação técnica, código, logs e relatórios. Possui destaque de sintaxe, numeração de linhas, temas independentes e funciona offline. Só para Windows de 64 bits (x64); executáveis sem assinatura de código.</value></data>
+  <data name="Essentials.App.markdown-rust" xml:space="preserve"><value>Editor e leitor de Markdown nativo escrito em Rust para Windows x64, voltado a documentação técnica, relatórios e análise de logs. Alterna entre edição visual, código-fonte e leitura, com temas, exportação para PDF/HTML e funcionamento offline. Executáveis sem assinatura de código.</value></data>
   <data name="Essentials.App.vscodium" xml:space="preserve"><value>Editor de código aberto baseado no projeto VS Code, com distribuição independente.</value></data>
   <data name="Essentials.App.postman" xml:space="preserve"><value>Ferramenta para criar, enviar e organizar requisições de API.</value></data>
   <data name="Essentials.App.virtualbox" xml:space="preserve"><value>Virtualização de sistemas operacionais; pode exigir elevação e reinicialização.</value></data>

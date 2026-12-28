@@ -95,7 +95,7 @@ internal sealed partial class EssentialInstallationService : IEssentialInstallat
         }
 
         // Short or generic names: only the publisher written by the official installer tells the product apart.
-        foreach (var (id, publisher) in new[] { ("markdown-core", "Markdown Core Contributors"), ("arke", "Arke contributors"), ("rustyrar", "Sujalx7"),
+        foreach (var (id, publisher) in new[] { ("arke", "Arke contributors"), ("rustyrar", "Sujalx7"),
             ("madify", "Madify"), ("rscode", "RSCode") })
         {
             var app = EssentialAppCatalog.Apps.Single(a => a.Id == id);
@@ -106,6 +106,16 @@ internal sealed partial class EssentialInstallationService : IEssentialInstallat
             if (installed.Length > 0)
                 result[id] = new(EssentialState.Installed, JoinVersions(installed.Select(program => program.Version)));
         }
+
+        // Markdown Rust's NSIS installer writes HKCU\...\Uninstall\MarkdownRust with DisplayName="Markdown Rust" and no Publisher value.
+        var markdownRust = inventory.Programs.Where(program =>
+            program.Name.Equals("Markdown Rust", StringComparison.OrdinalIgnoreCase) &&
+            (string.IsNullOrWhiteSpace(program.Publisher) ||
+             string.Equals(program.Publisher.Trim(), "Lucas Sehnem", StringComparison.OrdinalIgnoreCase) ||
+             string.Equals(program.Publisher.Trim(), "Markdown Rust", StringComparison.OrdinalIgnoreCase) ||
+             string.Equals(program.Publisher.Trim(), "Markdown Rust Contributors", StringComparison.OrdinalIgnoreCase))).ToArray();
+        if (markdownRust.Length > 0)
+            result["markdown-rust"] = new(EssentialState.Installed, JoinVersions(markdownRust.Select(program => program.Version)));
 
         var python = inventory.Programs.Where(p => Regex.IsMatch(p.Name, @"^Python \d+\.\d+(?:\.\d+)? \((?:32|64)-bit\)$",
             RegexOptions.CultureInvariant) && p.Publisher == "Python Software Foundation").ToArray();

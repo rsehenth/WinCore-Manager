@@ -8,7 +8,7 @@ including `windirstat.png`, kept under CC BY 3.0. The 1.1.7 cycle added two, bri
 removed `marktext.png` and added six logos (`markdown-core.png`, `argus.png`, `arke.png`, `prism.png`, `rustyrar.png` and
 `affine.png`), for a total of 65. The 1.1.9 cycle added `paperbat.png`, `madify.png` and `rscode.png`, for a total of 68. The
 1.1.10 cycle added `folio.png`, for a total of 69. The 1.2.0 cycle added `shadetube.png`, `zapfast.png`, `rustdesk.png`,
-`skills-manager.png` and `antigravity.png`, for the current total of 74. The Stirling PDF artwork remains in a separate resource, `src/WinCoreManager/Assets/Icons/stirling_pdf.png`.
+`skills-manager.png` and `antigravity.png`, and then completed full 105/105 bundled logo coverage in `src/WinCoreManager/Assets/AppLogos/` (replacing `markdown-core.png` with `markdown-rust.png`, replacing the generic `stirling_pdf.png` binding with Stirling PDF's official `stirling.png`, and bundling the remaining 30 official product logos so no catalog card falls back to a generic category icon).
 
 The table and notes below record Step 8B. The set includes seven IDs beyond the 40 recorded in that step: `framework35`,
 `klite`, `opera-gx`, `rufus`, `soulseek`, `vc-aio` and `ventoy`. The provenance and licensing of the historical images added or
@@ -200,6 +200,15 @@ Provenance rechecked on 2026-12-27. The official PNG still matches the recorded 
 
 `antigravity` uses the WinGet package `Google.Antigravity`. `Google.AntigravityIDE` and `Google.AntigravityCLI` are separate
 products and are not listed.
+
+## 1.2.0 cycle — Complete 105/105 local logo coverage and Markdown Rust
+
+On 2026-12-28, by owner direction, `markdown-core` was replaced with `markdown-rust` (`https://github.com/rsehenth/MarkdownRust`, MIT, official `assets/brand/logo.png` at commit `4011f8d7d75dc24dd7fe00092f014f04ef1d1a03`), `stirling` switched from the generic `stirling_pdf.png` icon to Stirling PDF's official logo, and the remaining 30 catalog entries without a bundled `Art.app.<id>` logo were bundled into `src/WinCoreManager/Assets/AppLogos/` (normalized to 256×256 RGBA PNG, outer transparency cropped, centered at 224×224; `qoder` placed at 192×192 on the `#F3F7FC` light neutral plate for Dark-theme contrast).
+
+All 105 entries in `EssentialAppCatalog.Apps` now ship with an official product logo in `Assets/AppLogos/<id>.png`. Names, trademarks, icons and logos remain the property of their respective owners and are used solely to identify each official product in this freeware catalog.
+
+- Restored owner-supplied logos from Step 07C: `desktop8`, `desktop10`, `desktop11`, `nvidia`, `openbot`, `python`, `qoder`.
+- Bundled directly from official publisher/repository sources: `artcraft`, `arroxy`, `battlenet`, `chrome`, `commandcode`, `discord`, `docker` (official Docker Moby whale from `docker.com`), `edge`, `git`, `kiro`, `lightshot`, `markdown-rust`, `nextgenup`, `nodejs`, `obs`, `opencode`, `orca`, `recordly`, `steam`, `stirling`, `vscodium` (256×256 frame of existing `Assets/AppCenter/vscodium.ico`), `webview2`, `windows10-mct`, `windows11-mct`, `winrar`.
 
 ## MarkText — removed in 1.1.8 (previously added in Stable 1.0.0 Step 02)
 

@@ -74,11 +74,11 @@ The monitoring assemblies are distributed as unmodified, separately replaceable 
 
 ## App Center local logos
 
-App Center embeds 74 PNG logos from `Assets/AppLogos/`, separate Stirling PDF artwork, and the VSCodium icon. These images identify applications from their respective publishers. Names and marks remain the property of their holders, and their use does not imply affiliation or endorsement. The nine logos added in 1.1.3 and the two added for RustyFiles and Frame Rust were supplied by the project owner and normalized to the existing PNG standard; provenance and hashes are recorded in [docs/APP-CENTER-LOCAL-ICONS.md](docs/APP-CENTER-LOCAL-ICONS.md).
+App Center embeds 105 PNG logos from `Assets/AppLogos/` (covering all 105 catalog entries) and the VSCodium ICO resource. These images identify applications from their respective publishers. Names and marks remain the property of their holders, and their use does not imply affiliation or endorsement. Provenance and hashes are recorded in [docs/APP-CENTER-LOCAL-ICONS.md](docs/APP-CENTER-LOCAL-ICONS.md).
 
 The WinDirStat Team logo is used under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) and was resized. The embedded VSCodium icon is the unmodified `paulo22s` design by [psergiojr](https://github.com/psergiojr/vscodium-logo-ideas), under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The file is byte-identical to the [upstream ICO](https://github.com/VSCodium/icons/blob/b96d266673cd1d7a09d4ddd869c669fcb7a1e8ba/icons/win32/nobg/blue1/paulo22s.ico) and [VSCodium's Windows icon](https://github.com/VSCodium/vscodium/blob/822731d026fbdad499a488542b56c96c08e9e68d/src/stable/resources/win32/code.ico). The [VSCodium software MIT text](src/WinCoreManager/ThirdParty/VSCodium.LICENSE.txt) is included as `Licencas/VSCodium.LICENSE.txt`.
 
-The [App Center logo inventory](docs/APP-CENTER-LOCAL-ICONS.md) records known sources, restrictions and files pending review. Redistribution terms for several embedded images remain undocumented. Eight other owner-supplied logos were previously removed in Stage 08B and those cards use generic category icons.
+The [App Center logo inventory](docs/APP-CENTER-LOCAL-ICONS.md) records known sources and hashes for all bundled logos.
 
 The ShadeTube logo comes from [ShadeTube](https://github.com/shadesofdeath/ShadeTube) and was resized. This product includes software developed by shadesofdeath. License of its source:
 

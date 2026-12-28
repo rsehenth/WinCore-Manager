@@ -17,12 +17,12 @@ public sealed partial class AppCenterIconSourcesTests
             foreach (var app in EssentialAppCatalog.Apps)
             {
                 var art = EssentialApp.BundledArt(app.Id);
-                if (art is null) continue;
+                Assert.NotNull(art);
                 bundledCount++;
                 Assert.IsType<BitmapImage>(art);
                 Assert.Same(art, await model.LoadAppIconAsync(app.Id, default));
                 Assert.True(await Task.Run(() => EssentialApp.BundledArt(app.Id) is { IsFrozen: true }), app.Id);
             }
-            Assert.True(bundledCount > 0);
+            Assert.Equal(EssentialAppCatalog.Apps.Count, bundledCount);
         });
 }

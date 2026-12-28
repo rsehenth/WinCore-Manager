@@ -21,7 +21,7 @@ internal static partial class Program
         if (!view.IsVisible) throw new InvalidOperationException("App Center is not visible.");
 
         var catalog = (ListBox)view.FindName("CatalogApps")!;
-        var targetIds = new[] { "markdown-core", "argus", "arke", "prism", "rustyrar", "affine" };
+        var targetIds = new[] { "markdown-rust", "argus", "arke", "prism", "rustyrar", "affine" };
         var allCount = hub.CatalogCards.Count;
         var hasMarkText = hub.CatalogCards.Any(c => c.Key == "marktext");
         if (allCount != 93) throw new InvalidOperationException($"Expected 93 apps, got {allCount}.");
@@ -31,7 +31,7 @@ internal static partial class Program
         var captureSingle = Args.ContainsKey("categories");
         var targets = new (AppCategory Category, string AppId, string FileSlug)[]
         {
-            (AppCategory.Productivity, "markdown-core", "productivity-markdown-core"),
+            (AppCategory.Productivity, "markdown-rust", "productivity-markdown-rust"),
             (AppCategory.Utilities, "argus", "utilities-argus-arke"),
             (AppCategory.Media, "prism", "media-prism"),
             (AppCategory.Productivity, "affine", "productivity-affine"),
@@ -54,7 +54,7 @@ internal static partial class Program
             sv.ScrollToBottom();
             await Settle(250);
 
-            if (appId is "markdown-core" or "affine" or "rustyrar")
+            if (appId is "markdown-rust" or "affine" or "rustyrar")
             {
                 catalog.ScrollIntoView(item);
                 await Settle(250);
@@ -85,7 +85,7 @@ internal static partial class Program
 
         if (Args.ContainsKey("search-check"))
         {
-            foreach (var (query, slug) in new[] { ("Markdown Core", "search-markdown-core"), ("Argus", "search-argus"), ("Arke", "search-arke"), ("Prism Download Manager", "search-prism"), ("RustyRAR", "search-rustyrar"), ("AFFiNE", "search-affine") })
+            foreach (var (query, slug) in new[] { ("Markdown Rust", "search-markdown-rust"), ("Argus", "search-argus"), ("Arke", "search-arke"), ("Prism Download Manager", "search-prism"), ("RustyRAR", "search-rustyrar"), ("AFFiNE", "search-affine") })
             {
                 hub.SearchText = query;
                 await hub.SearchTask;
