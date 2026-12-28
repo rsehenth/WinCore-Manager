@@ -78,10 +78,10 @@ public sealed partial class AppCenterIconSourcesTests
 
             await icons.CacheAllAsync(default, id => EssentialApp.BundledArt(id) is not null);
 
-            Assert.Equal(18, handler.Requests);
+            Assert.Equal(21, handler.Requests);
             foreach (var id in AppCenterIcons.OfficialSources.Keys.Where(id => !bundled.Contains(id)))
                 Assert.NotNull(await icons.ReadOfflineAsync(id, default));
-            Assert.Equal(18, handler.Requests);
+            Assert.Equal(21, handler.Requests);
         }
         finally { Directory.Delete(root, recursive: true); }
     });
