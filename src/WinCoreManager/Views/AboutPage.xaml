@@ -111,9 +111,6 @@
                         <HeaderedContentControl Style="{StaticResource Module}" Tag="{StaticResource Icon.Sliders}" Header="{loc:Loc UI.Tweaks}">
                             <TextBlock Text="{loc:Loc About.FeatureTweaksDetails}" Style="{StaticResource ModuleText}" />
                         </HeaderedContentControl>
-                        <HeaderedContentControl Style="{StaticResource Module}" Tag="{StaticResource Icon.Shield}" Header="{loc:Loc Functional.Privacy}">
-                            <TextBlock Text="{loc:Loc About.FeaturePrivacyDetails}" Style="{StaticResource ModuleText}" />
-                        </HeaderedContentControl>
                         <HeaderedContentControl Style="{StaticResource Module}" Tag="{StaticResource Icon.Chart}" Header="{loc:Loc ProcessMonitor.Title}">
                             <TextBlock Text="{loc:Loc About.FeatureProcessMonitorDetails}" Style="{StaticResource ModuleText}" />
                         </HeaderedContentControl>

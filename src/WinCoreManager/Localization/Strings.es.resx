@@ -5388,10 +5388,7 @@ Carpeta sugerida
     <value>Analiza archivos aptos con progreso medido. Obtenga una vista previa y seleccione elementos antes de confirmar la limpieza supervisada.</value>
   </data>
   <data name="About.FeatureTweaksDetails" xml:space="preserve">
-    <value>Los modos Básico y Avanzado ofrecen opciones de energía, ajustes de Windows y configuraciones de rendimiento, con restauración cuando sea compatible.</value>
-  </data>
-  <data name="About.FeaturePrivacyDetails" xml:space="preserve">
-    <value>Reúne preferencias, permisos, directivas, protecciones y configuraciones nativas de privacidad. Administre servicios aptos con confirmación, historial y restauración cuando esté disponible.</value>
+    <value>Reúne ajustes de sistema y rendimiento, privacidad, servicios opcionales, protecciones de Windows y el historial de lo que WinCore cambió, con confirmación y restauración cuando esté disponible.</value>
   </data>
   <data name="About.FeatureComputerDetails" xml:space="preserve">
     <value>Muestra un inventario del hardware, el almacenamiento y el sistema operativo.</value>
@@ -19310,7 +19307,7 @@ Se seleccionarán {1} elemento(s) elegible(s) con asociación no concluyente o d
   <data name="FixMyPc.security.protection.Unknown.Advice" xml:space="preserve"><value>Compruébelo en Seguridad de Windows.</value></data>
   <data name="FixMyPc.privacy.sharing.Title" xml:space="preserve"><value>Uso compartido de datos</value></data>
   <data name="FixMyPc.privacy.sharing.Review" xml:space="preserve"><value>Hay varias opciones activadas que envían datos para anuncios, sugerencias o diagnóstico opcional.</value></data>
-  <data name="FixMyPc.privacy.sharing.Review.Advice" xml:space="preserve"><value>Es decisión suya, no un problema. Revíselo en Privacidad y seguridad.</value></data>
+  <data name="FixMyPc.privacy.sharing.Review.Advice" xml:space="preserve"><value>Es decisión suya, no un problema. Revíselo en Ajustes de Windows › Privacidad.</value></data>
   <data name="FixMyPc.settings.extensions.Title" xml:space="preserve"><value>Extensiones de archivo</value></data>
   <data name="FixMyPc.settings.extensions.Hidden" xml:space="preserve"><value>Windows está ocultando la extensión de los archivos.</value></data>
   <data name="FixMyPc.settings.extensions.Hidden.Advice" xml:space="preserve"><value>Mostrar la extensión ayuda a detectar un programa disfrazado de documento, como "foto.jpg.exe".</value></data>
@@ -19952,4 +19949,5 @@ A: {1}</value></data>
   <data name="WindowsSettings.Effect.HiddenFiles" xml:space="preserve"><value>Define si el Explorador muestra archivos y carpetas ocultos.</value></data>
   <data name="WindowsSettings.Services.DisabledButRunning" xml:space="preserve"><value>No se iniciará las próximas veces, pero ahora sigue en ejecución. Para detenerlo, abre Detalles.</value></data>
   <data name="WindowsSettings.Services.TelemetryScope" xml:space="preserve"><value>Deshabilitar este servicio no desactiva toda la telemetría de Windows.</value></data>
+  <data name="Privacy.CardChanges" xml:space="preserve"><value>Cambios registrados</value></data>
 </root>

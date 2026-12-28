@@ -80,6 +80,9 @@
                         <StackPanel>
                             <TextBlock Text="{loc:Loc WindowsSettings.Tab.History}" Style="{StaticResource SectionText}" />
                             <TextBlock Text="{loc:Loc WindowsSettings.Overview.History}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                            <TextBlock Margin="0,8,0,0" TextWrapping="Wrap">
+                                <Run Text="{loc:Loc Privacy.CardChanges}" /><Run Text=": " /><Run Text="{Binding Host.Privacy.Presentation.ChangesText, Mode=OneWay}" FontWeight="SemiBold" />
+                            </TextBlock>
                         </StackPanel>
                     </DockPanel>
                 </Border>

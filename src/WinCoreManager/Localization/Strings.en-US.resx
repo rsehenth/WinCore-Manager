@@ -4318,8 +4318,7 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="About.FeatureUninstallerDetails" xml:space="preserve"><value>Lets you review and remove eligible programs and optional Windows apps, and check for possible leftovers.</value></data>
   <data name="About.FeatureStartupDetails" xml:space="preserve"><value>Shows what starts with Windows and lets you disable and re-enable eligible entries.</value></data>
   <data name="About.FeatureCleanupDetails" xml:space="preserve"><value>Scans eligible files with measured progress. Preview and select items before confirming supervised cleanup.</value></data>
-  <data name="About.FeatureTweaksDetails" xml:space="preserve"><value>Basic and Advanced modes offer power options, Windows tweaks, and performance settings, with restoration where supported.</value></data>
-  <data name="About.FeaturePrivacyDetails" xml:space="preserve"><value>Brings together privacy preferences, permissions, policies, protections, and native settings. Manage eligible services with confirmation, history, and restoration where available.</value></data>
+  <data name="About.FeatureTweaksDetails" xml:space="preserve"><value>Brings together system and performance settings, privacy, optional services, Windows protections and the history of what WinCore changed, with confirmation and restoration where available.</value></data>
   <data name="About.FeatureComputerDetails" xml:space="preserve"><value>Shows an inventory of hardware, storage, and the operating system.</value></data>
   <data name="About.FeatureBenchmarkDetails" xml:space="preserve"><value>Benchmarks CPU, GPU, memory, and drives. Includes WinCore Score, hardware estimates, and history. Separate supervised stress tests cover CPU, GPU, or both.</value></data>
   <data name="About.FeatureHistoryDetails" xml:space="preserve"><value>Keeps a local record of operations and their results for review.</value></data>
@@ -12526,7 +12525,7 @@ Select these items in this review?</value></data>
   <data name="FixMyPc.security.protection.Unknown.Advice" xml:space="preserve"><value>Check in Windows Security.</value></data>
   <data name="FixMyPc.privacy.sharing.Title" xml:space="preserve"><value>Data sharing</value></data>
   <data name="FixMyPc.privacy.sharing.Review" xml:space="preserve"><value>Several options that send data for ads, suggestions or optional diagnostics are on.</value></data>
-  <data name="FixMyPc.privacy.sharing.Review.Advice" xml:space="preserve"><value>This is your choice, not a problem. Review it in Privacy and Security.</value></data>
+  <data name="FixMyPc.privacy.sharing.Review.Advice" xml:space="preserve"><value>This is your choice, not a problem. Review it in Windows Settings › Privacy.</value></data>
   <data name="FixMyPc.settings.extensions.Title" xml:space="preserve"><value>File extensions</value></data>
   <data name="FixMyPc.settings.extensions.Hidden" xml:space="preserve"><value>Windows is hiding file extensions.</value></data>
   <data name="FixMyPc.settings.extensions.Hidden.Advice" xml:space="preserve"><value>Showing the extension helps you notice a program disguised as a document, such as "photo.jpg.exe".</value></data>
@@ -13168,4 +13167,5 @@ To: {1}</value></data>
   <data name="WindowsSettings.Effect.HiddenFiles" xml:space="preserve"><value>Controls whether File Explorer shows hidden files and folders.</value></data>
   <data name="WindowsSettings.Services.DisabledButRunning" xml:space="preserve"><value>It will not start next time, but it is still running now. To stop it, open Details.</value></data>
   <data name="WindowsSettings.Services.TelemetryScope" xml:space="preserve"><value>Disabling this service does not turn off all Windows telemetry.</value></data>
+  <data name="Privacy.CardChanges" xml:space="preserve"><value>Recorded changes</value></data>
 </root>

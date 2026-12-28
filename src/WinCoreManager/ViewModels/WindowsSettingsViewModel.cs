@@ -21,6 +21,7 @@ public sealed partial class WindowsSettingsViewModel : ViewModelBase
     private const int SecurityTab = 0, ServicesTab = 3, HistoryTab = 4;
     private int _privacyTab = 1;
     private bool _active;
+    private bool _privacyShown;
 
     public WindowsSettingsViewModel(TweaksViewModel tweaks, PrivacyViewModel? privacy)
     {
@@ -99,14 +100,25 @@ public sealed partial class WindowsSettingsViewModel : ViewModelBase
         if (Section is WindowsSettingsSection.System or WindowsSettingsSection.Security or WindowsSettingsSection.History)
             _ = Tweaks.OpenAsync();
         else Tweaks.SuspendQueries();
-        if (Section == WindowsSettingsSection.System) Privacy?.Leave();
-        else Privacy?.Open();
+        // Opened once on entry: moving between privacy sections must not start another read.
+        if (Section == WindowsSettingsSection.System) LeavePrivacy();
+        else if (!_privacyShown && Privacy is { } privacy)
+        {
+            _privacyShown = true;
+            privacy.Open();
+        }
     }
 
     internal void Deactivate()
     {
         _active = false;
         Tweaks.SuspendQueries();
+        LeavePrivacy();
+    }
+
+    private void LeavePrivacy()
+    {
+        _privacyShown = false;
         Privacy?.Leave();
     }
 
@@ -117,7 +129,7 @@ public sealed partial class WindowsSettingsViewModel : ViewModelBase
         else
         {
             Tweaks.SuspendQueries();
-            if (Privacy?.Page.TracksSession == true) Privacy.Leave();
+            if (Privacy?.Page.TracksSession == true) LeavePrivacy();
         }
     }
 }

@@ -4318,8 +4318,7 @@ Versão instalada: {0}. O pacote e os manifestos serão verificados por SHA-256 
   <data name="About.FeatureUninstallerDetails" xml:space="preserve"><value>Permite revisar e remover programas e apps opcionais do Windows elegíveis e verificar possíveis resíduos.</value></data>
   <data name="About.FeatureStartupDetails" xml:space="preserve"><value>Mostra o que inicia com o Windows e permite desativar e reativar entradas elegíveis.</value></data>
   <data name="About.FeatureCleanupDetails" xml:space="preserve"><value>Analisa arquivos elegíveis com progresso real. Oferece prévia, seleção e limpeza supervisionada após confirmação.</value></data>
-  <data name="About.FeatureTweaksDetails" xml:space="preserve"><value>Os modos Básico e Avançado reúnem opções de energia, ajustes do Windows e configurações de desempenho, com restauração quando suportada.</value></data>
-  <data name="About.FeaturePrivacyDetails" xml:space="preserve"><value>Reúne preferências de privacidade, permissões, políticas, proteções e configurações nativas. Permite gerenciar serviços elegíveis com confirmação, histórico e restauração quando disponível.</value></data>
+  <data name="About.FeatureTweaksDetails" xml:space="preserve"><value>Reúne ajustes de sistema e desempenho, privacidade, serviços opcionais, proteções do Windows e o histórico do que o WinCore alterou, com confirmação e restauração quando disponível.</value></data>
   <data name="About.FeatureComputerDetails" xml:space="preserve"><value>Mostra o inventário de hardware, armazenamento e sistema operacional.</value></data>
   <data name="About.FeatureBenchmarkDetails" xml:space="preserve"><value>Mede CPU, GPU, memória e discos em benchmarks. Inclui WinCore Score, estimativa de hardware e histórico. Os testes de estresse supervisionados são separados e cobrem CPU, GPU ou ambas.</value></data>
   <data name="About.FeatureHistoryDetails" xml:space="preserve"><value>Registra no computador as operações e seus resultados para consulta.</value></data>
@@ -12526,7 +12525,7 @@ Deseja selecionar estes itens nesta revisão?</value></data>
   <data name="FixMyPc.security.protection.Unknown.Advice" xml:space="preserve"><value>Confira na Segurança do Windows.</value></data>
   <data name="FixMyPc.privacy.sharing.Title" xml:space="preserve"><value>Compartilhamento de dados</value></data>
   <data name="FixMyPc.privacy.sharing.Review" xml:space="preserve"><value>Várias opções que enviam dados para anúncios, sugestões ou diagnóstico opcional estão ativadas.</value></data>
-  <data name="FixMyPc.privacy.sharing.Review.Advice" xml:space="preserve"><value>Isso é uma escolha sua, não um problema. Revise em Privacidade e Segurança.</value></data>
+  <data name="FixMyPc.privacy.sharing.Review.Advice" xml:space="preserve"><value>Isso é uma escolha sua, não um problema. Revise em Ajustes do Windows › Privacidade.</value></data>
   <data name="FixMyPc.settings.extensions.Title" xml:space="preserve"><value>Extensões de arquivo</value></data>
   <data name="FixMyPc.settings.extensions.Hidden" xml:space="preserve"><value>O Windows está ocultando a extensão dos arquivos.</value></data>
   <data name="FixMyPc.settings.extensions.Hidden.Advice" xml:space="preserve"><value>Mostrar a extensão ajuda a perceber um programa disfarçado de documento, como "foto.jpg.exe".</value></data>
@@ -13168,4 +13167,5 @@ Para: {1}</value></data>
   <data name="WindowsSettings.Effect.HiddenFiles" xml:space="preserve"><value>Define se o Explorador mostra arquivos e pastas ocultos.</value></data>
   <data name="WindowsSettings.Services.DisabledButRunning" xml:space="preserve"><value>Não vai iniciar nas próximas vezes, mas ainda está em execução agora. Para parar, abra Detalhes.</value></data>
   <data name="WindowsSettings.Services.TelemetryScope" xml:space="preserve"><value>Desativar este serviço não desativa toda a telemetria do Windows.</value></data>
+  <data name="Privacy.CardChanges" xml:space="preserve"><value>Alterações registradas</value></data>
 </root>
