@@ -1,3 +1,4 @@
+using WinCoreManager.Services.Uninstaller;
 using System.Diagnostics;
 using Microsoft.Win32;
 using WinCoreManager.Models;
@@ -44,24 +45,42 @@ public sealed partial class WinGetService
         return new(EssentialState.NotVerified);
     }
 
-    internal static async Task<bool> ConfirmInstalledForWorkerAsync(WinGetPackage package, CancellationToken token)
+    /// <summary>Executables that this exact product's uninstall entries name as their icon.</summary>
+    internal static IReadOnlyList<string> ReadRegisteredExecutables(WinGetPackage package)
     {
-        if (!WinGetTrust.IsAllowedSource(package.Source) || !AppPackageIdentity.IsValid(package.Id, package.Source))
-            return false;
-        if (package.Source == "winget" && EdgeRegistrationVersion(package.Id) is not null)
-            return true;
         var identity = AppPackageIdentity.From(package);
-        var registry = await Task.Run(() => ReadRecommendedRegistry([package], token), token).ConfigureAwait(false);
-        if (registry.Matches.TryGetValue(identity, out var regMatch) && regMatch.State == EssentialState.Installed)
-            return true;
-        if (RecommendedStoreFamily(identity) is not null)
+        List<string> executables = [];
+        var views = Environment.Is64BitOperatingSystem
+            ? new[] { RegistryView.Registry64, RegistryView.Registry32 } : [RegistryView.Default];
+        foreach (var hive in new[] { RegistryHive.LocalMachine, RegistryHive.CurrentUser })
+        foreach (var view in views)
         {
-            var store = await ReadRecommendedStoreAsync([package], token).ConfigureAwait(false);
-            if (store.Matches.TryGetValue(identity, out var storeMatch) && storeMatch.State == EssentialState.Installed)
-                return true;
+            try
+            {
+                using var root = RegistryKey.OpenBaseKey(hive, view);
+                using var uninstall = root.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall");
+                foreach (var key in uninstall?.GetSubKeyNames() ?? [])
+                {
+                    using var entry = uninstall!.OpenSubKey(key);
+                    if (entry?.GetValue("DisplayName") is not string display ||
+                        entry.GetValue("DisplayIcon") is not string icon ||
+                        !MatchesRegistration(identity, new(key, display.Trim(), (entry.GetValue("Publisher") as string)?.Trim(),
+                            (entry.GetValue("DisplayVersion") as string)?.Trim(), true)) ||
+                        !RegisteredProgramIcon.TryParse(icon, out var path, out _) ||
+                        !path.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) continue;
+                    executables.Add(path);
+                }
+            }
+            catch (Exception ex) when (RegistryInventoryFailure(ex))
+            {
+                Trace.TraceWarning("app-center.post-install registry {0}/{1} error=0x{2:X8}", hive, view, ex.HResult);
+            }
         }
-        return false;
+        return executables;
     }
+
+    internal static async Task<bool> ConfirmInstalledForWorkerAsync(WinGetPackage package, CancellationToken token) =>
+        (await ReadCorroboratedLocalAppAsync(package, token).ConfigureAwait(false)).State == EssentialState.Installed;
 
     private async Task<EssentialDetection> DetectCatalogAppAsync(WinGetPackage package, CancellationToken token)
     {

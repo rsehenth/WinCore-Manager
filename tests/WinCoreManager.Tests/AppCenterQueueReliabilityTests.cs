@@ -46,6 +46,9 @@ public sealed class AppCenterQueueReliabilityTests : IDisposable
         {
             PostInstallCheckDelay = TimeSpan.FromMilliseconds(100),
             VerificationDelays = [TimeSpan.FromMilliseconds(10), TimeSpan.FromMilliseconds(10)],
+            // The launched process is the executable the product registered as its own.
+            PostInstallSurvivorCheck = (_, active) => WinGetPostInstallApp.AreRegisteredApplication(active,
+                [WinGetCancellationTests.Fixture("never").FileName]),
         };
         var report = await appCenter.RunAsync(["opencode", "git"], _ => true, Reserve(store), _ => { }, default);
 
@@ -283,7 +286,7 @@ public sealed class AppCenterQueueReliabilityTests : IDisposable
         {
             PostInstallCheckDelay = TimeSpan.FromMilliseconds(80),
             // Treat survivor as an installer (not an installed app).
-            PostInstallSurvivorCheck = _ => false,
+            PostInstallSurvivorCheck = (_, _) => false,
         };
         var report = await appCenter.RunAsync(["firefox", "git"], _ => true, Reserve(store), _ => { }, default);
 
@@ -346,6 +349,9 @@ public sealed class AppCenterQueueReliabilityTests : IDisposable
             var run = model.InstallSelectedAppsCommand.ExecuteAsync(null);
             await firstStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
             await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+
+            // Closing now must not lose what is still waiting.
+            Assert.Equal(["firefox", "git", "7zip"], store.LoadAppQueue()!.Items.Select(item => item.AppId));
 
             // Remove "git" while "firefox" is actively installing.
             Assert.True(model.TryRemovePendingFromQueue("git"));
@@ -465,6 +471,82 @@ public sealed class AppCenterQueueReliabilityTests : IDisposable
             Assert.False(updates.HasInterruptedUpdate);
             Assert.False(model.AppHub.ShowPackageRecovery);
             Assert.Contains(history.Records, r => r.Status == HistoryStatus.Success);
+        });
+
+    [Fact]
+    public void Only_the_registered_executable_and_its_folder_count_as_the_opened_application()
+    {
+        // Not under %TEMP%: anything there is treated as installer work.
+        var root = Path.Combine(AppContext.BaseDirectory, "survivor-" + Guid.NewGuid().ToString("N"));
+        var other = root + "-other";
+        try
+        {
+            string File_(string path) { Directory.CreateDirectory(Path.GetDirectoryName(path)!); File.WriteAllText(path, ""); return path; }
+            var app = File_(Path.Combine(root, "product.exe"));
+            var sidecar = File_(Path.Combine(root, "resources", "product-cli.exe"));
+            var helper = File_(Path.Combine(root, "uninstall", "helper.exe"));
+            var redistributable = File_(Path.Combine(other, "vc_redist.x64.exe"));
+            bool Check(params string[] images) => WinGetPostInstallApp.AreRegisteredApplication(
+                images.Select((_, index) => new WinGetProcessIdentity((uint)index + 1, 1)).ToArray(), [app],
+                identity => images[identity.Pid - 1]);
+
+            Assert.True(Check(app));
+            Assert.True(Check(app, sidecar));
+            Assert.False(Check(helper)); // Installer helper alone, without the application running.
+            Assert.False(Check(redistributable));
+            Assert.False(Check(app, redistributable));
+            Assert.False(Check());
+        }
+        finally
+        {
+            if (Directory.Exists(root)) Directory.Delete(root, recursive: true);
+            if (Directory.Exists(other)) Directory.Delete(other, recursive: true);
+        }
+    }
+
+    [Fact]
+    public Task Inventory_alone_never_marks_an_interrupted_item_installed_while_its_receipt_is_held() =>
+        WpfTestThread.Run(async () =>
+        {
+            var settings = new TestSettings();
+            var store = new WinGetInterruptionStore(settings.DataDirectory, () => WinGetOperationTests.BootBefore);
+            var history = new RecordingHistory();
+            var lab = new ProcessAppLab
+            {
+                PreInstalled = { "Mozilla.Firefox" },
+                OnInstall = (_, _, _, _) => throw new InvalidOperationException("Nothing may be installed."),
+                InstalledAfterLaunch = _ => true,
+            };
+            using (var self = Process.GetCurrentProcess())
+            using (var receipt = store.BeginExternal(PackageChangeKind.AppInstall, "Mozilla.Firefox"))
+            {
+                receipt.MarkAppInstallLaunchPending("Mozilla.Firefox");
+                // A process that is certainly still running stands in for the installer.
+                receipt.RememberRoot(new((uint)self.Id, self.StartTime.ToFileTimeUtc()));
+            }
+            store.SaveAppQueue(new WinGetInterruptionStore.SavedAppInstallQueue(
+                [new("firefox", AppInstallState.Interrupted), new("git", AppInstallState.Waiting)],
+                QueueBlocked: true, DateTime.UtcNow.Ticks));
+
+            var updates = new UpdatesViewModel(lab.Service, history, settings, store);
+            var appCenter = new AppCenter(lab.Service, history) { VerificationDelays = [TimeSpan.Zero] };
+            var model = new EssentialsViewModel(new EssentialNavigation(_ => false), new EssentialInstallationService(),
+                appCenter, new AppKitStore(new FunctionalStateStore(Path.Combine(_root, "kits"))),
+                new AppCenterIcons(new FunctionalStateStore(Path.Combine(_root, "icons"))))
+            {
+                QueueStore = store,
+                TryReservePackageChange = updates.TryReservePackageChange,
+                AppChangesBlocked = () => updates.PackageChangesBlockedNow,
+                HasPackageRecovery = () => updates.HasInterruptedUpdate,
+            };
+            model.AttachPackageRecovery(updates);
+            await model.OpenAppCenterCommand.ExecuteAsync(null);
+            AppInstallState State() => model.InstallationProgress.Single(row => row.AppId == "firefox").State;
+
+            Assert.Equal(AppInstallState.Interrupted, State());
+            await model.RecheckQueueItemAsync("firefox");
+            Assert.Equal(AppInstallState.Interrupted, State());
+            Assert.True(store.HasReceipt);
         });
 
     [Fact]

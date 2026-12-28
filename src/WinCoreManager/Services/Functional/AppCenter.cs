@@ -225,8 +225,9 @@ internal sealed class AppCenter(IAppWinGet winGet, IHistoryService history, ICur
     internal AppCatalog? Catalog { get; } = winGet is IAppCatalogSource source ? new(source) : null;
     internal IReadOnlyList<TimeSpan> VerificationDelays { get; set; } = [TimeSpan.FromSeconds(1.5), TimeSpan.FromSeconds(3), TimeSpan.FromSeconds(4.5)];
     internal TimeSpan PostInstallCheckDelay { get; set; } = TimeSpan.FromMilliseconds(1500);
-    internal Func<WinGetProcessIdentity, bool> PostInstallSurvivorCheck { get; set; } =
-        identity => WinGetPostInstallApp.IsInstalledApplicationProcess(identity);
+    internal Func<WinGetPackage, IReadOnlyList<WinGetProcessIdentity>, bool> PostInstallSurvivorCheck { get; set; } =
+        (package, active) => WinGetPostInstallApp.AreRegisteredApplication(active,
+            WinGetService.ReadRegisteredExecutables(package));
 
     internal Task<string?> CheckInstallationAsync(CancellationToken token) => winGet.CheckAppInstallationAsync(token);
 
@@ -447,7 +448,7 @@ internal sealed class AppCenter(IAppWinGet winGet, IHistoryService history, ICur
                                 var activeAfter = await Task.Run(control.ReadActiveDelegates);
                                 if (installed.State == EssentialState.Installed && activeAfter.Count > 0 &&
                                     !WinGetNative.WindowsInstallerBusy() &&
-                                    activeAfter.All(identity => WinGetNative.IsSystemConsoleHost(identity) || PostInstallSurvivorCheck(identity)))
+                                    PostInstallSurvivorCheck(package, activeAfter))
                                 {
                                     control.MarkConfirmedPostInstallApps(activeAfter);
                                     installedVersion = installed.Version;
@@ -557,8 +558,7 @@ internal sealed class AppCenter(IAppWinGet winGet, IHistoryService history, ICur
         IReadOnlyList<WinGetProcessIdentity> active, CancellationToken token)
     {
         if (active.Count == 0 || WinGetNative.WindowsInstallerBusy()) return false;
-        if (!active.All(identity => WinGetNative.IsSystemConsoleHost(identity) || PostInstallSurvivorCheck(identity)))
-            return false;
+        if (!PostInstallSurvivorCheck(package, active)) return false;
         var detection = await DetectWithCorroborationAsync(package, token, afterInstall: true).ConfigureAwait(false);
         return detection.State == EssentialState.Installed;
     }

@@ -250,6 +250,8 @@ public partial class UpdatesViewModel
                     Outcome: { RootExited: true, ExitCode: 0, Interrupted: false, CancellationConfirmed: false, RestartRequired: false } } &&
                 MatchesInstallation(PackageChangeKind.AppInstall, inventory) &&
                 activity.Root == PackageProcessState.Exited && !activity.InstallerActivityOrUnverified &&
+                // Survivors go through the review below; inventory alone does not show that they finished.
+                activity.Delegates is not (PackageProcessState.Active or PackageProcessState.Unverified) &&
                 !WinGetNative.WindowsInstallerBusy())
             {
                 if (!await RecordRecoveryDecisionAsync(receipt, boot, inventory, dismissed: false, verified: true, automatic: true)) return;

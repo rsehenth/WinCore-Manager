@@ -518,7 +518,9 @@ public partial class EssentialsViewModel : IModuleActivitySource
             if (package is not null && state is AppInstallState.Waiting or AppInstallState.Installing or AppInstallState.Verifying or AppInstallState.Unconfirmed or AppInstallState.Interrupted)
             {
                 var detection = await center.RecheckPackageAsync(package, token);
-                if (detection.State == EssentialState.Installed)
+                // A held receipt means the installer may still be working: the inventory entry alone proves nothing.
+                if (detection.State == EssentialState.Installed &&
+                    !(hasReceipt && state is AppInstallState.Installing or AppInstallState.Verifying or AppInstallState.Interrupted))
                 {
                     version = detection.Version ?? version;
                     state = state == AppInstallState.Waiting ? AppInstallState.AlreadyInstalled : AppInstallState.Installed;
@@ -670,6 +672,15 @@ public partial class EssentialsViewModel : IModuleActivitySource
         IsRecheckingQueueItem = true;
         try
         {
+            if (HasPackageRecovery?.Invoke() == true &&
+                InstallationProgress.Any(item => item.AppId.Equals(appId, StringComparison.OrdinalIgnoreCase) &&
+                    item.State == AppInstallState.Interrupted))
+            {
+                // The shared recovery decides whether the installer finished; while it holds, the row stays.
+                if (RecoveryHost?.ResolveInterruptionCommand is { } resolve && resolve.CanExecute(null))
+                    await resolve.ExecuteAsync(null);
+                if (HasPackageRecovery?.Invoke() == true) return;
+            }
             InstallationProgress = InstallationProgress
                 .Select(item => item.AppId.Equals(appId, StringComparison.OrdinalIgnoreCase)
                     ? item with { State = AppInstallState.Verifying, Stage = "UpdateOperation.Confirming" } : item)
@@ -732,8 +743,8 @@ public partial class EssentialsViewModel : IModuleActivitySource
             var previous = InstallationProgress.FirstOrDefault(existing => existing.AppId == item.AppId);
             if (previous?.State is not (AppInstallState.Waiting or AppInstallState.Installing or AppInstallState.Verifying)) return;
             InstallationProgress = InstallationProgress.Select(value => value.AppId == item.AppId ? item : value).ToArray();
-            if (item.State is not (AppInstallState.Installing or AppInstallState.Verifying))
-                PersistCurrentQueue();
+            // Saved on every state change (not every percentage), so closing mid-install keeps the waiting items.
+            if (item.State != previous.State) PersistCurrentQueue();
         });
         var installOperationId = $"appcenter:install:{Guid.NewGuid():N}";
         if (!preservePriorRows)

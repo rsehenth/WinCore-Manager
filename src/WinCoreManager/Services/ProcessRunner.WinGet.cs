@@ -234,11 +234,7 @@ public static partial class ProcessRunner
                         if (clock.Elapsed >= drainUntil)
                         {
                             AddDiagnostic("Message.ProcessOutputDrainTimeout");
-                            var cleanSilentExit = exited && exitCode == 0 && !cancelSent && !token.IsCancellationRequested &&
-                                !delegatedActive && !WinGetNative.WindowsInstallerBusy() &&
-                                controlledProcesses == ControlledProcessState.Exited &&
-                                control is { IdentityPersisted: true, IdentityPersistenceError: null };
-                            return Result(cancelled: false, interrupted: !appKeepsPipesOpen && !cleanSilentExit && !CanReviewOpenPipes());
+                            return Result(cancelled: false, interrupted: !appKeepsPipesOpen && !CanReviewOpenPipes());
                         }
                     }
                 }

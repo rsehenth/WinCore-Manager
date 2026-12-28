@@ -145,12 +145,10 @@ internal static class StandardWinGetWorker
                     ? async (active, ct) =>
                     {
                         if (active.Count == 0 || WinGetNative.WindowsInstallerBusy()) return false;
-                        if (!active.All(identity => WinGetNative.IsSystemConsoleHost(identity) ||
-                            WinGetPostInstallApp.IsInstalledApplicationProcess(identity)))
-                            return false;
-                        return await WinGetService.ConfirmInstalledForWorkerAsync(
-                            new WinGetPackage { Id = installId, Name = installId, Source = installSource }, ct)
-                            .ConfigureAwait(false);
+                        var package = new WinGetPackage { Id = installId, Name = installId, Source = installSource };
+                        return WinGetPostInstallApp.AreRegisteredApplication(active,
+                                WinGetService.ReadRegisteredExecutables(package)) &&
+                            await WinGetService.ConfirmInstalledForWorkerAsync(package, ct).ConfigureAwait(false);
                     }
                     : null,
                 PersistRoot = root => SendFrame(new(Root: root)),
