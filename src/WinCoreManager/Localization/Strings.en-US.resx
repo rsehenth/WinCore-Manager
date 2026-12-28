@@ -4162,7 +4162,6 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Message.CleanupItemCount" xml:space="preserve"><value>{0} items</value></data>
   <data name="Message.CleanupAnalyzeFirst" xml:space="preserve"><value>Analyze and select files before cleaning.</value></data>
   <data name="Message.CleanupDirectResult" xml:space="preserve"><value>{0} files removed and {1} skipped. Freed {2} of allocated space.</value></data>
-  <data name="Message.CleanupStopped" xml:space="preserve"><value>Cleanup stopped.</value></data>
   <data name="Message.CleanupRecycleVerified" xml:space="preserve"><value>Recycle Bin on {0} emptied. Windows reported {1} items and {2} before removal.</value></data>
   <data name="Message.CleanupConfirmTitle" xml:space="preserve"><value>Confirm deletion</value></data>
   <data name="Message.CleanupConfirmItems" xml:space="preserve"><value>Permanently delete items from the selected categories?&#10;&#10;{0}</value></data>
@@ -4227,7 +4226,7 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Cleanup.AnalysisEta" xml:space="preserve"><value>Estimated time remaining: {0}</value></data>
   <data name="Cleanup.AnalysisCancelling" xml:space="preserve"><value>Cancellation requested…</value></data>
   <data name="Cleanup.AnalysisComplete" xml:space="preserve"><value>Analysis complete. Results are available.</value></data>
-  <data name="Cleanup.AnalysisPartial" xml:space="preserve"><value>Analysis complete with incomplete checks. Review the available results.</value></data>
+  <data name="Cleanup.AnalysisPartial" xml:space="preserve"><value>Partial analysis. The values shown cover only what was found.</value></data>
   <data name="Cleanup.AnalysisNoCategories" xml:space="preserve"><value>Analysis complete. No eligible categories.</value></data>
   <data name="Cleanup.Scanning" xml:space="preserve"><value>Scanning cleanup categories…</value></data>
   <data name="Cleanup.ScanningHint" xml:space="preserve"><value>This may take a few seconds, depending on the number of files.</value></data>
@@ -9501,9 +9500,9 @@ Reduces the wait time for compatible submenus. It does not increase processor or
   <data name="Notification.Cleanup.Analysis.TitlePartial" xml:space="preserve"><value>Cleanup analysis partially completed</value></data>
   <data name="Notification.Cleanup.Analysis.TitleCancelled" xml:space="preserve"><value>Cleanup analysis canceled</value></data>
   <data name="Notification.Cleanup.Analysis.TitleFailed" xml:space="preserve"><value>Cleanup analysis failed</value></data>
-  <data name="Notification.Cleanup.Analysis.SummaryPotentialBytes" xml:space="preserve"><value>{0} of potential space identified for review.</value></data>
+  <data name="Notification.Cleanup.Analysis.SummaryPotentialBytes" xml:space="preserve"><value>{0} of potential space identified in the analyzed categories.</value></data>
   <data name="Notification.Cleanup.Analysis.SummaryNoEstimate" xml:space="preserve"><value>Analysis completed with no space estimate available.</value></data>
-  <data name="Notification.Cleanup.Analysis.SummaryPartialBytes" xml:space="preserve"><value>{0} of potential space identified with partial results.</value></data>
+  <data name="Notification.Cleanup.Analysis.SummaryPartialBytes" xml:space="preserve"><value>At least {0} of potential space identified; the analysis was partial.</value></data>
   <data name="Notification.Cleanup.Analysis.SummaryPartialNoEstimate" xml:space="preserve"><value>Analysis partially completed; some categories could not be read.</value></data>
   <data name="Notification.Cleanup.Analysis.SummaryCancelled" xml:space="preserve"><value>Cleanup analysis was canceled.</value></data>
   <data name="Notification.Cleanup.Analysis.SummaryFailed" xml:space="preserve"><value>Could not complete the cleanup analysis.</value></data>
@@ -13119,4 +13118,20 @@ To: {1}</value></data>
   <data name="PrintScreen.VerifyFailed" xml:space="preserve"><value>Could not verify the value written to the Registry. The original backup was preserved.</value></data>
   <data name="PrintScreen.OperationFailed" xml:space="preserve"><value>Could not change the Print Screen setting.</value></data>
   <data name="Shell.DevBuildNotice" xml:space="preserve"><value>Development candidate ({0}): installations, uninstalls, and tweaks triggered by this executable affect the real Windows installation.</value></data>
+  <data name="Cleanup.AtLeast" xml:space="preserve"><value>At least {0}</value></data>
+  <data name="Cleanup.AtLeastSingleItem" xml:space="preserve"><value>At least 1 item</value></data>
+  <data name="Cleanup.AtLeastItemCount" xml:space="preserve"><value>At least {0} items</value></data>
+  <data name="Cleanup.AtLeastFileAndFolderCount" xml:space="preserve"><value>Files: at least {0:N0} · Empty folders: at least {1:N0}</value></data>
+  <data name="Cleanup.PreviewCountPartial" xml:space="preserve"><value>File preview ({0} of at least {1})</value></data>
+  <data name="Cleanup.PreviewItemCountPartial" xml:space="preserve"><value>Item preview ({0} of at least {1})</value></data>
+  <data name="Cleanup.PartialBadge" xml:space="preserve"><value>Partial result</value></data>
+  <data name="Cleanup.PartialNote" xml:space="preserve"><value>Partial result: the count and size cover only what has been found so far. Only these items can be cleaned.</value></data>
+  <data name="Cleanup.PartialReason.Limit" xml:space="preserve"><value>Reason: the category analysis limit was reached (100,000 eligible items or 300,000 examined entries).</value></data>
+  <data name="Cleanup.PartialReason.Unread" xml:space="preserve"><value>Reason: some files or folders could not be analyzed.</value></data>
+  <data name="Cleanup.Unavailable" xml:space="preserve"><value>Unavailable: this location could not be read. The count and size are unknown.</value></data>
+  <data name="Cleanup.PartialTotal" xml:space="preserve"><value>Partial result: at least {0} · {1} of {2} categories with a size</value></data>
+  <data name="Cleanup.SelectionAtLeastOne" xml:space="preserve"><value>{0} category selected · at least {1} estimated</value></data>
+  <data name="Cleanup.SelectionAtLeastMany" xml:space="preserve"><value>{0} categories selected · at least {1} estimated</value></data>
+  <data name="Cleanup.AnalysisCancelled" xml:space="preserve"><value>Analysis stopped. No partial result was kept.</value></data>
+  <data name="Cleanup.TempAnalysisCancelled" xml:space="preserve"><value>Temporary file analysis stopped. Earlier results were kept.</value></data>
 </root>

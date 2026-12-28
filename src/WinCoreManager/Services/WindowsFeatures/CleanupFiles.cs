@@ -20,6 +20,8 @@ internal sealed record CleanupFileScan(CleanupFiles Owner, IReadOnlyList<Cleanup
 {
     internal bool IsPartial { get; init; }
     internal bool OutOfTime { get; init; }
+    internal bool ItemLimit { get; init; }
+    internal bool Unread { get; init; }
 }
 internal sealed record CleanupCategoryResult(string Category, int Removed, int Skipped, int Failed, int Remaining,
     long Recovered, IReadOnlyList<string> Details, int RemovedFolders);
@@ -222,16 +224,19 @@ internal sealed class CleanupFiles
         Publish();
         var count = targets.Count + folders.Count;
         var active = definition.Process is { } process && targets.Count != 0 && _isRunning(process);
-        var availability = active ? "Cleanup.AppRunning" : stats.Partial || stats.Limit ? "Message.CleanupPartial"
-            : count > 0 ? "Message.CleanupDirect" : stats.Detected ? "Cleanup.NoEligible" : "Cleanup.NotDetected";
         var measured = count > 0 || !(stats.Partial || stats.Limit);
+        var availability = !measured ? "Cleanup.Unavailable" : active ? "Cleanup.AppRunning" : stats.Partial || stats.Limit ? "Message.CleanupPartial"
+            : count > 0 ? "Message.CleanupDirect" : stats.Detected ? "Cleanup.NoEligible" : "Cleanup.NotDetected";
         return new(definition.Id, LocalizationService.Source(definition.NameKey), LocalizationService.Source(definition.DescriptionKey),
             measured ? bytes : null, "", LocalizationService.Source("Message.AdministratorApprovalNotRequired"),
             count > 0 && !active, LocalizationService.Source(availability), measured ? targets.Count : null)
         {
             Folders = measured && definition.Id == UserTemp ? folders.Count : null,
             FileScan = new(this, roots, preview.AsReadOnly(), targets, folders, count, temp, stats.Root)
-            { IsPartial = stats.Partial || stats.Limit, OutOfTime = stats.OutOfTime },
+            {
+                IsPartial = stats.Partial || stats.Limit, OutOfTime = stats.OutOfTime,
+                ItemLimit = stats.Limit && !stats.OutOfTime, Unread = stats.Partial,
+            },
         };
 
         void Publish()

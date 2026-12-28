@@ -4909,9 +4909,6 @@ Carpeta sugerida
   <data name="Message.CleanupDirectResult" xml:space="preserve">
     <value>{0} archivos eliminados y {1} omitidos. Se liberaron {2} del espacio asignado.</value>
   </data>
-  <data name="Message.CleanupStopped" xml:space="preserve">
-    <value>Limpieza detenida.</value>
-  </data>
   <data name="Message.CleanupRecycleVerified" xml:space="preserve">
     <value>Papelera de reciclaje de {0} vaciada. Windows notificó {1} elementos y {2} antes de la eliminación.</value>
   </data>
@@ -5107,7 +5104,7 @@ Carpeta sugerida
     <value>Análisis completado. Los resultados están disponibles.</value>
   </data>
   <data name="Cleanup.AnalysisPartial" xml:space="preserve">
-    <value>Análisis completado con comprobaciones incompletas. Revise los resultados disponibles.</value>
+    <value>Análisis parcial. Los valores mostrados corresponden solo a lo encontrado.</value>
   </data>
   <data name="Cleanup.AnalysisNoCategories" xml:space="preserve">
     <value>Análisis completado. No hay categorías aptas.</value>
@@ -16297,9 +16294,9 @@ Reduce el tiempo de espera de los submenús compatibles. No aumenta el rendimien
   <data name="Notification.Cleanup.Analysis.TitlePartial" xml:space="preserve"><value>Análisis de limpieza completado parcialmente</value></data>
   <data name="Notification.Cleanup.Analysis.TitleCancelled" xml:space="preserve"><value>Análisis de limpieza cancelado</value></data>
   <data name="Notification.Cleanup.Analysis.TitleFailed" xml:space="preserve"><value>Error en el análisis de limpieza</value></data>
-  <data name="Notification.Cleanup.Analysis.SummaryPotentialBytes" xml:space="preserve"><value>{0} de espacio potencial identificado para revisión.</value></data>
+  <data name="Notification.Cleanup.Analysis.SummaryPotentialBytes" xml:space="preserve"><value>{0} de espacio potencial identificado en las categorías analizadas.</value></data>
   <data name="Notification.Cleanup.Analysis.SummaryNoEstimate" xml:space="preserve"><value>Análisis completado sin estimación de espacio disponible.</value></data>
-  <data name="Notification.Cleanup.Analysis.SummaryPartialBytes" xml:space="preserve"><value>{0} de espacio potencial identificado con lectura parcial.</value></data>
+  <data name="Notification.Cleanup.Analysis.SummaryPartialBytes" xml:space="preserve"><value>Al menos {0} de espacio potencial identificado; el análisis fue parcial.</value></data>
   <data name="Notification.Cleanup.Analysis.SummaryPartialNoEstimate" xml:space="preserve"><value>Análisis completado parcialmente; algunas categorías no pudieron leerse.</value></data>
   <data name="Notification.Cleanup.Analysis.SummaryCancelled" xml:space="preserve"><value>Se canceló el análisis de limpieza.</value></data>
   <data name="Notification.Cleanup.Analysis.SummaryFailed" xml:space="preserve"><value>No se pudo completar el análisis de limpieza.</value></data>
@@ -19915,4 +19912,20 @@ A: {1}</value></data>
   <data name="PrintScreen.VerifyFailed" xml:space="preserve"><value>No se pudo comprobar el valor escrito en el Registro. Se conservó la copia original.</value></data>
   <data name="PrintScreen.OperationFailed" xml:space="preserve"><value>No se pudo cambiar la configuración de la tecla Impr Pant.</value></data>
   <data name="Shell.DevBuildNotice" xml:space="preserve"><value>Candidata de desarrollo ({0}): las instalaciones, desinstalaciones y ajustes activados por este ejecutable afectan al Windows real.</value></data>
+  <data name="Cleanup.AtLeast" xml:space="preserve"><value>Al menos {0}</value></data>
+  <data name="Cleanup.AtLeastSingleItem" xml:space="preserve"><value>Al menos 1 elemento</value></data>
+  <data name="Cleanup.AtLeastItemCount" xml:space="preserve"><value>Al menos {0} elementos</value></data>
+  <data name="Cleanup.AtLeastFileAndFolderCount" xml:space="preserve"><value>Archivos: al menos {0:N0} · Carpetas vacías: al menos {1:N0}</value></data>
+  <data name="Cleanup.PreviewCountPartial" xml:space="preserve"><value>Vista previa de archivos ({0} de al menos {1})</value></data>
+  <data name="Cleanup.PreviewItemCountPartial" xml:space="preserve"><value>Vista previa de elementos ({0} de al menos {1})</value></data>
+  <data name="Cleanup.PartialBadge" xml:space="preserve"><value>Resultado parcial</value></data>
+  <data name="Cleanup.PartialNote" xml:space="preserve"><value>Resultado parcial: la cantidad y el tamaño corresponden solo a lo encontrado hasta ahora. Solo estos elementos se pueden limpiar.</value></data>
+  <data name="Cleanup.PartialReason.Limit" xml:space="preserve"><value>Motivo: se alcanzó el límite de análisis de la categoría (100.000 elementos elegibles o 300.000 entradas examinadas).</value></data>
+  <data name="Cleanup.PartialReason.Unread" xml:space="preserve"><value>Motivo: hay archivos o carpetas que no se pudieron analizar.</value></data>
+  <data name="Cleanup.Unavailable" xml:space="preserve"><value>No disponible: no se pudo leer esta ubicación. La cantidad y el tamaño se desconocen.</value></data>
+  <data name="Cleanup.PartialTotal" xml:space="preserve"><value>Resultado parcial: al menos {0} · {1} de {2} categorías con tamaño</value></data>
+  <data name="Cleanup.SelectionAtLeastOne" xml:space="preserve"><value>{0} categoría seleccionada · al menos {1} estimados</value></data>
+  <data name="Cleanup.SelectionAtLeastMany" xml:space="preserve"><value>{0} categorías seleccionadas · al menos {1} estimados</value></data>
+  <data name="Cleanup.AnalysisCancelled" xml:space="preserve"><value>Análisis interrumpido. No se conservó ningún resultado parcial.</value></data>
+  <data name="Cleanup.TempAnalysisCancelled" xml:space="preserve"><value>Análisis de temporales interrumpido. Se conservaron los resultados anteriores.</value></data>
 </root>

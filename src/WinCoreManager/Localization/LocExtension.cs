@@ -229,7 +229,8 @@ internal static partial class PresentationText
             (template.Key == "GamingBoost.History.ComparisonLine" && index is 0 or 3) ||
             (LocalizedMeasurement().IsMatch(text) && template.Key is "Message.Capacity0Used1Free2" or
                 "Message.PotentialSavings0SizesAvailableFor1Of" or "Message.0CategorySelectedEstimatedSize1" or
-                "Message.0CategoriesSelectedEstimatedSize1" or "Cleanup.Result" or "Cleanup.ResultWithFolders" or
+                "Message.0CategoriesSelectedEstimatedSize1" or "Cleanup.AtLeast" or "Cleanup.PartialTotal" or
+                "Cleanup.SelectionAtLeastOne" or "Cleanup.SelectionAtLeastMany" or "Cleanup.Result" or "Cleanup.ResultWithFolders" or
                 "Cleanup.CategoryResult" or "Message.MemoryInstalledAmount" or "Dashboard.Free" or "Dashboard.DiskSpace" or
                 "Startup.ImpactTooltipMeasuredOne" or "Startup.ImpactTooltipMeasuredMany")
             ? Translate(text, culture, depth + 1)
