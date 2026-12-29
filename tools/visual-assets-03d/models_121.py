@@ -371,13 +371,12 @@ def rocket(add, layer, turn, x, y, z, k=1.0):
     add(layer, GOLD, part([(0, -0.84), (0.05, -0.68), (0.128, -0.55), (0.114, -0.488), (0, -0.488)]), glow=0.95)
 
 
-def gift(add, layer, x, y, z, s):
-    add(layer, PINK, [box(x, y, z + s*0.36, s, s, s*0.72, rot=(0, 0, 20), bevel=s*0.05),
-                      box(x, y, z + s*0.80, s*1.12, s*1.12, s*0.22, rot=(0, 0, 20), bevel=s*0.05)])
-    add(layer, GOLD, [box(x, y, z + s*0.455, s*0.22, s*1.15, s*0.94, rot=(0, 0, 20)),
-                      box(x, y, z + s*0.455, s*1.15, s*0.22, s*0.94, rot=(0, 0, 20))], metal=True)
-    add(layer, GOLD, [f"torus({s*0.20:.4f},{s*0.065:.4f},segs=40,rings=14) | rot(90,{side*38},20) | "
-                      f"move({x + side*s*0.22:.4f},{y:.4f},{z + s*1.08:.4f})" for side in (-1, 1)], metal=True)
+def notes(add, layer, x, y, z, s):
+    """Release notes: a sheet with its lines and a star for what is new."""
+    add(layer, BLUE, upright(rrect(s*1.06, s*1.36, s*0.15, x, z + s*0.74), y, s*0.20, s*0.05))
+    add(layer, WHITE, [shape for h, w in [(1.14, 0.30), (0.88, 0.62), (0.62, 0.30)]
+                       for shape in rod([(x - s*0.31, y - s*0.12, z + s*h), (x - s*0.31 + s*w, y - s*0.12, z + s*h)], s*0.055)])
+    add(layer, GOLD, upright(star(x + s*0.40, z + s*0.34, s*0.44, 0.46, 5), y - s*0.17, s*0.18, s*0.03), glow=0.25)
 
 
 def bars(add, layer, x, y, z, k, tall=(0.20, 0.36, 0.54)):
@@ -390,7 +389,7 @@ rocket(add, "hero", 17, 0.02, 0.0, 0.98, 1.05)
 add("back", WHITE, [sphere(a, b, c, r) for a, b, c, r in [(-0.30, 0.06, 0.12, 0.17), (-0.52, 0.10, 0.08, 0.12), (-0.08, 0.02, 0.10, 0.15),
                                                       (-0.20, -0.16, 0.06, 0.13), (-0.42, -0.12, 0.05, 0.10), (0.12, 0.10, 0.06, 0.11)]])
 add("back", BLUE, torus(0, 0, 0.74, 1.00, 0.009, rot=(0, -15, 0), segs=140), glow=0.9)
-gift(add, "front", -0.72, -0.46, 0.0, 0.34)
+notes(add, "front", -0.72, -0.46, 0.0, 0.34)
 bars(add, "front", 0.46, -0.56, 0.0, 1.0)
 add("front", GOLD, upright(star(0.92, 1.28, 0.15, 0.46, 5), -0.10, 0.07, 0.015), glow=0.45)
 add("front", GREEN, cyl(-0.86, -0.20, 1.06, 0.17, 0.09, rot=(90, 0, 0)), glow=0.2)
@@ -401,8 +400,8 @@ motes(add, 9, 10, SKY)
 # Small art of the What's New cards.
 add = scene("news-rocket", stage=False)
 rocket(add, "hero", 32, 0, 0, 0.8)
-add = scene("news-gift", stage=False)
-gift(add, "hero", 0, 0, 0, 1.0)
+add = scene("news-notes", stage=False)
+notes(add, "hero", 0, 0, 0, 1.0)
 add = scene("news-moon", stage=False)
 crescent = [(0.72*math.cos(math.radians(a)), 0.8 + 0.72*math.sin(math.radians(a))) for a in range(62, 299, 6)]
 crescent += [(0.31 + 0.62*math.cos(math.radians(a)), 0.8 + 0.62*math.sin(math.radians(a))) for a in range(268, 91, -6)]

@@ -65,7 +65,7 @@
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-                        <Image Source="pack://application:,,,/WinCoreManager;component/Assets/Visual/news-gift.png" Width="40" Height="40" Margin="0,0,14,0"
+                        <Image Source="pack://application:,,,/WinCoreManager;component/Assets/Visual/news-notes.png" Width="40" Height="40" Margin="0,0,14,0"
                                VerticalAlignment="Top" RenderOptions.BitmapScalingMode="HighQuality"
                                Visibility="{DynamicResource WelcomeArtVisibility}" />
                         <StackPanel Grid.Column="1" Margin="0,0,14,0" VerticalAlignment="Center">

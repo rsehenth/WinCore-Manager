@@ -21,7 +21,7 @@
         }
       },
       {
-        "category": "New", "icon": "news-gift",
+        "category": "New", "icon": "news-notes",
         "title": { "pt-BR": "Um resumo a cada atualização", "en-US": "A summary after each update", "es-ES": "Un resumen en cada actualización" },
         "text": {
           "pt-BR": "Esta janela mostra uma única vez o que mudou. Ela funciona sem internet e pode ser reaberta em Configurações.",
