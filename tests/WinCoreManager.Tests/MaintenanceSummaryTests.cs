@@ -33,6 +33,31 @@ public class MaintenanceSummaryTests
     [InlineData("flushdns", 0, "Successfully flushed the DNS Resolver Cache.", MaintenanceFinding.DnsFlushed)]
     [InlineData("flushdns", 1, "Could not flush the DNS Resolver Cache: Function failed during execution.", MaintenanceFinding.DnsFailed)]
     [InlineData("flushdns", 0, "", MaintenanceFinding.Inconclusive)]
+    [InlineData("dism_analyzecomponentstore", 0, "Component Store Cleanup Recommended : Yes\nThe operation completed successfully.", MaintenanceFinding.DismCleanupRecommended)]
+    [InlineData("dism_analyzecomponentstore", 0, "Limpeza do Repositório de Componentes Recomendada : Sim", MaintenanceFinding.DismCleanupRecommended)]
+    [InlineData("dism_analyzecomponentstore", 0, "Limpieza de almacén de componentes recomendada : Sí", MaintenanceFinding.DismCleanupRecommended)]
+    [InlineData("dism_analyzecomponentstore", 0, "Component Store Cleanup Recommended : No\nThe operation completed successfully.", MaintenanceFinding.DismCleanupNotNeeded)]
+    [InlineData("dism_analyzecomponentstore", 0, "Limpeza do Repositório de Componentes Recomendada : Não", MaintenanceFinding.DismCleanupNotNeeded)]
+    [InlineData("dism_analyzecomponentstore", 0, "Limpieza del almacén de componentes recomendada : No", MaintenanceFinding.DismCleanupNotNeeded)]
+    [InlineData("dism_analyzecomponentstore", 0, "The operation completed successfully.", MaintenanceFinding.Inconclusive)]
+    [InlineData("dism_analyzecomponentstore", 1, "Error: 1726", MaintenanceFinding.DismAnalyzeFailed)]
+    [InlineData("dism_analyzecomponentstore", 5, "", MaintenanceFinding.AccessDenied)]
+    [InlineData("dism_analyzecomponentstore", 87, "Error: 87", MaintenanceFinding.DismInvalidArguments)]
+    [InlineData("dism_startcomponentcleanup", 0, "[===========100.0%===========] The operation completed successfully.", MaintenanceFinding.DismCleanupCompleted)]
+    [InlineData("dism_startcomponentcleanup", 0, "A operação foi concluída com êxito.", MaintenanceFinding.DismCleanupCompleted)]
+    [InlineData("dism_startcomponentcleanup", 0, "La operación se completó correctamente.", MaintenanceFinding.DismCleanupCompleted)]
+    [InlineData("dism_startcomponentcleanup", 0, "Image Version: 10.0.26100.1", MaintenanceFinding.Inconclusive)]
+    [InlineData("dism_startcomponentcleanup", 1, "An error occurred.", MaintenanceFinding.DismCleanupFailed)]
+    [InlineData("dism_startcomponentcleanup", unchecked((int)0x80070005), "", MaintenanceFinding.AccessDenied)]
+    [InlineData("dism_restorehealth_local", 0, "The restore operation completed successfully.", MaintenanceFinding.DismRestored)]
+    [InlineData("dism_restorehealth_local", unchecked((int)0x800f081f), "The source files could not be found.", MaintenanceFinding.DismSourceMissing)]
+    [InlineData("winsock_reset", 0, "Sucessfully reset the Winsock Catalog.\nYou must restart the computer in order to complete the reset.", MaintenanceFinding.WinsockReset)]
+    [InlineData("winsock_reset", 0, "Successfully reset the Winsock Catalog.", MaintenanceFinding.WinsockReset)]
+    [InlineData("winsock_reset", 0, "Catálogo Winsock redefinido com êxito.\nVocê deve reiniciar o computador para concluir a redefinição.", MaintenanceFinding.WinsockReset)]
+    [InlineData("winsock_reset", 0, "El catálogo Winsock se restableció correctamente.\nDebe reiniciar el equipo para completar el restablecimiento.", MaintenanceFinding.WinsockReset)]
+    [InlineData("winsock_reset", 1, "The requested operation requires elevation (Run as administrator).", MaintenanceFinding.AccessDenied)]
+    [InlineData("winsock_reset", 1, "Failed to reset catalog.", MaintenanceFinding.WinsockFailed)]
+    [InlineData("winsock_reset", 0, "", MaintenanceFinding.Inconclusive)]
     [InlineData("sfc_verifyonly", 12345, "Windows Resource Protection did not find any integrity violations.", MaintenanceFinding.Inconclusive)]
     [InlineData("dism_checkhealth", 0, "The operation completed successfully.", MaintenanceFinding.Inconclusive)]
     public void Interpreta_evidências_representativas(string tool, int exitCode, string line, MaintenanceFinding expected)
@@ -181,12 +206,45 @@ public class MaintenanceSummaryTests
         {
             var summary = new MaintenanceSummary(tool.Key, tool.DisplayName, new(MaintenanceFinding.Inconclusive), []);
             var display = ViewModels.MaintenanceSummaryDisplay.Create(summary);
-            foreach (var cultureName in new[] { "pt-BR", "en-US" })
+            foreach (var cultureName in new[] { "pt-BR", "en-US", "es-ES" })
             {
                 var culture = System.Globalization.CultureInfo.GetCultureInfo(cultureName);
                 foreach (var message in new[] { display.Analysis!, display.Result, display.Recommendation!, display.Status })
                     Assert.DoesNotContain("Maintenance.Summary.", message.Render(culture));
             }
+        }
+    }
+
+    [Fact]
+    public void Winsock_e_limpeza_de_componentes_preservam_sinalizacao_de_reinicializacao_e_textos_honestos()
+    {
+        var winsock = MaintenanceInterpreter.Interpret(Outcome("winsock_reset", 0, "Sucessfully reset the Winsock Catalog."));
+        Assert.Equal(MaintenanceFinding.WinsockReset, winsock.Finding);
+        Assert.True(winsock.RestartRequired);
+
+        var cleanupReboot = MaintenanceInterpreter.Interpret(Outcome("dism_startcomponentcleanup", 3010, "The operation completed successfully."));
+        Assert.Equal(MaintenanceFinding.DismCleanupCompleted, cleanupReboot.Finding);
+        Assert.True(cleanupReboot.RestartRequired);
+
+        var analyzeConflict = MaintenanceInterpreter.Interpret(Outcome("dism_analyzecomponentstore", 0,
+            "Component Store Cleanup Recommended : Yes", error: "Component Store Cleanup Recommended : No"));
+        Assert.Equal(MaintenanceFinding.Inconclusive, analyzeConflict.Finding);
+
+        foreach (var cultureName in new[] { "pt-BR", "en-US", "es-ES" })
+        {
+            var culture = System.Globalization.CultureInfo.GetCultureInfo(cultureName);
+            var chkdsk = MaintenanceService.Tools.Single(tool => tool.Key == "chkdsk_scan");
+            var desc = WinCoreManager.Localization.PresentationText.Translate(chkdsk.Description, culture);
+            var effects = WinCoreManager.Localization.PresentationText.Translate(chkdsk.PossibleEffects, culture);
+            Assert.DoesNotContain("read-only", desc, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("somente leitura", desc, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("solo lectura", desc, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("/scan", effects, StringComparison.OrdinalIgnoreCase);
+
+            var diskDisplay = ViewModels.MaintenanceSummaryDisplay.Create(
+                new MaintenanceSummary("chkdsk_scan", "CHKDSK /scan (C:)", new(MaintenanceFinding.DiskOfflineRepair), []));
+            var rec = diskDisplay.Recommendation!.Render(culture);
+            Assert.Contains("SMART", rec, StringComparison.OrdinalIgnoreCase);
         }
     }
 
