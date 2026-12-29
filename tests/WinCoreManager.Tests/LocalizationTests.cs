@@ -524,6 +524,12 @@ public class LocalizationTests
             Assert.Contains(Descendants<Button>(confirmation), button => Equals("Cancel", button.Content));
             Assert.Contains(Descendants<TextBlock>(confirmation), block => block.Text == command);
             Assert.Equal(1, scheduler.Starts);
+            var labeled = new MaintenanceConfirmDialog(new MaintenanceConfirmationRequest
+            {
+                Title = "", Description = "", Effects = "", TypicalDuration = "", CommandText = command, ConfirmLabelKey = "Maintenance.Winsock.Action",
+            });
+            Assert.Equal("Reset Winsock", ((Button)labeled.FindName("ConfirmButton")).Content);
+            labeled.Close();
         }
         finally
         {

@@ -4,12 +4,19 @@ using System.IO.Pipes;
 using System.Windows.Threading;
 using WinCoreManager.Models;
 using WinCoreManager.Services;
+using WinCoreManager.Services.Uninstaller;
 using WinCoreManager.ViewModels;
 
 namespace WinCoreManager.Tests;
 
 public sealed class PostRc23Etapa7Tests
 {
+    private sealed class TempFolder : IDisposable
+    {
+        public string Root { get; } = ResidueFileGuard.ResolveLocalDirectory(Directory.CreateTempSubdirectory("wincore-dism-").FullName)!;
+        public void Dispose() => Directory.Delete(Root, recursive: true);
+    }
+
     [Fact]
     public async Task Servicing_wait_stays_active_past_the_observation_limit_and_cancels_the_owned_console()
     {
@@ -102,6 +109,68 @@ public sealed class PostRc23Etapa7Tests
             disconnected.TrySetResult();
         }
         Assert.Equal(1, await worker.WaitAsync(stop.Token));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Elevated_worker_checks_the_local_source_again_and_holds_it(bool compatible)
+    {
+        System.Text.Encoding.RegisterProvider(System.Text.CodePagesEncodingProvider.Instance);
+        using var folder = new TempFolder();
+        var wim = MaintenanceServiceTests.WriteSyntheticWim(Path.Combine(folder.Root, "install.wim"),
+            compatible ? MaintenanceServiceTests.MatchingWimXml() : MaintenanceServiceTests.WimXml("5", "Professional", 26100));
+        var source = $"/Online /Cleanup-Image /RestoreHealth /Source:WIM:{wim}:1";
+        using var parent = Process.GetCurrentProcess();
+        var pipeName = $"WinCoreManager-{Guid.NewGuid():N}";
+        var marker = $"WinCoreManager-completed-{Guid.NewGuid():N}";
+        await using var output = new NamedPipeServerStream(pipeName, PipeDirection.In, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous);
+        await using var control = new NamedPipeServerStream(pipeName + "-ctl", PipeDirection.Out, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous);
+        using var stop = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+        var launched = new List<string>();
+        var worker = ElevatedMaintenanceRunner.ServeWorkerCoreAsync(
+            [ElevatedMaintenanceRunner.WorkerOption, parent.Id.ToString(CultureInfo.InvariantCulture),
+                parent.StartTime.ToFileTimeUtc().ToString(CultureInfo.InvariantCulture), pipeName, marker,
+                MaintenanceService.DismRestoreHealthLocalKey, source],
+            (_, start, _, _, _) =>
+            {
+                launched.Add(start.Arguments);
+                Assert.Throws<IOException>(() => File.Delete(wim));
+                return Task.FromResult(new ProcessRunResult { ExitCode = 0 });
+            });
+        await Task.WhenAll(output.WaitForConnectionAsync(stop.Token), control.WaitForConnectionAsync(stop.Token));
+        using var reader = new StreamReader(output, leaveOpen: true);
+        var text = reader.ReadToEndAsync(stop.Token);
+        await control.WriteAsync(new byte[] { 1 }, stop.Token);
+        Assert.Equal(compatible ? 0 : 1, await worker.WaitAsync(stop.Token));
+        Assert.Equal(compatible ? [source] : [], launched);
+        Assert.Contains(marker, await text); // A refused source still ends conclusively instead of leaving a pending repair.
+    }
+
+    [Fact]
+    public void Local_source_behind_a_junction_is_judged_by_its_real_location()
+    {
+        using var folder = new TempFolder();
+        var root = folder.Root;
+        var windows = Path.Combine(root, "Windows");
+        var store = Path.Combine(windows, "WinSxS");
+        Directory.CreateDirectory(Path.Combine(store, "Manifests"));
+        var link = Path.Combine(root, "Media");
+        using (var mklink = Process.Start(new ProcessStartInfo("cmd.exe", $"/d /c mklink /J \"{link}\" \"{windows}\"") { CreateNoWindow = true, UseShellExecute = false })!)
+            mklink.WaitForExit();
+        try
+        {
+            var target = new WindowsInstallationTarget("x64", 10, 0, 26100, 1, "Professional", "Windows 11 Pro");
+            Assert.True(Directory.Exists(Path.Combine(link, "WinSxS")));
+            Assert.Equal("SystemWinSxSNotAllowed", DismLocalSourceValidator.Inspect(link, null, target, "pt-BR", windows).StatusCode);
+            // The same folder is a valid external source when Windows runs elsewhere, but only under its real path.
+            var external = DismLocalSourceValidator.Inspect(link, null, target, "pt-BR", @"C:\Windows");
+            Assert.Equal(store, external.CanonicalPath);
+            var disguised = external.ToSelection(false)! with { CanonicalPath = Path.Combine(link, "WinSxS") };
+            Assert.False(DismLocalSourceValidator.TryBuildRestoreHealthArguments(disguised, out _, @"C:\Windows"));
+            Assert.True(DismLocalSourceValidator.TryBuildRestoreHealthArguments(external.ToSelection(false), out _, @"C:\Windows"));
+        }
+        finally { Directory.Delete(link); }
     }
 
     [Theory]

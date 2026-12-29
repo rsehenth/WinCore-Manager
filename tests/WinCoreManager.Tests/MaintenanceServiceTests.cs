@@ -3,6 +3,7 @@ using System.Text;
 using WinCoreManager.Models;
 using WinCoreManager.Services;
 using WinCoreManager.Services.Hardware;
+using WinCoreManager.Services.Uninstaller;
 using WinCoreManager.ViewModels;
 
 namespace WinCoreManager.Tests;
@@ -24,10 +25,21 @@ public class MaintenanceServiceTests : IDisposable
         var path = Path.Combine(Path.GetTempPath(), $"wincore-maint-svc-{Guid.NewGuid():N}");
         Directory.CreateDirectory(path);
         _tempDirs.Add(path);
-        return path;
+        return ResidueFileGuard.ResolveLocalDirectory(path)!; // TEMP may be a short 8.3 path; sources are reported by their real one.
     }
 
-    private static string WriteSyntheticWim(string path, string? xmlContent)
+    /// <summary>One image whose metadata matches the Windows that runs the tests.</summary>
+    internal static string MatchingWimXml()
+    {
+        var target = WindowsInstallationTarget.ReadCurrent();
+        var arch = target.Architecture switch { "x64" => "9", "ARM64" => "12", _ => "0" };
+        return WimXml(arch, target.EditionId, target.Build, target.Major);
+    }
+
+    internal static string WimXml(string arch, string edition, int build, int major = 10) =>
+        $"<WIM><IMAGE INDEX=\"1\"><WINDOWS><ARCH>{arch}</ARCH><EDITIONID>{edition}</EDITIONID><VERSION><MAJOR>{major}</MAJOR><MINOR>0</MINOR><BUILD>{build}</BUILD><SPBUILD>1</SPBUILD></VERSION></WINDOWS></IMAGE></WIM>";
+
+    internal static string WriteSyntheticWim(string path, string? xmlContent)
     {
         var header = new byte[208];
         "MSWIM\0\0\0"u8.CopyTo(header);
@@ -358,12 +370,28 @@ public class MaintenanceServiceTests : IDisposable
             "<WIM><IMAGE INDEX=\"1\"><WINDOWS><ARCH>0</ARCH><EDITIONID>Professional</EDITIONID><VERSION><MAJOR>10</MAJOR><MINOR>0</MINOR><BUILD>26100</BUILD><SPBUILD>2605</SPBUILD></VERSION></WINDOWS></IMAGE></WIM>");
         Assert.Equal("ArchMismatch", DismLocalSourceValidator.Inspect(wrongArch, null, target, "pt-BR").StatusCode);
 
-        // Valid MSWIM without XML metadata stays Unproven, never Confirmed.
-        var noXmlWim = WriteSyntheticWim(Path.Combine(root, "noxml.wim"), null);
-        var noXml = DismLocalSourceValidator.Inspect(noXmlWim, null, target, "pt-BR");
-        Assert.True(noXml.IsValid);
-        Assert.Equal(DismSourceCompatibility.Unproven, noXml.Compatibility);
-        Assert.Equal("MetadataUnavailable", noXml.StatusCode);
+        // Without a readable image list nobody can choose an index: the source is unproven and cannot run.
+        foreach (var xml in new[] { null, "<WIM><IMAGE", "<WIM/>" })
+        {
+            var noXml = DismLocalSourceValidator.Inspect(WriteSyntheticWim(Path.Combine(root, "noxml.wim"), xml), 1, target, "pt-BR");
+            Assert.False(noXml.IsValid);
+            Assert.Null(noXml.ToSelection(false));
+            Assert.Equal(DismSourceCompatibility.Unproven, noXml.Compatibility);
+            Assert.Equal("MetadataUnavailable", noXml.StatusCode);
+        }
+        var encrypted = WriteSyntheticWim(Path.Combine(root, "encrypted.esd"),
+            WimXml("9", "Professional", 26100).Replace("<WIM>", "<WIM><ESD><ENCRYPTED/></ESD>"));
+        Assert.Equal("EncryptedImage", DismLocalSourceValidator.Inspect(encrypted, null, target, "pt-BR").StatusCode);
+
+        // Official media of enablement-package versions reports the shared base build: usable, but never confirmed.
+        foreach (var (image, installed, status) in new[] { (19041, 19045, "SharedBaseBuild"), (22621, 22631, "SharedBaseBuild"),
+            (26100, 26300, "SharedBaseBuild"), (22621, 26100, "BuildMismatch"), (22000, 22621, "BuildMismatch") })
+        {
+            var media = WriteSyntheticWim(Path.Combine(root, "family.wim"), WimXml("9", "Professional", image));
+            var family = DismLocalSourceValidator.Inspect(media, null, target with { Build = installed }, "pt-BR");
+            Assert.Equal(status, family.StatusCode);
+            Assert.NotEqual(DismSourceCompatibility.Confirmed, family.Compatibility);
+        }
 
         // External WinSxS directory is valid with Unproven compatibility; running system's own WinSxS is rejected.
         var fakeWinDir = Path.Combine(root, "RunningWin");
@@ -403,13 +431,15 @@ public class MaintenanceServiceTests : IDisposable
     public async Task Novas_ferramentas_executam_somente_comandos_permitidos_e_registram_historico()
     {
         var root = NewTempDir();
-        var wimPath = WriteSyntheticWim(Path.Combine(root, "install.wim"), null);
+        var wimPath = WriteSyntheticWim(Path.Combine(root, "install.wim"), MatchingWimXml());
         var service = CreateService(out var history);
         var calls = new List<(string Exe, string Args)>();
 
         service.ExecutorOverride = (exe, args, _) =>
         {
             calls.Add((Path.GetFileName(exe), args));
+            // The reviewed image cannot be replaced or changed while DISM uses it.
+            if (args.Contains("/Source:")) Assert.Throws<IOException>(() => File.Delete(wimPath));
             return Task.FromResult(new ProcessRunResult { ExitCode = 0 });
         };
 
@@ -437,7 +467,12 @@ public class MaintenanceServiceTests : IDisposable
             c => { Assert.Equal("netsh.exe", c.Exe); Assert.Equal("winsock reset", c.Args); },
             c => { Assert.Equal("Dism.exe", c.Exe); Assert.Equal($"/Online /Cleanup-Image /RestoreHealth /Source:WIM:{wimPath}:1", c.Args); });
 
-        Assert.Equal(5, (await history.QueryAsync(new HistoryFilter { Type = HistoryType.Maintenance })).Count);
+        // An image replaced after the review by one for another architecture never reaches the executor.
+        WriteSyntheticWim(wimPath, WimXml("5", "Professional", 26100));
+        Assert.Equal(MaintenanceStatus.Failed, (await service.RunAsync(local, null, null, CancellationToken.None, null, localSource: selection)).Status);
+        Assert.Equal(4, calls.Count);
+
+        Assert.Equal(6, (await history.QueryAsync(new HistoryFilter { Type = HistoryType.Maintenance })).Count);
     }
 
     [Fact]
@@ -468,6 +503,20 @@ public class MaintenanceServiceTests : IDisposable
         Assert.Contains(wimPath, captured.SourceLabel);
         Assert.NotNull(captured.WarningNotice);
         Assert.Contains("/Source:WIM:", captured.CommandText);
+        Assert.Equal(0, executed);
+
+        // Editing the path drops the result of the previous file.
+        vm.LocalSourcePath = wimPath + "x";
+        Assert.Null(vm.LocalSourceInspection);
+        Assert.False(vm.RunDismLocalCommand.CanExecute(null));
+
+        // An image replaced after it was chosen is read again before anything is confirmed.
+        vm.InspectLocalSource(wimPath);
+        WriteSyntheticWim(wimPath, WimXml("9", "Core", 26100));
+        captured = null;
+        await vm.RunDismLocalCommand.ExecuteAsync(null);
+        Assert.Null(captured);
+        Assert.Equal("EditionMismatch", vm.LocalSourceInspection?.StatusCode);
         Assert.Equal(0, executed);
 
         // 2. CHKDSK surfaces disk-at-risk warning for drive C without blocking.
