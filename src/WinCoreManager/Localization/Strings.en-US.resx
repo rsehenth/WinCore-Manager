@@ -3700,9 +3700,7 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
     <value>Protected leftovers ({0})</value>
   </data>
   <data name="ResidueAdvanced.ProtectedResiduesDescription" xml:space="preserve">
-    <value>Some leftovers were found in protected areas of Windows.
-
-To protect system integrity, automatic removal of these items is unavailable. You can view the details and review them manually.</value>
+    <value>Some leftovers were found in protected areas of Windows.&#10;&#10;To protect system integrity, automatic removal of these items is unavailable. You can view the details and review them manually.</value>
   </data>
   <data name="ResidueAdvanced.MachineReadOnly" xml:space="preserve">
     <value>Machine leftover is read-only in WinCore.</value>
@@ -4016,13 +4014,7 @@ To protect system integrity, automatic removal of these items is unavailable. Yo
   <data name="UpdateOperation.RecoveryHistoryUnavailable" xml:space="preserve"><value>The review decision could not be saved to History. The block remains. Check History storage and recheck.</value></data>
   <data name="UpdateOperation.RecoveryNotStarted" xml:space="preserve"><value>The receipt confirms that the update did not launch. The block was released.</value></data>
   <data name="UpdateOperation.RecoveryAlreadyResolved" xml:space="preserve"><value>Another session resolved the pending operation.</value></data>
-  <data name="UpdateOperation.RecoveryDiagnostic" xml:space="preserve"><value>Date and time: {0}
-Last known state: {1}
-Main process: {2}
-Known delegated processes: {3}
-Inventory: {4}
-Subsequent restart: {5}
-Operation exit: {6}</value></data>
+  <data name="UpdateOperation.RecoveryDiagnostic" xml:space="preserve"><value>Date and time: {0}&#10;Last known state: {1}&#10;Main process: {2}&#10;Known delegated processes: {3}&#10;Inventory: {4}&#10;Subsequent restart: {5}&#10;Operation exit: {6}</value></data>
   <data name="UpdateOperation.RecoveryProcessUnknown" xml:space="preserve"><value>No evidence available</value></data>
   <data name="UpdateOperation.RecoveryDelegatesUnknown" xml:space="preserve"><value>No delegates identified</value></data>
   <data name="UpdateOperation.RecoveryProcessActive" xml:space="preserve"><value>Activity confirmed</value></data>
@@ -4048,11 +4040,7 @@ Operation exit: {6}</value></data>
   <data name="UpdateOperation.RecoveryMaintenanceBlocked" xml:space="preserve"><value>Repairs that could conflict with the pending operation are blocked. Compatible diagnostic tools are still available.</value></data>
   <data name="UpdateOperation.OpenRecovery" xml:space="preserve"><value>Open recovery in Updates</value></data>
   <data name="UpdateOperation.RecoveryStepsDetails" xml:space="preserve"><value>Steps and details</value></data>
-  <data name="UpdateOperation.RecoverySteps" xml:space="preserve"><value>1. Check the original process and delegated installers. Wait for any identified activity to end.
-2. If required, restart from the Start menu and recheck the status.
-3. Wait for the WinGet inventory check and review the version it finds.
-4. Check the app or installer logs and assess the residual risk.
-5. Confirm that you want to close the pending operation when review is available. The decision will be recorded in History.</value></data>
+  <data name="UpdateOperation.RecoverySteps" xml:space="preserve"><value>1. Check the original process and delegated installers. Wait for any identified activity to end.&#10;2. If required, restart from the Start menu and recheck the status.&#10;3. Wait for the WinGet inventory check and review the version it finds.&#10;4. Check the app or installer logs and assess the residual risk.&#10;5. Confirm that you want to close the pending operation when review is available. The decision will be recorded in History.</value></data>
   <data name="UpdateOperation.RecoveryChecking" xml:space="preserve"><value>Checking the receipt, process identities, and Windows restart…</value></data>
   <data name="UpdateOperation.RecoveryCheckingDismissal" xml:space="preserve"><value>Checking whether the warning can be safely dismissed…</value></data>
   <data name="UpdateOperation.RecoveryCheckingInventory" xml:space="preserve"><value>Checking WinGet inventory again…</value></data>
@@ -4180,9 +4168,7 @@ Suggested folder
   <data name="Message.CleanupDirectResult" xml:space="preserve"><value>{0} files removed and {1} skipped. Freed {2} of allocated space.</value></data>
   <data name="Message.CleanupRecycleVerified" xml:space="preserve"><value>Recycle Bin on {0} emptied. Windows reported {1} items and {2} before removal.</value></data>
   <data name="Message.CleanupConfirmTitle" xml:space="preserve"><value>Confirm deletion</value></data>
-  <data name="Message.CleanupConfirmItems" xml:space="preserve"><value>Permanently delete items from the selected categories?
-
-{0}</value></data>
+  <data name="Message.CleanupConfirmItems" xml:space="preserve"><value>Permanently delete items from the selected categories?&#10;&#10;{0}</value></data>
   <data name="Message.CleanupIntro" xml:space="preserve"><value>Analyze eligible files and review the preview before choosing what to clean.</value></data>
   <data name="Message.CleanupAnalyze" xml:space="preserve"><value>Analyze</value></data>
   <data name="Message.CleanupPermanentWarning" xml:space="preserve"><value>Deletion is permanent. Review the preview and keep any reports and dumps you still need for troubleshooting.</value></data>
@@ -4277,9 +4263,7 @@ Suggested folder
   <data name="UpdatesList.SelectPackage" xml:space="preserve"><value>Select update for {0}</value></data>
   <data name="UpdateOperation.ReviewButton" xml:space="preserve"><value>Review updates</value></data>
   <data name="UpdateOperation.ReviewTitle" xml:space="preserve"><value>Review updates ({0})</value></data>
-  <data name="UpdateOperation.ReviewPackage" xml:space="preserve"><value>{0} ({1} · {2})
-{3} → {4}
-</value></data>
+  <data name="UpdateOperation.ReviewPackage" xml:space="preserve"><value>{0} ({1} · {2})&#10;{3} → {4}&#10;</value></data>
   <data name="UpdateOperation.ConfirmBatch" xml:space="preserve"><value>Start updates</value></data>
   <data name="UpdateOperation.ReviewCancelled" xml:space="preserve"><value>Review cancelled. Your selection was kept.</value></data>
   <data name="UpdateOperation.ResumeScanIncomplete" xml:space="preserve"><value>Refresh the list when the sources are accessible. The queue remains saved.</value></data>
@@ -4433,8 +4417,7 @@ Suggested folder
   <data name="DiskSpace.ExplorerFailed" xml:space="preserve"><value>Explorer could not open this location. The entry may have changed.</value></data>
   <data name="DiskSpace.Unknown" xml:space="preserve"><value>Unavailable</value></data>
   <data name="DiskSpace.OtherDetails" xml:space="preserve"><value>Small items and files outside the ranking in this folder.</value></data>
-  <data name="DiskSpace.MapTip" xml:space="preserve"><value>{0} · {1}
-{2}</value></data>
+  <data name="DiskSpace.MapTip" xml:space="preserve"><value>{0} · {1}&#10;{2}</value></data>
   <data name="DiskHealth.Title" xml:space="preserve">
     <value>Drive health</value>
   </data>
@@ -4942,9 +4925,7 @@ Suggested folder
   <data name="DiskSpace.FastCoverage" xml:space="preserve"><value>{0:N0} folders and their descendants fell outside the quick-scan limits.</value></data>
   <data name="DiskSpace.FolderOmitted" xml:space="preserve"><value>This folder was outside the quick-scan limits.</value></data>
   <data name="DiskSpace.FilterPath" xml:space="preserve"><value>Filter by path</value></data>
-  <data name="DiskSpace.SelectedSpaceShare" xml:space="preserve"><value>{0}
-{1} · {2:P1} of this folder’s space
-{3}</value></data>
+  <data name="DiskSpace.SelectedSpaceShare" xml:space="preserve"><value>{0}&#10;{1} · {2:P1} of this folder’s space&#10;{3}</value></data>
   <data name="Sensors.Intro" xml:space="preserve"><value>Monitor usage and readings made available by Windows and your PC drivers.</value></data>
   <data name="Sensors.Details" xml:space="preserve"><value>Sources and availability</value></data>
   <data name="Sensors.DiskDetails" xml:space="preserve"><value>Disk Health</value></data>
@@ -7701,10 +7682,8 @@ Requested: {1}
   <data name="ProcessMonitor.PreviousInventory" xml:space="preserve"><value>Previous inventory</value></data>
   <data name="ProcessMonitor.GlobalNetwork" xml:space="preserve"><value>Global network</value></data>
   <data name="ProcessMonitor.GlobalNetworkNote" xml:space="preserve"><value>Traffic on the computer’s physical adapters.</value></data>
-  <data name="ProcessMonitor.NetworkReceive" xml:space="preserve"><value>Received
-{0}</value></data>
-  <data name="ProcessMonitor.NetworkSend" xml:space="preserve"><value>Sent
-{0}</value></data>
+  <data name="ProcessMonitor.NetworkReceive" xml:space="preserve"><value>Received&#10;{0}</value></data>
+  <data name="ProcessMonitor.NetworkSend" xml:space="preserve"><value>Sent&#10;{0}</value></data>
   <data name="ProcessMonitor.DedicatedGpuUsed" xml:space="preserve"><value>{0} · Dedicated memory in use: {1}</value></data>
   <data name="ProcessMonitor.Metric.Waiting" xml:space="preserve"><value>Waiting for sample</value></data>
   <data name="ProcessMonitor.Metric.Unsupported" xml:space="preserve"><value>Source unsupported</value></data>
