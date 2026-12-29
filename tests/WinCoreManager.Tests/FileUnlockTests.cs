@@ -69,12 +69,14 @@ public sealed class FileUnlockTests : IDisposable
         folder.SetAccessControl(parent);
         try
         {
+            // Read the descriptor Windows actually persisted (SetAccessControl may add SE_DACL_AUTO_INHERITED).
+            var before = file.GetAccessControl().GetSecurityDescriptorSddlForm(AccessControlSections.Access);
             var service = Service();
             var refused = service.Inspect(path, default);
             Assert.Equal((FileAccessState.AccessDenied, false), (refused.State, refused.CanChange));
             Assert.Equal(FileUnlockOutcome.AccessDenied, service.Change(refused, FileUnlockAction.Recycle).Outcome);
             // The permissions are left as they were.
-            Assert.Equal(rules.GetSecurityDescriptorSddlForm(AccessControlSections.Access), file.GetAccessControl().GetSecurityDescriptorSddlForm(AccessControlSections.Access));
+            Assert.Equal(before, file.GetAccessControl().GetSecurityDescriptorSddlForm(AccessControlSections.Access));
         }
         finally
         {
