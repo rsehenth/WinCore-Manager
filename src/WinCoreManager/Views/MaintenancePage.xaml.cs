@@ -37,6 +37,7 @@ public partial class MaintenancePage : UserControl
             _ = _viewModel.WindowsEvents.LoadAsync();
             _viewModel.ConfirmHandler = ConfirmAsync;
             _viewModel.CancelConfirmHandler ??= CancelTerminateAsync;
+            _viewModel.DriveHealthLookup ??= LookupDriveHealth;
             _viewModel.PropertyChanged += OnViewModelChanged;
             if (_viewModel.DiskHealthRequested)
             {
@@ -54,6 +55,51 @@ public partial class MaintenancePage : UserControl
         if (!IsLoaded || PageScroll.Content is not UIElement content) return;
         PageScroll.ScrollToVerticalOffset(DiskSection.TranslatePoint(default, content).Y);
         DiskSection.MoveFocus(new TraversalRequest(FocusNavigationDirection.First));
+    }
+
+    private Services.Hardware.DiskHealthState? LookupDriveHealth(string? driveLetter)
+    {
+        if (string.IsNullOrWhiteSpace(driveLetter) || DiskSection.DataContext is not DiskHealthViewModel disks || disks.Disks.Count == 0)
+            return null;
+        var token = driveLetter.Trim().ToUpperInvariant() + ":";
+        var matched = disks.Disks.Where(row =>
+            (row.Device.Children ?? []).SelectMany(part => part.Children ?? [])
+            .Any(vol => string.Equals(vol.Name, "Volume " + token, StringComparison.OrdinalIgnoreCase))).ToArray();
+        if (matched.Length == 0) return null;
+        if (matched.Any(row => row.HealthState == Services.Hardware.DiskHealthState.Critical))
+            return Services.Hardware.DiskHealthState.Critical;
+        if (matched.Any(row => row.HealthState == Services.Hardware.DiskHealthState.Attention))
+            return Services.Hardware.DiskHealthState.Attention;
+        if (matched.Any(row => row.HealthState == Services.Hardware.DiskHealthState.Unknown))
+            return Services.Hardware.DiskHealthState.Unknown;
+        return Services.Hardware.DiskHealthState.Healthy;
+    }
+
+    private void BrowseDismLocalFile(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is not MaintenanceViewModel model) return;
+        var loc = LocalizationService.Current;
+        var dialog = new Microsoft.Win32.OpenFileDialog
+        {
+            Title = loc["Maintenance.DismLocal.BrowseFileTitle"],
+            Filter = loc["Maintenance.DismLocal.FileFilter"],
+            CheckFileExists = true,
+            Multiselect = false,
+        };
+        if (dialog.ShowDialog(Window.GetWindow(this)) == true)
+            model.InspectLocalSource(dialog.FileName);
+    }
+
+    private void BrowseDismLocalFolder(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is not MaintenanceViewModel model) return;
+        var dialog = new Microsoft.Win32.OpenFolderDialog
+        {
+            Title = LocalizationService.Current["Maintenance.DismLocal.BrowseFolderTitle"],
+            Multiselect = false,
+        };
+        if (dialog.ShowDialog(Window.GetWindow(this)) == true)
+            model.InspectLocalSource(dialog.FolderName);
     }
 
     private void OpenWindowsEvents(object sender, RoutedEventArgs e)
@@ -91,6 +137,11 @@ public partial class MaintenancePage : UserControl
             if (_viewModel.CancelConfirmHandler == CancelTerminateAsync)
             {
                 _viewModel.CancelConfirmHandler = null;
+            }
+
+            if (_viewModel.DriveHealthLookup == LookupDriveHealth)
+            {
+                _viewModel.DriveHealthLookup = null;
             }
 
             _viewModel.PropertyChanged -= OnViewModelChanged;

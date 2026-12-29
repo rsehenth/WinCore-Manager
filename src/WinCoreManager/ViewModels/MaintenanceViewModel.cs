@@ -51,9 +51,29 @@ public partial class MaintenanceViewModel : ViewModelBase, IModuleActivitySource
         _selectedDrive = FixedDrives.Contains("C") ? "C" : FixedDrives.FirstOrDefault();
         WmiCheckTool = MaintenanceService.Tools.Single(tool => tool.Key == MaintenanceService.WmiVerifyRepositoryKey);
         Cards = MaintenanceService.Tools
-            .Where(tool => tool.Key != MaintenanceService.WmiVerifyRepositoryKey)
+            .Where(tool => tool.Key is not (MaintenanceService.WmiVerifyRepositoryKey or MaintenanceService.DismRestoreHealthLocalKey))
             .ToDictionary(tool => tool.Key, tool => new MaintenanceCard(tool));
     }
+
+    private Action? _openNetworkDiagnosticsRequested;
+
+    internal Action? OpenNetworkDiagnosticsRequested
+    {
+        get => _openNetworkDiagnosticsRequested;
+        set
+        {
+            _openNetworkDiagnosticsRequested = value;
+            OnPropertyChanged(nameof(HasNetworkDiagnosticsShortcut));
+            OpenNetworkDiagnosticsCommand.NotifyCanExecuteChanged();
+        }
+    }
+
+    public bool HasNetworkDiagnosticsShortcut => OpenNetworkDiagnosticsRequested is not null;
+
+    [RelayCommand(CanExecute = nameof(HasNetworkDiagnosticsShortcut))]
+    private void OpenNetworkDiagnostics() => OpenNetworkDiagnosticsRequested?.Invoke();
+
+    internal Func<string?, Services.Hardware.DiskHealthState?>? DriveHealthLookup { get; set; }
 
     public Func<MaintenanceConfirmationRequest, Task<bool>>? ConfirmHandler { get; set; }
 
@@ -78,6 +98,7 @@ public partial class MaintenanceViewModel : ViewModelBase, IModuleActivitySource
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(RunToolCommand))]
+    [NotifyCanExecuteChangedFor(nameof(RunDismLocalCommand))]
     [NotifyCanExecuteChangedFor(nameof(RunFullRepairCommand))]
     [NotifyCanExecuteChangedFor(nameof(OpenNativeToolCommand))]
     [NotifyCanExecuteChangedFor(nameof(RestartAdvancedStartupCommand))]
@@ -206,12 +227,14 @@ public partial class MaintenanceViewModel : ViewModelBase, IModuleActivitySource
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(RunToolCommand))]
+    [NotifyCanExecuteChangedFor(nameof(RunDismLocalCommand))]
     [NotifyCanExecuteChangedFor(nameof(RunFullRepairCommand))]
     [NotifyPropertyChangedFor(nameof(PackageOperationDisabledReason))]
     private bool _applicationUpdateRunning;
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(RunToolCommand))]
+    [NotifyCanExecuteChangedFor(nameof(RunDismLocalCommand))]
     [NotifyCanExecuteChangedFor(nameof(RunFullRepairCommand))]
     [NotifyPropertyChangedFor(nameof(PackageOperationDisabledReason))]
     private bool _applicationUninstallRunning;
@@ -300,6 +323,7 @@ public partial class MaintenanceViewModel : ViewModelBase, IModuleActivitySource
         OnPropertyChanged(nameof(PackageOperationDisabledReason));
         OnPropertyChanged(nameof(ServicingOperationDisabledReason));
         RunToolCommand.NotifyCanExecuteChanged();
+        RunDismLocalCommand.NotifyCanExecuteChanged();
         RunFullRepairCommand.NotifyCanExecuteChanged();
     }
 
@@ -321,14 +345,23 @@ public partial class MaintenanceViewModel : ViewModelBase, IModuleActivitySource
     }
 
     [RelayCommand(CanExecute = nameof(CanRunTool))]
-    private async Task RunToolAsync(MaintenanceToolDef? tool)
+    private Task RunToolAsync(MaintenanceToolDef? tool) =>
+        tool is null ? Task.CompletedTask : RunToolInternalAsync(tool);
+
+    private async Task RunToolInternalAsync(
+        MaintenanceToolDef tool,
+        string? driveOverride = null,
+        DismLocalSourceSelection? localSource = null,
+        MaintenanceConfirmationRequest? customRequest = null,
+        string? customDisplayTitle = null,
+        string? customCommandArguments = null)
     {
-        if (tool is null || !CanRunTool(tool))
+        if (!CanRunTool(tool))
         {
             return;
         }
 
-        var request = BuildRequest(tool);
+        var request = customRequest ?? BuildRequest(tool);
         if (!await ConfirmAsync(request).ConfigureAwait(true) || !CanRunTool(tool))
         {
             return;
@@ -341,8 +374,8 @@ public partial class MaintenanceViewModel : ViewModelBase, IModuleActivitySource
         using var packageLease = reservation;
         using var cancellation = new CancellationTokenSource();
         _cts = cancellation;
-        var drive = tool.Key == "chkdsk_scan" ? request.SelectedDrive : null;
-        var displayTitle = drive is null ? tool.DisplayName : $"{tool.DisplayName} ({drive.ToUpperInvariant()}:)";
+        var drive = driveOverride ?? (tool.Key == "chkdsk_scan" ? request.SelectedDrive : null);
+        var displayTitle = customDisplayTitle ?? (drive is null ? tool.DisplayName : $"{tool.DisplayName} ({drive.ToUpperInvariant()}:)");
         var requiresUac = _maintenance.ExecutorOverride is null && tool.RequiresElevation && !MaintenanceService.IsCurrentProcessElevated();
         var operationStarted = false;
         if (!requiresUac)
@@ -386,7 +419,7 @@ public partial class MaintenanceViewModel : ViewModelBase, IModuleActivitySource
                 }
                 StartCbsMonitor();
                 AppendLogLine(new(LocalizationService.Source("Message.0Started1HHMmSs", tool.DisplayName, DateTime.Now), false));
-                var arguments = drive is null ? tool.Arguments : $"{drive}: {tool.Arguments}";
+                var arguments = customCommandArguments ?? (drive is null ? tool.Arguments : $"{drive}: {tool.Arguments}");
                 AppendLogLine(new(LocalizationService.Source("Message.MaintenanceCommandLine", tool.ExecutableName, arguments), false));
             }
 
@@ -415,7 +448,8 @@ public partial class MaintenanceViewModel : ViewModelBase, IModuleActivitySource
                     OperationPhaseText = LocalizationService.Source("Maintenance.Phase.AwaitingAuthorization");
                     LastActivityText = OperationPhaseText;
                 }),
-                _ => RunOnUi(MarkStarted)).ConfigureAwait(true);
+                _ => RunOnUi(MarkStarted),
+                localSource).ConfigureAwait(true);
 
             DrainPendingUpdates();
 
@@ -822,6 +856,23 @@ public partial class MaintenanceViewModel : ViewModelBase, IModuleActivitySource
             Title = tool.DisplayName,
             Symbol = SymbolFor(tool.Key),
             Description = tool.Description,
+            TargetLabel = tool.Key switch
+            {
+                MaintenanceService.DismAnalyzeComponentStoreKey or MaintenanceService.DismStartComponentCleanupKey => WindowsTargetSummary,
+                _ => null,
+            },
+            DriveTargetPreview = tool.Key == "chkdsk_scan"
+                ? drive => string.IsNullOrWhiteSpace(drive) ? null : LocalizationService.Source("Maintenance.Chkdsk.TargetDrive", drive.ToUpperInvariant())
+                : null,
+            WarningNotice = tool.Key switch
+            {
+                MaintenanceService.DismStartComponentCleanupKey => LocalizationService.Source("Maintenance.DismCleanup.ConfirmWarning"),
+                MaintenanceService.WinsockResetKey => LocalizationService.Source("Maintenance.Winsock.ConfirmWarning"),
+                _ => null,
+            },
+            DriveWarningPreview = tool.Key == "chkdsk_scan"
+                ? BuildChkdskDriveWarning
+                : null,
             CommandText = tool.DisplayCommand,
             DriveCommandPreview = tool.Key == "chkdsk_scan"
                 ? drive => $"{tool.ExecutableName} {drive?.ToUpperInvariant() ?? "?"}: {tool.Arguments}"
@@ -832,6 +883,25 @@ public partial class MaintenanceViewModel : ViewModelBase, IModuleActivitySource
             DriveSelection = tool.Key == "chkdsk_scan",
             DriveLetters = FixedDrives,
             SelectedDrive = _selectedDrive,
+            ConfirmLabelKey = tool.Key switch
+            {
+                MaintenanceService.DismStartComponentCleanupKey => "Maintenance.StartCleanup",
+                MaintenanceService.WinsockResetKey => "Maintenance.Winsock.Action",
+                _ => null,
+            },
+        };
+    }
+
+    private string? BuildChkdskDriveWarning(string? drive)
+    {
+        if (string.IsNullOrWhiteSpace(drive) || DriveHealthLookup is null) return null;
+        return DriveHealthLookup(drive) switch
+        {
+            Services.Hardware.DiskHealthState.Critical or Services.Hardware.DiskHealthState.Attention =>
+                LocalizationService.Source("Maintenance.Chkdsk.DiskAtRiskWarning"),
+            Services.Hardware.DiskHealthState.Unknown =>
+                LocalizationService.Source("Maintenance.Chkdsk.DiskUnknownWarning"),
+            _ => null,
         };
     }
 
@@ -840,10 +910,11 @@ public partial class MaintenanceViewModel : ViewModelBase, IModuleActivitySource
     {
         "sfc_verifyonly" => "files+inspect",
         "sfc_scannow" => "files+repair",
-        "dism_checkhealth" or "dism_scanhealth" => "image+inspect",
-        "dism_restorehealth" => "image+repair",
+        "dism_checkhealth" or "dism_scanhealth" or MaintenanceService.DismAnalyzeComponentStoreKey => "image+inspect",
+        "dism_restorehealth" or MaintenanceService.DismRestoreHealthLocalKey => "image+repair",
+        MaintenanceService.DismStartComponentCleanupKey => "image+remove",
         "chkdsk_scan" => "drive+repair",
-        "flushdns" => "network+repair",
+        "flushdns" or MaintenanceService.WinsockResetKey => "network+repair",
         MaintenanceService.WmiVerifyRepositoryKey => "database+inspect",
         _ => "question",
     };
@@ -1045,9 +1116,12 @@ public partial class MaintenanceViewModel : ViewModelBase, IModuleActivitySource
         "sfc_verifyonly" or "sfc_scannow" => "Maintenance.Phase.SfcScan",
         "dism_checkhealth" => "Maintenance.Phase.DismCheck",
         "dism_scanhealth" => "Maintenance.Phase.DismScan",
-        "dism_restorehealth" => "Maintenance.Phase.DismRestore",
+        MaintenanceService.DismAnalyzeComponentStoreKey => "Maintenance.Phase.DismAnalyzeStore",
+        "dism_restorehealth" or MaintenanceService.DismRestoreHealthLocalKey => "Maintenance.Phase.DismRestore",
+        MaintenanceService.DismStartComponentCleanupKey => "Maintenance.Phase.DismCleanup",
         "chkdsk_scan" => "Maintenance.Phase.Chkdsk",
         "flushdns" => "Maintenance.Phase.FlushDns",
+        MaintenanceService.WinsockResetKey => "Maintenance.Phase.WinsockReset",
         MaintenanceService.WmiVerifyRepositoryKey => "Maintenance.Phase.WmiVerify",
         _ => "Maintenance.Phase.Preparing",
     });

@@ -26,7 +26,9 @@ internal static class ElevatedMaintenanceRunner
             && (candidate.Key == "chkdsk_scan"
                 ? arguments.Length == 8 && char.IsAsciiLetter(arguments[0]) && arguments[1..] == ": /scan"
                   && MaintenanceService.IsValidDriveLetter(arguments[..1])
-                : candidate.Arguments == arguments));
+                : candidate.Key == MaintenanceService.DismRestoreHealthLocalKey
+                    ? DismLocalSourceValidator.TryParseAndValidateArguments(arguments, out _)
+                    : candidate.Arguments == arguments));
         if (tool is null)
         {
             return Task.FromResult(new ProcessRunResult
@@ -36,10 +38,15 @@ internal static class ElevatedMaintenanceRunner
             });
         }
 
-        var drive = tool.Key == "chkdsk_scan" ? arguments[..1] : null;
+        var extraArg = tool.Key switch
+        {
+            "chkdsk_scan" => arguments[..1],
+            MaintenanceService.DismRestoreHealthLocalKey => arguments,
+            _ => null,
+        };
         return Task.Run(() => RunCoreAsync(tool.SystemExecutable, arguments, cancellationToken, elevate: true,
             encoding, onOutputLine, control: control, workerToolKey: CanUseWinCoreWorker() ? tool.Key : null,
-            workerDrive: drive, terminateWorkerTool: tool.UserCancellable, observation: tool.UsesServicingStack ? ProcessObservationPolicy.Servicing : null,
+            workerDrive: extraArg, terminateWorkerTool: tool.UserCancellable, observation: tool.UsesServicingStack ? ProcessObservationPolicy.Servicing : null,
             onAwaitingAuthorization: onAwaitingAuthorization, onStarted: onStarted));
     }
 
@@ -414,6 +421,11 @@ internal static class ElevatedMaintenanceRunner
         {
             if (args.Length != 7 || !MaintenanceService.IsValidDriveLetter(args[6])) return 1;
             arguments = $"{args[6].ToUpperInvariant()}: {tool.Arguments}";
+        }
+        else if (tool.Key == MaintenanceService.DismRestoreHealthLocalKey)
+        {
+            if (args.Length != 7 || !DismLocalSourceValidator.TryParseAndValidateArguments(args[6], out _)) return 1;
+            arguments = args[6];
         }
         else
         {

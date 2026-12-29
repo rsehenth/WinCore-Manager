@@ -1,4 +1,4 @@
-<?xml version='1.0' encoding='utf-8'?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <resheader name="resmimetype">
     <value>text/microsoft-resx</value>
@@ -384,7 +384,7 @@ Quarantine the current item and restore the previous one?</value>
     <value>CHKDSK found and repaired errors.</value>
   </data>
   <data name="Message.CHKDSKMayFixErrorsDuringTheOnlineScan" xml:space="preserve">
-    <value>CHKDSK may fix errors during the online scan. This operation uses the /scan option.</value>
+    <value>CHKDSK /scan may apply online fixes to NTFS metadata during the scan and queue deeper issues for offline repair. It does not assess physical disk health.</value>
   </data>
   <data name="Message.CPU" xml:space="preserve">
     <value>CPU</value>
@@ -468,7 +468,7 @@ Quarantine the current item and restore the previous one?</value>
     <value>Checks for corrupted system files and repairs them using healthy copies from the Windows component store.</value>
   </data>
   <data name="Message.ChecksTheFileSystemOnAFixedNTFS" xml:space="preserve">
-    <value>Checks the file system on a fixed NTFS drive while it is in use.</value>
+    <value>Checks the NTFS file system on a fixed drive while it is in use; may apply online fixes.</value>
   </data>
   <data name="Message.ChecksTheIntegrityOfAllProtectedSystemFiles" xml:space="preserve">
     <value>Checks the integrity of all protected system files without repairing them.</value>
@@ -3700,7 +3700,9 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
     <value>Protected leftovers ({0})</value>
   </data>
   <data name="ResidueAdvanced.ProtectedResiduesDescription" xml:space="preserve">
-    <value>Some leftovers were found in protected areas of Windows.&#10;&#10;To protect system integrity, automatic removal of these items is unavailable. You can view the details and review them manually.</value>
+    <value>Some leftovers were found in protected areas of Windows.
+
+To protect system integrity, automatic removal of these items is unavailable. You can view the details and review them manually.</value>
   </data>
   <data name="ResidueAdvanced.MachineReadOnly" xml:space="preserve">
     <value>Machine leftover is read-only in WinCore.</value>
@@ -4014,7 +4016,13 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="UpdateOperation.RecoveryHistoryUnavailable" xml:space="preserve"><value>The review decision could not be saved to History. The block remains. Check History storage and recheck.</value></data>
   <data name="UpdateOperation.RecoveryNotStarted" xml:space="preserve"><value>The receipt confirms that the update did not launch. The block was released.</value></data>
   <data name="UpdateOperation.RecoveryAlreadyResolved" xml:space="preserve"><value>Another session resolved the pending operation.</value></data>
-  <data name="UpdateOperation.RecoveryDiagnostic" xml:space="preserve"><value>Date and time: {0}&#10;Last known state: {1}&#10;Main process: {2}&#10;Known delegated processes: {3}&#10;Inventory: {4}&#10;Subsequent restart: {5}&#10;Operation exit: {6}</value></data>
+  <data name="UpdateOperation.RecoveryDiagnostic" xml:space="preserve"><value>Date and time: {0}
+Last known state: {1}
+Main process: {2}
+Known delegated processes: {3}
+Inventory: {4}
+Subsequent restart: {5}
+Operation exit: {6}</value></data>
   <data name="UpdateOperation.RecoveryProcessUnknown" xml:space="preserve"><value>No evidence available</value></data>
   <data name="UpdateOperation.RecoveryDelegatesUnknown" xml:space="preserve"><value>No delegates identified</value></data>
   <data name="UpdateOperation.RecoveryProcessActive" xml:space="preserve"><value>Activity confirmed</value></data>
@@ -4040,7 +4048,11 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="UpdateOperation.RecoveryMaintenanceBlocked" xml:space="preserve"><value>Repairs that could conflict with the pending operation are blocked. Compatible diagnostic tools are still available.</value></data>
   <data name="UpdateOperation.OpenRecovery" xml:space="preserve"><value>Open recovery in Updates</value></data>
   <data name="UpdateOperation.RecoveryStepsDetails" xml:space="preserve"><value>Steps and details</value></data>
-  <data name="UpdateOperation.RecoverySteps" xml:space="preserve"><value>1. Check the original process and delegated installers. Wait for any identified activity to end.&#10;2. If required, restart from the Start menu and recheck the status.&#10;3. Wait for the WinGet inventory check and review the version it finds.&#10;4. Check the app or installer logs and assess the residual risk.&#10;5. Confirm that you want to close the pending operation when review is available. The decision will be recorded in History.</value></data>
+  <data name="UpdateOperation.RecoverySteps" xml:space="preserve"><value>1. Check the original process and delegated installers. Wait for any identified activity to end.
+2. If required, restart from the Start menu and recheck the status.
+3. Wait for the WinGet inventory check and review the version it finds.
+4. Check the app or installer logs and assess the residual risk.
+5. Confirm that you want to close the pending operation when review is available. The decision will be recorded in History.</value></data>
   <data name="UpdateOperation.RecoveryChecking" xml:space="preserve"><value>Checking the receipt, process identities, and Windows restart…</value></data>
   <data name="UpdateOperation.RecoveryCheckingDismissal" xml:space="preserve"><value>Checking whether the warning can be safely dismissed…</value></data>
   <data name="UpdateOperation.RecoveryCheckingInventory" xml:space="preserve"><value>Checking WinGet inventory again…</value></data>
@@ -4074,7 +4086,14 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="UpdateOperation.StartRejected" xml:space="preserve"><value>The attempt ended before the update process launched.</value></data>
   <data name="UpdateOperation.InstallLocationInvalid" xml:space="preserve"><value>Select an existing local directory. For Battle.net, select the folder that contains the launcher executable.</value></data>
   <data name="UpdateOperation.BattleNetUnknownTitle" xml:space="preserve"><value>Installed version could not be identified</value></data>
-  <data name="UpdateOperation.BattleNetUnknownMessage" xml:space="preserve"><value>WinGet recognized the installed Battle.net app but could not identify its current version.&#xA;&#xA;The launcher reports version {0}, and the catalog offers installer package {1}. These numbers refer to different things and cannot tell you which is newer.&#xA;&#xA;This attempt may run the Battle.net installer again. Confirm the launcher folder before continuing.&#xA;&#xA;Suggested folder&#xA;{2}</value></data>
+  <data name="UpdateOperation.BattleNetUnknownMessage" xml:space="preserve"><value>WinGet recognized the installed Battle.net app but could not identify its current version.
+
+The launcher reports version {0}, and the catalog offers installer package {1}. These numbers refer to different things and cannot tell you which is newer.
+
+This attempt may run the Battle.net installer again. Confirm the launcher folder before continuing.
+
+Suggested folder
+{2}</value></data>
   <data name="UpdateOperation.BattleNetChooseFolder" xml:space="preserve"><value>Continue and choose folder</value></data>
   <data name="UpdateOperation.BattleNetApprovalDeclined" xml:space="preserve"><value>The Battle.net attempt was declined before launch.</value></data>
   <data name="UpdateOperation.BattleNetInstallationUnverified" xml:space="preserve"><value>Could not confirm a single Battle.net installation with a verified launcher and an unknown version in the official source.</value></data>
@@ -4161,7 +4180,9 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="Message.CleanupDirectResult" xml:space="preserve"><value>{0} files removed and {1} skipped. Freed {2} of allocated space.</value></data>
   <data name="Message.CleanupRecycleVerified" xml:space="preserve"><value>Recycle Bin on {0} emptied. Windows reported {1} items and {2} before removal.</value></data>
   <data name="Message.CleanupConfirmTitle" xml:space="preserve"><value>Confirm deletion</value></data>
-  <data name="Message.CleanupConfirmItems" xml:space="preserve"><value>Permanently delete items from the selected categories?&#10;&#10;{0}</value></data>
+  <data name="Message.CleanupConfirmItems" xml:space="preserve"><value>Permanently delete items from the selected categories?
+
+{0}</value></data>
   <data name="Message.CleanupIntro" xml:space="preserve"><value>Analyze eligible files and review the preview before choosing what to clean.</value></data>
   <data name="Message.CleanupAnalyze" xml:space="preserve"><value>Analyze</value></data>
   <data name="Message.CleanupPermanentWarning" xml:space="preserve"><value>Deletion is permanent. Review the preview and keep any reports and dumps you still need for troubleshooting.</value></data>
@@ -4256,7 +4277,9 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="UpdatesList.SelectPackage" xml:space="preserve"><value>Select update for {0}</value></data>
   <data name="UpdateOperation.ReviewButton" xml:space="preserve"><value>Review updates</value></data>
   <data name="UpdateOperation.ReviewTitle" xml:space="preserve"><value>Review updates ({0})</value></data>
-  <data name="UpdateOperation.ReviewPackage" xml:space="preserve"><value>{0} ({1} · {2})&#10;{3} → {4}&#10;</value></data>
+  <data name="UpdateOperation.ReviewPackage" xml:space="preserve"><value>{0} ({1} · {2})
+{3} → {4}
+</value></data>
   <data name="UpdateOperation.ConfirmBatch" xml:space="preserve"><value>Start updates</value></data>
   <data name="UpdateOperation.ReviewCancelled" xml:space="preserve"><value>Review cancelled. Your selection was kept.</value></data>
   <data name="UpdateOperation.ResumeScanIncomplete" xml:space="preserve"><value>Refresh the list when the sources are accessible. The queue remains saved.</value></data>
@@ -4410,7 +4433,8 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="DiskSpace.ExplorerFailed" xml:space="preserve"><value>Explorer could not open this location. The entry may have changed.</value></data>
   <data name="DiskSpace.Unknown" xml:space="preserve"><value>Unavailable</value></data>
   <data name="DiskSpace.OtherDetails" xml:space="preserve"><value>Small items and files outside the ranking in this folder.</value></data>
-  <data name="DiskSpace.MapTip" xml:space="preserve"><value>{0} · {1}&#10;{2}</value></data>
+  <data name="DiskSpace.MapTip" xml:space="preserve"><value>{0} · {1}
+{2}</value></data>
   <data name="DiskHealth.Title" xml:space="preserve">
     <value>Drive health</value>
   </data>
@@ -4918,7 +4942,9 @@ Installed version: {0}. The package and manifests will be verified with SHA-256 
   <data name="DiskSpace.FastCoverage" xml:space="preserve"><value>{0:N0} folders and their descendants fell outside the quick-scan limits.</value></data>
   <data name="DiskSpace.FolderOmitted" xml:space="preserve"><value>This folder was outside the quick-scan limits.</value></data>
   <data name="DiskSpace.FilterPath" xml:space="preserve"><value>Filter by path</value></data>
-  <data name="DiskSpace.SelectedSpaceShare" xml:space="preserve"><value>{0}&#10;{1} · {2:P1} of this folder’s space&#10;{3}</value></data>
+  <data name="DiskSpace.SelectedSpaceShare" xml:space="preserve"><value>{0}
+{1} · {2:P1} of this folder’s space
+{3}</value></data>
   <data name="Sensors.Intro" xml:space="preserve"><value>Monitor usage and readings made available by Windows and your PC drivers.</value></data>
   <data name="Sensors.Details" xml:space="preserve"><value>Sources and availability</value></data>
   <data name="Sensors.DiskDetails" xml:space="preserve"><value>Disk Health</value></data>
@@ -6570,7 +6596,7 @@ The rating does not indicate performance in specific games or identify bottlenec
   <data name="Maintenance.Summary.Analysis.dism_checkhealth" xml:space="preserve"><value>DISM was asked to check quickly whether Windows had already recorded component store corruption.</value></data>
   <data name="Maintenance.Summary.Analysis.dism_scanhealth" xml:space="preserve"><value>DISM was asked to scan the Windows component store for corruption.</value></data>
   <data name="Maintenance.Summary.Analysis.dism_restorehealth" xml:space="preserve"><value>DISM was asked to check the Windows component store and attempt to repair any damage it found.</value></data>
-  <data name="Maintenance.Summary.Analysis.chkdsk_scan" xml:space="preserve"><value>CHKDSK /scan was asked to check the volume’s NTFS file system while it was online. The operation assesses the file system.</value></data>
+  <data name="Maintenance.Summary.Analysis.chkdsk_scan" xml:space="preserve"><value>CHKDSK /scan was asked to examine the volume’s NTFS file system online, where it may apply online fixes or flag issues for offline repair. It assesses the file system, not physical disk health.</value></data>
   <data name="Maintenance.Summary.Analysis.flushdns" xml:space="preserve"><value>Ipconfig was asked to clear the local Windows DNS resolver cache.</value></data>
   <data name="Maintenance.Summary.Analysis.full_repair" xml:space="preserve"><value>DISM attempts to restore the component store. If that phase succeeds, SFC checks protected files and attempts repairs.</value></data>
   <data name="Maintenance.Summary.Result.Empty" xml:space="preserve"><value>Run a Maintenance tool to see its interpreted result here.</value></data>
@@ -6598,9 +6624,9 @@ The rating does not indicate performance in specific games or identify bottlenec
   <data name="Maintenance.Summary.Result.DismSourceMissing" xml:space="preserve"><value>DISM could not find or obtain the source files needed for repair.</value></data>
   <data name="Maintenance.Summary.Result.DismInvalidArguments" xml:space="preserve"><value>DISM rejected the operation’s parameters (error 87). The assessment did not finish.</value></data>
   <data name="Maintenance.Summary.Result.DiskClean" xml:space="preserve"><value>CHKDSK found no file system issues during the online scan. This result does not assess the drive’s physical condition.</value></data>
-  <data name="Maintenance.Summary.Result.DiskRepaired" xml:space="preserve"><value>CHKDSK detected errors and confirmed file system corrections.</value></data>
-  <data name="Maintenance.Summary.Result.DiskProblems" xml:space="preserve"><value>CHKDSK found file system issues. The output does not confirm that they were fixed.</value></data>
-  <data name="Maintenance.Summary.Result.DiskOfflineRepair" xml:space="preserve"><value>CHKDSK indicated issues that require further action on the volume.</value></data>
+  <data name="Maintenance.Summary.Result.DiskRepaired" xml:space="preserve"><value>CHKDSK detected file system errors and confirmed online corrections. This addresses logical volume structure, not physical drive faults.</value></data>
+  <data name="Maintenance.Summary.Result.DiskProblems" xml:space="preserve"><value>CHKDSK found file system issues. The output does not confirm they were fixed, and recurring errors can accompany physical drive failure.</value></data>
+  <data name="Maintenance.Summary.Result.DiskOfflineRepair" xml:space="preserve"><value>CHKDSK indicated file system corruption that requires offline volume repair. This finding concerns the file system and does not rule out physical drive wear or failure.</value></data>
   <data name="Maintenance.Summary.Result.DnsFlushed" xml:space="preserve"><value>Windows confirmed that it cleared the local DNS resolver cache. This removes cached entries on this computer.</value></data>
   <data name="Maintenance.Summary.Result.DnsFailed" xml:space="preserve"><value>Windows reported that it could not clear the local DNS resolver cache.</value></data>
   <data name="Maintenance.Summary.Result.FullCompleted" xml:space="preserve"><value>DISM and SFC returned conclusive results. The phases below show what they checked and what Windows reported about repairs.</value></data>
@@ -6612,12 +6638,12 @@ The rating does not indicate performance in specific games or identify bottlenec
   <data name="Maintenance.Summary.Next.RunSfc" xml:space="preserve"><value>Use SFC Scannow if you need to check or repair protected Windows files.</value></data>
   <data name="Maintenance.Summary.Next.RunScanHealth" xml:space="preserve"><value>Run DISM ScanHealth for a more detailed check. The result may indicate that DISM RestoreHealth is needed.</value></data>
   <data name="Maintenance.Summary.Next.RunRestoreHealth" xml:space="preserve"><value>Consider running DISM RestoreHealth to address the corruption that was found.</value></data>
-  <data name="Maintenance.Summary.Next.DismSource" xml:space="preserve"><value>Review the log. Check access to Windows Update or get help using a repair source that matches your Windows installation.</value></data>
-  <data name="Maintenance.Summary.Next.DismLog" xml:space="preserve"><value>Review the Log tab and the DISM log to identify the cause before attempting another repair.</value></data>
+  <data name="Maintenance.Summary.Next.DismSource" xml:space="preserve"><value>Review the log. Check Windows Update access or use the advanced DISM RestoreHealth option with a compatible local repair source.</value></data>
+  <data name="Maintenance.Summary.Next.DismLog" xml:space="preserve"><value>Review the log and the DISM log to identify the cause before trying again.</value></data>
   <data name="Maintenance.Summary.Next.SfcUnrepaired" xml:space="preserve"><value>Review the log and CBS.log to identify the remaining files. If the component store has yet to be checked, consider DISM ScanHealth.</value></data>
   <data name="Maintenance.Summary.Next.CheckSymptoms" xml:space="preserve"><value>Check whether the issue that prompted the operation still occurs.</value></data>
   <data name="Maintenance.Summary.Next.SeekSupport" xml:space="preserve"><value>Keep the log and contact Windows support to assess recovery options.</value></data>
-  <data name="Maintenance.Summary.Next.DiskAdditional" xml:space="preserve"><value>Back up important data and review the log to see what action CHKDSK indicated for the volume.</value></data>
+  <data name="Maintenance.Summary.Next.DiskAdditional" xml:space="preserve"><value>Back up important data, check Disk Health (SMART) on this page for signs of physical drive failure, and review the log for the action CHKDSK indicated.</value></data>
   <data name="Maintenance.Summary.Next.DnsTest" xml:space="preserve"><value>Try reaching the affected address again. If the issue persists, check the connection and DNS settings.</value></data>
   <data name="Maintenance.Summary.Next.CheckAccess" xml:space="preserve"><value>Check permissions, any elevation request, and volume availability for CHKDSK.</value></data>
   <data name="Maintenance.Summary.Next.RepeatWhenReady" xml:space="preserve"><value>If you still need a result, start the operation again when you can let it finish.</value></data>
@@ -6699,9 +6725,6 @@ The rating does not indicate performance in specific games or identify bottlenec
   <data name="Sensors.Thermal.Guide.Cpu" xml:space="preserve"><value>The processor temperature reached a very high level. We recommend reducing the load by safely closing the heaviest programs, then checking whether the temperature drops. If it stays very high, shut the computer down normally and check airflow, coolers, dust buildup and the thermal paste. Contact technical support if needed.</value></data>
   <data name="Sensors.Thermal.Guide.Gpu" xml:space="preserve"><value>The graphics card temperature reached a very high level. Reduce the graphics load by safely closing games or heavy programs, then check whether the temperature drops. If it stays very high, shut the computer down normally and check case airflow, the graphics card fans and dust buildup. Contact technical support if needed.</value></data>
   <data name="Sensors.Thermal.Guide.Storage" xml:space="preserve"><value>The storage drive temperature reached a very high level. Safely stop file copies and other heavy disk activity, keep a backup of important data, and check whether the temperature drops. If it stays very high, shut the computer down normally and check airflow around the drive and its heatsink, if it has one. Contact technical support if needed.</value></data>
-  <data name="Maintenance.AdvancedRecovery.Title" xml:space="preserve"><value>Advanced diagnostics and recovery</value></data>
-  <data name="Maintenance.AdvancedRecovery.Description" xml:space="preserve"><value>Bootable USB environment for advanced diagnostics, maintenance and computer recovery outside the installed Windows operating system.</value></data>
-  <data name="Maintenance.AdvancedRecovery.Disclaimer" xml:space="preserve"><value>Third-party external tool, not integrated with or stated to be affiliated with WinCore Manager. This is not an official Microsoft tool. Bootable media preparation is required.</value></data>
   <data name="Maintenance.Native.BuiltIn" xml:space="preserve"><value>Built-in Windows tool</value></data>
   <data name="Maintenance.Native.Mrt.Title" xml:space="preserve"><value>Malicious Software Removal Tool</value></data>
   <data name="Maintenance.Native.Mrt.Description" xml:space="preserve"><value>Built-in Windows tool that scans for and removes certain prevalent malicious software. It complements computer protection but does not replace up-to-date antivirus software.</value></data>
@@ -6710,8 +6733,6 @@ The rating does not indicate performance in specific games or identify bottlenec
   <data name="Maintenance.Native.Memory.Description" xml:space="preserve"><value>Built-in Windows tool that checks RAM for errors and potential memory failures. The diagnostic runs when the computer restarts.</value></data>
   <data name="Maintenance.Native.Memory.Warning" xml:space="preserve"><value>The diagnostic requires a restart. Save your work and wait for critical operations to finish before restarting. The Windows dialog may stay open after WinCore releases its reservations.</value></data>
   <data name="Maintenance.Native.Memory.Action" xml:space="preserve"><value>Open diagnostic</value></data>
-  <data name="Maintenance.AdvancedRecovery.VisitWebsite" xml:space="preserve"><value>Visit website</value></data>
-  <data name="Maintenance.Native.WinPE.Name" xml:space="preserve"><value>WinPE 11-10-8 Sergei Strelec</value></data>
   <data name="Maintenance.Native.Conflict" xml:space="preserve"><value>The tool cannot open while a critical operation or recovery is active or pending.</value></data>
   <data name="Maintenance.Native.Status.Opened" xml:space="preserve"><value>Tool opened. The diagnostic result is unknown to WinCore Manager.</value></data>
   <data name="Maintenance.Native.Status.Missing" xml:space="preserve"><value>The tool is not available in the Windows system directory.</value></data>
@@ -7589,14 +7610,6 @@ Requested: {1}
   <data name="Tray.AlwaysClose" xml:space="preserve"><value>Always close WinCore Manager</value></data>
   <data name="Tray.AskBeforeClosing" xml:space="preserve"><value>Ask before closing</value></data>
   <data name="Tray.AskBeforeClosingDescription" xml:space="preserve"><value>Allows you to choose between closing WinCore Manager or keeping it running in the background.</value></data>
-  <data name="Maintenance.AdvancedRecovery.ExternalTitle" xml:space="preserve"><value>Open external website</value></data>
-  <data name="Maintenance.AdvancedRecovery.ExternalMessage" xml:space="preserve"><value>The link provided by WinCore Manager opens FileCR (filecr.com), a site suggested as a source of updated downloads of WinPE Sergei Strelec.
-
-This is an unofficial third-party site with no affiliation with WinCore Manager. WinCore makes no guarantees about file availability, updates, or integrity.
-
-You can also search for WinPE Sergei Strelec using your preferred search engine.
-
-Would you like to open the website?</value></data>
   <data name="Cleanup.AnalysisExamined" xml:space="preserve"><value>{0:N0} files · {1:N0} folders examined · {2:N0} eligible items · {3} identified</value></data>
   <data name="ProcessMonitor.ProcessGpuShared" xml:space="preserve"><value>Shared GPU memory</value></data>
   <data name="Privacy16.WindowsNotifications" xml:space="preserve"><value>Windows notifications</value></data>
@@ -7688,8 +7701,10 @@ Would you like to open the website?</value></data>
   <data name="ProcessMonitor.PreviousInventory" xml:space="preserve"><value>Previous inventory</value></data>
   <data name="ProcessMonitor.GlobalNetwork" xml:space="preserve"><value>Global network</value></data>
   <data name="ProcessMonitor.GlobalNetworkNote" xml:space="preserve"><value>Traffic on the computer’s physical adapters.</value></data>
-  <data name="ProcessMonitor.NetworkReceive" xml:space="preserve"><value>Received&#10;{0}</value></data>
-  <data name="ProcessMonitor.NetworkSend" xml:space="preserve"><value>Sent&#10;{0}</value></data>
+  <data name="ProcessMonitor.NetworkReceive" xml:space="preserve"><value>Received
+{0}</value></data>
+  <data name="ProcessMonitor.NetworkSend" xml:space="preserve"><value>Sent
+{0}</value></data>
   <data name="ProcessMonitor.DedicatedGpuUsed" xml:space="preserve"><value>{0} · Dedicated memory in use: {1}</value></data>
   <data name="ProcessMonitor.Metric.Waiting" xml:space="preserve"><value>Waiting for sample</value></data>
   <data name="ProcessMonitor.Metric.Unsupported" xml:space="preserve"><value>Source unsupported</value></data>
@@ -9067,12 +9082,12 @@ Reduces the wait time for compatible submenus. It does not increase processor or
   <data name="Network.Diagnostics.Export.ReportTitle" xml:space="preserve"><value>Network Diagnostics — WinCore Manager</value></data>
   <data name="Network.Diagnostics.Export.Adapter" xml:space="preserve"><value>Adapter: {0}</value></data>
   <data name="Network.Diagnostics.Export.Empty" xml:space="preserve"><value>No diagnostic available to export.</value></data>
-  <data name="Network.Diagnostics.External.Description" xml:space="preserve"><value>Choose an external service to measure your connection&apos;s speed and quality.</value></data>
+  <data name="Network.Diagnostics.External.Description" xml:space="preserve"><value>Choose an external service to measure your connection's speed and quality.</value></data>
   <data name="Network.Diagnostics.External.Cloudflare" xml:space="preserve"><value>Cloudflare</value></data>
   <data name="Network.Diagnostics.External.LibreSpeed" xml:space="preserve"><value>LibreSpeed</value></data>
   <data name="Network.Diagnostics.External.Fast" xml:space="preserve"><value>Fast.com</value></data>
   <data name="Network.Diagnostics.External.Speedtest" xml:space="preserve"><value>Speedtest by Ookla</value></data>
-  <data name="Network.Diagnostics.External.Privacy" xml:space="preserve"><value>Tests run in your browser and are subject to each service&apos;s privacy policy.</value></data>
+  <data name="Network.Diagnostics.External.Privacy" xml:space="preserve"><value>Tests run in your browser and are subject to each service's privacy policy.</value></data>
   <data name="Network.Diagnostics.External.Opened" xml:space="preserve"><value>Link opened in the default browser.</value></data>
   <data name="Network.Diagnostics.External.OpenFailed" xml:space="preserve"><value>Could not open the link.</value></data>
   <data name="Network.Diagnostics.Summary.Empty" xml:space="preserve"><value>Run a diagnostic to generate objective conclusions.</value></data>
@@ -9808,7 +9823,7 @@ Select these items in this review?</value></data>
   <data name="Maintenance.Section.Storage" xml:space="preserve"><value>Storage</value></data>
   <data name="Maintenance.Section.Storage.Hint" xml:space="preserve"><value>Volume check and disk management.</value></data>
   <data name="Maintenance.Section.Network" xml:space="preserve"><value>Network</value></data>
-  <data name="Maintenance.Section.Network.Hint" xml:space="preserve"><value>A quick fix for addresses that will not open.</value></data>
+  <data name="Maintenance.Section.Network.Hint" xml:space="preserve"><value>DNS cache flush, access to network diagnostics, and advanced Winsock reset.</value></data>
   <data name="Maintenance.Section.Tools" xml:space="preserve"><value>Diagnostics and tools</value></data>
   <data name="Maintenance.Section.Tools.Hint" xml:space="preserve"><value>Built-in Windows tools and recovery actions.</value></data>
   <data name="Maintenance.Flow.Consolidated" xml:space="preserve"><value>Consolidated result</value></data>
@@ -13151,7 +13166,7 @@ To: {1}</value></data>
   <data name="WindowsSettings.Group.Apps" xml:space="preserve"><value>Windows and apps</value></data>
   <data name="FixMyPc.FixPage.Security" xml:space="preserve"><value>Windows Adjustments · Security</value></data>
   <data name="WindowsSettings.CustomValue" xml:space="preserve"><value>{0} (custom value)</value></data>
-  <data name="WindowsSettings.Reversal" xml:space="preserve"><value>To go back, use &quot;Undo last change&quot; while this is the last change made here.</value></data>
+  <data name="WindowsSettings.Reversal" xml:space="preserve"><value>To go back, use "Undo last change" while this is the last change made here.</value></data>
   <data name="WindowsSettings.Effect.ActivePlan" xml:space="preserve"><value>Changes the active power plan. Energy use, performance and timeouts then follow that plan.</value></data>
   <data name="WindowsSettings.Effect.MonitorAc" xml:space="preserve"><value>Sets how long without use before the screen turns off, when plugged in.</value></data>
   <data name="WindowsSettings.Effect.MonitorDc" xml:space="preserve"><value>Sets how long without use before the screen turns off, on battery.</value></data>
@@ -13169,4 +13184,85 @@ To: {1}</value></data>
   <data name="WindowsSettings.Services.DisabledButRunning" xml:space="preserve"><value>It will not start next time, but it is still running now. To stop it, open Details.</value></data>
   <data name="WindowsSettings.Services.TelemetryScope" xml:space="preserve"><value>Disabling this service does not turn off all Windows telemetry.</value></data>
   <data name="Privacy.CardChanges" xml:space="preserve"><value>Recorded changes</value></data>
+  <data name="Maintenance.AdvancedBadge" xml:space="preserve"><value>Advanced</value></data>
+  <data name="Maintenance.StartCleanup" xml:space="preserve"><value>Clean up components</value></data>
+  <data name="Maintenance.Confirm.TargetLabel" xml:space="preserve"><value>Target</value></data>
+  <data name="Maintenance.Confirm.SourceLabel" xml:space="preserve"><value>Local source</value></data>
+  <data name="Maintenance.Summary.ToolLabel" xml:space="preserve"><value>Operation:</value></data>
+  <data name="Maintenance.Summary.Status.CleanupRecommended" xml:space="preserve"><value>Cleanup recommended</value></data>
+  <data name="Maintenance.Summary.Status.NoCleanupNeeded" xml:space="preserve"><value>No cleanup needed</value></data>
+  <data name="Maintenance.Summary.Analysis.dism_analyzecomponentstore" xml:space="preserve"><value>DISM was asked to analyze the size and state of the Windows component store (WinSxS) to report whether cleanup is recommended. This operation only analyzes and does not start cleanup.</value></data>
+  <data name="Maintenance.Summary.Analysis.dism_startcomponentcleanup" xml:space="preserve"><value>DISM was asked to remove superseded older versions of components from the Windows component store using /StartComponentCleanup, without /ResetBase and without deleting files directly from WinSxS.</value></data>
+  <data name="Maintenance.Summary.Analysis.dism_restorehealth_local" xml:space="preserve"><value>DISM was asked to check and repair the Windows component store using the selected local source.</value></data>
+  <data name="Maintenance.Summary.Analysis.winsock_reset" xml:space="preserve"><value>Netsh was asked to reset the Windows Winsock catalog to its default state.</value></data>
+  <data name="Maintenance.Summary.Result.DismCleanupRecommended" xml:space="preserve"><value>Windows reported that component store (WinSxS) cleanup is recommended. No cleanup was started automatically.</value></data>
+  <data name="Maintenance.Summary.Result.DismCleanupNotNeeded" xml:space="preserve"><value>Windows reported that component store (WinSxS) cleanup is not needed right now.</value></data>
+  <data name="Maintenance.Summary.Result.DismAnalyzeFailed" xml:space="preserve"><value>DISM reported a failure while analyzing the Windows component store.</value></data>
+  <data name="Maintenance.Summary.Result.DismCleanupCompleted" xml:space="preserve"><value>DISM confirmed that cleanup of superseded Windows components completed.</value></data>
+  <data name="Maintenance.Summary.Result.DismCleanupFailed" xml:space="preserve"><value>DISM reported that component store cleanup did not complete.</value></data>
+  <data name="Maintenance.Summary.Result.WinsockReset" xml:space="preserve"><value>Windows confirmed that the Winsock catalog was reset. Restart the computer to complete the change.</value></data>
+  <data name="Maintenance.Summary.Result.WinsockFailed" xml:space="preserve"><value>Windows reported that it could not reset the Winsock catalog.</value></data>
+  <data name="Maintenance.Summary.Next.RunComponentCleanup" xml:space="preserve"><value>Review the log for the sizes reported by Windows. If you want to reclaim that space, run the separate DISM StartComponentCleanup action under Windows Repair.</value></data>
+  <data name="Maintenance.Summary.Next.DiskRepairedCheck" xml:space="preserve"><value>Check whether the issue persists and review Disk Health (SMART) on this page to make sure there are no signs of physical drive failure.</value></data>
+  <data name="Maintenance.Summary.Next.WinsockRestart" xml:space="preserve"><value>Save your work and restart Windows to complete the Winsock reset. Afterward, test connectivity and check whether any third-party VPN, firewall, or proxy software needs repair or reinstallation.</value></data>
+  <data name="Maintenance.Summary.Next.WinsockFailed" xml:space="preserve"><value>Review the log for the error reported by netsh and use Network Diagnostics in Network &amp; Internet to continue troubleshooting.</value></data>
+  <data name="Maintenance.Phase.DismAnalyzeStore" xml:space="preserve"><value>Analyzing the Windows component store…</value></data>
+  <data name="Maintenance.Phase.DismCleanup" xml:space="preserve"><value>Cleaning up superseded Windows components…</value></data>
+  <data name="Maintenance.Phase.WinsockReset" xml:space="preserve"><value>Resetting the Winsock catalog…</value></data>
+  <data name="Maintenance.DismAnalyze.Description" xml:space="preserve"><value>Analyzes the component store (WinSxS) and reports whether Windows recommends cleanup, without removing any files.</value></data>
+  <data name="Maintenance.DismAnalyze.Effects" xml:space="preserve"><value>Read-only: measures the WinSxS store and reports Windows’ recommendation. Does not start cleanup automatically.</value></data>
+  <data name="Maintenance.DismAnalyze.Duration" xml:space="preserve"><value>1 to 5 minutes</value></data>
+  <data name="Maintenance.DismCleanup.Description" xml:space="preserve"><value>Separate, explicit action to remove superseded older versions of Windows components via DISM, without /ResetBase.</value></data>
+  <data name="Maintenance.DismCleanup.Effects" xml:space="preserve"><value>Uses DISM to remove only superseded older versions of expired components. Does not delete files directly from WinSxS and does not use /ResetBase. Windows may request a restart.</value></data>
+  <data name="Maintenance.DismCleanup.Duration" xml:space="preserve"><value>5 to 20 minutes</value></data>
+  <data name="Maintenance.DismCleanup.ConfirmWarning" xml:space="preserve"><value>This cleanup offers no automatic undo or recovery of removed superseded components. Continue only if you want to run the cleanup now.</value></data>
+  <data name="Maintenance.DismLocal.Title" xml:space="preserve"><value>DISM RestoreHealth (Local source)</value></data>
+  <data name="Maintenance.DismLocal.ExpanderTitle" xml:space="preserve"><value>DISM RestoreHealth with local source</value></data>
+  <data name="Maintenance.DismLocal.Description" xml:space="preserve"><value>Repairs the Windows component store using a local install.wim, install.esd image, or WinSxS folder.</value></data>
+  <data name="Maintenance.DismLocal.Explanation" xml:space="preserve"><value>Select a local install.wim or install.esd file (for example from a mounted Windows ISO) or a compatible WinSxS folder. WinCore validates file type and metadata when available, never downloads images automatically, and relies on matching components in the source.</value></data>
+  <data name="Maintenance.DismLocal.Effects" xml:space="preserve"><value>Attempts to restore Windows components from the selected local source; if newer components are missing, DISM may still contact Windows Update. The app never restarts Windows automatically.</value></data>
+  <data name="Maintenance.DismLocal.EffectsLimitAccess" xml:space="preserve"><value>Attempts to restore components using only the local source (/LimitAccess), without contacting Windows Update. May fail with missing source files if the source lacks updated component versions.</value></data>
+  <data name="Maintenance.DismLocal.PathLabel" xml:space="preserve"><value>Local source path (install.wim, install.esd, or WinSxS folder)</value></data>
+  <data name="Maintenance.DismLocal.Validate" xml:space="preserve"><value>Validate source</value></data>
+  <data name="Maintenance.DismLocal.BrowseFile" xml:space="preserve"><value>Choose WIM/ESD file…</value></data>
+  <data name="Maintenance.DismLocal.BrowseFileTitle" xml:space="preserve"><value>Select local Windows image (install.wim or install.esd)</value></data>
+  <data name="Maintenance.DismLocal.FileFilter" xml:space="preserve"><value>Windows Images (*.wim;*.esd)|*.wim;*.esd</value></data>
+  <data name="Maintenance.DismLocal.BrowseFolder" xml:space="preserve"><value>Choose WinSxS or media folder…</value></data>
+  <data name="Maintenance.DismLocal.BrowseFolderTitle" xml:space="preserve"><value>Select WinSxS folder or Windows media drive</value></data>
+  <data name="Maintenance.DismLocal.Clear" xml:space="preserve"><value>Clear</value></data>
+  <data name="Maintenance.DismLocal.ImageIndexLabel" xml:space="preserve"><value>Image index</value></data>
+  <data name="Maintenance.DismLocal.LimitAccess" xml:space="preserve"><value>Do not contact Windows Update (/LimitAccess)</value></data>
+  <data name="Maintenance.DismLocal.LimitAccessHint" xml:space="preserve"><value>Useful offline, though repair may fail if the installed Windows has newer updates than the local source.</value></data>
+  <data name="Maintenance.DismLocal.Action" xml:space="preserve"><value>Start repair with local source</value></data>
+  <data name="Maintenance.DismLocal.InvalidSource" xml:space="preserve"><value>Invalid or incompatible local source. Select a valid local install.wim, install.esd, or WinSxS folder.</value></data>
+  <data name="Maintenance.DismLocal.Compat.Confirmed" xml:space="preserve"><value>Base compatibility confirmed</value></data>
+  <data name="Maintenance.DismLocal.Compat.Unproven" xml:space="preserve"><value>Compatibility not proven</value></data>
+  <data name="Maintenance.DismLocal.Compat.Incompatible" xml:space="preserve"><value>Incompatible or invalid source</value></data>
+  <data name="Maintenance.DismLocal.Status.Confirmed" xml:space="preserve"><value>Architecture, base build, and edition of this image match the running Windows installation. Success still depends on the required components being present in the source.</value></data>
+  <data name="Maintenance.DismLocal.Status.WinSxSUnproven" xml:space="preserve"><value>The folder has a WinSxS structure, but version, edition, and patch level cannot be automatically confirmed from a folder alone. Repair may fail if components do not match.</value></data>
+  <data name="Maintenance.DismLocal.Status.MetadataUnavailable" xml:space="preserve"><value>The WIM/ESD header is valid, but embedded XML metadata could not be read to confirm version and edition. Compatibility remains unproven.</value></data>
+  <data name="Maintenance.DismLocal.Status.PartialMetadata" xml:space="preserve"><value>The image metadata is incomplete to fully confirm compatibility with the running Windows installation.</value></data>
+  <data name="Maintenance.DismLocal.Status.InvalidPath" xml:space="preserve"><value>Invalid path. Provide a full local path without UNC network paths or special characters.</value></data>
+  <data name="Maintenance.DismLocal.Status.NotFound" xml:space="preserve"><value>File or folder not found at the specified path.</value></data>
+  <data name="Maintenance.DismLocal.Status.UnsupportedFileType" xml:space="preserve"><value>Unsupported file type. Select a .wim file, .esd file, or WinSxS folder.</value></data>
+  <data name="Maintenance.DismLocal.Status.InvalidWimHeader" xml:space="preserve"><value>The selected file does not have a valid WIM/ESD header (MSWIM).</value></data>
+  <data name="Maintenance.DismLocal.Status.NotWinSxS" xml:space="preserve"><value>The selected folder does not appear to be a WinSxS folder or Windows media containing install.wim or install.esd.</value></data>
+  <data name="Maintenance.DismLocal.Status.SystemWinSxSNotAllowed" xml:space="preserve"><value>Using the running Windows installation’s own WinSxS folder as a repair source is not allowed.</value></data>
+  <data name="Maintenance.DismLocal.Status.ArchMismatch" xml:space="preserve"><value>This image’s architecture does not match the running Windows installation.</value></data>
+  <data name="Maintenance.DismLocal.Status.BuildMismatch" xml:space="preserve"><value>This image’s build number differs from the running Windows installation.</value></data>
+  <data name="Maintenance.DismLocal.Status.EditionMismatch" xml:space="preserve"><value>This image’s edition differs from the running Windows installation. Choose another index from the list if available.</value></data>
+  <data name="Maintenance.DismLocal.Caveat.NewerUpdates" xml:space="preserve"><value>Note: the installed Windows has newer update revisions than this image; DISM may still need updated components or Windows Update.</value></data>
+  <data name="Maintenance.DismLocal.Caveat.LanguageDiffers" xml:space="preserve"><value>Note: this image’s default language differs from the installed system language.</value></data>
+  <data name="Maintenance.DismLocal.ConfirmWarning.Unproven" xml:space="preserve"><value>Compatibility of this local source was not automatically confirmed. DISM may reject the source or fail to find matching components.</value></data>
+  <data name="Maintenance.Chkdsk.TargetDrive" xml:space="preserve"><value>Drive {0}: (NTFS file system)</value></data>
+  <data name="Maintenance.Chkdsk.DiskAtRiskWarning" xml:space="preserve"><value>Current Disk Health readings show a warning or critical state for the physical drive associated with this volume. Back up important data before running volume checks or repairs.</value></data>
+  <data name="Maintenance.Chkdsk.DiskUnknownWarning" xml:space="preserve"><value>Physical drive health (SMART) for the drive associated with this volume could not be confirmed. Keep an up-to-date backup of important data before proceeding.</value></data>
+  <data name="Maintenance.Network.DiagnosticsTitle" xml:space="preserve"><value>Network Diagnostics</value></data>
+  <data name="Maintenance.Network.DiagnosticsDescription" xml:space="preserve"><value>Opens the full connectivity, route, and stability diagnostics in the Network &amp; Internet module, without changing Windows DNS.</value></data>
+  <data name="Maintenance.Network.OpenDiagnostics" xml:space="preserve"><value>Open in Network &amp; Internet</value></data>
+  <data name="Maintenance.Winsock.Title" xml:space="preserve"><value>Reset Winsock</value></data>
+  <data name="Maintenance.Winsock.Action" xml:space="preserve"><value>Reset Winsock</value></data>
+  <data name="Maintenance.Winsock.Description" xml:space="preserve"><value>Advanced option to reset the Windows network socket (Winsock) catalog when connectivity issues persist.</value></data>
+  <data name="Maintenance.Winsock.Effects" xml:space="preserve"><value>Resets the Winsock catalog to Windows defaults. May affect third-party VPN clients, firewalls, proxies, or network filters, and requires restarting the computer. Offers no speed gain guarantee and no automatic undo.</value></data>
+  <data name="Maintenance.Winsock.ConfirmWarning" xml:space="preserve"><value>Advanced action with no automatic undo: resetting Winsock may affect third-party network components (VPN, firewall, proxy) and requires restarting Windows to complete. WinCore does not change Windows DNS and does not promise speed gains.</value></data>
 </root>

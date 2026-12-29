@@ -88,6 +88,7 @@ public sealed record MaintenanceSummaryDisplay(string? Title, LocalizedMessages 
 {
     private const string Prefix = "Maintenance.Summary.";
     public bool ShowDetails => Analysis is not null;
+    public bool HasTitle => !string.IsNullOrWhiteSpace(Title);
 
     internal static MaintenanceSummaryDisplay Create(MaintenanceSummary summary)
     {
@@ -116,8 +117,8 @@ public sealed record MaintenanceSummaryDisplay(string? Title, LocalizedMessages 
     internal static string SymbolOf(MaintenanceDiagnostic diagnostic) => StateKey(diagnostic) switch
     {
         "Running" => "running",
-        "Clean" or "Repaired" or "Completed" => "success",
-        "Problems" or "Restart" => "attention",
+        "Clean" or "Repaired" or "Completed" or "NoCleanupNeeded" => "success",
+        "Problems" or "Restart" or "CleanupRecommended" => "attention",
         "Partial" => "partial",
         "Unresolved" or "Failed" => "failure",
         "Cancelled" => "cancelled",
@@ -136,28 +137,34 @@ public sealed record MaintenanceSummaryDisplay(string? Title, LocalizedMessages 
             Cancelled => "Cancelled",
             Interrupted or Inconclusive => "Inconclusive",
             SfcClean or DismClean or DiskClean => "Clean",
+            DismCleanupNotNeeded => "NoCleanupNeeded",
+            DismCleanupRecommended => "CleanupRecommended",
             SfcViolations or DismRepairable or DiskProblems or DiskOfflineRepair => "Problems",
             SfcRepaired or DismRestored or DiskRepaired => "Repaired",
             SfcPartial or DismPartial or FullPartial => "Partial",
             SfcUnrepaired or DismRepairPending or DismNotRepairable => "Unresolved",
-            DnsFlushed or FullCompleted => "Completed",
+            DnsFlushed or DismCleanupCompleted or WinsockReset or FullCompleted => "Completed",
             WmiRepositoryConsistent => "Clean",
             WmiRepositoryInconsistent => "Problems",
             _ => "Failed",
         };
 
     internal static LocalizedMessages ResultText(MaintenanceDiagnostic diagnostic) => Text($"Result.{diagnostic.Finding}",
-        diagnostic.RestartRequired ? "Result.Restart" : null);
+        diagnostic.RestartRequired && diagnostic.Finding != WinsockReset ? "Result.Restart" : null);
 
     private static LocalizedMessages Recommend(MaintenanceDiagnostic diagnostic, string? toolKey)
     {
         var key = diagnostic.Finding switch
         {
-            SfcClean or DismClean or DiskClean or WmiRepositoryConsistent => "None",
+            SfcClean or DismClean or DiskClean or DismCleanupNotNeeded or WmiRepositoryConsistent => "None",
+            DismCleanupRecommended => "RunComponentCleanup",
+            DismCleanupCompleted => "CheckSymptoms",
+            DismAnalyzeFailed or DismCleanupFailed => "DismLog",
             WmiRepositoryInconsistent => "WmiInconsistent",
             WmiCheckFailed => "WmiFailed",
             SfcViolations or DismRestored => "RunSfc",
-            SfcRepaired or DiskRepaired or FullCompleted => "CheckSymptoms",
+            SfcRepaired or FullCompleted => "CheckSymptoms",
+            DiskRepaired => "DiskRepairedCheck",
             SfcPartial or SfcUnrepaired => "SfcUnrepaired",
             DismRepairable when toolKey == "dism_checkhealth" => "RunScanHealth",
             DismRepairable or DismRepairPending => "RunRestoreHealth",
@@ -167,6 +174,8 @@ public sealed record MaintenanceSummaryDisplay(string? Title, LocalizedMessages 
             DismPartial or DismRepairFailed => "DismLog",
             DiskProblems or DiskOfflineRepair => "DiskAdditional",
             DnsFlushed or DnsFailed => "DnsTest",
+            WinsockReset => "WinsockRestart",
+            WinsockFailed => "WinsockFailed",
             AccessDenied when toolKey == Services.MaintenanceService.WmiVerifyRepositoryKey => "WmiAccess",
             AccessDenied => "CheckAccess",
             Cancelled => "RepeatWhenReady",
@@ -175,6 +184,8 @@ public sealed record MaintenanceSummaryDisplay(string? Title, LocalizedMessages 
             NotRun => "AfterPreviousPhase",
             _ => "CheckLog",
         };
+        if (key == "WinsockRestart")
+            return Text("Next.WinsockRestart");
         if (diagnostic.RestartRequired && key is "RunSfc" or "CheckLog")
             return Text("Next.Restart");
         return Text(diagnostic.RestartRequired ? "Next.Restart" : $"Next.{key}",

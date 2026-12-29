@@ -22,7 +22,8 @@ internal static partial class MaintenanceInterpreter
             return new(Cancelled);
         // The reservation can require recovery after a confirmed reboot result. Reading that
         // result here must never advance the repair or release the reservation.
-        var observedRestart = outcome.Tool.Key == "dism_restorehealth" && outcome.ExitCode == RebootRequired &&
+        var restartCapableDism = outcome.Tool.Key is "dism_restorehealth" or "dism_restorehealth_local" or "dism_startcomponentcleanup";
+        var observedRestart = restartCapableDism && outcome.ExitCode == RebootRequired &&
             outcome.Process is { HasExitCode: true, Cancelled: false, Interrupted: false, StartFailed: false,
                 Observation.IsConclusive: true };
         if (outcome.Status == MaintenanceStatus.Interrupted && !observedRestart)
@@ -32,7 +33,7 @@ internal static partial class MaintenanceInterpreter
         if (outcome.ExitCode is not int code)
             return new(Inconclusive);
         if (outcome.Process.OutputIncomplete)
-            return new(Inconclusive, outcome.Tool.Key == "dism_restorehealth" && code == RebootRequired);
+            return new(Inconclusive, restartCapableDism && code == RebootRequired);
 
         var evidence = new Evidence(outcome.Process);
         return outcome.Tool.Key switch
@@ -40,9 +41,12 @@ internal static partial class MaintenanceInterpreter
             "sfc_verifyonly" => Sfc(evidence, code, repair: false),
             "sfc_scannow" => Sfc(evidence, code, repair: true),
             "dism_checkhealth" or "dism_scanhealth" => Dism(evidence, code, repair: false),
-            "dism_restorehealth" => Dism(evidence, code, repair: true),
+            "dism_analyzecomponentstore" => DismAnalyze(evidence, code),
+            "dism_restorehealth" or "dism_restorehealth_local" => Dism(evidence, code, repair: true),
+            "dism_startcomponentcleanup" => DismCleanup(evidence, code),
             "chkdsk_scan" when OnlineScanArguments().IsMatch(outcome.Arguments ?? "") => Disk(evidence, code),
             "flushdns" => Dns(evidence, code),
+            "winsock_reset" => Winsock(evidence, code),
             "wmi_verifyrepository" => Wmi(evidence, code),
             _ => new(Inconclusive),
         };
@@ -169,6 +173,80 @@ internal static partial class MaintenanceInterpreter
             (!repair && restored))
             finding = Inconclusive;
         return new(finding, restart, finding == DismPartial && sourceMissing);
+    }
+
+    private static MaintenanceDiagnostic DismAnalyze(Evidence evidence, int code)
+    {
+        var recommended = evidence.Has(
+            "component store cleanup recommended : yes", "component store cleanup recommended: yes",
+            "limpeza do repositorio de componentes recomendada : sim", "limpeza do repositorio de componentes recomendada: sim",
+            "limpeza do armazenamento de componentes recomendada : sim", "limpeza do armazenamento de componentes recomendada: sim",
+            "limpieza de almacen de componentes recomendada : si", "limpieza de almacen de componentes recomendada: si",
+            "limpieza del almacen de componentes recomendada : si", "limpieza del almacen de componentes recomendada: si");
+        var notNeeded = evidence.Has(
+            "component store cleanup recommended : no", "component store cleanup recommended: no",
+            "limpeza do repositorio de componentes recomendada : nao", "limpeza do repositorio de componentes recomendada: nao",
+            "limpeza do armazenamento de componentes recomendada : nao", "limpeza do armazenamento de componentes recomendada: nao",
+            "limpieza de almacen de componentes recomendada : no", "limpieza de almacen de componentes recomendada: no",
+            "limpieza del almacen de componentes recomendada : no", "limpieza del almacen de componentes recomendada: no");
+        var access = code is 5 or 740 || evidence.HasError(code, AccessDeniedHResult);
+        var badArguments = code == 87;
+
+        if (recommended && notNeeded) return new(Inconclusive);
+        if (access && (recommended || notNeeded)) return new(Inconclusive);
+        if (access) return new(AccessDenied);
+        if (badArguments) return new(DismInvalidArguments);
+        if ((recommended || notNeeded) && code != 0) return new(Inconclusive);
+        if (recommended) return new(DismCleanupRecommended);
+        if (notNeeded) return new(DismCleanupNotNeeded);
+        return code == 0 ? new(Inconclusive) : new(DismAnalyzeFailed);
+    }
+
+    private static MaintenanceDiagnostic DismCleanup(Evidence evidence, int code)
+    {
+        var completed = evidence.Has(
+            "the operation completed successfully",
+            "a operacao foi concluida com exito", "a operacao foi concluida com sucesso",
+            "la operacion se completo correctamente", "la operacion se completo con exito");
+        var failed = evidence.Has(
+            "the cleanup operation failed", "an error occurred",
+            "ocorreu um erro", "a operacao de limpeza falhou",
+            "se produjo un error", "la operacion de limpieza fallo");
+        var access = code is 5 or 740 || evidence.HasError(code, AccessDeniedHResult);
+        var badArguments = code == 87;
+        var restart = code == RebootRequired || evidence.Has(
+            "a restart is required to complete the operation", "restart windows to complete this operation",
+            "e necessario reiniciar para concluir a operacao", "reinicie o windows para concluir esta operacao",
+            "es necesario reiniciar para completar la operacion", "reinicie windows para completar esta operacion",
+            "se requiere reiniciar para completar la operacion");
+
+        if (access) return new(AccessDenied);
+        if (badArguments) return new(DismInvalidArguments);
+        if (completed && failed) return new(Inconclusive, restart);
+        if (completed && code is 0 or RebootRequired) return new(DismCleanupCompleted, restart);
+        if (code is not (0 or RebootRequired) || failed) return new(DismCleanupFailed, restart);
+        return new(Inconclusive, restart);
+    }
+
+    private static MaintenanceDiagnostic Winsock(Evidence evidence, int code)
+    {
+        var reset = evidence.Has(
+            "sucessfully reset the winsock catalog", "successfully reset the winsock catalog",
+            "catalogo winsock redefinido com exito", "catalogo winsock redefinido com sucesso",
+            "catalogo do winsock redefinido com exito", "catalogo do winsock redefinido com sucesso",
+            "redefinicao do catalogo winsock bem-sucedida",
+            "el catalogo winsock se restablecio correctamente", "el catalogo de winsock se restablecio correctamente",
+            "se restablecio correctamente el catalogo winsock", "se restablecio correctamente el catalogo de winsock");
+        var access = code is 5 or 740 || evidence.HasError(code, AccessDeniedHResult) ||
+            evidence.Has("the requested operation requires elevation", "access is denied",
+                "a operacao solicitada requer elevacao", "acesso negado",
+                "la operacion solicitada requiere elevacion", "acceso denegado");
+
+        if (access && reset) return new(Inconclusive);
+        if (access) return new(AccessDenied);
+        if (reset && code != 0) return new(Inconclusive);
+        if (reset) return new(WinsockReset, RestartRequired: true);
+        return code == 0 ? new(Inconclusive) : new(WinsockFailed);
     }
 
     private static MaintenanceDiagnostic Disk(Evidence evidence, int code)

@@ -330,6 +330,14 @@ public partial class MainViewModel : ObservableObject
             _ => Dashboard,
         });
         Maintenance.OpenHistoryRequested = () => OpenHistoryFiltered(Models.HistoryType.Maintenance);
+        if (network is not null)
+        {
+            Maintenance.OpenNetworkDiagnosticsRequested = () =>
+            {
+                network.SelectedTab = 2;
+                OnNavigateRequested(network);
+            };
+        }
         Maintenance.PropertyChanged += (_, args) =>
         {
             if (args.PropertyName == nameof(MaintenanceViewModel.PackageConflictRunning))

@@ -1,4 +1,4 @@
-<?xml version='1.0' encoding='utf-8'?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <resheader name="resmimetype">
     <value>text/microsoft-resx</value>
@@ -384,7 +384,7 @@ Restaurar   {1}</value>
     <value>CHKDSK encontró y reparó errores.</value>
   </data>
   <data name="Message.CHKDSKMayFixErrorsDuringTheOnlineScan" xml:space="preserve">
-    <value>CHKDSK puede corregir errores durante el análisis en línea. Esta operación usa la opción /scan.</value>
+    <value>CHKDSK /scan puede aplicar correcciones en línea en los metadatos NTFS durante el examen y poner en cola problemas mayores para reparación sin conexión. No evalúa la salud física del disco.</value>
   </data>
   <data name="Message.CPU" xml:space="preserve">
     <value>CPU</value>
@@ -468,7 +468,7 @@ Restaurar   {1}</value>
     <value>Comprueba si hay archivos del sistema dañados y los repara usando copias correctas del almacén de componentes de Windows.</value>
   </data>
   <data name="Message.ChecksTheFileSystemOnAFixedNTFS" xml:space="preserve">
-    <value>Comprueba el sistema de archivos de una unidad NTFS fija mientras está en uso.</value>
+    <value>Comprueba el sistema de archivos NTFS de una unidad fija mientras está en uso; puede aplicar correcciones en línea.</value>
   </data>
   <data name="Message.ChecksTheIntegrityOfAllProtectedSystemFiles" xml:space="preserve">
     <value>Comprueba la integridad de todos los archivos protegidos del sistema sin repararlos.</value>
@@ -10899,7 +10899,7 @@ La valoración no indica el rendimiento en juegos concretos ni identifica cuello
     <value>Se pidió a DISM que comprobara el almacén de componentes de Windows e intentara reparar el daño encontrado.</value>
   </data>
   <data name="Maintenance.Summary.Analysis.chkdsk_scan" xml:space="preserve">
-    <value>Se pidió a CHKDSK /scan que comprobara el sistema de archivos NTFS del volumen mientras estaba en línea. La operación evalúa el sistema de archivos.</value>
+    <value>Se solicitó a CHKDSK /scan examinar en línea el sistema de archivos NTFS del volumen, donde puede aplicar correcciones en línea o indicar reparación sin conexión. Evalúa el sistema de archivos, no la salud física del disco.</value>
   </data>
   <data name="Maintenance.Summary.Analysis.flushdns" xml:space="preserve">
     <value>Se pidió a Ipconfig que vaciara la caché local del resolutor DNS de Windows.</value>
@@ -10911,7 +10911,7 @@ La valoración no indica el rendimiento en juegos concretos ni identifica cuello
     <value>Ejecute una herramienta de Mantenimiento para ver aquí su resultado interpretado.</value>
   </data>
   <data name="Maintenance.Summary.Result.Running" xml:space="preserve">
-    <value>El resumen aparecerá cuando finalice la operación. Abra Registro para seguir su actividad.</value>
+    <value>El resumen aparecerá cuando finalice la operación. Abra el Registro para seguir la actividad.</value>
   </data>
   <data name="Maintenance.Summary.Result.NotRun" xml:space="preserve">
     <value>La operación finalizó antes de que comenzara esta fase.</value>
@@ -10983,13 +10983,13 @@ La valoración no indica el rendimiento en juegos concretos ni identifica cuello
     <value>CHKDSK no encontró problemas en el sistema de archivos durante el análisis en línea. Este resultado no evalúa el estado físico de la unidad.</value>
   </data>
   <data name="Maintenance.Summary.Result.DiskRepaired" xml:space="preserve">
-    <value>CHKDSK detectó errores y confirmó correcciones del sistema de archivos.</value>
+    <value>CHKDSK detectó errores en el sistema de archivos y confirmó correcciones en línea. Esto trata la estructura lógica del volumen, no fallos físicos del disco.</value>
   </data>
   <data name="Maintenance.Summary.Result.DiskProblems" xml:space="preserve">
-    <value>CHKDSK encontró problemas en el sistema de archivos. La salida no confirma que se hayan corregido.</value>
+    <value>CHKDSK encontró problemas en el sistema de archivos. La salida no confirma que se hayan corregido, y los errores recurrentes pueden acompañar fallos físicos del disco.</value>
   </data>
   <data name="Maintenance.Summary.Result.DiskOfflineRepair" xml:space="preserve">
-    <value>CHKDSK indicó problemas que requieren más acciones en el volumen.</value>
+    <value>CHKDSK indicó corrupción del sistema de archivos que requiere reparación sin conexión del volumen. Este resultado se refiere al sistema de archivos y no descarta desgaste ni fallo físico del disco.</value>
   </data>
   <data name="Maintenance.Summary.Result.DnsFlushed" xml:space="preserve">
     <value>Windows confirmó que vació la caché local del resolutor DNS. Esto elimina las entradas en caché de este equipo.</value>
@@ -11025,10 +11025,10 @@ La valoración no indica el rendimiento en juegos concretos ni identifica cuello
     <value>Considere ejecutar DISM RestoreHealth para tratar la corrupción encontrada.</value>
   </data>
   <data name="Maintenance.Summary.Next.DismSource" xml:space="preserve">
-    <value>Revise el registro. Compruebe el acceso a Windows Update u obtenga ayuda usando un origen de reparación compatible con su instalación de Windows.</value>
+    <value>Consulte el Registro. Compruebe el acceso a Windows Update o use la opción avanzada de DISM RestoreHealth con una fuente local compatible.</value>
   </data>
   <data name="Maintenance.Summary.Next.DismLog" xml:space="preserve">
-    <value>Revise el registro y la pestaña Registro de DISM para identificar la causa antes de intentar otra reparación.</value>
+    <value>Consulte el Registro y el archivo de registro de DISM para identificar la causa antes de volver a intentarlo.</value>
   </data>
   <data name="Maintenance.Summary.Next.SfcUnrepaired" xml:space="preserve">
     <value>Revise el registro y CBS.log para identificar los archivos restantes. Si aún no se ha comprobado el almacén de componentes, considere DISM ScanHealth.</value>
@@ -11040,7 +11040,7 @@ La valoración no indica el rendimiento en juegos concretos ni identifica cuello
     <value>Conserve el registro y póngase en contacto con el soporte de Windows para evaluar las opciones de recuperación.</value>
   </data>
   <data name="Maintenance.Summary.Next.DiskAdditional" xml:space="preserve">
-    <value>Haga una copia de seguridad de los datos importantes y revise el registro para ver qué acción indicó CHKDSK para el volumen.</value>
+    <value>Guarde una copia de los datos importantes, revise Salud de los Discos (SMART) en esta página para buscar indicios de fallo físico y consulte el Registro para ver la acción indicada por CHKDSK.</value>
   </data>
   <data name="Maintenance.Summary.Next.DnsTest" xml:space="preserve">
     <value>Intente acceder de nuevo a la dirección afectada. Si el problema persiste, compruebe la conexión y la configuración de DNS.</value>
@@ -11285,15 +11285,6 @@ La valoración no indica el rendimiento en juegos concretos ni identifica cuello
   <data name="Sensors.Thermal.Guide.Storage" xml:space="preserve">
     <value>La temperatura de la unidad de almacenamiento alcanzó un nivel muy alto. Detenga de forma segura las copias de archivos y otras actividades intensas de disco, mantenga una copia de seguridad de los datos importantes y compruebe si la temperatura baja. Si sigue muy alta, apague el equipo con normalidad y compruebe el flujo de aire alrededor de la unidad y de su disipador, si lo tiene. Póngase en contacto con la asistencia técnica si es necesario.</value>
   </data>
-  <data name="Maintenance.AdvancedRecovery.Title" xml:space="preserve">
-    <value>Diagnóstico y recuperación avanzados</value>
-  </data>
-  <data name="Maintenance.AdvancedRecovery.Description" xml:space="preserve">
-    <value>Entorno USB de arranque para diagnóstico avanzado, mantenimiento y recuperación del equipo fuera del sistema operativo Windows instalado.</value>
-  </data>
-  <data name="Maintenance.AdvancedRecovery.Disclaimer" xml:space="preserve">
-    <value>Herramienta externa de terceros, no integrada ni declarada como afiliada a WinCore Manager. No es una herramienta oficial de Microsoft. Se requiere preparar medios de arranque.</value>
-  </data>
   <data name="Maintenance.Native.BuiltIn" xml:space="preserve">
     <value>Herramienta integrada de Windows</value>
   </data>
@@ -11317,12 +11308,6 @@ La valoración no indica el rendimiento en juegos concretos ni identifica cuello
   </data>
   <data name="Maintenance.Native.Memory.Action" xml:space="preserve">
     <value>Abrir diagnóstico</value>
-  </data>
-  <data name="Maintenance.AdvancedRecovery.VisitWebsite" xml:space="preserve">
-    <value>Visitar sitio web</value>
-  </data>
-  <data name="Maintenance.Native.WinPE.Name" xml:space="preserve">
-    <value>WinPE 11-10-8 Sergei Strelec</value>
   </data>
   <data name="Maintenance.Native.Conflict" xml:space="preserve">
     <value>La herramienta no se puede abrir mientras haya una operación crítica o una recuperación activa o pendiente.</value>
@@ -13290,18 +13275,6 @@ Solicitado: {1}
   </data>
   <data name="Tray.AskBeforeClosingDescription" xml:space="preserve">
     <value>Permite elegir entre cerrar WinCore Manager o mantenerlo ejecutándose en segundo plano.</value>
-  </data>
-  <data name="Maintenance.AdvancedRecovery.ExternalTitle" xml:space="preserve">
-    <value>Abrir sitio web externo</value>
-  </data>
-  <data name="Maintenance.AdvancedRecovery.ExternalMessage" xml:space="preserve">
-    <value>El vínculo proporcionado por WinCore Manager abre FileCR (filecr.com), un sitio sugerido como origen de descargas actualizadas de WinPE Sergei Strelec.
-
-Es un sitio de terceros no oficial y sin afiliación con WinCore Manager. WinCore no garantiza la disponibilidad, las actualizaciones ni la integridad de los archivos.
-
-También puede buscar WinPE Sergei Strelec con su motor de búsqueda preferido.
-
-¿Desea abrir el sitio web?</value>
   </data>
   <data name="Cleanup.AnalysisExamined" xml:space="preserve">
     <value>{0:N0} archivos · {1:N0} carpetas examinadas · {2:N0} elementos aptos · {3} identificados</value>
@@ -16590,7 +16563,7 @@ Se seleccionarán {1} elemento(s) elegible(s) con asociación no concluyente o d
   <data name="Maintenance.Section.Storage" xml:space="preserve"><value>Almacenamiento</value></data>
   <data name="Maintenance.Section.Storage.Hint" xml:space="preserve"><value>Comprobación de volúmenes y administración de discos.</value></data>
   <data name="Maintenance.Section.Network" xml:space="preserve"><value>Red</value></data>
-  <data name="Maintenance.Section.Network.Hint" xml:space="preserve"><value>Una solución rápida para direcciones que no abren.</value></data>
+  <data name="Maintenance.Section.Network.Hint" xml:space="preserve"><value>Limpieza de caché DNS, acceso al diagnóstico de red y restablecimiento avanzado de Winsock.</value></data>
   <data name="Maintenance.Section.Tools" xml:space="preserve"><value>Diagnóstico y herramientas</value></data>
   <data name="Maintenance.Section.Tools.Hint" xml:space="preserve"><value>Herramientas de Windows y acciones de recuperación.</value></data>
   <data name="Maintenance.Flow.Consolidated" xml:space="preserve"><value>Resultado consolidado</value></data>
@@ -19933,7 +19906,7 @@ A: {1}</value></data>
   <data name="WindowsSettings.Group.Apps" xml:space="preserve"><value>Windows y aplicaciones</value></data>
   <data name="FixMyPc.FixPage.Security" xml:space="preserve"><value>Ajustes de Windows · Seguridad</value></data>
   <data name="WindowsSettings.CustomValue" xml:space="preserve"><value>{0} (valor personalizado)</value></data>
-  <data name="WindowsSettings.Reversal" xml:space="preserve"><value>Para volver, usa &quot;Deshacer el último cambio&quot; mientras este sea el último cambio hecho aquí.</value></data>
+  <data name="WindowsSettings.Reversal" xml:space="preserve"><value>Para volver, usa "Deshacer el último cambio" mientras este sea el último cambio hecho aquí.</value></data>
   <data name="WindowsSettings.Effect.ActivePlan" xml:space="preserve"><value>Cambia el plan de energía activo. El consumo, el rendimiento y los tiempos pasan a seguir ese plan.</value></data>
   <data name="WindowsSettings.Effect.MonitorAc" xml:space="preserve"><value>Define cuánto tiempo sin uso antes de apagar la pantalla, con corriente.</value></data>
   <data name="WindowsSettings.Effect.MonitorDc" xml:space="preserve"><value>Define cuánto tiempo sin uso antes de apagar la pantalla, con batería.</value></data>
@@ -19951,4 +19924,85 @@ A: {1}</value></data>
   <data name="WindowsSettings.Services.DisabledButRunning" xml:space="preserve"><value>No se iniciará las próximas veces, pero ahora sigue en ejecución. Para detenerlo, abre Detalles.</value></data>
   <data name="WindowsSettings.Services.TelemetryScope" xml:space="preserve"><value>Deshabilitar este servicio no desactiva toda la telemetría de Windows.</value></data>
   <data name="Privacy.CardChanges" xml:space="preserve"><value>Cambios registrados</value></data>
+  <data name="Maintenance.AdvancedBadge" xml:space="preserve"><value>Avanzado</value></data>
+  <data name="Maintenance.StartCleanup" xml:space="preserve"><value>Limpiar componentes</value></data>
+  <data name="Maintenance.Confirm.TargetLabel" xml:space="preserve"><value>Destino</value></data>
+  <data name="Maintenance.Confirm.SourceLabel" xml:space="preserve"><value>Fuente local</value></data>
+  <data name="Maintenance.Summary.ToolLabel" xml:space="preserve"><value>Operación:</value></data>
+  <data name="Maintenance.Summary.Status.CleanupRecommended" xml:space="preserve"><value>Limpieza recomendada</value></data>
+  <data name="Maintenance.Summary.Status.NoCleanupNeeded" xml:space="preserve"><value>Limpieza no necesaria</value></data>
+  <data name="Maintenance.Summary.Analysis.dism_analyzecomponentstore" xml:space="preserve"><value>Se solicitó a DISM analizar el tamaño y estado del almacén de componentes de Windows (WinSxS) para indicar si se recomienda limpieza. Esta operación solo analiza y no inicia limpieza.</value></data>
+  <data name="Maintenance.Summary.Analysis.dism_startcomponentcleanup" xml:space="preserve"><value>Se solicitó a DISM eliminar versiones sustituidas de componentes antiguos del almacén de Windows mediante /StartComponentCleanup, sin /ResetBase y sin borrar archivos directamente de WinSxS.</value></data>
+  <data name="Maintenance.Summary.Analysis.dism_restorehealth_local" xml:space="preserve"><value>Se solicitó a DISM comprobar y reparar el almacén de componentes de Windows usando la fuente local seleccionada.</value></data>
+  <data name="Maintenance.Summary.Analysis.winsock_reset" xml:space="preserve"><value>Se solicitó a netsh restablecer el catálogo Winsock de Windows a su estado predeterminado.</value></data>
+  <data name="Maintenance.Summary.Result.DismCleanupRecommended" xml:space="preserve"><value>Windows indicó que se recomienda limpiar el almacén de componentes (WinSxS). No se inició ninguna limpieza automáticamente.</value></data>
+  <data name="Maintenance.Summary.Result.DismCleanupNotNeeded" xml:space="preserve"><value>Windows indicó que la limpieza del almacén de componentes (WinSxS) no es necesaria en este momento.</value></data>
+  <data name="Maintenance.Summary.Result.DismAnalyzeFailed" xml:space="preserve"><value>DISM informó un fallo al analizar el almacén de componentes de Windows.</value></data>
+  <data name="Maintenance.Summary.Result.DismCleanupCompleted" xml:space="preserve"><value>DISM confirmó que la limpieza de componentes antiguos de Windows finalizó.</value></data>
+  <data name="Maintenance.Summary.Result.DismCleanupFailed" xml:space="preserve"><value>DISM informó que la limpieza de componentes antiguos no se completó.</value></data>
+  <data name="Maintenance.Summary.Result.WinsockReset" xml:space="preserve"><value>Windows confirmó el restablecimiento del catálogo Winsock. Es necesario reiniciar el equipo para completar el cambio.</value></data>
+  <data name="Maintenance.Summary.Result.WinsockFailed" xml:space="preserve"><value>Windows informó que no pudo restablecer el catálogo Winsock.</value></data>
+  <data name="Maintenance.Summary.Next.RunComponentCleanup" xml:space="preserve"><value>Consulte el Registro para ver los tamaños informados por Windows. Si desea recuperar ese espacio, use la acción separada DISM StartComponentCleanup en Reparación de Windows.</value></data>
+  <data name="Maintenance.Summary.Next.DiskRepairedCheck" xml:space="preserve"><value>Compruebe si el problema persiste y revise Salud de los Discos (SMART) en esta página para asegurarse de que no haya indicios de fallo físico en el disco.</value></data>
+  <data name="Maintenance.Summary.Next.WinsockRestart" xml:space="preserve"><value>Guarde su trabajo y reinicie Windows para completar el restablecimiento de Winsock. Después, pruebe la conectividad y compruebe si algún software de VPN, firewall o proxy de terceros necesita reparación o reinstalación.</value></data>
+  <data name="Maintenance.Summary.Next.WinsockFailed" xml:space="preserve"><value>Consulte el Registro para ver el error informado por netsh y use el Diagnóstico de Red en Red e Internet para continuar la investigación.</value></data>
+  <data name="Maintenance.Phase.DismAnalyzeStore" xml:space="preserve"><value>Analizando el almacén de componentes de Windows…</value></data>
+  <data name="Maintenance.Phase.DismCleanup" xml:space="preserve"><value>Limpiando componentes antiguos de Windows…</value></data>
+  <data name="Maintenance.Phase.WinsockReset" xml:space="preserve"><value>Restableciendo el catálogo Winsock…</value></data>
+  <data name="Maintenance.DismAnalyze.Description" xml:space="preserve"><value>Analiza el almacén de componentes (WinSxS) e informa si Windows recomienda limpieza, sin eliminar archivos.</value></data>
+  <data name="Maintenance.DismAnalyze.Effects" xml:space="preserve"><value>Solo lectura: mide el almacén WinSxS e informa la recomendación de Windows. No inicia la limpieza automáticamente.</value></data>
+  <data name="Maintenance.DismAnalyze.Duration" xml:space="preserve"><value>1 a 5 minutos</value></data>
+  <data name="Maintenance.DismCleanup.Description" xml:space="preserve"><value>Acción separada y explícita para eliminar versiones sustituidas de componentes antiguos de Windows mediante DISM, sin /ResetBase.</value></data>
+  <data name="Maintenance.DismCleanup.Effects" xml:space="preserve"><value>Usa DISM para eliminar solo versiones sustituidas de componentes vencidos. No elimina archivos directamente de WinSxS ni usa /ResetBase. Windows puede solicitar reinicio.</value></data>
+  <data name="Maintenance.DismCleanup.Duration" xml:space="preserve"><value>5 a 20 minutos</value></data>
+  <data name="Maintenance.DismCleanup.ConfirmWarning" xml:space="preserve"><value>Esta limpieza no ofrece reversión ni recuperación automática de los componentes antiguos eliminados. Continúe solo si desea ejecutar la limpieza ahora.</value></data>
+  <data name="Maintenance.DismLocal.Title" xml:space="preserve"><value>DISM RestoreHealth (Fuente local)</value></data>
+  <data name="Maintenance.DismLocal.ExpanderTitle" xml:space="preserve"><value>DISM RestoreHealth con fuente local</value></data>
+  <data name="Maintenance.DismLocal.Description" xml:space="preserve"><value>Repara el almacén de componentes de Windows usando una imagen local install.wim, install.esd o carpeta WinSxS.</value></data>
+  <data name="Maintenance.DismLocal.Explanation" xml:space="preserve"><value>Seleccione un archivo local install.wim o install.esd (por ejemplo, de una ISO montada de Windows) o una carpeta WinSxS compatible. WinCore valida tipo y metadatos cuando están disponibles, nunca descarga imágenes automáticamente y depende de componentes adecuados en la fuente.</value></data>
+  <data name="Maintenance.DismLocal.Effects" xml:space="preserve"><value>Intenta restaurar componentes de Windows desde la fuente local seleccionada; si faltan componentes más recientes, DISM aún puede consultar Windows Update. La aplicación nunca reinicia Windows automáticamente.</value></data>
+  <data name="Maintenance.DismLocal.EffectsLimitAccess" xml:space="preserve"><value>Intenta restaurar componentes usando únicamente la fuente local (/LimitAccess), sin consultar Windows Update. Puede fallar por archivos de origen ausentes si la fuente no contiene versiones actualizadas de los componentes.</value></data>
+  <data name="Maintenance.DismLocal.PathLabel" xml:space="preserve"><value>Ruta de la fuente local (install.wim, install.esd o carpeta WinSxS)</value></data>
+  <data name="Maintenance.DismLocal.Validate" xml:space="preserve"><value>Validar fuente</value></data>
+  <data name="Maintenance.DismLocal.BrowseFile" xml:space="preserve"><value>Elegir archivo WIM/ESD…</value></data>
+  <data name="Maintenance.DismLocal.BrowseFileTitle" xml:space="preserve"><value>Seleccionar imagen local de Windows (install.wim o install.esd)</value></data>
+  <data name="Maintenance.DismLocal.FileFilter" xml:space="preserve"><value>Imágenes de Windows (*.wim;*.esd)|*.wim;*.esd</value></data>
+  <data name="Maintenance.DismLocal.BrowseFolder" xml:space="preserve"><value>Elegir carpeta WinSxS o medio…</value></data>
+  <data name="Maintenance.DismLocal.BrowseFolderTitle" xml:space="preserve"><value>Seleccionar carpeta WinSxS o unidad de medio de Windows</value></data>
+  <data name="Maintenance.DismLocal.Clear" xml:space="preserve"><value>Limpiar</value></data>
+  <data name="Maintenance.DismLocal.ImageIndexLabel" xml:space="preserve"><value>Índice de imagen</value></data>
+  <data name="Maintenance.DismLocal.LimitAccess" xml:space="preserve"><value>No consultar Windows Update (/LimitAccess)</value></data>
+  <data name="Maintenance.DismLocal.LimitAccessHint" xml:space="preserve"><value>Útil sin conexión, aunque la reparación puede fallar si el Windows instalado tiene actualizaciones más recientes que la fuente local.</value></data>
+  <data name="Maintenance.DismLocal.Action" xml:space="preserve"><value>Iniciar reparación con fuente local</value></data>
+  <data name="Maintenance.DismLocal.InvalidSource" xml:space="preserve"><value>Fuente local no válida o incompatible. Seleccione un archivo install.wim, install.esd o carpeta WinSxS local válido.</value></data>
+  <data name="Maintenance.DismLocal.Compat.Confirmed" xml:space="preserve"><value>Compatibilidad base confirmada</value></data>
+  <data name="Maintenance.DismLocal.Compat.Unproven" xml:space="preserve"><value>Compatibilidad no comprobada</value></data>
+  <data name="Maintenance.DismLocal.Compat.Incompatible" xml:space="preserve"><value>Fuente incompatible o no válida</value></data>
+  <data name="Maintenance.DismLocal.Status.Confirmed" xml:space="preserve"><value>La arquitectura, compilación base y edición de esta imagen coinciden con el Windows en ejecución. El éxito sigue dependiendo de que los componentes necesarios estén presentes en la fuente.</value></data>
+  <data name="Maintenance.DismLocal.Status.WinSxSUnproven" xml:space="preserve"><value>La carpeta tiene estructura de WinSxS, pero no es posible comprobar automáticamente la versión, edición ni nivel de actualización solo por la carpeta. La reparación puede fallar si los componentes no coinciden.</value></data>
+  <data name="Maintenance.DismLocal.Status.MetadataUnavailable" xml:space="preserve"><value>El encabezado WIM/ESD es válido, pero no se pudieron leer los metadatos XML para confirmar versión y edición. La compatibilidad sigue sin comprobarse.</value></data>
+  <data name="Maintenance.DismLocal.Status.PartialMetadata" xml:space="preserve"><value>Los metadatos de la imagen están incompletos para confirmar por completo la compatibilidad con el Windows en ejecución.</value></data>
+  <data name="Maintenance.DismLocal.Status.InvalidPath" xml:space="preserve"><value>Ruta no válida. Indique una ruta local completa sin direcciones de red UNC ni caracteres especiales.</value></data>
+  <data name="Maintenance.DismLocal.Status.NotFound" xml:space="preserve"><value>No se encontró el archivo o la carpeta en la ruta indicada.</value></data>
+  <data name="Maintenance.DismLocal.Status.UnsupportedFileType" xml:space="preserve"><value>Tipo de archivo no compatible. Seleccione un archivo .wim, .esd o una carpeta WinSxS.</value></data>
+  <data name="Maintenance.DismLocal.Status.InvalidWimHeader" xml:space="preserve"><value>El archivo seleccionado no tiene un encabezado WIM/ESD válido (MSWIM).</value></data>
+  <data name="Maintenance.DismLocal.Status.NotWinSxS" xml:space="preserve"><value>La carpeta seleccionada no parece ser una carpeta WinSxS ni un medio de Windows con install.wim o install.esd.</value></data>
+  <data name="Maintenance.DismLocal.Status.SystemWinSxSNotAllowed" xml:space="preserve"><value>No se permite usar la propia carpeta WinSxS del Windows en ejecución como fuente de reparación.</value></data>
+  <data name="Maintenance.DismLocal.Status.ArchMismatch" xml:space="preserve"><value>La arquitectura de esta imagen no coincide con la del Windows en ejecución.</value></data>
+  <data name="Maintenance.DismLocal.Status.BuildMismatch" xml:space="preserve"><value>El número de compilación (build) de esta imagen difiere del Windows en ejecución.</value></data>
+  <data name="Maintenance.DismLocal.Status.EditionMismatch" xml:space="preserve"><value>La edición de esta imagen difiere de la edición del Windows en ejecución. Elija otro índice de la lista si está disponible.</value></data>
+  <data name="Maintenance.DismLocal.Caveat.NewerUpdates" xml:space="preserve"><value>Atención: el Windows instalado tiene revisiones de actualización más recientes que esta imagen; DISM puede necesitar componentes actualizados o Windows Update.</value></data>
+  <data name="Maintenance.DismLocal.Caveat.LanguageDiffers" xml:space="preserve"><value>Atención: el idioma predeterminado de esta imagen difiere del idioma instalado en el sistema.</value></data>
+  <data name="Maintenance.DismLocal.ConfirmWarning.Unproven" xml:space="preserve"><value>La compatibilidad de esta fuente local no se confirmó automáticamente. DISM puede rechazar la fuente o no encontrar componentes coincidentes.</value></data>
+  <data name="Maintenance.Chkdsk.TargetDrive" xml:space="preserve"><value>Unidad {0}: (sistema de archivos NTFS)</value></data>
+  <data name="Maintenance.Chkdsk.DiskAtRiskWarning" xml:space="preserve"><value>La lectura actual de Salud de los Discos indica advertencia o estado crítico para el disco físico asociado a esta unidad. Haga copia de seguridad de los datos importantes antes de ejecutar comprobaciones o reparaciones.</value></data>
+  <data name="Maintenance.Chkdsk.DiskUnknownWarning" xml:space="preserve"><value>No se pudo confirmar la salud física (SMART) del disco asociado a esta unidad. Mantenga una copia de seguridad actualizada antes de continuar.</value></data>
+  <data name="Maintenance.Network.DiagnosticsTitle" xml:space="preserve"><value>Diagnóstico de Red</value></data>
+  <data name="Maintenance.Network.DiagnosticsDescription" xml:space="preserve"><value>Abre el diagnóstico completo de conectividad, ruta y estabilidad en el módulo Red e Internet, sin cambiar el DNS de Windows.</value></data>
+  <data name="Maintenance.Network.OpenDiagnostics" xml:space="preserve"><value>Abrir en Red e Internet</value></data>
+  <data name="Maintenance.Winsock.Title" xml:space="preserve"><value>Restablecer Winsock</value></data>
+  <data name="Maintenance.Winsock.Action" xml:space="preserve"><value>Restablecer Winsock</value></data>
+  <data name="Maintenance.Winsock.Description" xml:space="preserve"><value>Opción avanzada para restablecer el catálogo de sockets de red (Winsock) de Windows ante fallos persistentes de conexión.</value></data>
+  <data name="Maintenance.Winsock.Effects" xml:space="preserve"><value>Restablece el catálogo Winsock a los valores predeterminados de Windows. Puede afectar clientes VPN, firewalls, proxies o filtros de red de terceros y requiere reiniciar el equipo. No promete aumento de velocidad ni ofrece reversión automática.</value></data>
+  <data name="Maintenance.Winsock.ConfirmWarning" xml:space="preserve"><value>Acción avanzada sin reversión automática: restablecer Winsock puede afectar componentes de red de terceros (VPN, firewall, proxy) y requiere reiniciar Windows para completarse. WinCore no cambia el DNS de Windows ni promete mayor velocidad.</value></data>
 </root>
