@@ -17,7 +17,7 @@
 
 - Tweaks and Privacy & Security are now a single module, Windows Adjustments.
 - Pages start beside the menu and use wide windows in columns.
-- On the test computer, the app was ready to use in about 1.3 s instead of 1.9 s in 1.1.10, and measured usage when minimized without the widget fell from over 2% to under 0.1% of one processor core. Reading an NVIDIA card went from 464 ms to 2 ms. These are lab measurements taken during development, before the new modules were added.
+- On the test computer, the app was ready to use in about 1.3 s instead of 1.9 s in 1.1.10, and measured usage when minimized without the widget fell from over 2% to under 0.1% of one processor core. On a computer with an NVIDIA card, each graphics card reading went from 464 ms to 2 ms. These are lab measurements taken during development, before the new modules were added.
 - If the update check is slow, the app opens normally and the offer appears inside it.
 - The Uninstaller shows why an item is protected and lets you review AppData folders manually, item by item.
 - Cleanup shows partial results as a minimum and says why.
@@ -50,7 +50,7 @@
 
 - Tweaks e Privacidade e Segurança agora são um só módulo, Ajustes do Windows.
 - As páginas começam junto ao menu e usam colunas em janelas largas.
-- No computador de teste, o aplicativo ficou pronto para uso em cerca de 1,3 s, contra 1,9 s na 1.1.10, e o uso medido quando minimizado e sem o widget caiu de mais de 2% para menos de 0,1% de um núcleo do processador. A leitura de uma placa NVIDIA passou de 464 ms para 2 ms. São medições de laboratório feitas durante o desenvolvimento, antes da inclusão dos novos módulos.
+- No computador de teste, o aplicativo ficou pronto para uso em cerca de 1,3 s, contra 1,9 s na 1.1.10, e o uso medido quando minimizado e sem o widget caiu de mais de 2% para menos de 0,1% de um núcleo do processador. Em um computador com placa NVIDIA, cada leitura da placa de vídeo passou de 464 ms para 2 ms. São medições de laboratório feitas durante o desenvolvimento, antes da inclusão dos novos módulos.
 - Se a busca por atualização demorar, o aplicativo abre normalmente e a oferta aparece dentro dele.
 - O Desinstalador mostra por que um item está protegido e permite revisar pastas do AppData manualmente, item por item.
 - A Limpeza mostra resultados parciais como mínimos e explica o motivo.
