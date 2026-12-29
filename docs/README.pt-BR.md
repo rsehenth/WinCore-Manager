@@ -74,7 +74,7 @@ O Gaming Boost reúne os jogos do seu PC em um só lugar. Ele tem uma biblioteca
   <sub>O perfil global e as mudanças que uma sessão faz. Nada muda no PC até a sessão começar.</sub>
 </p>
 
-<sub>**Dados demonstrativos.** Os jogos destas capturas são fictícios, e os valores de FPS, comparativos e diagnósticos são exemplos ilustrativos, não resultados medidos. As prévias do overlay estão identificadas como dados ilustrativos.</sub>
+<sub>**Dados demonstrativos.** Os jogos destas capturas são fictícios, e os valores de FPS, comparativos e diagnósticos são exemplos ilustrativos, não resultados medidos. As prévias do overlay estão identificadas como dados ilustrativos. Esta captura é da versão 1.1.9, anterior às mudanças do menu lateral da 1.2.0.</sub>
 
 ### Antes de confiar nos números
 
@@ -99,7 +99,7 @@ A medição de quadros usa o [PresentMon](https://github.com/GameTechDev/Present
   </tr>
 </table>
 
-<sub>Capturas em português (Brasil), em modo de usuário padrão, com dados ilustrativos: hardware, aplicativos, achados, configurações e valores de disco não são reais, e as barras de título do Windows foram omitidas. Painel, Diagnóstico Avançado, Ajustes do Windows e Central de Apps são da versão de desenvolvimento da 1.2.0, cujo rótulo de versão ainda mostra 1.1.10; o widget é da versão 1.1.9. Clique em uma imagem para vê-la em tamanho real.</sub>
+<sub>Capturas em português (Brasil), em modo de usuário padrão, com dados ilustrativos: hardware, aplicativos, achados, configurações e valores de disco não são reais, e as barras de título do Windows foram omitidas. Painel, Diagnóstico Avançado, Ajustes do Windows e Central de Apps são da versão de desenvolvimento da 1.2.0; o widget é da versão 1.1.9. Clique em uma imagem para vê-la em tamanho real.</sub>
 
 ## Funcionalidades
 

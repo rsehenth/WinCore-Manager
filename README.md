@@ -74,7 +74,7 @@ Gaming Boost keeps the games on your PC in one place. It has a library, profiles
   <sub>The global profile and the changes a session makes. Nothing changes on the PC until a session starts.</sub>
 </p>
 
-<sub>**Demonstration data.** The games in these screenshots are fictional and the frame rates, comparisons and diagnoses are illustrative examples, not measured results. Overlay previews are labelled as illustrative data.</sub>
+<sub>**Demonstration data.** The games in these screenshots are fictional and the frame rates, comparisons and diagnoses are illustrative examples, not measured results. Overlay previews are labelled as illustrative data. This screenshot comes from version 1.1.9, before the 1.2.0 side menu changes.</sub>
 
 ### Before you rely on the numbers
 
@@ -99,7 +99,7 @@ Frame measurement uses [PresentMon](https://github.com/GameTechDev/PresentMon) 2
   </tr>
 </table>
 
-<sub>Captured in English (United States), in standard user mode, with synthetic demonstration data: hardware, apps, findings, settings and disk figures are not real, and Windows title bars are omitted. The Dashboard, Advanced Diagnostics, Windows Adjustments and App Center come from the 1.2.0 development build, whose version label still reads 1.1.10; the widget comes from version 1.1.9. Select an image to see it at full size.</sub>
+<sub>Captured in English (United States), in standard user mode, with synthetic demonstration data: hardware, apps, findings, settings and disk figures are not real, and Windows title bars are omitted. The Dashboard, Advanced Diagnostics, Windows Adjustments and App Center come from the 1.2.0 development build; the widget comes from version 1.1.9. Select an image to see it at full size.</sub>
 
 ## Features
 
