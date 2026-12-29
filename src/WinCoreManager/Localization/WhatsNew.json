@@ -6,18 +6,27 @@
         "category": "New", "icon": "news-fixmypc",
         "title": { "pt-BR": "Diagnóstico Avançado", "en-US": "Advanced Diagnostics", "es-ES": "Diagnóstico avanzado" },
         "text": {
-          "pt-BR": "Analisa o hardware e o Windows neste computador, explica o que encontrou e sugere o que fazer. Nada é executado sem a sua confirmação. Guarda o histórico das análises e gera relatório em HTML ou TXT.",
-          "en-US": "Analyzes the hardware and Windows on this computer, explains what it found and suggests what to do. Nothing runs without your confirmation. It keeps a history of analyses and saves reports as HTML or TXT.",
-          "es-ES": "Analiza el hardware y Windows en este equipo, explica lo que encontró y sugiere qué hacer. Nada se ejecuta sin su confirmación. Guarda el historial de análisis y genera informes en HTML o TXT."
+          "pt-BR": "Analisa o hardware e o Windows neste computador, explica o que encontrou e sugere o que fazer. Nada é executado sem a sua confirmação. Guarda o histórico das análises e gera relatório em HTML ou TXT. O resultado vale apenas para as verificações feitas.",
+          "en-US": "Analyzes the hardware and Windows on this computer, explains what it found and suggests what to do. Nothing runs without your confirmation. It keeps a history of analyses and saves reports as HTML or TXT. A result covers only the checks that were made.",
+          "es-ES": "Analiza el hardware y Windows en este equipo, explica lo que encontró y sugiere qué hacer. Nada se ejecuta sin su confirmación. Guarda el historial de análisis y genera informes en HTML o TXT. El resultado cubre solo las comprobaciones realizadas."
         }
       },
       {
         "category": "New", "icon": "tools-files",
         "title": { "pt-BR": "Ferramentas", "en-US": "Tools", "es-ES": "Herramientas" },
         "text": {
-          "pt-BR": "Descubra qual programa está usando um arquivo e programe o computador para desligar, reiniciar ou bloquear. Tudo pede confirmação, e nenhum programa é fechado à força.",
-          "en-US": "Find out which program is using a file, and schedule the computer to shut down, restart or lock. Everything asks for confirmation, and no program is closed by force.",
-          "es-ES": "Descubra qué programa está usando un archivo y programe el equipo para apagar, reiniciar o bloquear. Todo pide confirmación y ningún programa se cierra a la fuerza."
+          "pt-BR": "Descubra quais programas o Windows informa estar usando um arquivo ou pasta e agende desligamento, reinicialização, suspensão, hibernação, saída da conta ou bloqueio. Tudo pede confirmação e nenhum programa é fechado à força. O agendamento só funciona com o WinCore aberto, e a suspensão não está disponível com Modern Standby.",
+          "en-US": "See which programs Windows reports as using a file or folder, and schedule a shutdown, restart, sleep, hibernation, sign-out or lock. Everything asks for confirmation and no program is closed by force. A schedule works only while WinCore stays running, and sleep is unavailable with Modern Standby.",
+          "es-ES": "Descubra qué programas Windows informa que usan un archivo o carpeta y programe apagado, reinicio, suspensión, hibernación, cierre de sesión o bloqueo. Todo pide confirmación y ningún programa se cierra a la fuerza. La programación solo funciona con WinCore abierto y la suspensión no está disponible con Modern Standby."
+        }
+      },
+      {
+        "category": "New", "icon": "news-shield",
+        "title": { "pt-BR": "Novas ações na Manutenção", "en-US": "New actions in Maintenance", "es-ES": "Nuevas acciones en Mantenimiento" },
+        "text": {
+          "pt-BR": "Análise e limpeza do repositório de componentes do Windows (sem /ResetBase), DISM RestoreHealth com fonte local WIM, ESD ou WinSxS e redefinição avançada do Winsock. O link externo do WinPE foi removido. Limpeza, reparo local e redefinição do Winsock não têm reversão automática e foram testados com comandos simulados e imagens sintéticas, não em um reparo real do Windows.",
+          "en-US": "Windows component store analysis and cleanup (without /ResetBase), DISM RestoreHealth from a local WIM, ESD or WinSxS source, and an advanced Winsock reset. The external WinPE link was removed. Cleanup, local repair and Winsock reset have no automatic undo and were tested with simulated commands and synthetic images, not on a real Windows repair.",
+          "es-ES": "Análisis y limpieza del almacén de componentes de Windows (sin /ResetBase), DISM RestoreHealth desde un origen local WIM, ESD o WinSxS y restablecimiento avanzado de Winsock. Se quitó el enlace externo de WinPE. La limpieza, la reparación local y el restablecimiento de Winsock no tienen reversión automática y se probaron con comandos simulados e imágenes sintéticas, no en una reparación real de Windows."
         }
       },
       {
@@ -33,36 +42,54 @@
         "category": "New", "icon": "news-apps",
         "title": { "pt-BR": "Novos aplicativos", "en-US": "New apps", "es-ES": "Aplicaciones nuevas" },
         "text": {
-          "pt-BR": "ShadeTube, ZapFast, RustDesk, Skills Manager, Google Antigravity e Image Viewer estão entre as novidades da Central de Apps, que agora tem 107 aplicativos.",
-          "en-US": "ShadeTube, ZapFast, RustDesk, Skills Manager, Google Antigravity and Image Viewer are among the additions to App Center, which now lists 107 apps.",
-          "es-ES": "ShadeTube, ZapFast, RustDesk, Skills Manager, Google Antigravity e Image Viewer están entre las novedades de la Central de Apps, que ahora tiene 107 aplicaciones."
+          "pt-BR": "Google Antigravity, Image Viewer, Lightshot, Markdown Rust (Preview), Media Creation Tool do Windows 10 e do Windows 11, RustDesk, ShadeTube, Skills Manager e ZapFast foram adicionados à Central de Apps, que agora lista 107 aplicativos.",
+          "en-US": "Google Antigravity, Image Viewer, Lightshot, Markdown Rust (Preview), Media Creation Tool for Windows 10 and Windows 11, RustDesk, ShadeTube, Skills Manager and ZapFast were added to App Center, which now lists 107 apps.",
+          "es-ES": "Google Antigravity, Image Viewer, Lightshot, Markdown Rust (Preview), Media Creation Tool de Windows 10 y Windows 11, RustDesk, ShadeTube, Skills Manager y ZapFast se añadieron a la Central de Apps, que ahora lista 107 aplicaciones."
         }
       },
       {
         "category": "Performance", "icon": "news-rocket",
         "title": { "pt-BR": "Abre mais rápido", "en-US": "Opens faster", "es-ES": "Se abre más rápido" },
         "text": {
-          "pt-BR": "No computador de teste, o aplicativo ficou pronto para uso em 1,3 s, contra 1,9 s na versão 1.1.10. O ganho varia de um computador para outro.",
-          "en-US": "On the test computer, the app was ready to use in 1.3 s, down from 1.9 s in version 1.1.10. The gain varies from one computer to another.",
-          "es-ES": "En el equipo de prueba, la aplicación quedó lista para usar en 1,3 s, frente a 1,9 s en la versión 1.1.10. La mejora varía de un equipo a otro."
+          "pt-BR": "No computador de teste, o aplicativo ficou pronto para uso em cerca de 1,3 s, contra 1,9 s na versão 1.1.10. É uma medição de laboratório feita durante o desenvolvimento, antes dos novos módulos, e varia de um computador para outro.",
+          "en-US": "On the test computer, the app was ready to use in about 1.3 s, down from 1.9 s in version 1.1.10. This is a lab measurement taken during development, before the new modules were added, and varies from one computer to another.",
+          "es-ES": "En el equipo de prueba, la aplicación quedó lista para usar en unos 1,3 s, frente a 1,9 s en la versión 1.1.10. Es una medición de laboratorio hecha durante el desarrollo, antes de añadir los nuevos módulos, y varía de un equipo a otro."
         }
       },
       {
         "category": "Performance", "icon": "news-moon",
         "title": { "pt-BR": "Quase parado em segundo plano", "en-US": "Nearly idle in the background", "es-ES": "Casi en reposo en segundo plano" },
         "text": {
-          "pt-BR": "Minimizado ou na bandeja, sem o widget, o uso medido caiu de mais de 2% para menos de 0,1% de um núcleo do processador.",
-          "en-US": "Minimized or in the tray, without the widget, measured usage fell from over 2% to under 0.1% of one processor core.",
-          "es-ES": "Minimizada o en la bandeja, sin el widget, el uso medido bajó de más del 2% a menos del 0,1% de un núcleo del procesador."
+          "pt-BR": "Em uma medição de laboratório minimizado ou na bandeja, sem o widget, o uso caiu de mais de 2% para menos de 0,1% de um núcleo do processador.",
+          "en-US": "In a lab measurement while minimized or in the tray, without the widget, usage fell from over 2% to under 0.1% of one processor core.",
+          "es-ES": "En una medición de laboratorio minimizada o en la bandeja, sin el widget, el uso bajó de más del 2% a menos del 0,1% de un núcleo del procesador."
         }
       },
       {
         "category": "Performance", "icon": "news-chip",
         "title": { "pt-BR": "Leitura mais leve da placa de vídeo", "en-US": "Lighter graphics card readings", "es-ES": "Lecturas más ligeras de la tarjeta gráfica" },
         "text": {
-          "pt-BR": "Em um computador com placa NVIDIA, cada leitura passou de 464 ms para 2 ms.",
-          "en-US": "On a computer with an NVIDIA card, each reading went from 464 ms to 2 ms.",
-          "es-ES": "En un equipo con tarjeta NVIDIA, cada lectura pasó de 464 ms a 2 ms."
+          "pt-BR": "Em um computador de teste com placa NVIDIA, cada leitura passou de 464 ms para 2 ms. Medição de laboratório feita durante o desenvolvimento.",
+          "en-US": "On a test computer with an NVIDIA card, each reading went from 464 ms to 2 ms. Lab measurement taken during development.",
+          "es-ES": "En un equipo de prueba con tarjeta NVIDIA, cada lectura pasó de 464 ms a 2 ms. Medición de laboratorio realizada durante el desarrollo."
+        }
+      },
+      {
+        "category": "Improvement", "icon": "news-fix",
+        "title": { "pt-BR": "Ajustes do Windows reunidos", "en-US": "Windows Adjustments in one place", "es-ES": "Ajustes de Windows en un solo lugar" },
+        "text": {
+          "pt-BR": "Tweaks e Privacidade e Segurança foram unidos no módulo Ajustes do Windows, com abas para sistema e desempenho, privacidade, serviços, segurança e histórico de alterações. Inclui uma opção para escolher se a tecla Print Screen abre a Ferramenta de Captura.",
+          "en-US": "Tweaks and Privacy & Security were merged into Windows Adjustments, with tabs for system and performance, privacy, services, security and change history. It includes an option to choose whether the Print Screen key opens Snipping Tool.",
+          "es-ES": "Tweaks y Privacidad y seguridad se unieron en Ajustes de Windows, con pestañas de sistema y rendimiento, privacidad, servicios, seguridad e historial de cambios. Incluye una opción para elegir si la tecla Impr Pant abre la Herramienta Recortes."
+        }
+      },
+      {
+        "category": "Improvement", "icon": "news-moon",
+        "title": { "pt-BR": "Tema Full Black removido", "en-US": "Full Black theme removed", "es-ES": "Tema Full Black eliminado" },
+        "text": {
+          "pt-BR": "A skin Full Black foi removida; permanecem Claro, Escuro, Full White e o Alto Contraste do Windows. Se você usava o Full Black, o aplicativo passa para o tema Escuro e mantém suas demais preferências.",
+          "en-US": "The Full Black skin was removed; Light, Dark, Full White and Windows high contrast remain. If you used Full Black, the app switches to Dark and keeps your other preferences.",
+          "es-ES": "Se eliminó el tema Full Black; se mantienen Claro, Oscuro, Full White y el Alto contraste de Windows. Si usabas Full Black, la aplicación cambia a Oscuro y conserva tus demás preferencias."
         }
       },
       {
