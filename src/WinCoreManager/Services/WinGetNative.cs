@@ -170,6 +170,33 @@ internal static partial class WinGetNative
         if (raw == 0)
         {
             if (error == 87) return false; // No process with this PID.
+            if (error == 5)
+            {
+                // Cross-elevation observation: a standard-user observer cannot request SYNCHRONIZE on an
+                // elevated process, but PROCESS_QUERY_LIMITED_INFORMATION still lets us verify creation
+                // time and exit code (STILL_ACTIVE == 259) without loosening any privilege boundary.
+                var limitedRaw = OpenProcess(0x1000, 0, identity.Pid);
+                var limitedError = Marshal.GetLastPInvokeError();
+                if (limitedRaw == 0)
+                {
+                    if (limitedError == 87) return false;
+                    nativeError = limitedError;
+                    return true;
+                }
+                using var limited = new SafeProcessHandle(limitedRaw, ownsHandle: true);
+                if (GetProcessTimes(limited, out var limitedCreated, out _, out _, out _) == 0)
+                {
+                    nativeError = Marshal.GetLastPInvokeError();
+                    return true;
+                }
+                if (limitedCreated != identity.Created) return false;
+                if (!GetExitCodeProcess(limited, out var code))
+                {
+                    nativeError = Marshal.GetLastPInvokeError();
+                    return true;
+                }
+                return code == 259; // STILL_ACTIVE
+            }
             nativeError = error;
             return true;
         }
@@ -185,18 +212,58 @@ internal static partial class WinGetNative
         return state != 0;
     }
 
-    internal static bool IsInstallerOrUnverified(WinGetProcessIdentity identity)
+    internal static bool IsInstallerOrUnverified(WinGetProcessIdentity identity) =>
+        IsLikelyInstallerProcess(identity, out _);
+
+    internal static bool IsWindowsInstallerClientOrUnverified(WinGetProcessIdentity identity) =>
+        ReadOriginalImage(identity) is not { } image || Path.GetFileNameWithoutExtension(image).ToUpperInvariant()
+            is "MSIEXEC" or "WINGET" or "WINGETSERVER" or "APPINSTALLERCLI" or "WINDOWSPACKAGEMANAGERSERVER";
+
+    internal static bool IsLikelyInstallerProcess(WinGetProcessIdentity identity, out string? imagePath)
     {
-        try
-        {
-            using var process = Process.GetProcessById((int)identity.Pid);
-            if (process.StartTime.ToUniversalTime().ToFileTimeUtc() != identity.Created) return true;
-            return process.ProcessName.ToUpperInvariant() is "MSIEXEC" or "WINGET" or "WINGETSERVER"
-                or "APPINSTALLERCLI" or "WINDOWSPACKAGEMANAGERSERVER";
-        }
-        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or Win32Exception)
-        { return true; }
+        imagePath = ReadOriginalImage(identity);
+        if (imagePath is null) return true;
+        return IsLikelyInstallerImage(imagePath);
     }
+
+    internal static bool IsLikelyInstallerImage(string imagePath)
+    {
+        if (string.IsNullOrWhiteSpace(imagePath)) return true;
+        var fileName = Path.GetFileNameWithoutExtension(imagePath).ToUpperInvariant();
+        if (fileName is "MSIEXEC" or "WINGET" or "WINGETSERVER" or "APPINSTALLERCLI"
+            or "WINDOWSPACKAGEMANAGERSERVER" or "DISM" or "WUSA" or "TRUSTEDINSTALLER"
+            or "TIWORKER" or "PKGMGR" or "SETUP" or "INSTALL" or "INSTALLER" or "BOOTSTRAPPER"
+            or "MAINTENANCESERVICE_INSTALLER" or "CMD" or "POWERSHELL" or "PWSH"
+            or "WSCRIPT" or "CSCRIPT" or "MSHTA" or "RUNDLL32" or "REGSVR32")
+            return true;
+        if (fileName.StartsWith("UNINS", StringComparison.Ordinal) ||
+            fileName.StartsWith("_IU", StringComparison.Ordinal) ||
+            fileName.StartsWith("SETUP", StringComparison.Ordinal) && fileName.Contains("INSTALL", StringComparison.Ordinal) ||
+            fileName.EndsWith("SETUP", StringComparison.Ordinal) ||
+            fileName.EndsWith("INSTALLER", StringComparison.Ordinal))
+            return true;
+
+        var full = imagePath.Replace('/', '\\');
+        var windowsDir = Environment.GetFolderPath(Environment.SpecialFolder.Windows).TrimEnd('\\');
+        var localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData).TrimEnd('\\');
+        var userTemp = Path.GetTempPath().TrimEnd('\\');
+        if (!string.IsNullOrEmpty(userTemp) && IsUnderDirectory(full, userTemp)) return true;
+        if (!string.IsNullOrEmpty(windowsDir) &&
+            (IsUnderDirectory(full, Path.Combine(windowsDir, "Temp")) ||
+             IsUnderDirectory(full, Path.Combine(windowsDir, "Installer")) ||
+             IsUnderDirectory(full, Path.Combine(windowsDir, "System32")) ||
+             IsUnderDirectory(full, Path.Combine(windowsDir, "SysWOW64"))))
+            return true;
+        if (!string.IsNullOrEmpty(localAppData) &&
+            (IsUnderDirectory(full, Path.Combine(localAppData, "Temp")) ||
+             full.Contains(@"\Packages\Microsoft.DesktopAppInstaller", StringComparison.OrdinalIgnoreCase) &&
+             full.Contains(@"\Temp\", StringComparison.OrdinalIgnoreCase)))
+            return true;
+        return false;
+    }
+
+    private static bool IsUnderDirectory(string filePath, string directory) =>
+        filePath.StartsWith(directory + "\\", StringComparison.OrdinalIgnoreCase);
 
     internal static SafeProcessHandle OpenProcessForObservation(uint pid) =>
         new(OpenProcess(0x00101000, 0, pid), ownsHandle: true); // Query limited information and synchronize.

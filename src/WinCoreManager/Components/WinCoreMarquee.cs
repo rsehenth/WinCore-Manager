@@ -53,7 +53,7 @@ public sealed class WinCoreMarquee : FrameworkElement
 
     private readonly TranslateTransform _shift = new();
     private readonly MotionGate _gate;
-    private bool _paused;
+    private readonly MotionLoop _loop = new();
 
     public WinCoreMarquee()
     {
@@ -79,10 +79,10 @@ public sealed class WinCoreMarquee : FrameworkElement
     public bool IsCanceled { get => (bool)GetValue(IsCanceledProperty); set => SetValue(IsCanceledProperty, value); }
     public bool IsFailed { get => (bool)GetValue(IsFailedProperty); set => SetValue(IsFailedProperty, value); }
 
-    /// <summary>Relógio da faixa deslizante; nulo quando não há animação iniciada.</summary>
-    internal AnimationClock? ShiftClock { get; private set; }
+    /// <summary>Estado da faixa deslizante.</summary>
+    internal MotionLoopState LoopState => _loop.State;
 
-    internal bool IsAnimating => ShiftClock is not null && !_paused;
+    internal bool IsAnimating => LoopState == MotionLoopState.Running;
 
     internal double Fraction => Maximum > Minimum && double.IsFinite(Value)
         ? Math.Clamp((Value - Minimum) / (Maximum - Minimum), 0, 1) : 0;
@@ -124,40 +124,17 @@ public sealed class WinCoreMarquee : FrameworkElement
         if (!_gate.Allowed) BeginAnimation(ShownProperty, null);
 
         var wanted = IsIndeterminate && !IsCanceled && !IsFailed && _gate.Eligible && IsVisible && ActualWidth > 0;
-        if (!wanted)
+        if (!wanted) _loop.Stop();
+        else if (!_gate.Allowed) _loop.Pause();
+        else _loop.Run(() =>
         {
-            StopSlide();
-            return;
-        }
-        if (ShiftClock is null)
-        {
-            if (!_gate.Allowed) return;
             var (inner, band) = Geometry(new Size(ActualWidth, ActualHeight));
-            var slide = new DoubleAnimation(-band, inner.Width, Cycle)
+            return [(_shift, TranslateTransform.XProperty, new DoubleAnimation(-band, inner.Width, Cycle)
             {
                 RepeatBehavior = RepeatBehavior.Forever,
                 EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut },
-            };
-            Timeline.SetDesiredFrameRate(slide, 30);
-            ShiftClock = slide.CreateClock();
-            _shift.ApplyAnimationClock(TranslateTransform.XProperty, ShiftClock);
-            _paused = false;
-        }
-        else if (_gate.Allowed == _paused)
-        {
-            if (_paused) ShiftClock.Controller!.Resume();
-            else ShiftClock.Controller!.Pause();
-            _paused = !_paused;
-        }
-    }
-
-    private void StopSlide()
-    {
-        if (ShiftClock is null) return;
-        ShiftClock.Controller!.Remove();
-        _shift.ApplyAnimationClock(TranslateTransform.XProperty, null);
-        ShiftClock = null;
-        _paused = false;
+            })];
+        });
     }
 
     private static (Rect Inner, double Band) Geometry(Size size)
@@ -170,9 +147,9 @@ public sealed class WinCoreMarquee : FrameworkElement
     protected override void OnRenderSizeChanged(SizeChangedInfo sizeInfo)
     {
         base.OnRenderSizeChanged(sizeInfo);
+        _loop.Stop(); // o percurso é em pixels
         var (inner, band) = Geometry(sizeInfo.NewSize);
         _shift.X = Math.Max(0, (inner.Width - band) / 2); // posição da faixa quando não há animação
-        if (sizeInfo.WidthChanged) StopSlide(); // o percurso é em pixels
         Sync();
     }
 

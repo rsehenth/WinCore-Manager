@@ -60,7 +60,10 @@ public sealed partial class AppHubPresentation : FunctionalPresentation
                     OnPropertyChanged(nameof(IsHistoryEmpty));
                     break;
                 case nameof(model.IsValidatingApps):
-                    OnPropertyChanged(nameof(QueueMessage));
+                case nameof(model.PendingQueueCancelled):
+                case nameof(model.IsRecheckingQueueItem):
+                case nameof(model.HasRestoredQueue):
+                    NotifyQueue();
                     break;
                 case nameof(model.InstallationProgress):
                 case nameof(model.LastInstallReport):
@@ -171,27 +174,153 @@ public sealed partial class AppHubPresentation : FunctionalPresentation
     public IReadOnlyList<AppHubKit> Kits => _model.AppKits.Select(kit =>
         new AppHubKit(kit, kit.AppIds.Select(CardFor).ToArray())).ToArray();
     public IReadOnlyList<AppHubQueueRow> Queue => _model.InstallationProgress.Select(progress =>
-        new AppHubQueueRow(CardFor(progress.AppId), progress, _model.LastInstallReport?.QueueBlocked == true)).ToArray();
+        new AppHubQueueRow(CardFor(progress.AppId), progress, _model.LastInstallReport?.QueueBlocked == true, IsInstalling, Blocked)).ToArray();
     public bool ShowPackageRecovery => !IsInstalling && (_model.HasPackageRecovery?.Invoke() == true || _model.LastInstallReport?.QueueBlocked == true);
+    public bool HasRecoveryHost => _model.RecoveryHost is not null;
+    public bool IsCheckingRecovery => _model.RecoveryHost?.IsCheckingInterruption == true;
+    public string RecoveryHeadingText => _model.RecoveryHost is { } host
+        ? host.RecoveryHeading.Render(LocalizationService.Current.Culture)
+        : L("AppHub.Recovery.Heading");
+    public string RecoveryTargetText => _model.RecoveryHost is { InterruptionTarget.Length: > 0 } host
+        ? PresentationText.Translate(host.InterruptionTarget, LocalizationService.Current.Culture) : "";
+    public string RecoveryStatusText => _model.RecoveryHost is { } host && !string.IsNullOrWhiteSpace(host.RecoveryActionStatus)
+        ? PresentationText.Translate(host.RecoveryActionStatus, LocalizationService.Current.Culture)
+        : L("Functional.AppBlocked");
+    public string RecoveryStateText => _model.RecoveryHost is { InterruptionState.Length: > 0 } host
+        ? PresentationText.Translate(host.InterruptionState, LocalizationService.Current.Culture) : "";
+    public string RecoveryDismissGuidance => _model.RecoveryHost is { WarningDismissalGuidance.Length: > 0 } host
+        ? PresentationText.Translate(host.WarningDismissalGuidance, LocalizationService.Current.Culture) : "";
+    public bool CanRecheckRecovery => _model.RecoveryHost?.ResolveInterruptionCommand.CanExecute(null) == true;
+    public bool CanReviewRecovery => _model.RecoveryHost?.ReviewInterruptionCommand.CanExecute(null) == true;
+    public bool CanDismissRecoveryWarning => _model.RecoveryHost?.DismissWarningCommand.CanExecute(null) == true &&
+        _model.RecoveryHost?.IsWarningDismissalAvailable == true;
     public bool HasQueue => QueueTotal > 0;
     public bool IsQueueEmpty => !HasQueue;
     public int QueueTotal => _model.InstallationProgress.Count;
-    public int QueueDone => _model.InstallationProgress.Count(row => row.State is not (AppInstallState.Waiting or AppInstallState.Installing));
+    public int QueueDone => _model.InstallationProgress.Count(row => row.State is not (AppInstallState.Waiting or AppInstallState.Installing or AppInstallState.Verifying));
+    public int QueueWaitingCount => _model.InstallationProgress.Count(row => row.State == AppInstallState.Waiting);
+    public bool HasPendingQueueItems => QueueWaitingCount > 0;
     public bool QueueHasFailures => _model.InstallationProgress.Any(row => row.State is AppInstallState.Failed or AppInstallState.Interrupted);
     public bool QueueHasCancellations => _model.InstallationProgress.Any(row => row.State is AppInstallState.Cancelled);
+    public bool ShowPendingCancelledNotice => _model.PendingQueueCancelled && IsInstalling;
+    public bool ShowRestoredQueueNotice => _model.HasRestoredQueue && !IsInstalling && HasQueue;
     public string QueueText => F("AppHub.QueueSummary", QueueDone, QueueTotal);
     public bool RestartRequired => _model.InstallationProgress.Any(row => row.State == AppInstallState.RestartRequired);
     public IReadOnlyList<AppHubHistoryRow> History => _model.AppInstallationHistory.Select(row => new AppHubHistoryRow(row)).ToArray();
     public bool IsHistoryEmpty => History.Count == 0;
 
     private bool Blocked => _model.AppChangesBlocked?.Invoke() == true;
-    private bool IsInstalling => _model.InstallSelectedAppsCommand.IsRunning;
+    private bool IsInstalling => _model.InstallSelectedAppsCommand.IsRunning || _isQueueResuming;
+    private bool _isQueueResuming;
     private bool CanInstall() => HasInstallableSelection && !IsInstalling && !IsLoading && !Blocked && _model.AppCenterAvailabilityChecked
         && Selected.All(card => _model.IsInstallationAvailable(card.Package)) && _model.ConfirmInstallation is not null;
     private bool CanRefresh() => !IsInstalling && !IsLoading;
     private bool CanEdit() => !IsInstalling;
     private bool CanSaveKit() => CanEdit() && HasSelection && !string.IsNullOrWhiteSpace(KitName);
+    private bool CanResumeQueue() => !IsInstalling && !IsLoading && !Blocked && HasPendingQueueItems;
+    public bool CanShowResumeQueue => CanResumeQueue();
+    private bool CanCancelPendingQueue() => HasPendingQueueItems;
+    private bool CanClearQueue() => !IsInstalling && HasQueue && !ShowPackageRecovery;
     public ICommand CancelAllCommand => _model.InstallSelectedAppsCancelCommand;
+
+    [RelayCommand(CanExecute = nameof(CanResumeQueue))]
+    private async Task ResumeQueueAsync()
+    {
+        _isQueueResuming = true;
+        UpdateAvailability();
+        try { await _model.ResumeQueueAsync(); }
+        finally
+        {
+            _isQueueResuming = false;
+            UpdateAvailability();
+        }
+    }
+
+    [RelayCommand(CanExecute = nameof(CanCancelPendingQueue))]
+    private void CancelPendingQueue()
+    {
+        var waiting = QueueWaitingCount;
+        if (waiting == 0) return;
+        if (_model.ConfirmCancelPending is null)
+        {
+            var body = IsInstalling
+                ? F("AppHub.CancelPendingActiveConfirm", waiting)
+                : F("AppHub.CancelPendingConfirm", waiting);
+            if (!Views.LocalizedDialog.Confirm(System.Windows.Application.Current?.MainWindow,
+                L("AppHub.CancelPending"), body, "AppHub.CancelPending", symbol: "attention"))
+                return;
+        }
+        _model.CancelPendingQueueItems();
+    }
+
+    [RelayCommand]
+    private void RemoveFromQueue(AppHubQueueRow? row)
+    {
+        if (row is not null) _model.TryRemovePendingFromQueue(row.Progress.AppId);
+    }
+
+    [RelayCommand]
+    private async Task RetryQueueItemAsync(AppHubQueueRow? row)
+    {
+        if (row is null || !row.CanRetry) return;
+        _isQueueResuming = true;
+        UpdateAvailability();
+        try { await _model.RetryQueueItemAsync(row.Progress.AppId); }
+        finally
+        {
+            _isQueueResuming = false;
+            UpdateAvailability();
+        }
+    }
+
+    [RelayCommand]
+    private async Task RecheckQueueItemAsync(AppHubQueueRow? row)
+    {
+        if (row is null || !row.CanRecheck) return;
+        await _model.RecheckQueueItemAsync(row.Progress.AppId);
+    }
+
+    [RelayCommand]
+    private void ViewQueueItemLog(AppHubQueueRow? row)
+    {
+        if (row is null || string.IsNullOrWhiteSpace(row.Progress.LogExcerpt)) return;
+        Views.LocalizedDialog.Inform(System.Windows.Application.Current?.MainWindow,
+            F("AppHub.QueueLogTitle", row.Name), row.Progress.LogExcerpt);
+    }
+
+    [RelayCommand(CanExecute = nameof(CanClearQueue))]
+    private void ClearQueue() => _model.ClearFinishedQueue();
+
+    [RelayCommand(CanExecute = nameof(CanRecheckRecovery))]
+    private async Task RecheckRecoveryAsync()
+    {
+        if (_model.RecoveryHost is { } host)
+            await host.ResolveInterruptionCommand.ExecuteAsync(null);
+    }
+
+    [RelayCommand(CanExecute = nameof(CanReviewRecovery))]
+    private async Task ReviewRecoveryAsync()
+    {
+        if (_model.RecoveryHost is { } host)
+            await host.ReviewInterruptionCommand.ExecuteAsync(null);
+    }
+
+    [RelayCommand(CanExecute = nameof(CanDismissRecoveryWarning))]
+    private async Task DismissRecoveryWarningAsync()
+    {
+        if (_model.RecoveryHost is { } host)
+            await host.DismissWarningCommand.ExecuteAsync(null);
+    }
+
+    [RelayCommand]
+    private async Task ViewRecoveryDetailsAsync()
+    {
+        if (_model.RecoveryHost is { } host)
+            await host.ViewInterruptionDetailsCommand.ExecuteAsync(null);
+    }
+
+    [RelayCommand]
+    private void OpenHistoryTab() => SelectedTab = 3;
 
     [RelayCommand]
     private void CancelRefresh()
@@ -348,7 +477,10 @@ public sealed partial class AppHubPresentation : FunctionalPresentation
         foreach (var card in _cards.Values) card.NotifySelection();
         foreach (var card in _searchRows.Concat(_knownPackages.Values).Distinct()) card.NotifySelection();
         foreach (var property in new[] { nameof(IsLoading), nameof(IsEmpty), nameof(EmptyBody), nameof(Error), nameof(QueueMessage), nameof(InstalledText),
-            nameof(ShowPackageRecovery), nameof(ShowRecommendedHeading) })
+            nameof(ShowPackageRecovery), nameof(ShowRecommendedHeading), nameof(HasRecoveryHost), nameof(IsCheckingRecovery),
+            nameof(RecoveryHeadingText), nameof(RecoveryTargetText), nameof(RecoveryStatusText), nameof(RecoveryStateText),
+            nameof(RecoveryDismissGuidance), nameof(CanRecheckRecovery), nameof(CanReviewRecovery), nameof(CanDismissRecoveryWarning),
+            nameof(Queue), nameof(ShowPendingCancelledNotice), nameof(ShowRestoredQueueNotice), nameof(CanShowResumeQueue) })
             OnPropertyChanged(property);
         NotifyCheck();
         RefreshCommand.NotifyCanExecuteChanged();
@@ -361,6 +493,12 @@ public sealed partial class AppHubPresentation : FunctionalPresentation
         SelectKitCommand.NotifyCanExecuteChanged();
         EditKitCommand.NotifyCanExecuteChanged();
         EndKitEditCommand.NotifyCanExecuteChanged();
+        ResumeQueueCommand.NotifyCanExecuteChanged();
+        CancelPendingQueueCommand.NotifyCanExecuteChanged();
+        ClearQueueCommand.NotifyCanExecuteChanged();
+        RecheckRecoveryCommand.NotifyCanExecuteChanged();
+        ReviewRecoveryCommand.NotifyCanExecuteChanged();
+        DismissRecoveryWarningCommand.NotifyCanExecuteChanged();
     }
 
     private void NotifyCheck()
@@ -383,9 +521,14 @@ public sealed partial class AppHubPresentation : FunctionalPresentation
     private void NotifyQueue()
     {
         PruneKnownPackages();
-        foreach (var property in new[] { nameof(Queue), nameof(QueueTotal), nameof(QueueDone), nameof(QueueText), nameof(QueueHasFailures), nameof(QueueHasCancellations),
-            nameof(HasQueue), nameof(IsQueueEmpty), nameof(RestartRequired), nameof(QueueMessage), nameof(ShowPackageRecovery) })
+        foreach (var property in new[] { nameof(Queue), nameof(QueueTotal), nameof(QueueDone), nameof(QueueWaitingCount), nameof(HasPendingQueueItems),
+            nameof(QueueText), nameof(QueueHasFailures), nameof(QueueHasCancellations), nameof(HasQueue), nameof(IsQueueEmpty),
+            nameof(RestartRequired), nameof(QueueMessage), nameof(ShowPackageRecovery), nameof(ShowPendingCancelledNotice),
+            nameof(ShowRestoredQueueNotice), nameof(CanShowResumeQueue) })
             OnPropertyChanged(property);
+        ResumeQueueCommand.NotifyCanExecuteChanged();
+        CancelPendingQueueCommand.NotifyCanExecuteChanged();
+        ClearQueueCommand.NotifyCanExecuteChanged();
     }
 }
 
@@ -449,6 +592,9 @@ public sealed class AppHubCard : ObservableObject
     public string Name => _entry?.Package.Name ?? Card!.Name;
     public string? Publisher => _detail?.Publisher ?? _entry?.Publisher ?? Card?.Origin;
     public string? Description => Card?.Description;
+    // A search row shows the description only for manual apps; an unsigned installer must be said in the others too.
+    public string? UnsignedWarning => !ManualOnly && Package is { } found && AppCenterCatalog.HasUnsignedInstaller(found.Id, found.Source)
+        ? "⚠ " + L("AppHub.Unsigned") : null;
     public string IdentityText => Package is { } package ? $"{package.Id} · {package.Source}" : "";
     public string? AvailableVersionText => (_detail?.AvailableVersion ?? Package?.AvailableVersion) is { Length: > 0 } version
         ? F("AppHub.AvailableVersion", version) : null;
@@ -471,7 +617,9 @@ public sealed class AppHubCard : ObservableObject
     public bool ShowSelectLabel => !Installed && CanSelect;
     public bool CanOpenOfficial => Card is not null &&
         (Installed || ManualOnly || Package?.Source == CuratedAppInstallation.FeatureSource || !_model.IsInstallationAvailable(Package));
+    public bool IsMediaCreationTool => Key is "windows11-mct" or "windows10-mct";
     public string? InstallMethod => BrowserOnly ? L("AppHub.MethodBrowser")
+        : IsMediaCreationTool ? L("AppHub.MethodMediaTool")
         : Package is { } package ? L(package.Source switch
     {
         CuratedAppInstallation.FeatureSource => "AppHub.MethodFeature",
@@ -493,7 +641,10 @@ public sealed class AppHubCard : ObservableObject
             NotifySelection();
         }
     }
-    public FeatureStatus State => Installed ? new(string.IsNullOrWhiteSpace(Detection.Version) ? L("Functional.Detected") :
+    public FeatureStatus State => IsMediaCreationTool
+        ? new(L(Key == "windows10-mct" ? "AppHub.MediaToolWindows10State" : "AppHub.MediaToolState"),
+            Key == "windows10-mct" ? "Warning" : "Neutral")
+        : Installed ? new(string.IsNullOrWhiteSpace(Detection.Version) ? L("Functional.Detected") :
             F("Functional.DetectedVersion", Detection.Version), "Success")
         : Detection.State switch
         {
@@ -546,35 +697,45 @@ public sealed class AppHubCard : ObservableObject
     }
 }
 
-public sealed record AppHubQueueRow(AppHubCard Card, AppInstallProgress Progress, bool Blocked)
+public sealed record AppHubQueueRow(AppHubCard Card, AppInstallProgress Progress, bool Blocked, bool QueueRunning = false, bool PackageChangesBlocked = false)
 {
     public override string ToString() => Name;
 
     public string Name => Card.Name;
     public Func<CancellationToken, Task<BitmapSource?>>? IconLoader => Card.IconLoader;
     public Geometry FallbackGeometry => Card.FallbackGeometry;
-    public bool IsActive => Progress.State == AppInstallState.Installing;
-    public bool IsIndeterminate => IsActive && Progress.Percent is null;
+    public bool IsActive => Progress.State is AppInstallState.Installing or AppInstallState.Verifying;
+    public bool IsIndeterminate => IsActive && (Progress.State == AppInstallState.Verifying || Progress.Percent is null);
     public double PercentValue => Progress.Percent ?? 0;
-    public string? PercentText => Progress.Percent?.ToString("0.#", LocalizationService.Current.Culture) is { } percent ? percent + "%" : null;
+    public string? PercentText => Progress.State == AppInstallState.Installing && Progress.Percent?.ToString("0.#", LocalizationService.Current.Culture) is { } percent
+        ? percent + "%" : null;
+    public bool CanRemovePending => Progress.State == AppInstallState.Waiting;
+    public bool CanRecheck => !QueueRunning && Progress.State is AppInstallState.Unconfirmed or AppInstallState.Interrupted;
+    public bool CanRetry => !QueueRunning && !PackageChangesBlocked && !Blocked &&
+        Progress.State is AppInstallState.Failed or AppInstallState.Cancelled or AppInstallState.Unconfirmed or AppInstallState.Interrupted;
+    public bool HasLogExcerpt => !string.IsNullOrWhiteSpace(Progress.LogExcerpt);
+    public bool HasRowActions => CanRemovePending || CanRecheck || CanRetry || HasLogExcerpt;
     public FeatureStatus Stage => new(L($"Functional.InstallState.{Progress.State}"), Progress.State switch
     {
         AppInstallState.Installed or AppInstallState.AlreadyInstalled => "Success",
         AppInstallState.Failed => "Danger",
-        AppInstallState.RestartRequired or AppInstallState.Interrupted => "Warning",
-        AppInstallState.Installing => "Info",
+        AppInstallState.RestartRequired or AppInstallState.Interrupted or AppInstallState.Unconfirmed => "Warning",
+        AppInstallState.Installing or AppInstallState.Verifying => "Info",
         _ => "Neutral",
     });
     public string Detail => string.Join(" · ", new[]
     {
-        Progress.State == AppInstallState.Waiting && Blocked ? L("Functional.AppBlocked") : Progress.Stage switch
+        Progress.State == AppInstallState.Waiting && Blocked ? L("AppHub.QueueItemPaused") : Progress.Stage switch
         {
             { } catalog when catalog.StartsWith("Catalog.", StringComparison.Ordinal) => L($"AppHub.SearchState.{catalog[8..]}"),
             "WinGetUnavailable" or "WinGetVersionUnsupported" or "AppUnavailable" => L($"Functional.AppError.{Progress.Stage}"),
             { } stage => PresentationText.Translate(L(stage), LocalizationService.Current.Culture),
             _ => null,
         },
-        Progress.ExitCode is { } code && !(Progress.State == AppInstallState.Installed && code == 0)
+        Progress.State is AppInstallState.Installed or AppInstallState.AlreadyInstalled && !string.IsNullOrWhiteSpace(Progress.InstalledVersion)
+            ? F("Functional.DetectedVersion", Progress.InstalledVersion) : null,
+        Progress.ExitCode is { } code &&
+            !(Progress.State is AppInstallState.Installed or AppInstallState.AlreadyInstalled or AppInstallState.Unconfirmed && code == 0)
             ? F("Functional.ExitCode", code) : null,
     }.Where(value => !string.IsNullOrWhiteSpace(value)));
 }

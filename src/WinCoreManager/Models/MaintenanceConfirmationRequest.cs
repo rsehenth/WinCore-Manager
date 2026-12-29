@@ -10,6 +10,8 @@ namespace WinCoreManager.Models;
 public sealed partial class MaintenanceConfirmationRequest : ObservableObject
 {
     private string _commandText = string.Empty;
+    private string? _targetLabel;
+    private string? _warningNotice;
 
     public required string Title { get; init; }
 
@@ -17,6 +19,22 @@ public sealed partial class MaintenanceConfirmationRequest : ObservableObject
     public string Symbol { get; init; } = "question";
 
     public required string Description { get; init; }
+
+    public string? TargetLabel
+    {
+        get => DriveTargetPreview?.Invoke(SelectedDrive) ?? _targetLabel;
+        init => _targetLabel = value;
+    }
+    internal Func<string?, string?>? DriveTargetPreview { get; init; }
+
+    public string? SourceLabel { get; init; }
+
+    public string? WarningNotice
+    {
+        get => DriveWarningPreview?.Invoke(SelectedDrive) ?? _warningNotice;
+        init => _warningNotice = value;
+    }
+    internal Func<string?, string?>? DriveWarningPreview { get; init; }
 
     public required string CommandText
     {
@@ -42,5 +60,7 @@ public sealed partial class MaintenanceConfirmationRequest : ObservableObject
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CommandText))]
+    [NotifyPropertyChangedFor(nameof(TargetLabel))]
+    [NotifyPropertyChangedFor(nameof(WarningNotice))]
     private string? _selectedDrive;
 }

@@ -68,8 +68,8 @@ internal static partial class Program
         await Capture("08-updating-away-history-dark-a");
         await Task.Delay(450);
         await Capture("09-updating-away-history-dark-b");
-        ThemeResources.Install(Application.Current.Resources, AppTheme.FullBlack);
-        await Capture("10-updating-away-fullblack");
+        ThemeResources.Install(Application.Current.Resources, AppTheme.FullWhite);
+        await Capture("10-updating-away-fullwhite");
         ThemeResources.Install(Application.Current.Resources, AppTheme.FullWhite);
         await Capture("11-updating-away-fullwhite");
         ThemeResources.Install(Application.Current.Resources, AppTheme.Dark, highContrast: true);
@@ -85,8 +85,8 @@ internal static partial class Program
         attempt.Installed.SetResult("1.0");
         await batch.WaitAsync(TimeSpan.FromSeconds(10));
         await Capture("15-stopped-away-collapsed-dark");
-        ThemeResources.Install(Application.Current.Resources, AppTheme.FullBlack);
-        await Capture("16-stopped-away-collapsed-fullblack");
+        ThemeResources.Install(Application.Current.Resources, AppTheme.FullWhite);
+        await Capture("16-stopped-away-collapsed-fullwhite");
 
         await File.WriteAllLinesAsync(Path.Combine(directory, $"{tag}-observations.tsv"), notes);
 

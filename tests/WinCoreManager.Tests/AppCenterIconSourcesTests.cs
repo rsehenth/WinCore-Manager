@@ -72,16 +72,16 @@ public sealed partial class AppCenterIconSourcesTests
             var icons = new AppCenterIcons(new FunctionalStateStore(root), http);
             var bundled = EssentialAppCatalog.Apps.Where(app => EssentialApp.BundledArt(app.Id) is not null)
                 .Select(app => app.Id).ToHashSet(StringComparer.Ordinal);
-            Assert.Equal(70, bundled.Count);
+            Assert.Equal(EssentialAppCatalog.Apps.Count, bundled.Count);
             Assert.NotNull(await icons.ReadOfflineAsync("vscodium", default));
-            Assert.Equal(35, AppCenterIcons.OfficialSources.Keys.Count(bundled.Contains));
+            Assert.Equal(AppCenterIcons.OfficialSources.Count, AppCenterIcons.OfficialSources.Keys.Count(bundled.Contains));
 
             await icons.CacheAllAsync(default, id => EssentialApp.BundledArt(id) is not null);
 
-            Assert.Equal(18, handler.Requests);
+            Assert.Equal(0, handler.Requests);
             foreach (var id in AppCenterIcons.OfficialSources.Keys.Where(id => !bundled.Contains(id)))
                 Assert.NotNull(await icons.ReadOfflineAsync(id, default));
-            Assert.Equal(18, handler.Requests);
+            Assert.Equal(0, handler.Requests);
         }
         finally { Directory.Delete(root, recursive: true); }
     });

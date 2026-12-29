@@ -9,7 +9,7 @@ namespace WinCoreManager.Tests;
 public sealed partial class PostRc23Etapa3Tests
 {
     [Fact]
-    public void Catálogo_contém_as_oito_ferramentas_do_MVP()
+    public void Catálogo_contém_as_ferramentas_permitidas()
     {
         var keys = MaintenanceService.Tools.Select(t => t.Key).ToHashSet();
 
@@ -20,9 +20,13 @@ public sealed partial class PostRc23Etapa3Tests
                 "sfc_scannow",
                 "dism_checkhealth",
                 "dism_scanhealth",
+                "dism_analyzecomponentstore",
                 "dism_restorehealth",
+                "dism_restorehealth_local",
+                "dism_startcomponentcleanup",
                 "chkdsk_scan",
                 "flushdns",
+                "winsock_reset",
                 "wmi_verifyrepository",
             },
             keys);
@@ -37,9 +41,13 @@ public sealed partial class PostRc23Etapa3Tests
             ["sfc_scannow"] = "/scannow",
             ["dism_checkhealth"] = "/Online /Cleanup-Image /CheckHealth",
             ["dism_scanhealth"] = "/Online /Cleanup-Image /ScanHealth",
+            ["dism_analyzecomponentstore"] = "/Online /Cleanup-Image /AnalyzeComponentStore",
             ["dism_restorehealth"] = "/Online /Cleanup-Image /RestoreHealth",
+            ["dism_restorehealth_local"] = "/Online /Cleanup-Image /RestoreHealth",
+            ["dism_startcomponentcleanup"] = "/Online /Cleanup-Image /StartComponentCleanup",
             ["chkdsk_scan"] = "/scan",
             ["flushdns"] = "/flushdns",
+            ["winsock_reset"] = "winsock reset",
             ["wmi_verifyrepository"] = "/verifyrepository",
         };
 
@@ -80,9 +88,13 @@ public sealed partial class PostRc23Etapa3Tests
     {
         Assert.True(MaintenanceService.Tools.First(t => t.Key == "sfc_verifyonly").RequiresElevation);
         Assert.True(MaintenanceService.Tools.First(t => t.Key == "sfc_scannow").RequiresElevation);
+        Assert.True(MaintenanceService.Tools.First(t => t.Key == "dism_analyzecomponentstore").RequiresElevation);
         Assert.True(MaintenanceService.Tools.First(t => t.Key == "dism_restorehealth").RequiresElevation);
+        Assert.True(MaintenanceService.Tools.First(t => t.Key == "dism_restorehealth_local").RequiresElevation);
+        Assert.True(MaintenanceService.Tools.First(t => t.Key == "dism_startcomponentcleanup").RequiresElevation);
         Assert.True(MaintenanceService.Tools.First(t => t.Key == "chkdsk_scan").RequiresElevation);
         Assert.True(MaintenanceService.Tools.First(t => t.Key == "flushdns").RequiresElevation);
+        Assert.True(MaintenanceService.Tools.First(t => t.Key == "winsock_reset").RequiresElevation);
         Assert.True(MaintenanceService.Tools.First(t => t.Key == "wmi_verifyrepository").RequiresElevation);
     }
 

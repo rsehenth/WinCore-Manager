@@ -28,6 +28,18 @@ public sealed partial class PrivacyPresentation
     [ObservableProperty] private int _personalCategory;
     [ObservableProperty] private int _deviceCategory;
     [ObservableProperty] private string? _controlOpenError;
+    [ObservableProperty] private string _controlSearch = "";
+    public bool IsSearchingControls => !string.IsNullOrWhiteSpace(ControlSearch);
+    public bool NoControlMatches => IsSearchingControls && (SelectedTab == PolicyTab ? PersonalControls : DeviceControls).Count == 0;
+
+    // A search looks through every category at once, so the category picker steps aside while it is used.
+    partial void OnControlSearchChanged(string value)
+    {
+        _personalControls = _deviceControls = null;
+        ChangeCategory(SelectedTab == DataTab ? nameof(DeviceControls) : nameof(PersonalControls));
+        OnPropertyChanged(nameof(IsSearchingControls));
+        OnPropertyChanged(nameof(NoControlMatches));
+    }
 
     partial void OnPersonalCategoryChanged(int value)
     {
@@ -68,7 +80,11 @@ public sealed partial class PrivacyPresentation
 
     private IReadOnlyList<PrivacyControlRow> Rows(PrivacyCategory[] categories, int index, int tab)
     {
-        if (!HasExpandedControls || SelectedTab != tab || index < 0 || index >= categories.Length) return [];
+        if (!HasExpandedControls || SelectedTab != tab) return [];
+        if (IsSearchingControls)
+            return PrivacyControls.Catalog.Select(CreateRow)
+                .Where(row => TextMatches(row.Name, ControlSearch) || TextMatches(row.Description, ControlSearch)).ToArray();
+        if (index < 0 || index >= categories.Length) return [];
         return PrivacyControls.Catalog.Where(control => control.Category == categories[index])
             .OrderByDescending(control => control.Id == "windows-tips").Select(CreateRow).ToArray();
     }

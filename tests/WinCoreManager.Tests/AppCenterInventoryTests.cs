@@ -136,13 +136,15 @@ public sealed partial class AppCenterInventoryTests
     [Fact]
     public void Registry_confirms_named_variants_and_msi_but_rejects_components_and_lookalikes()
     {
-        var packages = new[] { "firefox", "artcraft", "stirling", "tracedraw", "opencode", "python", "winrar" }
+        var packages = new[] { "firefox", "artcraft", "lightshot", "stirling", "tracedraw", "opencode", "python", "winrar" }
             .Select(key => AppCenterCatalog.PackageFor(key)!).ToArray();
         var registrations = new AppInventoryRegistration[]
         {
             new("Mozilla Firefox ESR", "Mozilla Firefox ESR (x64 pt-BR)", "Mozilla", "1", true),
-            new("ArtCraft Launcher", "ArtCraft Launcher", "artcraft", "1", true),
-            new("claimed", "ArtCraft", "Other publisher", "1", true),
+            new("ArtCraft", "ArtCraft", "artcraft", "1", true),
+            new("ArtCraft Launcher", "ArtCraft Launcher", "Learning Machines LLC", "0.21.3", true),
+            new("claimed", "ArtCraft Launcher", "Other publisher", "1", true),
+            new("{30A5B3C9-2084-4063-A32A-628A98DE512B}_is1", "Lightshot-5.5.0.7", "Skillbrains", "5.5.0.7", true),
             new("{FAF46DE8-C50E-4D41-B65A-E85DA671FAD7}", "Stirling PDF", "Stirling PDF Inc.", "3.5", false),
             new("{FAF46DE8-C50E-4D41-B65A-E85DA671FAD7}", "Stirling PDF", "Stirling PDF Inc.", "3.5", true),
             new("{7E6E3B5C-4C1E-4F7B-9D7A-2B9D5C1A0E11}_is1", "TraceDraw versão 0.59.0", "TraceDraw", "0.59.0", true),
@@ -152,7 +154,9 @@ public sealed partial class AppCenterInventoryTests
         };
         var results = WinGetService.MatchRecommendedRegistrations(packages, registrations);
         var installed = results.Where(row => row.Value.State == EssentialState.Installed).Select(row => row.Key).ToArray();
-        Assert.Equal(3, installed.Length);
+        Assert.Equal(5, installed.Length);
+        Assert.Contains(AppPackageIdentity.From(AppCenterCatalog.PackageFor("artcraft")!), installed);
+        Assert.Contains(AppPackageIdentity.From(AppCenterCatalog.PackageFor("lightshot")!), installed);
         Assert.Contains(AppPackageIdentity.From(AppCenterCatalog.PackageFor("stirling")!), installed);
         Assert.Contains(AppPackageIdentity.From(AppCenterCatalog.PackageFor("tracedraw")!), installed);
         Assert.Contains(AppPackageIdentity.From(AppCenterCatalog.PackageFor("winrar")!), installed);

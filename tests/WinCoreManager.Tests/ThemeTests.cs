@@ -106,7 +106,7 @@ public partial class ThemeTests
     [InlineData(null, AppTheme.Light)]
     [InlineData("Banana", AppTheme.Light)]
     [InlineData("Dark", AppTheme.Dark)]
-    [InlineData("FullBlack", AppTheme.FullBlack)]
+    [InlineData("FullWhite", AppTheme.FullWhite)]
     [InlineData(" LIGHT ", AppTheme.Light)]
     public void Valor_salvo_vira_skin_e_qualquer_valor_invalido_cai_em_Light(string? saved, AppTheme expected) =>
         Assert.Equal(expected, ThemeService.Parse(saved));
@@ -460,7 +460,7 @@ public partial class ThemeTests
         window.Show();
         try
         {
-            Assert.Equal(["Dark — Escuro", "Light — Claro", "Full Black", "Full White"], viewModel.ThemeOptions.Select(o => o.Label));
+            Assert.Equal(["Dark — Escuro", "Light — Claro", "Full White"], viewModel.ThemeOptions.Select(o => o.Label));
             Assert.Equal(AppTheme.Light, viewModel.SelectedThemeOption.Theme);
             window.UpdateLayout();
 
@@ -537,7 +537,7 @@ public partial class ThemeTests
             Assert.Contains("Criado por", texts);
             Assert.Equal("Lucas Sehnem", ((TextBlock)page.FindName("AboutAuthor")!).Text);
             Assert.Contains("github.com/rsehenth", texts);
-            foreach (var module in new[] { "Atualizações", "Manutenção", "Desinstalador", "Inicializar", "Limpeza", "Tweaks", "Meu Computador", "Histórico" })
+            foreach (var module in new[] { "Atualizações", "Manutenção", "Desinstalador", "Inicializar", "Limpeza", "Ajustes do Windows", "Meu Computador", "Histórico" })
             {
                 Assert.Contains(module, texts);
             }

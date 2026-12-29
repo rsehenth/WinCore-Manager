@@ -1,5 +1,73 @@
 # Changelog
 
+## 1.2.0 - Stable
+
+### English (EN-US)
+
+#### What's New
+
+- Advanced Diagnostics analyzes the hardware and Windows, explains what it found and suggests what to do. Nothing comes selected and nothing runs without your confirmation. It keeps a history and saves reports as HTML or TXT. A result covers only the checks that were made and does not guarantee that every problem is found.
+- Tools shows which programs Windows reports as using a file or folder, and schedules a shutdown, restart, sleep, hibernation, sign-out or screen lock. No program is closed by force. A schedule only works while WinCore is running, and sleep is not available on computers with Modern Standby.
+- Maintenance can analyze and clean the Windows component store, run DISM RestoreHealth from a local WIM, ESD or WinSxS source and reset Winsock. Cleanup, local repair and Winsock reset have no automatic undo. These actions were tested with simulated commands and synthetic images, not on a real Windows repair.
+- App Center now lists 107 apps. New: Google Antigravity, Image Viewer, Lightshot, Markdown Rust (Preview), Media Creation Tool for Windows 10 and Windows 11, RustDesk, ShadeTube, Skills Manager and ZapFast.
+- Windows Adjustments has an option to choose whether the Print Screen key opens the Snipping Tool.
+- A What's New window shows the changes once after each update and can be reopened from Settings.
+
+#### Improvements
+
+- Tweaks and Privacy & Security are now a single module, Windows Adjustments.
+- Pages start beside the menu and use wide windows in columns.
+- On the test computer, the app was ready to use in about 1.3 s instead of 1.9 s in 1.1.10, and measured usage when minimized without the widget fell from over 2% to under 0.1% of one processor core. On a computer with an NVIDIA card, each graphics card reading went from 464 ms to 2 ms. These are lab measurements taken during development, before the new modules were added.
+- If the update check is slow, the app opens normally and the offer appears inside it.
+- The Uninstaller shows why an item is protected and lets you review AppData folders manually, item by item.
+- Cleanup shows partial results as a minimum and says why.
+- The App Center installation queue can be resumed, and you can remove waiting items.
+- The Welcome Board appears once in new installations and no longer returns after each update.
+- RAM and video memory are shown in GiB.
+- The Full Black theme was removed; if you used it, WinCore switches to Dark. The external WinPE link was removed from Maintenance.
+
+#### Bug Fixes
+
+- Dashboard animations and the loading indicator kept using the processor while the window was minimized.
+- Removing a leftover folder could stop halfway, reporting that the folder had changed, when only its Windows archive attribute was different.
+
+#### Security
+
+- App Center warns about installers without a digital signature, in search results and before installing.
+
+### Português Brasil (PT-BR)
+
+#### Novidades
+
+- O Diagnóstico Avançado analisa o hardware e o Windows, explica o que encontrou e sugere o que fazer. Nada vem selecionado e nada é executado sem a sua confirmação. Ele guarda histórico e gera relatórios em HTML ou TXT. O resultado vale somente para as verificações feitas e não garante que todos os problemas sejam encontrados.
+- Ferramentas mostra quais programas o Windows informa estar usando um arquivo ou pasta e programa desligamento, reinicialização, suspensão, hibernação, saída da conta ou bloqueio da tela. Nenhum programa é fechado à força. O agendamento só funciona com o WinCore aberto, e a suspensão não está disponível em computadores com Modern Standby.
+- A Manutenção pode analisar e limpar o repositório de componentes do Windows, executar o DISM RestoreHealth com uma fonte local WIM, ESD ou WinSxS e redefinir o Winsock. A limpeza, o reparo local e a redefinição do Winsock não têm reversão automática. Essas ações foram testadas com comandos simulados e imagens sintéticas, não em um reparo real do Windows.
+- A Central de Apps agora tem 107 aplicativos. Novos: Google Antigravity, Image Viewer, Lightshot, Markdown Rust (Preview), Media Creation Tool do Windows 10 e do Windows 11, RustDesk, ShadeTube, Skills Manager e ZapFast.
+- Ajustes do Windows tem uma opção para escolher se a tecla Print Screen abre a Ferramenta de Captura.
+- A janela Novidades mostra uma vez as mudanças depois de cada atualização e pode ser reaberta em Configurações.
+
+#### Melhorias
+
+- Tweaks e Privacidade e Segurança agora são um só módulo, Ajustes do Windows.
+- As páginas começam junto ao menu e usam colunas em janelas largas.
+- No computador de teste, o aplicativo ficou pronto para uso em cerca de 1,3 s, contra 1,9 s na 1.1.10, e o uso medido quando minimizado e sem o widget caiu de mais de 2% para menos de 0,1% de um núcleo do processador. Em um computador com placa NVIDIA, cada leitura da placa de vídeo passou de 464 ms para 2 ms. São medições de laboratório feitas durante o desenvolvimento, antes da inclusão dos novos módulos.
+- Se a busca por atualização demorar, o aplicativo abre normalmente e a oferta aparece dentro dele.
+- O Desinstalador mostra por que um item está protegido e permite revisar pastas do AppData manualmente, item por item.
+- A Limpeza mostra resultados parciais como mínimos e explica o motivo.
+- A fila de instalação da Central de Apps pode ser retomada, e é possível remover itens que estão aguardando.
+- O quadro de Boas-vindas aparece uma vez em instalações novas e não volta a cada atualização.
+- RAM e memória de vídeo aparecem em GiB.
+- O tema Full Black foi removido; quem o usava passa para o Escuro. O link externo do WinPE saiu da Manutenção.
+
+#### Correções
+
+- As animações do Painel e o indicador de carregamento continuavam usando o processador com a janela minimizada.
+- A remoção de uma pasta residual podia parar pela metade, informando que a pasta havia mudado, quando só o atributo de arquivo morto do Windows era diferente.
+
+#### Segurança
+
+- A Central de Apps avisa sobre instaladores sem assinatura digital, nos resultados da busca e antes de instalar.
+
 ## 1.1.10 - Stable
 
 ### English (EN-US)

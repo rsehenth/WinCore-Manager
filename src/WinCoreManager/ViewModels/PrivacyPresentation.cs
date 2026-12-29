@@ -106,6 +106,15 @@ public sealed partial class PrivacyPresentation : FunctionalPresentation
     public string ToReviewText => _model.Options.Count == 0 ? "—" : F("Functional.ReadCount", Findings.Count);
     public string ProtectionsText => _model.Protections.Count == 0 ? "—"
         : F("Privacy.ProtectionsOn", _model.Protections.Count(x => x.State == ProtectionState.Enabled), _model.Protections.Count);
+    public IReadOnlyList<PrivacyProtectionRow> Protections => _model.Protections.Select(reading => new PrivacyProtectionRow(
+        L($"Functional.Protection.{reading.Id}"),
+        new(L($"Functional.ProtectionState.{reading.State}"), reading.State switch
+        {
+            ProtectionState.Enabled => "Success",
+            ProtectionState.Disabled => "Warning",
+            _ => "Neutral",
+        }),
+        F("Functional.ProtectionEvidence", reading.Evidence))).ToArray();
     public string ChangesText => _model.HistoryRead ? F("Functional.ReadCount", _model.HistoryRows.Count) : "—";
     public bool HasRead => _model.Options.Count != 0;
     public IReadOnlyList<PrivacyFinding> Findings => _findings ??= _model.Options
@@ -287,6 +296,7 @@ public sealed partial class PrivacyPresentation : FunctionalPresentation
             case nameof(PrivacyViewModel.Protections):
                 if (_deferBatch) { _dirtyProtections = true; return; }
                 OnPropertyChanged(nameof(ProtectionsText));
+                OnPropertyChanged(nameof(Protections));
                 return;
             case nameof(PrivacyViewModel.HistoryRows):
             case nameof(PrivacyViewModel.HistoryRead):
@@ -345,7 +355,11 @@ public sealed partial class PrivacyPresentation : FunctionalPresentation
 
         if (error) OnPropertyChanged(nameof(Error));
         if (message) OnPropertyChanged(nameof(Message));
-        if (protections) OnPropertyChanged(nameof(ProtectionsText));
+        if (protections)
+        {
+            OnPropertyChanged(nameof(ProtectionsText));
+            OnPropertyChanged(nameof(Protections));
+        }
         if (state)
         {
             OnPropertyChanged(nameof(IsRefreshing));
@@ -543,14 +557,21 @@ public sealed record PrivacyFinding(string Title, string Description, FeatureSta
     public string ActionLabel => L("Functional.Review");
 }
 
+public sealed record PrivacyProtectionRow(string Name, FeatureStatus State, string Evidence)
+{
+    public override string ToString() => $"{Name}: {State.Text}";
+}
+
 public sealed record PrivacyHistoryRow(HistoryRecord Record, bool CanUndo)
 {
     public override string ToString() => Setting;
 
     public string WhenText => Date(Record.Timestamp);
-    public string Setting => Record.Target.StartsWith(PrivacyViewModel.ServiceHistoryPrefix, StringComparison.Ordinal)
-        ? L($"Privacy.Service.{Record.Target[PrivacyViewModel.ServiceHistoryPrefix.Length..]}.Name")
-        : L($"Functional.PrivacyName.{Record.Target}");
+    // Tweak records carry WinCore's own labels; privacy records carry option ids or service names.
+    public string Setting => Record.Type == HistoryType.Tweak ? $"{Translate(Record.Target)} · {Translate(Record.Details)}"
+        : Record.Target.StartsWith(PrivacyViewModel.ServiceHistoryPrefix, StringComparison.Ordinal)
+            ? L($"Privacy.Service.{Record.Target[PrivacyViewModel.ServiceHistoryPrefix.Length..]}.Name")
+            : L($"Functional.PrivacyName.{Record.Target}");
     public string From => Translate(Record.VersionFrom);
     public string To => Translate(Record.VersionTo);
     public FeatureStatus Result => new(Translate(Record.Message), HistoryStatus(Record).Tone);
@@ -607,6 +628,20 @@ public sealed class PrivacyServiceRow
     public string Enabled => L($"Privacy.Service.{Reading.Name}.Enabled");
     public string Disabled => L($"Privacy.Service.{Reading.Name}.Disabled");
     public string Guidance => L($"Privacy.Service.{Reading.Name}.Guidance");
+    // A disabled start type leaves a running service alone, and one service is not all of the telemetry.
+    public string? StateNote
+    {
+        get
+        {
+            string?[] notes =
+            [
+                Reading is { State: ServiceRunState.Running, StartMode: ServiceStartMode.Disabled } ? L("WindowsSettings.Services.DisabledButRunning") : null,
+                Reading.Name == "DiagTrack" ? L("WindowsSettings.Services.TelemetryScope") : null,
+            ];
+            var text = string.Join(" ", notes.Where(note => note is not null));
+            return text.Length > 0 ? text : null;
+        }
+    }
     public string State => L($"Privacy.ServiceState.{Reading.State}");
     public string Start => L($"Privacy.ServiceStart.{Reading.StartMode}");
     public string StateShort => L($"Privacy.ServiceRun.{Reading.State}");

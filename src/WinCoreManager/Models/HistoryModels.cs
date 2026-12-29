@@ -14,6 +14,7 @@ public enum HistoryType
     BackgroundApps = 9,
     ProcessMonitor = 10,
     GamingBoost = 11,
+    Tools = 12,
 }
 
 public enum HistoryStatus

@@ -1,0 +1,43 @@
+<UserControl x:Class="WinCoreManager.Views.ToolsOverviewView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="clr-namespace:WinCoreManager.Localization"
+             xmlns:h="clr-namespace:WinCoreManager.Helpers"
+             xmlns:c="clr-namespace:WinCoreManager.Components">
+    <UserControl.Resources>
+        <ResourceDictionary Source="/WinCoreManager;component/Themes/FixMyPcStyles.xaml" />
+    </UserControl.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False" Padding="0,0,6,0">
+        <StackPanel>
+            <h:TileGrid MinItemWidth="400" Margin="0,0,-12,0">
+                <Border Style="{StaticResource FixHero}" Margin="0,0,12,12">
+                    <DockPanel>
+                        <Button x:Name="OpenFilesButton" DockPanel.Dock="Bottom" Content="{loc:Loc Tools.Overview.Files.Open}" Command="{Binding OpenFilesCommand}" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Left" Margin="0,16,0,0" />
+                        <Image DockPanel.Dock="Right" Source="/WinCoreManager;component/Assets/Visual/tools-files.png" Width="132" Height="132" Margin="16,0,0,0" VerticalAlignment="Top" RenderOptions.BitmapScalingMode="HighQuality" Visibility="{DynamicResource WelcomeArtVisibility}" />
+                        <StackPanel>
+                            <TextBlock Text="{loc:Loc Tools.Tab.Files}" Style="{StaticResource FixHeroTitle}" />
+                            <TextBlock Text="{loc:Loc Tools.Overview.Files.Text}" Style="{StaticResource FixText}" Margin="0,8,0,0" />
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+                <Border Style="{StaticResource FixHero}" Margin="0,0,12,12">
+                    <DockPanel>
+                        <Button x:Name="OpenPowerButton" DockPanel.Dock="Bottom" Content="{loc:Loc Tools.Overview.Power.Open}" Command="{Binding OpenPowerCommand}" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Left" Margin="0,16,0,0" />
+                        <Image DockPanel.Dock="Right" Source="/WinCoreManager;component/Assets/Visual/tools-power.png" Width="132" Height="132" Margin="16,0,0,0" VerticalAlignment="Top" RenderOptions.BitmapScalingMode="HighQuality" Visibility="{DynamicResource WelcomeArtVisibility}" />
+                        <StackPanel>
+                            <TextBlock Text="{loc:Loc Tools.Tab.Power}" Style="{StaticResource FixHeroTitle}" />
+                            <TextBlock Text="{loc:Loc Tools.Overview.Power.Text}" Style="{StaticResource FixText}" Margin="0,8,0,0" />
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+            </h:TileGrid>
+            <Border Style="{StaticResource InfoBanner}">
+                <StackPanel>
+                    <TextBlock Text="{loc:Loc Tools.Overview.Real.Title}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                    <TextBlock Text="{loc:Loc Tools.Overview.Real.Text}" TextWrapping="Wrap" Margin="0,3,0,0" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 using WinCoreManager.Localization;
 using WinCoreManager.Services.Benchmark;
+using WinCoreManager.Services.Hardware;
 
 namespace WinCoreManager.Tests;
 
@@ -17,6 +18,18 @@ public sealed class StorageSizeTests
         Assert.Equal(expected, StorageSize.Format(bytes, CultureInfo.GetCultureInfo(language)));
         Assert.Equal(1, StorageSize.Megabytes(1_000_000));
         Assert.Equal(1, StorageSize.Gigabytes(1_000_000_000));
+    }
+
+    [Theory]
+    [InlineData(1_023L, "1023 B")]
+    [InlineData(134_217_728L, "128 MiB")]
+    [InlineData(34_359_738_368L, "32 GiB")]
+    public void Memory_is_binary_while_the_same_bytes_on_a_disk_stay_decimal(long bytes, string expected)
+    {
+        var culture = CultureInfo.GetCultureInfo("en-US");
+        Assert.Equal(expected, StorageSize.FormatMemory(bytes, culture));
+        Assert.Equal(expected, HardwareReading.Create("ram", "", (ulong)bytes, "", default, "B").Render(culture));
+        Assert.Equal(StorageSize.Format(bytes, culture), HardwareReading.Create("disk/0", "", (ulong)bytes, "", default, "B").Render(culture));
     }
 
     [Theory]

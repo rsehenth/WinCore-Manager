@@ -11,25 +11,6 @@ internal delegate bool TryReserveNativeWindow(out IDisposable? lease);
 
 public partial class MaintenanceViewModel
 {
-    internal EssentialNavigation RecoveryNavigation { get; set; } = new();
-
-    internal Func<bool>? ConfirmRecoveryNavigation { get; set; }
-
-    [RelayCommand]
-    private void OpenAdvancedRecoveryPage()
-    {
-        if (!(ConfirmRecoveryNavigation?.Invoke() ?? ConfirmExternalRecoveryPage())) return;
-        if (!RecoveryNavigation.OpenAdvancedRecoveryPage())
-            StatusText = LocalizationService.Source("Essentials.OpenFailed");
-    }
-
-    private static bool ConfirmExternalRecoveryPage()
-    {
-        var loc = LocalizationService.Current;
-        return LocalizedDialog.Confirm(Application.Current?.MainWindow, loc["Maintenance.AdvancedRecovery.ExternalTitle"],
-            loc["Maintenance.AdvancedRecovery.ExternalMessage"], "Message.Yes", "Message.No", symbol: "external");
-    }
-
     internal TryReserveNativeWindow? TryReserveNativeWindow { get; set; }
     internal Func<bool>? SelfUpdateBusy { get; set; }
     internal Func<bool>? NativeCriticalBusy { get; set; }

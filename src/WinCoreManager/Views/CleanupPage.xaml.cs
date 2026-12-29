@@ -53,10 +53,12 @@ public sealed class CleanupGroupSizeConverter : IValueConverter
 {
     public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
     {
-        var sizes = (value as IEnumerable<object>)?.OfType<CleanupRow>().Select(row => row.Category.Bytes).OfType<long>().ToArray();
-        return sizes is { Length: > 0 }
-            ? PresentationText.Translate(CleanupService.FormatBytes(sizes.Sum()), LocalizationService.Current.Culture)
-            : "—";
+        var rows = (value as IEnumerable<object>)?.OfType<CleanupRow>().ToArray() ?? [];
+        var sizes = rows.Select(row => row.Category.Bytes).OfType<long>().ToArray();
+        if (sizes.Length == 0) return "—";
+        var total = CleanupService.FormatBytes(sizes.Sum());
+        return PresentationText.Translate(rows.All(row => row.IsComplete) ? total
+            : LocalizationService.Source("Cleanup.AtLeast", total), LocalizationService.Current.Culture);
     }
 
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => throw new NotSupportedException();

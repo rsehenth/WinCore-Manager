@@ -10,7 +10,7 @@ namespace WinCoreManager.Services;
 public static partial class ProcessRunner
 {
     private static readonly TimeSpan CloseGrace = TimeSpan.FromSeconds(2);
-    private static readonly TimeSpan DrainGrace = TimeSpan.FromSeconds(1);
+    private static readonly TimeSpan DrainGrace = TimeSpan.FromMilliseconds(1500);
 
     internal static Task<ProcessRunResult> RunWinGetAsync(ProcessStartInfo startInfo, Action<string>? output,
         CancellationToken cancellationToken, WinGetProcessControl? control = null, bool externalInstallerPossible = true,
@@ -137,6 +137,8 @@ public static partial class ProcessRunner
             TimeSpan? batchStopUntil = null;
             TimeSpan? drainUntil = null;
             TimeSpan? settleUntil = null;
+            TimeSpan? postInstallCheckAt = null;
+            var postInstallChecks = 0;
             var settleReported = false;
             var nextSnapshot = TimeSpan.Zero;
             var rootExitObserved = false;
@@ -175,6 +177,32 @@ public static partial class ProcessRunner
                     delegatedActive = control.ObserveDelegates();
                     rootExitObserved = exited;
                     nextSnapshot = clock.Elapsed + TimeSpan.FromMilliseconds(250);
+                }
+                if (exited && exitCode == 0 && !cancelSent && !token.IsCancellationRequested &&
+                    (activeMembers > 0 || delegatedActive) &&
+                    control is { CheckPostInstallSurvivorsAsync: { } verifySurvivors } &&
+                    postInstallChecks < 3 && !WinGetNative.WindowsInstallerBusy())
+                {
+                    postInstallCheckAt ??= clock.Elapsed + control.PostInstallCheckDelay;
+                    if (clock.Elapsed >= postInstallCheckAt)
+                    {
+                        postInstallChecks++;
+                        postInstallCheckAt = clock.Elapsed + TimeSpan.FromMilliseconds(Math.Max(250, control.PostInstallCheckDelay.TotalMilliseconds));
+                        var jobMembers = activeMembers > 0 && job is not null
+                            ? WinGetNative.ReadActiveJobMembers(job, activeMembers) : [];
+                        if (jobMembers is not null)
+                        {
+                            var activeAll = jobMembers.Concat(control.ReadActiveDelegates()).Distinct().ToArray();
+                            if (activeAll.Length > 0 && await verifySurvivors(activeAll, token).ConfigureAwait(false))
+                            {
+                                control.MarkConfirmedPostInstallApps(activeAll);
+                                activeMembers = 0;
+                                delegatedActive = false;
+                                appKeepsPipesOpen = true;
+                                controlledProcesses = job is null ? ControlledProcessState.NotObserved : ControlledProcessState.Exited;
+                            }
+                        }
+                    }
                 }
                 if (exited && activeMembers > 0 && exitCode == 0 && !cancelSent &&
                     externalInstallerPossible && control is { DelegateSettleWindow.Ticks: > 0 } && job is not null)

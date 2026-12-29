@@ -1439,7 +1439,7 @@
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
-                                <TextBlock Text="{loc:Loc Network.Diagnostics.Summary.Caveat}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,8,0,0" />
+                                <TextBlock MaxWidth="900" HorizontalAlignment="Left" Text="{loc:Loc Network.Diagnostics.Summary.Caveat}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,8,0,0" />
                             </StackPanel>
                         </Border>
 

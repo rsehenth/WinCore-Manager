@@ -637,10 +637,13 @@ internal static class ModuleNotificationFactory
         var kind = toolKey switch
         {
             "sfc_scannow" or "sfc_verifyonly" => NotificationOperationKind.MaintenanceSfc,
-            "dism_checkhealth" or "dism_scanhealth" or "dism_restorehealth" => NotificationOperationKind.MaintenanceDism,
+            "dism_checkhealth" or "dism_scanhealth" or "dism_restorehealth" or
+                MaintenanceService.DismAnalyzeComponentStoreKey or
+                MaintenanceService.DismStartComponentCleanupKey or
+                MaintenanceService.DismRestoreHealthLocalKey => NotificationOperationKind.MaintenanceDism,
             "chkdsk_scan" => NotificationOperationKind.MaintenanceChkdsk,
             MaintenanceService.WmiVerifyRepositoryKey => NotificationOperationKind.MaintenanceWmi,
-            "flush_dns" => NotificationOperationKind.MaintenanceFlushDns,
+            "flushdns" or "flush_dns" => NotificationOperationKind.MaintenanceFlushDns,
             MaintenanceSummary.FullRepairKey => NotificationOperationKind.MaintenanceFullRepair,
             _ => NotificationOperationKind.MaintenanceOperation,
         };
@@ -705,12 +708,15 @@ internal static class ModuleNotificationFactory
     {
         MaintenanceFinding.SfcClean or MaintenanceFinding.SfcRepaired or
         MaintenanceFinding.DismClean or MaintenanceFinding.DismRestored or
+        MaintenanceFinding.DismCleanupNotNeeded or MaintenanceFinding.DismCleanupCompleted or
         MaintenanceFinding.DiskClean or MaintenanceFinding.DiskRepaired or
-        MaintenanceFinding.DnsFlushed or MaintenanceFinding.FullCompleted or
+        MaintenanceFinding.DnsFlushed or MaintenanceFinding.WinsockReset or
+        MaintenanceFinding.FullCompleted or
         MaintenanceFinding.WmiRepositoryConsistent => NotificationOutcome.Success,
 
         MaintenanceFinding.SfcViolations or MaintenanceFinding.SfcPartial or
         MaintenanceFinding.DismRepairable or MaintenanceFinding.DismPartial or MaintenanceFinding.DismRepairPending or
+        MaintenanceFinding.DismCleanupRecommended or
         MaintenanceFinding.DiskProblems or MaintenanceFinding.DiskOfflineRepair or
         MaintenanceFinding.FullPartial or MaintenanceFinding.WmiRepositoryInconsistent => NotificationOutcome.Partial,
 
@@ -1111,13 +1117,14 @@ internal static class ModuleNotificationFactory
         var installed = report.Results.Count(r => r.State == AppInstallState.Installed);
         var alreadyInstalled = report.Results.Count(r => r.State == AppInstallState.AlreadyInstalled);
         var restart = report.Results.Count(r => r.State == AppInstallState.RestartRequired);
+        var unconfirmed = report.Results.Count(r => r.State == AppInstallState.Unconfirmed);
         var failed = report.Results.Count(r => r.State == AppInstallState.Failed);
         var cancelled = report.Results.Count(r => r.State == AppInstallState.Cancelled);
         var interrupted = report.Results.Count(r => r.State == AppInstallState.Interrupted);
         var waiting = report.Results.Count(r => r.State == AppInstallState.Waiting);
         var rebootRequired = restart > 0;
         var succeeded = installed + restart;
-        var issues = failed + cancelled + interrupted + waiting;
+        var issues = failed + cancelled + interrupted + unconfirmed + waiting;
 
         NotificationOutcome outcome;
         NotificationText title;
@@ -1156,7 +1163,7 @@ internal static class ModuleNotificationFactory
             title = new("Notification.AppCenter.Install.TitlePartial");
             summary = new("Notification.AppCenter.Install.SummaryPartial", succeeded, Math.Max(1, issues));
         }
-        else if (interrupted > 0 || report.QueueBlocked)
+        else if (interrupted > 0 || unconfirmed > 0 || report.QueueBlocked)
         {
             outcome = NotificationOutcome.Inconclusive;
             title = new("Notification.AppCenter.Install.TitleInconclusive");

@@ -254,14 +254,19 @@ public sealed partial class PrivacyViewModel : ViewModelBase
         { Error ??= "PrivacyHistoryWriteFailed"; }
     }
 
+    // The module reuses this list after a change made through the Windows settings section.
+    internal Task ReloadHistoryAsync() => HistoryRead ? ReadHistoryAsync() : Task.CompletedTask;
+
     private async Task ReadHistoryAsync(CancellationToken token = default)
     {
         if (_history is null) return;
         try
         {
-            var history = await _history.QueryAsync(new() { Type = HistoryType.Privacy });
+            // One list for the module: privacy/service records and Windows settings records, newest first.
+            var privacy = await _history.QueryAsync(new() { Type = HistoryType.Privacy });
+            var tweaks = await _history.QueryAsync(new() { Type = HistoryType.Tweak });
             token.ThrowIfCancellationRequested();
-            HistoryRows = history;
+            HistoryRows = privacy.Concat(tweaks).OrderByDescending(record => record.Timestamp).ToArray();
             HistoryRead = true;
         }
         catch (Exception ex) when (StartupErrors.Expected(ex) || ex is SqliteException)

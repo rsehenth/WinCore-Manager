@@ -16,6 +16,27 @@ namespace WinCoreManager.Tests;
 public sealed partial class StartupPresentationTests
 {
     [Fact]
+    public Task Page_column_starts_at_the_menu_and_its_cards_wrap_to_one_column_in_a_narrow_window() => WpfTestThread.Run(() =>
+    {
+        var cards = new TileGrid { MinItemWidth = 560, Masonry = true, KeepColumns = true };
+        cards.Children.Add(new Border { Height = 10 });
+        cards.Children.Add(new Border { Height = 10 });
+        var page = new PageStack { MaxWidth = 1760 };
+        page.Children.Add(cards);
+        var host = new Grid();
+        host.Children.Add(page);
+        foreach (var (window, column, second) in new[] { (2300d, 1760d, new Point(1760d / 3, 0)), (1200d, 1200d, new Point(600, 0)), (580d, 580d, new Point(0, 10)) })
+        {
+            host.Measure(new Size(window, 400));
+            host.Arrange(new Rect(0, 0, window, 400));
+            Assert.Equal((0d, column), (page.TranslatePoint(new Point(), host).X, page.ActualWidth));
+            Assert.Equal(second.X, cards.Children[1].TranslatePoint(new Point(), host).X, 3);
+            Assert.Equal(second.Y, cards.Children[1].TranslatePoint(new Point(), host).Y, 3);
+        }
+        return Task.CompletedTask;
+    });
+
+    [Fact]
     public Task App_center_history_refresh_preserves_catalog_containers() => WpfTestThread.Run(async () =>
     {
         var model = CreateAppHub(new ScreenFixture(), new AppHubSimulation());
@@ -109,10 +130,10 @@ public sealed partial class StartupPresentationTests
                 var about = Assert.Single(Descendants<AboutPage>(window));
                 var grid = Assert.IsType<TileGrid>(about.FindName("FeatureGrid"));
                 var modules = grid.Children.Cast<HeaderedContentControl>().ToArray();
-                Assert.Equal(20, modules.Length);
+                Assert.Equal(19, modules.Length);
                 Assert.Equal(locale["About.FeatureDashboard"], modules[0].Header);
                 Assert.Equal(locale["DriverInfo.Title"], modules[2].Header);
-                Assert.Equal(locale["Functional.Privacy"], modules[9].Header);
+                Assert.Equal(locale["UI.Tweaks"], modules[8].Header);
                 AssertModule("ProcessMonitor.Title", locale["About.FeatureProcessMonitorDetails"]);
                 AssertModule("Widget.Title", locale["About.FeatureWidgetDetails"]);
                 AssertModule("About.FeatureEssentials",

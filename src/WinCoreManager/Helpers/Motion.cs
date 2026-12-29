@@ -153,15 +153,20 @@ internal sealed class MotionLoop
 {
     private ClockGroup? _clock;
     private (IAnimatable Target, DependencyProperty Property)[] _targets = [];
+    private object[] _bases = [];
+    private TimeSpan _position;
 
     public MotionLoopState State { get; private set; }
+    internal bool Ticking => _clock is { CurrentState: not ClockState.Stopped };
 
     public void Run(Func<(IAnimatable Target, DependencyProperty Property, AnimationTimeline Animation)[]> build)
     {
         if (State == MotionLoopState.Running) return;
         if (State == MotionLoopState.Paused)
         {
-            _clock!.Controller!.Resume();
+            _clock!.Controller!.Begin();
+            _clock.Controller.SeekAlignedToLastTick(_position, TimeSeekOrigin.BeginTime);
+            Restore();
             State = MotionLoopState.Running;
             return;
         }
@@ -179,13 +184,30 @@ internal sealed class MotionLoop
     public void Pause()
     {
         if (State != MotionLoopState.Running) return;
-        _clock!.Controller!.Pause();
+        // WPF keeps requesting frames for a paused clock, even with the window minimized (about 3% of a core).
+        // Hold the current frame as a local value and stop the clock; Run continues from the same position.
+        _position = _clock!.CurrentTime ?? TimeSpan.Zero;
+        _bases = new object[_targets.Length];
+        for (var i = 0; i < _targets.Length; i++)
+        {
+            var (target, property) = ((DependencyObject)_targets[i].Target, _targets[i].Property);
+            _bases[i] = target.ReadLocalValue(property);
+            target.SetValue(property, target.GetValue(property));
+        }
+        _clock.Controller!.Stop();
         State = MotionLoopState.Paused;
+    }
+
+    private void Restore()
+    {
+        for (var i = 0; i < _bases.Length; i++) ((DependencyObject)_targets[i].Target).SetValue(_targets[i].Property, _bases[i]);
+        _bases = [];
     }
 
     public void Stop()
     {
         if (_clock is null) return;
+        Restore();
         foreach (var (target, property) in _targets) target.ApplyAnimationClock(property, null);
         _clock.Controller!.Remove();
         (_clock, _targets) = (null, []);

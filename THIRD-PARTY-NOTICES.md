@@ -74,11 +74,83 @@ The monitoring assemblies are distributed as unmodified, separately replaceable 
 
 ## App Center local logos
 
-App Center embeds 60 PNG logos from `Assets/AppLogos/`, separate Stirling PDF artwork, and the VSCodium icon. These images identify applications from their respective publishers. Names and marks remain the property of their holders, and their use does not imply affiliation or endorsement. The nine logos added in 1.1.3 and the two added for RustyFiles and Frame Rust were supplied by the project owner and normalized to the existing PNG standard; provenance and hashes are recorded in [docs/APP-CENTER-LOCAL-ICONS.md](docs/APP-CENTER-LOCAL-ICONS.md).
+App Center embeds 106 PNG logos from `Assets/AppLogos/` (covering all 106 catalog entries) and the VSCodium ICO resource. These images identify applications from their respective publishers. Names and marks remain the property of their holders, and their use does not imply affiliation or endorsement. Provenance and hashes are recorded in [docs/APP-CENTER-LOCAL-ICONS.md](docs/APP-CENTER-LOCAL-ICONS.md).
 
 The WinDirStat Team logo is used under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) and was resized. The embedded VSCodium icon is the unmodified `paulo22s` design by [psergiojr](https://github.com/psergiojr/vscodium-logo-ideas), under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The file is byte-identical to the [upstream ICO](https://github.com/VSCodium/icons/blob/b96d266673cd1d7a09d4ddd869c669fcb7a1e8ba/icons/win32/nobg/blue1/paulo22s.ico) and [VSCodium's Windows icon](https://github.com/VSCodium/vscodium/blob/822731d026fbdad499a488542b56c96c08e9e68d/src/stable/resources/win32/code.ico). The [VSCodium software MIT text](src/WinCoreManager/ThirdParty/VSCodium.LICENSE.txt) is included as `Licencas/VSCodium.LICENSE.txt`.
 
-The [App Center logo inventory](docs/APP-CENTER-LOCAL-ICONS.md) records known sources, restrictions and files pending review. Redistribution terms for several embedded images remain undocumented. Eight other owner-supplied logos were previously removed in Stage 08B and those cards use generic category icons.
+The [App Center logo inventory](docs/APP-CENTER-LOCAL-ICONS.md) records known sources, restrictions and files pending review. Provenance and redistribution terms for several embedded images remain undocumented.
+
+The Image Viewer logo comes from [Image Viewer](https://github.com/dragonofmercy/image-viewer) and was resized. License of its source:
+
+```text
+BSD 3-Clause License
+
+Copyright (c) 2022, Dragon
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this
+   list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+
+3. Neither the name of the copyright holder nor the names of its
+   contributors may be used to endorse or promote products derived from
+   this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+```
+
+The ShadeTube logo comes from [ShadeTube](https://github.com/shadesofdeath/ShadeTube) and was resized. This product includes software developed by shadesofdeath. License of its source:
+
+```text
+BSD 4-Clause License
+
+Copyright (c) 2026, shadesofdeath
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this
+   list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+
+3. All advertising materials mentioning features or use of this software must
+   display the following acknowledgement:
+     This product includes software developed by shadesofdeath.
+
+4. Neither the name of the copyright holder nor the names of its
+   contributors may be used to endorse or promote products derived from
+   this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY COPYRIGHT HOLDER "AS IS" AND ANY EXPRESS OR
+IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO
+EVENT SHALL COPYRIGHT HOLDER BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS;
+OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
+WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
+OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
+ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+```
 
 ## DiskScope — MIT
 

@@ -1,6 +1,7 @@
 <UserControl x:Class="WinCoreManager.Views.SettingsPage"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:h="clr-namespace:WinCoreManager.Helpers"
              xmlns:loc="clr-namespace:WinCoreManager.Localization"
              xmlns:v="clr-namespace:WinCoreManager.Views">
 
@@ -9,7 +10,7 @@
     </UserControl.Resources>
 
     <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <StackPanel Margin="{StaticResource PagePadding}" MaxWidth="920" HorizontalAlignment="Stretch">
+        <h:PageStack Margin="{StaticResource PagePadding}">
 
             <HeaderedContentControl Style="{StaticResource PageHeader}" Tag="{StaticResource Art.settings_main}" Margin="0">
                 <HeaderedContentControl.Header>
@@ -19,7 +20,14 @@
                     </StackPanel>
                 </HeaderedContentControl.Header>
             </HeaderedContentControl>
-            <Border Style="{StaticResource CardBorder}" Margin="0,16,0,0">
+            <TextBlock Text="{loc:Localized StatusNote}"
+                       Style="{StaticResource PageSubtitleText}"
+                       Foreground="{DynamicResource AccentTextBrush}"
+                       AutomationProperties.LiveSetting="Polite"
+                       Margin="0,6,0,0" />
+
+            <h:TileGrid MinItemWidth="560" Masonry="True" KeepColumns="True" Margin="0,16,-12,0">
+            <Border Style="{StaticResource CardBorder}" Margin="0,0,12,12">
                 <WrapPanel x:Name="ExecutionModeSettings">
                     <TextBlock VerticalAlignment="Center" Margin="0,0,14,4">
                         <TextBlock.Style>
@@ -39,28 +47,48 @@
                 </WrapPanel>
             </Border>
 
-            <Border x:Name="WelcomeBoardSettings" Style="{StaticResource CardBorder}" Margin="0,16,0,0">
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <Image Source="pack://application:,,,/WinCoreManager;component/Assets/Visual/welcome-badge.png" Width="40" Height="40" Margin="0,0,14,0"
-                           VerticalAlignment="Top" RenderOptions.BitmapScalingMode="HighQuality"
-                           Visibility="{DynamicResource WelcomeArtVisibility}" />
-                    <StackPanel Grid.Column="1" Margin="0,0,14,0" VerticalAlignment="Center">
-                        <TextBlock Text="{loc:Loc Welcome.WindowTitle}" Style="{StaticResource CardTitleText}" TextWrapping="Wrap" />
-                        <TextBlock Text="{loc:Loc Welcome.Card.Description}" Style="{StaticResource CaptionText}" FontSize="13"
-                                   Margin="0,3,0,0" TextWrapping="Wrap" />
-                    </StackPanel>
-                    <Button x:Name="OpenWelcomeBoardButton" Grid.Column="2" Content="{loc:Loc Welcome.Card.Button}"
-                            Click="OpenWelcomeBoard" VerticalAlignment="Center" />
-                </Grid>
+            <Border x:Name="WelcomeBoardSettings" Style="{StaticResource CardBorder}" Margin="0,0,12,12">
+                <StackPanel>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Image Source="pack://application:,,,/WinCoreManager;component/Assets/Visual/welcome-badge.png" Width="40" Height="40" Margin="0,0,14,0"
+                               VerticalAlignment="Top" RenderOptions.BitmapScalingMode="HighQuality"
+                               Visibility="{DynamicResource WelcomeArtVisibility}" />
+                        <StackPanel Grid.Column="1" Margin="0,0,14,0" VerticalAlignment="Center">
+                            <TextBlock Text="{loc:Loc Welcome.WindowTitle}" Style="{StaticResource CardTitleText}" TextWrapping="Wrap" />
+                            <TextBlock Text="{loc:Loc Welcome.Card.Description}" Style="{StaticResource CaptionText}" FontSize="13"
+                                       Margin="0,3,0,0" TextWrapping="Wrap" />
+                        </StackPanel>
+                        <Button x:Name="OpenWelcomeBoardButton" Grid.Column="2" Content="{loc:Loc Welcome.Card.Button}"
+                                Click="OpenWelcomeBoard" VerticalAlignment="Center" />
+                    </Grid>
+                    <Border Style="{StaticResource Divider}" Margin="0,16,0,16" />
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Image Source="pack://application:,,,/WinCoreManager;component/Assets/Visual/news-notes.png" Width="40" Height="40" Margin="0,0,14,0"
+                               VerticalAlignment="Top" RenderOptions.BitmapScalingMode="HighQuality"
+                               Visibility="{DynamicResource WelcomeArtVisibility}" />
+                        <StackPanel Grid.Column="1" Margin="0,0,14,0" VerticalAlignment="Center">
+                            <TextBlock Text="{loc:Loc WhatsNew.WindowTitle}" Style="{StaticResource CardTitleText}" TextWrapping="Wrap" />
+                            <TextBlock Text="{loc:Loc WhatsNew.Card.Description}" Style="{StaticResource CaptionText}" FontSize="13"
+                                       Margin="0,3,0,0" TextWrapping="Wrap" />
+                        </StackPanel>
+                        <Button x:Name="OpenWhatsNewButton" Grid.Column="2" Content="{loc:Loc WhatsNew.Card.Button}"
+                                Click="OpenWhatsNew" VerticalAlignment="Center" />
+                    </Grid>
+                </StackPanel>
             </Border>
 
             <!-- Aparência -->
-            <Border Style="{StaticResource CardBorder}" Margin="0,16,0,0">
+            <Border Style="{StaticResource CardBorder}" Margin="0,0,12,12">
                 <StackPanel>
                     <Grid>
                         <Grid.ColumnDefinitions>
@@ -101,7 +129,7 @@
                 </StackPanel>
             </Border>
 
-            <Border x:Name="MonitoringWidgetSettings" Style="{StaticResource CardBorder}" Margin="0,16,0,0">
+            <Border x:Name="MonitoringWidgetSettings" Style="{StaticResource CardBorder}" Margin="0,0,12,12">
                 <StackPanel>
                     <Grid>
                         <Grid.ColumnDefinitions>
@@ -195,7 +223,7 @@
                 </StackPanel>
             </Border>
 
-            <Border x:Name="StartupBehaviorSettings" Style="{StaticResource CardBorder}" Margin="0,16,0,0">
+            <Border x:Name="StartupBehaviorSettings" Style="{StaticResource CardBorder}" Margin="0,0,12,12">
                 <StackPanel>
                     <CheckBox Content="{loc:Loc Tray.AskBeforeClosing}" IsChecked="{Binding AskBeforeClosing}"
                               AutomationProperties.HelpText="{loc:Loc Tray.AskBeforeClosingDescription}" />
@@ -242,7 +270,7 @@
             </Border>
 
             <!-- Sons -->
-            <Border x:Name="SoundSettings" Style="{StaticResource CardBorder}" Margin="0,16,0,0">
+            <Border x:Name="SoundSettings" Style="{StaticResource CardBorder}" Margin="0,0,12,12">
                 <StackPanel>
                     <TextBlock Text="{loc:Loc Settings.Sounds}" Style="{StaticResource CardTitleText}" />
                     <TextBlock Text="{loc:Loc Settings.SoundsDescription}" Style="{StaticResource CaptionText}"
@@ -265,7 +293,7 @@
             </Border>
 
             <!-- Notificações -->
-            <Border x:Name="NotificationSettings" Style="{StaticResource CardBorder}" Margin="0,16,0,0">
+            <Border x:Name="NotificationSettings" Style="{StaticResource CardBorder}" Margin="0,0,12,12">
                 <StackPanel>
                     <Grid>
                         <Grid.ColumnDefinitions>
@@ -304,7 +332,7 @@
                 </StackPanel>
             </Border>
 
-            <Border Style="{StaticResource CardBorder}" Margin="0,16,0,16">
+            <Border Style="{StaticResource CardBorder}" Margin="0,0,12,12">
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
@@ -323,13 +351,7 @@
                 </Grid>
             </Border>
 
-            <TextBlock Text="{loc:Localized StatusNote}"
-                       Style="{StaticResource PageSubtitleText}"
-                       Foreground="{DynamicResource AccentTextBrush}"
-                       AutomationProperties.LiveSetting="Polite"
-                       Margin="0,6,0,0" />
-
-            <Border Style="{StaticResource CardBorder}" Margin="0,0,0,16" DataContext="{Binding SelfUpdate}">
+            <Border Style="{StaticResource CardBorder}" Margin="0,0,12,12" DataContext="{Binding SelfUpdate}">
                 <StackPanel>
                     <TextBlock Text="{loc:Loc Updater.Simple.Title}" Style="{StaticResource CardTitleText}" TextWrapping="Wrap" />
                     <TextBlock Text="{loc:Localized InstalledVersion, FormatKey=Updater.Simple.CurrentVersion, Translate=False}"
@@ -383,7 +405,7 @@
             </Border>
 
             <!-- Armazenamento -->
-            <Border Style="{StaticResource CardBorder}" Margin="0,0,0,16">
+            <Border Style="{StaticResource CardBorder}" Margin="0,0,12,12">
                 <StackPanel>
                     <TextBlock Text="{loc:Loc UI.Storage}" Style="{StaticResource CardTitleText}" />
                     <TextBlock Text="{loc:Loc UI.WhereHistoryAndSettingsAreStored}"
@@ -413,7 +435,7 @@
             </Border>
 
             <!-- Histórico -->
-            <Border Style="{StaticResource CardBorder}" Margin="0,0,0,16">
+            <Border Style="{StaticResource CardBorder}" Margin="0,0,12,12">
                 <StackPanel>
                     <TextBlock Text="{loc:Loc UI.History}" Style="{StaticResource CardTitleText}" />
                     <TextBlock Text="{loc:Loc UI.HowLongToKeepOperationHistory}"
@@ -454,7 +476,7 @@
             </Border>
 
             <!-- WinGet e segurança -->
-            <Border Style="{StaticResource CardBorder}">
+            <Border Style="{StaticResource CardBorder}" Margin="0,0,12,12">
                 <StackPanel>
                     <TextBlock Text="{loc:Loc UI.WinGetAndSecurity}" Style="{StaticResource CardTitleText}" />
                     <TextBlock Text="{loc:Localized AppVersionText, FormatKey=Settings.AppVersion}"
@@ -507,6 +529,7 @@
                     </Border>
                 </StackPanel>
             </Border>
-        </StackPanel>
+            </h:TileGrid>
+        </h:PageStack>
     </ScrollViewer>
 </UserControl>

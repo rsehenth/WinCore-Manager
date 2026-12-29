@@ -60,7 +60,8 @@ public sealed partial class StartupPresentationTests
         var window = SidebarWindow(vm);
         try
         {
-            var tweaks = vm.NavItems.Single(item => item.ViewModel == vm.Tweaks);
+            vm.WindowsSettings.Section = WindowsSettingsSection.System;
+            var tweaks = vm.NavItems.Single(item => item.ViewModel == vm.WindowsSettings);
             tweaks.IsSelected = true;
             await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
             window.UpdateLayout();
@@ -103,7 +104,7 @@ public sealed partial class StartupPresentationTests
             var contentAfter = ((Grid)window.Content).ColumnDefinitions[1].ActualWidth;
             Assert.Equal(contentBefore + expanded - MainWindow.CollapsedSidebarWidth, contentAfter, 1);
             // Mesmos objetos: nada foi recriado nem reiniciado.
-            Assert.Same(vm.Tweaks, vm.CurrentViewModel);
+            Assert.Same(vm.WindowsSettings, vm.CurrentViewModel);
             Assert.Same(page, Assert.Single(Descendants<TweaksPage>(window)));
             Assert.Same(toggle, window.FindName("SidebarToggle"));
 

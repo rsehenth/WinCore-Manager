@@ -130,6 +130,8 @@ public sealed partial class ProcessRow : ObservableObject
 public sealed partial class ProcessMetric(string label, string accent = "AccentBrush", string symbol = "gauge", bool hasPercentScale = true, bool shown = true) : ObservableObject
 {
     public string Label => ProcessMonitorViewModel.L(label);
+    // What a screen reader says for this card.
+    public override string ToString() => $"{Label}: {Value}";
     public string Accent { get; } = accent;
     public string Symbol { get; } = symbol;
     public bool HasPercentScale { get; } = hasPercentScale;
@@ -277,6 +279,8 @@ public sealed partial class ProcessMetric(string label, string accent = "AccentB
 /// </summary>
 public sealed partial class ProcessHighlight(string label, string value, ProcessRow? row) : ObservableObject
 {
+    // What a screen reader says for this card.
+    public override string ToString() => $"{Label}: {Value}";
     [ObservableProperty] private string _label = label;
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(Help))] private string _value = value;
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasRow), nameof(Icon))] private ProcessRow? _row = row;
@@ -495,7 +499,8 @@ public sealed partial class ProcessMonitorViewModel : ViewModelBase
         if (value is not { } number || !double.IsFinite(number) || number < 0 || number >= (double)decimal.MaxValue)
             return L("Unavailable");
         var displayCulture = culture ?? LocalizationService.Current.Culture;
-        return rate ? StorageSize.FormatRate((decimal)number, displayCulture) : StorageSize.Format((decimal)number, displayCulture);
+        // Without a rate the value is always memory here: RAM or video memory.
+        return rate ? StorageSize.FormatRate((decimal)number, displayCulture) : StorageSize.FormatMemory((decimal)number, displayCulture);
     }
 
     internal bool Matches(ProcessRow row) =>

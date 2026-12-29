@@ -65,41 +65,57 @@ internal static class ResidueFileTransfer
         Action? afterWrite = null, byte[]? stagingDescriptor = null)
     {
         // CreateNew on the primary stream establishes ownership of the staging name.
-        using var primary = newFile is null ? null : CreateStagingFile(newFile, stagingDescriptor);
-        using var manifest = new MemoryStream();
-        using var writer = new BinaryWriter(manifest, Encoding.UTF8);
-        var streams = ResidueRecoveryIntegrity.ListStreams(source).OrderBy(entry => entry.Name, StringComparer.Ordinal).ToArray();
-        if (streams.Length == 0 || streams[0].Name != "::$DATA") throw new IOException();
-        long total = 0;
-        var buffer = new byte[128 * 1024];
-        foreach (var (name, length) in streams)
+        FileStream? primary = null;
+        var completed = false;
+        try
         {
-            token.ThrowIfCancellationRequested();
-            if (length < 0 || length > ResidueRecoveryIntegrity.MaximumBytes - total) throw new IOException();
-            total += length;
-            var suffix = name == "::$DATA" ? "" : name;
-            using var input = File.Open(source + suffix, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
-            using var alternate = newFile is not null && suffix.Length != 0
-                ? File.Open(newFile + suffix, FileMode.CreateNew, FileAccess.Write, FileShare.None) : null;
-            var output = suffix.Length == 0 ? primary : alternate;
-            using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-            long remaining = length;
-            while (remaining > 0)
+            primary = newFile is null ? null : CreateStagingFile(newFile, stagingDescriptor);
+            using var manifest = new MemoryStream();
+            using var writer = new BinaryWriter(manifest, Encoding.UTF8);
+            var streams = ResidueRecoveryIntegrity.ListStreams(source).OrderBy(entry => entry.Name, StringComparer.Ordinal).ToArray();
+            if (streams.Length == 0 || streams[0].Name != "::$DATA") throw new IOException();
+            long total = 0;
+            var buffer = new byte[128 * 1024];
+            foreach (var (name, length) in streams)
             {
                 token.ThrowIfCancellationRequested();
-                var chunk = buffer.AsSpan(0, (int)Math.Min(buffer.Length, remaining));
-                input.ReadExactly(chunk);
-                hash.AppendData(chunk);
-                output?.Write(chunk);
-                if (output is not null) afterWrite?.Invoke();
-                remaining -= chunk.Length;
+                if (length < 0 || length > ResidueRecoveryIntegrity.MaximumBytes - total) throw new IOException();
+                total += length;
+                var suffix = name == "::$DATA" ? "" : name;
+                using var input = File.Open(source + suffix, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
+                using var alternate = newFile is not null && suffix.Length != 0
+                    ? File.Open(newFile + suffix, FileMode.CreateNew, FileAccess.Write, FileShare.None) : null;
+                var output = suffix.Length == 0 ? primary : alternate;
+                using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+                long remaining = length;
+                while (remaining > 0)
+                {
+                    token.ThrowIfCancellationRequested();
+                    var chunk = buffer.AsSpan(0, (int)Math.Min(buffer.Length, remaining));
+                    input.ReadExactly(chunk);
+                    hash.AppendData(chunk);
+                    output?.Write(chunk);
+                    if (output is not null) afterWrite?.Invoke();
+                    remaining -= chunk.Length;
+                }
+                if (input.ReadByte() != -1) throw new IOException();
+                output?.Flush(flushToDisk: true);
+                writer.Write(name);
+                writer.Write(length);
+                writer.Write(hash.GetHashAndReset());
             }
-            if (input.ReadByte() != -1) throw new IOException();
-            output?.Flush(flushToDisk: true);
-            writer.Write(name);
-            writer.Write(length);
-            writer.Write(hash.GetHashAndReset());
+            completed = true;
+            return Convert.ToHexString(SHA256.HashData(manifest.GetBuffer().AsSpan(0, (int)manifest.Length)));
         }
-        return Convert.ToHexString(SHA256.HashData(manifest.GetBuffer().AsSpan(0, (int)manifest.Length)));
+        finally
+        {
+            primary?.Dispose();
+            // Delete only the staging file that this call created.
+            if (!completed && newFile is not null && primary is not null)
+            {
+                try { File.Delete(newFile); }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+            }
+        }
     }
 }

@@ -8,9 +8,11 @@ using Microsoft.Extensions.DependencyInjection;
 using WinCoreManager.Helpers;
 using WinCoreManager.Localization;
 using WinCoreManager.Services;
+using WinCoreManager.Services.FixMyPc;
 using WinCoreManager.Services.GamingBoost;
 using WinCoreManager.Services.Benchmark;
 using WinCoreManager.Services.Hardware;
+using WinCoreManager.Services.HardwareDiagnosis;
 using WinCoreManager.Models.Network;
 using WinCoreManager.Services.Network;
 using WinCoreManager.Services.Network.Scanner;
@@ -47,6 +49,10 @@ public partial class App : Application
     private bool _startupSoundAllowed;
     private bool _asksInstalledUpdate;
     private CancellationTokenSource? _startupUpdateCancellation;
+    private (WinGetComponentMaintenance Maintenance, Task<WinGetComponentOutcome> Run)? _winGetStartup;
+    private WinGetComponentProgress _winGetProgress;
+    // After the interface is ready. A late answer from GitHub becomes the usual offer inside the window.
+    private static readonly TimeSpan UpdateAnswerLimit = TimeSpan.FromSeconds(1);
     private bool CanContinueStartup => !_shuttingDown && !Dispatcher.HasShutdownStarted;
     // F2: set only for the instance the update helper launched; cleared once it confirms or abandons the session.
     private UpdateReadiness.Session? _updateSession;
@@ -305,7 +311,7 @@ public partial class App : Application
             _splash = SplashHost.Start(() => new SplashWindow(theme, tagline, version, status)
             {
                 CancelStartupUpdate = () => Dispatcher.BeginInvoke(() => _startupUpdateCancellation?.Cancel()),
-            });
+            }, wait: false);
         }
 
         DiagnosticTrace.SetStage("startup.services");
@@ -447,6 +453,11 @@ public partial class App : Application
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WinCoreManager", "Tweaks")));
         services.AddSingleton(sp => new MenuShowDelayService(sp.GetRequiredService<IMenuShowDelayPlatform>(),
             sp.GetRequiredService<IMenuShowDelayStore>()));
+        services.AddSingleton<IPrintScreenSnippingPlatform>(_ => new WindowsPrintScreenSnippingPlatform());
+        services.AddSingleton<IPrintScreenSnippingStore>(_ => new WindowsPrintScreenSnippingStore(Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WinCoreManager", "Tweaks")));
+        services.AddSingleton(sp => new PrintScreenSnippingService(sp.GetRequiredService<IPrintScreenSnippingPlatform>(),
+            sp.GetRequiredService<IPrintScreenSnippingStore>(), sp.GetRequiredService<IHistoryService>()));
         services.AddSingleton<IBackgroundAppsPlatform, WindowsBackgroundAppsPlatform>();
         services.AddSingleton<IBackgroundAppsJournal>(_ => new WindowsBackgroundAppsJournal(Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WinCoreManager", "BackgroundApps")));
@@ -466,6 +477,7 @@ public partial class App : Application
                 sp.GetRequiredService<IWindowsFeatureConfirmation>(), sp.GetRequiredService<BackgroundAppsViewModel>(),
                 sp.GetRequiredService<MenuShowDelayService>(), sp.GetRequiredService<ISoundService>());
             model.AttachOptimization(sp.GetRequiredService<OptimizationService>(), sp.GetRequiredService<HibernationService>());
+            model.AttachPrintScreen(sp.GetRequiredService<PrintScreenSnippingService>());
             model.ConfigureSession();
             return model;
         });
@@ -505,6 +517,11 @@ public partial class App : Application
             return new SensorScheduler(sp.GetRequiredService<ISensorProviderFactory>(), TimeProvider.System,
                 TimeSpan.FromSeconds(2), () => TimeSpan.FromMilliseconds(advanced.Preference.PollInterval));
         });
+        // Nothing runs until someone asks for a diagnosis. The sensors are the ones of the open window, whose session has one reader.
+        services.AddSingleton(sp => new HardwareDiagnosisService(sp.GetRequiredService<ICpuProvider>(), sp.GetRequiredService<IGpuProvider>(),
+            sp.GetRequiredService<IRamProvider>(), sp.GetRequiredService<IBoardProvider>(), sp.GetRequiredService<DiskHealthService>(),
+            sp.GetRequiredService<IHardwareWmi>(), HardwareDiagnosisService.ReadEvents,
+            () => new SensorPanelDiagnosis(sp.GetRequiredService<MainViewModel>().Sensors, Current.Dispatcher)));
         services.AddSingleton(sp => new HardwareViewModel(
             sp.GetRequiredService<IHardwareInventory>(),
             sp.GetRequiredService<ISensorScheduler>(),
@@ -529,7 +546,10 @@ public partial class App : Application
                     new AppKitStore(new FunctionalStateStore(Path.Combine(sp.GetRequiredService<ISettingsService>().DataDirectory, "AppKits"))),
                     AppCenterIcons.CreateOnline(new FunctionalStateStore(Path.Combine(sp.GetRequiredService<ISettingsService>().DataDirectory, "AppIconCache"))),
                     sp.GetRequiredService<IProgramInventoryService>(), sp.GetRequiredService<ISoundService>())
-                    { WinGetPreparer = sp.GetService<WinGetPreparer>() }
+                    {
+                        WinGetPreparer = sp.GetService<WinGetPreparer>(),
+                        QueueStore = sp.GetService<WinGetInterruptionStore>(),
+                    }
                 : new EssentialsViewModel(navigation, detection);
         });
         services.AddSingleton(sp => new UpdatesViewModel(sp.GetRequiredService<IWinGetService>(),
@@ -543,16 +563,17 @@ public partial class App : Application
         services.AddSingleton<MaintenanceViewModel>();
         services.AddSingleton<HistoryViewModel>();
         services.AddSingleton<IWindowsStartupRegistration, WindowsStartupRegistration>();
+        services.AddSingleton(sp => new SelfUpdateViewModel(sp.GetRequiredService<ISettingsService>())
+        {
+            PackageChangeStore = sp.GetRequiredService<WinGetInterruptionStore>(),
+        });
         services.AddSingleton(sp => new SettingsViewModel(
             sp.GetRequiredService<ISettingsService>(),
             sp.GetRequiredService<IHistoryService>(),
             sp.GetRequiredService<IWinGetService>(),
             sp.GetService<IThemeService>(),
             sp.GetService<AdvancedSensorsViewModel>(),
-            new SelfUpdateViewModel(sp.GetRequiredService<ISettingsService>())
-            {
-                PackageChangeStore = sp.GetRequiredService<WinGetInterruptionStore>(),
-            },
+            sp.GetRequiredService<SelfUpdateViewModel>(),
             sp.GetRequiredService<IWindowsStartupRegistration>(),
             sp.GetRequiredService<IWindowsTools>()));
         services.AddSingleton(sp => new BenchmarkHistory(
@@ -660,7 +681,32 @@ public partial class App : Application
             sp.GetRequiredService<NetworkDiagnosticViewModel>()));
         services.AddSingleton(sp => new GamingBoostViewModel(sp.GetRequiredService<ISettingsService>(),
             sp.GetRequiredService<IHistoryService>(), sp.GetRequiredService<IExternalNavigation>()));
-        services.AddSingleton<MainViewModel>();
+        // The page asks for the assistant on the first analysis, because the assistant needs the locks of the other pages.
+        services.AddSingleton(sp => new FixMyPcViewModel(sp.GetRequiredService<FixMyPcEngine>, new FixMyPcHistoryStore(
+            Path.Combine(sp.GetRequiredService<ISettingsService>().DataDirectory, "fixmypc-history.json"))));
+        services.AddSingleton(sp => ActivatorUtilities.CreateInstance<MainViewModel>(sp).Attach(sp.GetRequiredService<FixMyPcViewModel>()).Attach(sp.GetRequiredService<ToolsViewModel>()));
+        services.AddSingleton<Services.Tools.IPowerSystem, Services.Tools.WindowsPowerSystem>();
+        services.AddSingleton(sp => new ToolsViewModel(new(() => new(ResiduePathRules.ForEnvironment(sp.GetRequiredService<ISettingsService>().DataDirectory)),
+            sp.GetRequiredService<IHistoryService>()), new(sp.GetRequiredService<Services.Tools.IPowerSystem>(), sp.GetRequiredService<IHistoryService>())));
+        // Built only when the assistant is opened. Every source and every action is a service registered above.
+        services.AddSingleton(sp => sp.GetRequiredService<MainViewModel>().Attach(new FixMyPcEngine(new()
+        {
+            Hardware = sp.GetRequiredService<HardwareDiagnosisService>().RunAsync,
+            Cleanup = (categories, budget, token) => sp.GetRequiredService<CleanupService>().ReadAsync(token, null, only: categories, budget: budget),
+            Startup = sp.GetRequiredService<IStartupInventory>().LoadAsync,
+            WinGet = sp.GetRequiredService<IWinGetService>(),
+            UpdateHistory = () => sp.GetRequiredService<IHistoryService>().QueryAsync(new() { Type = Models.HistoryType.Update }),
+            Adapters = sp.GetRequiredService<NetworkAdapterCatalogService>().GetAdapters,
+            Connectivity = (adapter, token) => sp.GetRequiredService<WinCoreManager.Services.Network.Diagnostics.ConnectivityDiagnosticEngine>().RunAsync(adapter, cancellationToken: token),
+            Protections = WindowsProtectionInventory.ReadAsync,
+            Privacy = async token => (await new PrivacyControlsService(new WindowsPrivacyControls(sp.GetRequiredService<IOptimizationPlatform>()),
+                sp.GetRequiredService<OptimizationService>(), shareEnvironment: true).ReadAsync(token).ConfigureAwait(false)).Readings,
+            FolderOptions = sp.GetRequiredService<TweakService>().ReadFolderOptionsAsync,
+            RestorePoint = sp.GetRequiredService<RestorePointService>().ReadAsync,
+            Processes = new Services.ProcessMonitor.WindowsProcessInventory(),
+            Programs = sp.GetRequiredService<IProgramInventoryService>().GetInstalledProgramsAsync,
+        }, new(sp.GetRequiredService<MaintenanceService>(), sp.GetRequiredService<CleanupService>(), sp.GetRequiredService<IStartupInventory>(),
+            sp.GetRequiredService<IStartupChanges>(), sp.GetRequiredService<TweakService>()))));
 
         services.AddSingleton<MainWindow>();
         _configureServices?.Invoke(services);
@@ -677,6 +723,22 @@ public partial class App : Application
         DispatcherUnhandledException += OnDispatcherUnhandledException;
         AppDomain.CurrentDomain.UnhandledException += OnDomainUnhandledException;
         TaskScheduler.UnobservedTaskException += OnUnobservedTaskException;
+
+        var startupChecks = (handoff is null or { IsStartup: true }) && StartupUpdateAllowed(e.Args);
+        if (_splash is not null)
+        {
+            // The splash is still loading its own XAML and images: until it appears, do only the work that needs neither.
+            DiagnosticTrace.SetStage("startup.view-models");
+            if (startupChecks)
+            {
+                _startupUpdateCancellation = new();
+                Services.GetRequiredService<SelfUpdateViewModel>().BeginStartupCheck();
+            }
+            Services.GetRequiredService<MainViewModel>();
+            // WinGet maintenance can change packages: after a handoff it waits until this process owns the instance.
+            if (startupChecks && handoff is null) BeginWinGetMaintenance(_splash, _startupUpdateCancellation!.Token);
+            _splash.WaitUntilShown();
+        }
 
         DiagnosticTrace.SetStage("startup.theme");
         _splash?.Report(LocalizationService.Current["Splash.Interface"]);
@@ -701,6 +763,7 @@ public partial class App : Application
             }
             StartActivationServer();
             transition?.Dispose();
+            if (startupChecks && _splash is { } splash) BeginWinGetMaintenance(splash, _startupUpdateCancellation!.Token);
             ((MainViewModel)mainWindow.DataContext).OpenAdministratorPage(handoff.Page);
             if (handoff.ResidueSelection is { } residueSelection && handoff.Page == AdministratorPage.ResidueCleanup)
             {
@@ -747,7 +810,7 @@ public partial class App : Application
         }
 
         DiagnosticTrace.SetStage("startup.dashboard");
-        var startupUpdate = (handoff is null or { IsStartup: true }) && StartupUpdateAllowed(e.Args) ? selfUpdate : null;
+        var startupUpdate = startupChecks ? selfUpdate : null;
         _ = Dispatcher.InvokeAsync(() => FinishStartupAsync(startupUpdate, selfUpdate, updatedFrom), DispatcherPriority.Background);
     }
 
@@ -786,24 +849,29 @@ public partial class App : Application
     private async Task FinishStartupAsync(SelfUpdateViewModel? startupUpdate, SelfUpdateViewModel selfUpdate, UpdateVersion? updatedFrom)
     {
         if (!CanContinueStartup) return;
+        var offerLater = false;
         try
         {
             await InitializeDashboardAsync();
             if (CanContinueStartup && startupUpdate is not null && _cloaked is not null &&
                 _splash is { IsAvailable: true } splash)
             {
-                using var cancel = new CancellationTokenSource();
-                _startupUpdateCancellation = cancel;
+                using var cancel = _startupUpdateCancellation ??= new();
                 if (!splash.IsAvailable) cancel.Cancel();
                 try
                 {
                     await MaintainWinGetOnStartupAsync(splash, cancel.Token);
                     if (CanContinueStartup && !cancel.IsCancellationRequested && startupUpdate.CheckOnStartup)
-                        await startupUpdate.UpdateOnStartupAsync(splash.ReportUpdate, cancel.Token,
-                            _asksInstalledUpdate ? splash.ConfirmInstalledUpdateAsync : null);
+                    {
+                        if (await startupUpdate.WaitForStartupCheckAsync(splash.ReportUpdate, UpdateAnswerLimit, cancel.Token))
+                            await startupUpdate.UpdateOnStartupAsync(splash.ReportUpdate, cancel.Token,
+                                _asksInstalledUpdate ? splash.ConfirmInstalledUpdateAsync : null);
+                        else offerLater = true;
+                    }
                 }
                 finally { _startupUpdateCancellation = null; }
             }
+            else _startupUpdateCancellation?.Cancel();
         }
         catch (Exception error) when (error is not OutOfMemoryException)
         {
@@ -821,19 +889,20 @@ public partial class App : Application
         if (!CanContinueStartup) return;
         _startupReady = true;
         EndSplash();
+        if (offerLater) _ = startupUpdate!.UpdateOnStartupAsync(static _ => { }, CancellationToken.None, offerOnly: true);
         // A interface já está pronta; a reprodução é assíncrona e nunca atrasa a abertura.
         if (_startupSoundAllowed && MainWindow is { IsVisible: true })
             Services.GetRequiredService<ISoundService>().PlayStartup();
         if (_updateSession is null)
         {
             StartOptionalSensorCheck();
-            OfferWelcomeBoard();
+            OfferOpeningBoard(updatedFrom);
         }
         else ConfirmUpdateSession(selfUpdate, updatedFrom);
     }
 
     /// <summary>After the window is revealed. A hidden or minimized window keeps the offer until the person brings it back.</summary>
-    private void OfferWelcomeBoard()
+    private void OfferOpeningBoard(UpdateVersion? updatedFrom)
     {
         _ = Dispatcher.InvokeAsync(() =>
         {
@@ -841,7 +910,8 @@ public partial class App : Application
             if (window is { IsVisible: true, WindowState: not WindowState.Minimized })
             {
                 if (Services.GetRequiredService<ISettingsService>() is SettingsService settings)
-                    settings.OfferWelcomeBoard(GitHubReleases.InstalledVersion, () => WelcomeBoardWindow.Open(window));
+                    settings.OfferOpeningBoard(GitHubReleases.InstalledVersion, updatedFrom, () => WelcomeBoardWindow.Open(window),
+                        () => WhatsNewWindow.Open(window, settings.Settings.UpdatedFromVersion));
             }
             else window.Activated += OfferOnReturn;
         }, DispatcherPriority.ApplicationIdle);
@@ -849,18 +919,30 @@ public partial class App : Application
         void OfferOnReturn(object? sender, EventArgs e)
         {
             ((Window)sender!).Activated -= OfferOnReturn;
-            OfferWelcomeBoard();
+            OfferOpeningBoard(updatedFrom);
         }
+    }
+
+    private void BeginWinGetMaintenance(SplashHost splash, CancellationToken token)
+    {
+        if (_winGetStartup is not null || Services.GetRequiredService<IWinGetService>() is not WinGetService winGet) return;
+        var maintenance = WinGetComponentMaintenance.ForWindows(winGet, Services.GetRequiredService<WinGetInterruptionStore>());
+        _winGetStartup = (maintenance, Task.Run(() => maintenance.RunAsync(step =>
+        {
+            _winGetProgress = step;
+            splash.ReportComponents(step);
+        }, token)));
     }
 
     private async Task MaintainWinGetOnStartupAsync(SplashHost splash, CancellationToken token)
     {
-        if (Services.GetRequiredService<IWinGetService>() is not WinGetService winGet) return;
+        BeginWinGetMaintenance(splash, token);
+        if (Services.GetRequiredService<IWinGetService>() is not WinGetService winGet || _winGetStartup is not var (maintenance, run)) return;
         DiagnosticTrace.SetStage("startup.winget");
         var watch = System.Diagnostics.Stopwatch.StartNew();
         var store = Services.GetRequiredService<WinGetInterruptionStore>();
-        var maintenance = WinGetComponentMaintenance.ForWindows(winGet, store);
-        var run = Task.Run(() => maintenance.RunAsync(splash.ReportComponents, token));
+        // The stages of the window replaced the text of the work that is still running.
+        if (!run.IsCompleted) splash.ReportComponents(_winGetProgress);
         try
         {
             var result = await run.WaitAsync(WinGetComponentMaintenance.StartupLimit + TimeSpan.FromSeconds(2), token);
@@ -988,7 +1070,7 @@ public partial class App : Application
                 window.UpdateSessionPending = false;
                 if (updatedFrom is { } previous) selfUpdate.NotifyUpdatedFrom(previous);
                 StartOptionalSensorCheck();
-                OfferWelcomeBoard();
+                OfferOpeningBoard(updatedFrom);
             }
         }, DispatcherPriority.ContextIdle);
     }

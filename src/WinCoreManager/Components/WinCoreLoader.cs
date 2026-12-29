@@ -16,8 +16,8 @@ public enum LoaderVariant
 }
 
 /// <summary>
-/// Carregamento indeterminado do WinCore: três pontos que pulsam em onda. Anima só enquanto está visível e com as
-/// animações do Windows ligadas; fora disso fica estático e sem relógios ativos.
+/// Carregamento indeterminado do WinCore: três pontos que pulsam em onda. Anima só enquanto está visível, com a janela
+/// não minimizada e as animações do Windows ligadas; fora disso fica estático e sem relógios ativos.
 /// </summary>
 public sealed class WinCoreLoader : StackPanel
 {
@@ -35,6 +35,8 @@ public sealed class WinCoreLoader : StackPanel
     private static readonly DependencyProperty RichProperty = DependencyProperty.Register(
         "Rich", typeof(bool), typeof(WinCoreLoader), new PropertyMetadata(true,
             static (target, _) => ((WinCoreLoader)target).Update()));
+
+    private Window? _window;
 
     public WinCoreLoader()
     {
@@ -62,14 +64,26 @@ public sealed class WinCoreLoader : StackPanel
         {
             SystemParameters.StaticPropertyChanged -= OnSystemParameterChanged;
             SystemParameters.StaticPropertyChanged += OnSystemParameterChanged;
+            Track(Window.GetWindow(this));
             Update();
         };
         Unloaded += (_, _) =>
         {
             SystemParameters.StaticPropertyChanged -= OnSystemParameterChanged;
+            Track(null);
             Update();
         };
     }
+
+    // IsVisible stays true in a minimized window, so the window state has to be followed too.
+    private void Track(Window? window)
+    {
+        if (_window is not null) _window.StateChanged -= OnWindowStateChanged;
+        _window = window;
+        if (_window is not null) _window.StateChanged += OnWindowStateChanged;
+    }
+
+    private void OnWindowStateChanged(object? sender, EventArgs e) => Update();
 
     internal ClockGroup? PulseClock { get; private set; }
     internal bool IsAnimating => PulseClock is not null;
@@ -98,7 +112,7 @@ public sealed class WinCoreLoader : StackPanel
 
     private void Update()
     {
-        var animate = IsLoaded && IsVisible && (bool)GetValue(RichProperty) &&
+        var animate = IsLoaded && IsVisible && _window?.WindowState != WindowState.Minimized && (bool)GetValue(RichProperty) &&
             SystemParameters.ClientAreaAnimation && !SystemParameters.HighContrast;
         if (animate == IsAnimating) return;
         if (animate)

@@ -20,8 +20,7 @@ internal static class CaptureText
     internal static string Fps(double? value) => value is { } fps ? $"{fps.ToString("N1", Culture)} FPS" : Missing;
     internal static string Ms(double? value) => value is { } time ? $"{time.ToString("N2", Culture)} ms" : Missing;
     internal static string Percent(double? value) => value is { } share ? $"{share.ToString("N0", Culture)}%" : Missing;
-    /// <summary>Memory is sold in binary multiples: 16 GiB must read "16 GB", as in the other pages.</summary>
-    internal static string Memory(double? value) => value is >= 0 and { } bytes ? $"{(bytes / 1073741824).ToString("0.#", Culture)} GB" : Missing;
+    internal static string Memory(double? value) => value is >= 0 and { } bytes ? StorageSize.FormatMemory((decimal)bytes, Culture, 1) : Missing;
     internal static string Bytes(double? value) => value is >= 0 and { } bytes ? StorageSize.Format((long)bytes, Culture) : Missing;
     internal static string Unit(double? value, string unit) => value is { } number ? $"{number.ToString("N0", Culture)} {unit}" : Missing;
     internal static string Seconds(double value) => value < 60 ? $"{value.ToString("N0", Culture)} s" : TimeSpan.FromSeconds(Math.Round(value)).ToString(value < 3600 ? @"m\:ss" : @"h\:mm\:ss", CultureInfo.InvariantCulture);

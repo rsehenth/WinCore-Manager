@@ -163,7 +163,7 @@ public sealed class ProcessChart : FrameworkElement
         _grid = new Pen(gridBrush, 0.75) { DashStyle = new DashStyle([2, 3], 0) };
         if (_grid.CanFreeze) _grid.Freeze();
         var color = (stroke as SolidColorBrush)?.Color ?? Colors.Gray;
-        _fill = SystemParameters.HighContrast ? Brushes.Transparent : ThemeResources.Current is AppTheme.FullBlack or AppTheme.FullWhite
+        _fill = SystemParameters.HighContrast ? Brushes.Transparent : ThemeResources.Current == AppTheme.FullWhite
             ? new SolidColorBrush(Color.FromArgb(35, color.R, color.G, color.B))
             : new LinearGradientBrush(Color.FromArgb(52, color.R, color.G, color.B), Color.FromArgb(0, color.R, color.G, color.B), 90);
         if (_fill.CanFreeze) _fill.Freeze();

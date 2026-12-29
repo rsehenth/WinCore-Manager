@@ -12,5 +12,8 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\WinCoreManager\WinCoreManager.csproj" />
+    <Compile Include="..\..\tests\WinCoreManager.Tests\HardwareDiagnosisScenarios.cs" Link="HardwareDiagnosisScenarios.cs" />
+    <Compile Include="..\..\tests\WinCoreManager.Tests\FixMyPcScenarios.cs" Link="FixMyPcScenarios.cs" />
+    <Compile Include="..\..\tests\WinCoreManager.Tests\FakePower.cs" Link="FakePower.cs" />
   </ItemGroup>
 </Project>

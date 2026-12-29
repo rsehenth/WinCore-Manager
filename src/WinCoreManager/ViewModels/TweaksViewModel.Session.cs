@@ -50,7 +50,7 @@ public partial class TweaksViewModel
         return _opening = LoadSessionAsync();
     }
 
-    private const int SessionPhaseCount = 9;
+    private const int SessionPhaseCount = 10;
 
     private async Task LoadSessionAsync()
     {
@@ -67,7 +67,9 @@ public partial class TweaksViewModel
                 () => _optimization is null || Animation is { Reading.Current: not null } && AnimationStatus.Length == 0),
             Phase("SettingsPage.Phase.Hibernation", LoadHibernationAsync, () => _hibernationService is null || _hibernationControls?.Current is not null),
             Phase("SettingsPage.Phase.MenuDelay", LoadMenuDelayAsync,
-                () => _menuDelayService is null || MenuDelay is { RestrictionText.Length: 0 })
+                () => _menuDelayService is null || MenuDelay is { RestrictionText.Length: 0 }),
+            Phase("SettingsPage.Phase.PrintScreen", LoadPrintScreenAsync,
+                () => _printScreenService is null || PrintScreen is { RestrictionText.Length: 0 })
         ], token);
         if (!token.IsCancellationRequested && _completed.Count == SessionPhaseCount) Page.Stale = false;
 
@@ -146,6 +148,7 @@ public partial class TweaksViewModel
         _animationUndo = null;
         PublishHibernation(null);
         ResetMenuDelay();
+        ResetPrintScreen();
         OptimizationRows = [];
         await Task.WhenAll(_opening ?? Task.CompletedTask, AdvancedRead);
         if (_active && !_stopped) _ = OpenAsync();
@@ -189,6 +192,6 @@ public partial class TweaksViewModel
         Page.Stale = true;
         IsPowerLoading = IsFolderLoading = IsPerformanceLoading = IsProtectionLoading = IsRestoreLoading
             = IsUndoLoading = IsOptimizationLoading = IsAnimationLoading = IsHibernationLoading
-            = IsMenuDelayLoading = false;
+            = IsMenuDelayLoading = IsPrintScreenLoading = false;
     }
 }

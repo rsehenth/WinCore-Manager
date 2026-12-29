@@ -92,9 +92,10 @@ public sealed partial class StartupPresentationTests
                 var dashboard = Assert.Single(Descendants<DashboardPage>(window));
                 var disks = Assert.Single(Descendants<DiskHealthCard>(dashboard));
                 var card = Assert.IsType<Border>(dashboard.FindName("WindowsEventsCard"));
-                Assert.Same(disks.Parent, card.Parent);
-                var column = Assert.IsType<StackPanel>(card.Parent);
-                Assert.Equal(column.Children.IndexOf(disks) + 1, column.Children.IndexOf(card));
+                // Below the recent activity, in the column next to the disks.
+                var column = Assert.IsAssignableFrom<Panel>(card.Parent);
+                Assert.NotSame(disks.Parent, column);
+                Assert.Equal(1, column.Children.IndexOf(card));
                 var summary = Assert.IsType<WindowsEventList>(dashboard.FindName("WindowsEventSummary"));
                 Assert.Equal(6, summary.ItemsSource!.Cast<object>().Count());
                 Assert.True(summary.ActualHeight <= 264.5);
@@ -105,7 +106,7 @@ public sealed partial class StartupPresentationTests
                 await Idle(window);
                 var maintenance = Assert.Single(Descendants<MaintenancePage>(window));
                 var section = Assert.IsType<Border>(maintenance.FindName("WindowsEventsCard"));
-                var page = Assert.IsType<StackPanel>(section.Parent);
+                var page = Assert.IsType<WinCoreManager.Helpers.PageStack>(section.Parent);
                 Assert.Equal(page.Children.Count - 1, page.Children.IndexOf(section));
                 Assert.IsType<DiskHealthCard>(page.Children[page.Children.Count - 2]);
                 var list = Assert.IsType<WindowsEventList>(maintenance.FindName("WindowsEventList"));

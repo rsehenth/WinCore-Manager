@@ -31,7 +31,7 @@
         </DataTemplate>
         <!-- Shared by both detailed views. Each view keeps its own items, so switching only changes visibility. -->
         <DataTemplate x:Key="HardwareSectionTemplate">
-            <Border Style="{StaticResource CardBorder}" Margin="0,0,0,8" Padding="14,6">
+            <Border Style="{StaticResource CardBorder}" Margin="0,0,8,8" Padding="14,6">
                 <Expander Foreground="{DynamicResource TextPrimaryBrush}" AutomationProperties.Name="{loc:Localized Title}">
                     <Expander.Style>
                         <Style TargetType="Expander">
@@ -68,7 +68,7 @@
         </DataTemplate>
     </UserControl.Resources>
     <ScrollViewer x:Name="HardwareScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-        <StackPanel Margin="{StaticResource PagePadding}" MaxWidth="1060">
+        <h:PageStack Margin="{StaticResource PagePadding}">
             <Grid Margin="0,0,0,18" SizeChanged="OnHeaderSizeChanged">
                 <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                 <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
@@ -336,7 +336,7 @@
                           AutomationProperties.Name="{loc:Loc Hardware.Overview.Tab}"
                           Visibility="{Binding ShowOverview, Converter={StaticResource VisibleWhenTrue}}">
                 <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate><h:TileGrid MinItemWidth="400" /></ItemsPanelTemplate>
+                    <ItemsPanelTemplate><h:TileGrid MinItemWidth="400" NoOrphan="True" /></ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
@@ -401,16 +401,16 @@
             <!-- Full list and categories keep separate, already built items: no rebuild on every switch.
                  The full list gets its items on first display (see OnFullListVisibleChanged). -->
             <ItemsControl x:Name="HardwareFullList" IsVisibleChanged="OnFullListVisibleChanged"
-                          ItemTemplate="{StaticResource HardwareSectionTemplate}"
+                          ItemTemplate="{StaticResource HardwareSectionTemplate}" ItemsPanel="{StaticResource CardColumns}" Margin="0,0,-8,0"
                           Visibility="{Binding ShowListTab, Converter={StaticResource VisibleWhenTrue}, FallbackValue=Collapsed}" />
             <ItemsControl x:Name="HardwareSections" ItemsSource="{Binding Sections}"
-                          ItemTemplate="{StaticResource HardwareSectionTemplate}"
+                          ItemTemplate="{StaticResource HardwareSectionTemplate}" ItemsPanel="{StaticResource CardColumns}" Margin="0,0,-8,0"
                           Visibility="{Binding ShowCategoryTab, Converter={StaticResource VisibleWhenTrue}, FallbackValue=Collapsed}" />
 
             <!-- The card sets its own DataContext, so the page model is reached through the ancestor. -->
             <v:DiskHealthCard Compact="True" Margin="0,0,0,8"
                               Visibility="{Binding DataContext.ShowDetails, RelativeSource={RelativeSource AncestorType=v:HardwarePage}, Converter={StaticResource VisibleWhenTrue}}" />
 
-        </StackPanel>
+        </h:PageStack>
     </ScrollViewer>
 </UserControl>

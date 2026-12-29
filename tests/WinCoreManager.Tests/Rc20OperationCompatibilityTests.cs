@@ -8,8 +8,8 @@ namespace WinCoreManager.Tests;
 // Post-homologation fix: compatibility is decided per operation and per resource, never by "Maintenance is busy".
 public sealed partial class StartupPresentationTests
 {
-    private static readonly string[] CompatibleMaintenance = ["sfc_verifyonly", "dism_checkhealth", "dism_scanhealth", "chkdsk_scan", "flushdns"];
-    private static readonly string[] ServicingDiagnostics = ["sfc_verifyonly", "dism_checkhealth", "dism_scanhealth"];
+    private static readonly string[] CompatibleMaintenance = ["sfc_verifyonly", "dism_checkhealth", "dism_scanhealth", "dism_analyzecomponentstore", "chkdsk_scan", "flushdns", "winsock_reset"];
+    private static readonly string[] ServicingDiagnostics = ["sfc_verifyonly", "dism_checkhealth", "dism_scanhealth", "dism_analyzecomponentstore"];
 
     public static TheoryData<string, string, bool> Rc20CompatiblePairs() => new()
     {
@@ -30,14 +30,18 @@ public sealed partial class StartupPresentationTests
     [InlineData("sfc_verifyonly", true, false)]
     [InlineData("dism_checkhealth", true, false)]
     [InlineData("dism_scanhealth", true, false)]
+    [InlineData("dism_analyzecomponentstore", true, false)]
     [InlineData("sfc_scannow", true, true)]
     [InlineData("dism_restorehealth", true, true)]
+    [InlineData("dism_restorehealth_local", true, true)]
+    [InlineData("dism_startcomponentcleanup", true, true)]
     [InlineData("chkdsk_scan", false, false)]
     [InlineData("flushdns", false, false)]
+    [InlineData("winsock_reset", false, false)]
     [InlineData("wmi_verifyrepository", false, false)]
     public void Rc20_each_maintenance_tool_declares_the_resources_it_really_uses(string key, bool servicing, bool packages)
     {
-        Assert.Equal(8, MaintenanceService.Tools.Count);
+        Assert.Equal(12, MaintenanceService.Tools.Count);
         var tool = MaintenanceService.Tools.Single(item => item.Key == key);
         Assert.Equal(servicing, tool.UsesServicingStack);
         Assert.Equal(packages, tool.SharesPackageChangeResources);

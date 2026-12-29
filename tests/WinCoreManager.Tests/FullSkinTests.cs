@@ -6,7 +6,7 @@ using WinCoreManager.Services;
 
 namespace WinCoreManager.Tests;
 
-/// <summary>Skins Full Black e Full White: paletas chapadas, sem arte 3D.</summary>
+/// <summary>Skin Full White: paleta chapada, sem arte 3D.</summary>
 public partial class ThemeTests
 {
     private static ResourceDictionary SkinTokens(AppTheme theme) =>
@@ -15,7 +15,6 @@ public partial class ThemeTests
     private static Color SkinColorOf(ResourceDictionary tokens, string key) => ((SolidColorBrush)tokens[key]).Color;
 
     [Theory]
-    [InlineData(AppTheme.FullBlack, AppTheme.Dark)]
     [InlineData(AppTheme.FullWhite, AppTheme.Light)]
     public Task A_skin_tem_todas_as_chaves_da_skin_base(AppTheme skin, AppTheme basis) => WpfTestThread.Run(() =>
     {
@@ -26,7 +25,6 @@ public partial class ThemeTests
     });
 
     [Theory]
-    [InlineData(AppTheme.FullBlack)]
     [InlineData(AppTheme.FullWhite)]
     public Task Texto_e_temperaturas_tem_contraste_AA(AppTheme skin) => WpfTestThread.Run(() =>
     {
@@ -55,8 +53,9 @@ public partial class ThemeTests
 
     [Theory]
     [InlineData(AppTheme.Dark, AppTheme.Light)]
-    [InlineData(AppTheme.FullBlack, AppTheme.FullWhite)]
-    public void O_botao_sol_lua_alterna_dentro_da_mesma_familia(AppTheme current, AppTheme expected) =>
+    [InlineData(AppTheme.Light, AppTheme.Dark)]
+    [InlineData(AppTheme.FullWhite, AppTheme.Dark)]
+    public void O_botao_sol_lua_alterna_entre_claro_e_escuro(AppTheme current, AppTheme expected) =>
         Assert.Equal(expected, current.Counterpart());
 
     [Theory]
@@ -65,7 +64,7 @@ public partial class ThemeTests
     public void Barra_de_titulo_e_icones_sabem_se_a_skin_e_escura(AppTheme skin, bool dark) => Assert.Equal(dark, skin.IsDark());
 
     [Fact]
-    public Task Configuracoes_oferece_as_quatro_skins() => WpfTestThread.Run(() =>
+    public Task Configuracoes_oferece_as_tres_skins() => WpfTestThread.Run(() =>
     {
         var baseDir = Directory.CreateTempSubdirectory("wincore-skins-").FullName;
         var localDir = Directory.CreateTempSubdirectory("wincore-skins-local-").FullName;

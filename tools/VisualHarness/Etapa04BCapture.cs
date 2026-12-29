@@ -31,7 +31,6 @@ internal static partial class Program
         {
             ("escuro", AppTheme.Dark, false),
             ("claro", AppTheme.Light, false),
-            ("full-black", AppTheme.FullBlack, false),
             ("full-white", AppTheme.FullWhite, false),
             ("alto-contraste", AppTheme.Light, true),
         };
@@ -97,7 +96,7 @@ internal static partial class Program
         loc.Apply(LocalizationService.Portuguese);
         File.WriteAllText(Path.Combine(directory, "README-EVIDENCIAS.txt"),
             "Capturas do XAML real do WinCore Manager (WPF) com VisualHarness --etapa04b." + Environment.NewLine +
-            "Páginas Manutenção e Sobre nos cinco temas: Escuro, Claro, Full Black, Full White e Alto Contraste." + Environment.NewLine +
+            "Páginas Manutenção e Sobre nos quatro temas: Escuro, Claro, Full White e Alto Contraste." + Environment.NewLine +
             "Extras em EN-US e ES-ES no tema Escuro." + Environment.NewLine +
             "Nenhum comando de manutenção, perfmon, winmgmt, consulta ao site oficial ou leitura real de discos foi executado." +
             Environment.NewLine);

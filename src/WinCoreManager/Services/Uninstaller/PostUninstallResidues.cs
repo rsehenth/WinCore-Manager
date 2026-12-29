@@ -8,6 +8,12 @@ using WinCoreManager.Services.Startup;
 
 namespace WinCoreManager.Services.Uninstaller;
 
+internal sealed record ManualAppDataReviewScope(Guid Id, string FolderPath, CleanupDirectoryIdentity DirectoryIdentity,
+    DateTimeOffset AuthorizedAt, DateTimeOffset ExpiresAt)
+{
+    internal static readonly TimeSpan Retention = TimeSpan.FromMinutes(15);
+}
+
 internal sealed record PostUninstallTarget(InstalledProgram Program, string? Location = null,
     CleanupDirectoryIdentity? DirectoryIdentity = null, string? Executable = null, string? ExecutableFingerprint = null,
     CleanupFileIdentity? ExecutableIdentity = null, string? Limitation = null)
@@ -20,6 +26,7 @@ internal sealed record PostUninstallTarget(InstalledProgram Program, string? Loc
     internal Guid? SavedSnapshotId { get; init; }
     internal HistoricalMachineAnchor? HistoricalAnchor { get; init; }
     internal ResidueInvestigationFocus? InvestigationFocus { get; init; }
+    internal ManualAppDataReviewScope? ManualAppDataReview { get; init; }
     internal RegistryPruneCheckpoints RegistryPruning { get; } = new();
 }
 

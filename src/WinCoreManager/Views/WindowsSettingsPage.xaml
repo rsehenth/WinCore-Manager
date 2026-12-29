@@ -1,0 +1,83 @@
+<UserControl x:Class="WinCoreManager.Views.WindowsSettingsPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:WinCoreManager.ViewModels"
+             xmlns:views="clr-namespace:WinCoreManager.Views"
+             xmlns:loc="clr-namespace:WinCoreManager.Localization">
+    <UserControl.Resources>
+        <DataTemplate DataType="{x:Type vm:WindowsSettingsOverview}">
+            <views:WindowsSettingsOverviewView />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:WindowsSettingsSecurity}">
+            <views:WindowsSettingsSecurityView />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:TweaksViewModel}">
+            <views:TweaksPage />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:PrivacyPresentation}">
+            <views:PrivacyView />
+        </DataTemplate>
+    </UserControl.Resources>
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <HeaderedContentControl Style="{StaticResource PageHeader}" Tag="{StaticResource Art.tweaks}" Margin="28,22,28,8">
+            <HeaderedContentControl.Header>
+                <StackPanel>
+                    <TextBlock Text="{loc:Loc WindowsSettings.Title}" Style="{StaticResource PageTitleText}" TextWrapping="Wrap" />
+                    <TextBlock Text="{loc:Loc WindowsSettings.Subtitle}" Style="{StaticResource PageSubtitleText}" Margin="0,2,0,0" />
+                </StackPanel>
+            </HeaderedContentControl.Header>
+        </HeaderedContentControl>
+
+        <!-- Section strip only; the content below is a single lazy view. Wraps instead of squeezing on narrow windows. -->
+        <TabControl x:Name="SectionTabs" Grid.Row="1" Margin="28,0,28,0" SelectedIndex="{Binding SectionIndex}"
+                    AutomationProperties.Name="{loc:Loc WindowsSettings.Title}">
+            <TabControl.ItemContainerStyle>
+                <Style TargetType="TabItem" BasedOn="{StaticResource {x:Type TabItem}}">
+                    <Setter Property="Padding" Value="12,9" />
+                </Style>
+            </TabControl.ItemContainerStyle>
+            <TabControl.Template>
+                <ControlTemplate TargetType="TabControl">
+                    <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
+                        <WrapPanel IsItemsHost="True" KeyboardNavigation.TabNavigation="Once" />
+                    </Border>
+                </ControlTemplate>
+            </TabControl.Template>
+            <TabItem Header="{loc:Loc WindowsSettings.Tab.Overview}" />
+            <TabItem Header="{loc:Loc WindowsSettings.Tab.System}" />
+            <TabItem Header="{loc:Loc WindowsSettings.Tab.Privacy}" />
+            <TabItem Header="{loc:Loc WindowsSettings.Tab.Services}" />
+            <TabItem Header="{loc:Loc WindowsSettings.Tab.Security}" />
+            <TabItem Header="{loc:Loc WindowsSettings.Tab.History}" />
+        </TabControl>
+
+        <!-- Windows settings keep only the last change undoable; it is offered next to the history too. -->
+        <StackPanel x:Name="HistoryUndo" Grid.Row="2" Margin="28,10,28,0" DataContext="{Binding Tweaks}">
+            <StackPanel.Style>
+                <Style TargetType="StackPanel">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding DataContext.IsHistory, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="True">
+                            <Setter Property="Visibility" Value="Visible" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </StackPanel.Style>
+            <WrapPanel>
+                <Button Content="{loc:Loc UI.UndoLastChange}" Command="{Binding UndoCommand}" Margin="0,0,8,4" />
+                <TextBlock Text="{loc:Localized UndoText}" Style="{StaticResource CaptionText}" TextWrapping="Wrap"
+                           VerticalAlignment="Center" Margin="0,0,0,4" />
+            </WrapPanel>
+            <TextBlock Text="{loc:Localized Message}" Style="{StaticResource OptionalText}" AutomationProperties.LiveSetting="Polite" />
+        </StackPanel>
+
+        <ContentControl x:Name="SectionContent" Grid.Row="3" Content="{Binding Content}" Focusable="False" IsTabStop="False" />
+    </Grid>
+</UserControl>

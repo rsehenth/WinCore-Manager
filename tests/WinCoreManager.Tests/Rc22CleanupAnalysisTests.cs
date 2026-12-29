@@ -145,7 +145,7 @@ public sealed partial class CleanupTests
             var volume = Assert.IsType<Border>(layout.FindName("WindowsVolumeCard"));
             var space = Assert.IsType<Border>(layout.FindName("AdvancedSpaceCard"));
             var sections = Assert.IsType<SplitPanel>(layout.FindName("CleanupSections"));
-            var stack = Assert.IsType<StackPanel>(space.Parent);
+            var stack = Assert.IsType<WinCoreManager.Helpers.PageStack>(space.Parent);
             Assert.Equal(stack.Children.IndexOf(volume) + 1, stack.Children.IndexOf(space));
             Assert.Equal(stack.Children.IndexOf(space) + 1, stack.Children.IndexOf(sections));
             Assert.Single(stack.Children.OfType<Border>(), item => item.Name == "AdvancedSpaceCard");
@@ -177,7 +177,7 @@ public sealed partial class CleanupTests
 
             shell.AboutNavItem.IsSelected = true;
             await PumpLayout();
-            Assert.Null(marquee.ShiftClock);
+            Assert.Equal(MotionLoopState.Stopped, marquee.LoopState);
             var hidden = notifications;
             clock.Advance(6);
             await Task.Delay(650);

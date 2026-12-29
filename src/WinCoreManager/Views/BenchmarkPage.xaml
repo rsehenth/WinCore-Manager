@@ -312,7 +312,7 @@
             <!-- 1. Visão geral -->
             <TabItem Header="{loc:Loc Benchmark.Tab.Overview}">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" Cursor="Arrow">
-                    <StackPanel Margin="0,4,8,12" MaxWidth="1120" HorizontalAlignment="Left">
+                    <h:PageStack MaxWidth="1760" Margin="0,4,8,12">
                         <Border Style="{StaticResource Panel}" Padding="22,20">
                             <DockPanel>
                                 <StackPanel DockPanel.Dock="Left" Width="190" Margin="0,0,24,0" VerticalAlignment="Top">
@@ -506,19 +506,19 @@
                                 </StackPanel>
                             </Border>
                         </c:TileGrid>
-                    </StackPanel>
+                    </h:PageStack>
                 </ScrollViewer>
             </TabItem>
 
             <!-- 2. Processador -->
             <TabItem Header="{loc:Loc Benchmark.Tab.Cpu}">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" Cursor="Arrow">
-                    <StackPanel Margin="0,4,8,12" MaxWidth="1120" HorizontalAlignment="Left">
+                    <h:PageStack MaxWidth="1760" Margin="0,4,8,12">
                         <Border Style="{StaticResource Panel}">
                             <DockPanel>
                                 <Button DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Content="{loc:Loc Benchmark.RunCpu}"
                                         Command="{Binding RunCpuCommand}" IsEnabled="{Binding IsIdle}" VerticalAlignment="Center" Margin="16,0,0,0" />
-                                <TextBlock Text="{loc:Loc Benchmark.Cpu.Intro}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                                <TextBlock MaxWidth="900" HorizontalAlignment="Left" Text="{loc:Loc Benchmark.Cpu.Intro}" TextWrapping="Wrap" VerticalAlignment="Center" />
                             </DockPanel>
                         </Border>
                         <ContentControl Style="{StaticResource Empty}" Tag="cpu" Content="{Binding CpuEmpty}" />
@@ -622,20 +622,20 @@
                                              AutomationProperties.Name="{loc:Loc Benchmark.TrendTitle}" AutomationProperties.HelpText="{Binding CpuComparison}" />
                             </Border>
                         </StackPanel>
-                    </StackPanel>
+                    </h:PageStack>
                 </ScrollViewer>
             </TabItem>
 
             <!-- 3. Gráficos -->
             <TabItem Header="{loc:Loc Benchmark.Tab.Gpu}">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" Cursor="Arrow">
-                    <StackPanel Margin="0,4,8,12" MaxWidth="1120" HorizontalAlignment="Left">
+                    <h:PageStack MaxWidth="1760" Margin="0,4,8,12">
                         <Border Style="{StaticResource Panel}">
                             <DockPanel>
                                 <Button DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Content="{loc:Loc Benchmark.RunGpu}"
                                         Command="{Binding RunGpuCommand}" IsEnabled="{Binding IsIdle}" VerticalAlignment="Center" Margin="16,0,0,0" />
                                 <StackPanel>
-                                    <TextBlock Text="{loc:Loc Benchmark.Gpu.Intro}" TextWrapping="Wrap" />
+                                    <TextBlock MaxWidth="900" HorizontalAlignment="Left" Text="{loc:Loc Benchmark.Gpu.Intro}" TextWrapping="Wrap" />
                                     <TextBlock Text="{loc:Loc Benchmark.Gpu.Disclaimer}" Style="{StaticResource Caption}" Margin="0,6,0,0" />
                                 </StackPanel>
                             </DockPanel>
@@ -691,19 +691,19 @@
                                              AutomationProperties.Name="{loc:Loc Benchmark.TrendTitle}" AutomationProperties.HelpText="{Binding GpuComparison}" />
                             </Border>
                         </StackPanel>
-                    </StackPanel>
+                    </h:PageStack>
                 </ScrollViewer>
             </TabItem>
 
             <!-- 4. Memória -->
             <TabItem Header="{loc:Loc Benchmark.Tab.Memory}">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" Cursor="Arrow">
-                    <StackPanel Margin="0,4,8,12" MaxWidth="1120" HorizontalAlignment="Left">
+                    <h:PageStack MaxWidth="1760" Margin="0,4,8,12">
                         <Border Style="{StaticResource Panel}">
                             <DockPanel>
                                 <Button DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Content="{loc:Loc Benchmark.RunMemory}"
                                         Command="{Binding RunMemoryCommand}" IsEnabled="{Binding IsIdle}" VerticalAlignment="Center" Margin="16,0,0,0" />
-                                <TextBlock Text="{loc:Loc Benchmark.Memory.Intro}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                                <TextBlock MaxWidth="900" HorizontalAlignment="Left" Text="{loc:Loc Benchmark.Memory.Intro}" TextWrapping="Wrap" VerticalAlignment="Center" />
                             </DockPanel>
                         </Border>
                         <ContentControl Style="{StaticResource Empty}" Tag="memory" Content="{Binding MemoryEmpty}" />
@@ -745,17 +745,17 @@
                                              AutomationProperties.Name="{loc:Loc Benchmark.TrendTitle}" AutomationProperties.HelpText="{Binding MemoryComparison}" />
                             </Border>
                         </StackPanel>
-                    </StackPanel>
+                    </h:PageStack>
                 </ScrollViewer>
             </TabItem>
 
             <!-- 5. Discos -->
             <TabItem Header="{loc:Loc Benchmark.Tab.Disk}">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" Cursor="Arrow">
-                    <StackPanel Margin="0,4,8,12" MaxWidth="1120" HorizontalAlignment="Left">
+                    <h:PageStack MaxWidth="1760" Margin="0,4,8,12">
                         <Border Style="{StaticResource Panel}">
                             <StackPanel>
-                                <TextBlock Text="{loc:Loc Benchmark.Disk.Intro}" TextWrapping="Wrap" />
+                                <TextBlock MaxWidth="900" HorizontalAlignment="Left" Text="{loc:Loc Benchmark.Disk.Intro}" TextWrapping="Wrap" />
                                 <TextBlock Text="{loc:Loc Benchmark.Disk.DriveLabel}" Style="{StaticResource FieldLabelText}" Margin="0,12,0,6" />
                                 <ListBox Style="{StaticResource ChoiceList}" ItemsSource="{Binding Drives}" SelectedItem="{Binding SelectedDrive}"
                                          IsEnabled="{Binding IsIdle}" AutomationProperties.Name="{loc:Loc Benchmark.Disk.DriveLabel}">
@@ -786,7 +786,7 @@
                                 <ListBox Style="{StaticResource ChoiceList}" ItemsSource="{Binding SizeOptions}" SelectedItem="{Binding SelectedSize}"
                                          DisplayMemberPath="Name" IsEnabled="{Binding IsIdle}" AutomationProperties.Name="{loc:Loc Benchmark.Disk.SizeLabel}" />
                                 <TextBlock Text="{Binding DiskNote}" Style="{StaticResource Caption}" Margin="0,4,0,0" />
-                                <TextBlock Text="{loc:Loc Benchmark.Disk.Safety}" Style="{StaticResource Caption}" Margin="0,4,0,0" />
+                                <TextBlock MaxWidth="900" HorizontalAlignment="Left" Text="{loc:Loc Benchmark.Disk.Safety}" Style="{StaticResource Caption}" Margin="0,4,0,0" />
                                 <WrapPanel Margin="0,12,0,0">
                                     <Button Content="{loc:Loc Benchmark.RunDisk}" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0"
                                             Command="{Binding RunDiskCommand}" IsEnabled="{Binding IsIdle}" />
@@ -862,14 +862,14 @@
                                              AutomationProperties.Name="{loc:Loc Benchmark.TrendTitle}" AutomationProperties.HelpText="{Binding DiskComparison}" />
                             </Border>
                         </StackPanel>
-                    </StackPanel>
+                    </h:PageStack>
                 </ScrollViewer>
             </TabItem>
 
             <!-- 6. Teste de estresse -->
             <TabItem Header="{loc:Loc Benchmark.Tab.Stress}">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" Cursor="Arrow">
-                    <StackPanel Margin="0,4,8,12" MaxWidth="1120" HorizontalAlignment="Left">
+                    <h:PageStack MaxWidth="1760" Margin="0,4,8,12">
                         <Border Style="{StaticResource Panel}">
                             <StackPanel>
                                 <WrapPanel>
@@ -892,7 +892,7 @@
                                                  AutomationProperties.Name="{loc:Loc Benchmark.Stress.ProfileLabel}" />
                                     </StackPanel>
                                 </WrapPanel>
-                                <TextBlock Text="{Binding StressLimitsText}" Style="{StaticResource Caption}" />
+                                <TextBlock MaxWidth="900" HorizontalAlignment="Left" Text="{Binding StressLimitsText}" Style="{StaticResource Caption}" />
                                 <Grid HorizontalAlignment="Left" Margin="0,12,0,0">
                                     <Button Style="{StaticResource PrimaryButton}" Content="{loc:Loc Benchmark.Stress.Start}" MinWidth="160"
                                             Command="{Binding StartStressCommand}" IsEnabled="{Binding IsIdle}"
@@ -917,7 +917,7 @@
                                                Foreground="{DynamicResource WarningBrush}" />
                                     <StackPanel AutomationProperties.LiveSetting="Polite">
                                         <TextBlock Text="{loc:Loc Benchmark.Stress.Blocked}" FontWeight="SemiBold" />
-                                        <TextBlock Text="{Binding StressBlock}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                                        <TextBlock MaxWidth="900" HorizontalAlignment="Left" Text="{Binding StressBlock}" TextWrapping="Wrap" Margin="0,2,0,0" />
                                         <TextBlock Text="{loc:Loc Benchmark.Stress.BlockHelp}" Style="{StaticResource Caption}" Margin="0,6,0,0" />
                                     </StackPanel>
                                 </DockPanel>
@@ -1001,14 +1001,14 @@
                             </c:TileGrid>
                             <TextBlock Text="{loc:Loc Benchmark.Stress.LimitLine}" Style="{StaticResource Caption}" />
                         </StackPanel>
-                    </StackPanel>
+                    </h:PageStack>
                 </ScrollViewer>
             </TabItem>
 
             <!-- 7. Histórico -->
             <TabItem Header="{loc:Loc Benchmark.Tab.History}">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" Cursor="Arrow">
-                    <StackPanel Margin="0,4,8,12" MaxWidth="1120" HorizontalAlignment="Left">
+                    <h:PageStack MaxWidth="1760" Margin="0,4,8,12">
                         <Border Style="{StaticResource Panel}">
                             <StackPanel>
                                 <WrapPanel>
@@ -1152,7 +1152,7 @@
                                 </StackPanel>
                             </Border>
                         </c:TileGrid>
-                    </StackPanel>
+                    </h:PageStack>
                 </ScrollViewer>
             </TabItem>
         </TabControl>

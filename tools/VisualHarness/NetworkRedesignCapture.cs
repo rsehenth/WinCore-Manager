@@ -167,7 +167,7 @@ internal static partial class Program
                      {
                          ("claro-pt", AppTheme.Light, false, LocalizationService.Portuguese),
                          ("fullwhite-en", AppTheme.FullWhite, false, LocalizationService.English),
-                         ("fullblack-es", AppTheme.FullBlack, false, LocalizationService.Spanish),
+                         ("escuro-es", AppTheme.Dark, false, LocalizationService.Spanish),
                          ("altocontraste-pt", AppTheme.Dark, true, LocalizationService.Portuguese),
                      })
             {

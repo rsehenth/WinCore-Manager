@@ -32,6 +32,12 @@
         <DataTemplate DataType="{x:Type vm:MaintenanceViewModel}">
             <views:MaintenancePage />
         </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:ToolsViewModel}">
+            <views:ToolsPage />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:FixMyPcViewModel}">
+            <views:FixMyPcPage />
+        </DataTemplate>
         <DataTemplate DataType="{x:Type vm:UninstallersViewModel}">
             <views:UninstallersPage />
         </DataTemplate>
@@ -41,8 +47,8 @@
         <DataTemplate DataType="{x:Type vm:CleanupViewModel}">
             <views:CleanupPage />
         </DataTemplate>
-        <DataTemplate DataType="{x:Type vm:TweaksViewModel}">
-            <views:TweaksPage />
+        <DataTemplate DataType="{x:Type vm:WindowsSettingsViewModel}">
+            <views:WindowsSettingsPage />
         </DataTemplate>
         <DataTemplate DataType="{x:Type vm:HardwareViewModel}">
             <views:HardwarePage />
@@ -75,9 +81,6 @@
                     </Style>
                 </ContentControl.Style>
             </ContentControl>
-        </DataTemplate>
-        <DataTemplate DataType="{x:Type vm:PrivacyViewModel}">
-            <views:PrivacyView DataContext="{Binding Presentation}" />
         </DataTemplate>
         <DataTemplate DataType="{x:Type vm:HistoryViewModel}">
             <views:HistoryPage />
@@ -730,6 +733,17 @@
                                          AutomationProperties.Name="{loc:Loc Updater.DownloadProgress}"
                                          Visibility="{Binding Settings.SelfUpdate.IsDownloading, Converter={StaticResource BannerVisibility}}" />
                         </StackPanel>
+                    </DockPanel>
+                </Border>
+                <Border x:Name="DevBuildNoticeBanner" DockPanel.Dock="Top" Style="{StaticResource WarningBanner}" Margin="24,12,24,0"
+                        AutomationProperties.AutomationId="DevBuildNoticeBanner"
+                        Visibility="{Binding ShowDevBuildNotice, Converter={StaticResource BannerVisibility}}">
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Content="{loc:Loc Notification.Center.Close}"
+                                Command="{Binding DismissDevBuildNoticeCommand}"
+                                Style="{StaticResource GhostButton}" Margin="12,0,0,0" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding DevBuildNoticeText}" TextWrapping="Wrap" VerticalAlignment="Center"
+                                   AutomationProperties.LiveSetting="Polite" />
                     </DockPanel>
                 </Border>
                 <Border x:Name="NotificationNoticeBanner" DockPanel.Dock="Top" Style="{StaticResource InfoBanner}" Margin="24,12,24,0"

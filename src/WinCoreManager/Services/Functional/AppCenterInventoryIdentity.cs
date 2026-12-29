@@ -67,7 +67,10 @@ public sealed partial class WinGetService
             ("winget", "Python.Python.3.13") => Publisher("Python Software Foundation") &&
                 Regex.IsMatch(row.Name, @"\APython 3\.13\.\d+ \((?:32|64)-bit\)\z", RegexOptions.CultureInvariant),
             ("winget", "Amazon.Kiro") => (Name("Kiro") || Name("Kiro (User)")) && Publisher("Amazon Web Services"),
-            ("winget", "ArtCraft.ArtCraft") => Name("ArtCraft") && Publisher("artcraft"),
+            ("winget", "ArtCraft.CraftLauncher") => Name("ArtCraft Launcher") &&
+                (Publisher("Learning Machines LLC") || Publisher("Learning Machines Inc") || Publisher("ArtCraft") || Publisher("ArtCraft Team")),
+            ("winget", "Skillbrains.Lightshot") => (Key("{30A5B3C9-2084-4063-A32A-628A98DE512B}_is1") || VersionedName("Lightshot")) &&
+                Publisher("Skillbrains"),
             ("winget", "Webadderall.Recordly") => VersionedName("Recordly") && Publisher("webadderall"),
             ("winget", "AntonioOrionus.Arroxy") => VersionedName("Arroxy") && Publisher("Antonio Orionus"),
             ("winget", "CommandCode.CommandCodeDesktop") => VersionedName("Command Code") && Publisher("Command Code"),

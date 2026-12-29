@@ -39,6 +39,10 @@ public sealed class MaintenanceOutcome
 public sealed class MaintenanceService
 {
     public const string WmiVerifyRepositoryKey = "wmi_verifyrepository";
+    public const string DismAnalyzeComponentStoreKey = "dism_analyzecomponentstore";
+    public const string DismStartComponentCleanupKey = "dism_startcomponentcleanup";
+    public const string DismRestoreHealthLocalKey = "dism_restorehealth_local";
+    public const string WinsockResetKey = "winsock_reset";
 
     private readonly SemaphoreSlim _gate = new(1, 1);
     private readonly IHistoryService _history;
@@ -128,7 +132,7 @@ public sealed class MaintenanceService
     internal async Task<MaintenanceOutcome> RunAsync(MaintenanceToolDef tool, string? driveLetter,
         Action<string>? onOutputLine, CancellationToken cancellationToken, PackageChangeReservation? reservation,
         Action<string>? onNotice = null, Action<MaintenanceToolDef>? onAwaitingAuthorization = null,
-        Action<MaintenanceToolDef>? onStarted = null)
+        Action<MaintenanceToolDef>? onStarted = null, DismLocalSourceSelection? localSource = null)
     {
         ArgumentNullException.ThrowIfNull(tool);
         if (!Tools.Contains(tool))
@@ -145,7 +149,7 @@ public sealed class MaintenanceService
         try
         {
             return await RunStepAsync(tool, driveLetter, onOutputLine, cancellationToken, reservation, onNotice,
-                onAwaitingAuthorization: onAwaitingAuthorization, onStarted: onStarted).ConfigureAwait(false);
+                onAwaitingAuthorization: onAwaitingAuthorization, onStarted: onStarted, localSource: localSource).ConfigureAwait(false);
         }
         finally
         {
@@ -200,14 +204,23 @@ public sealed class MaintenanceService
     private async Task<MaintenanceOutcome> RunStepAsync(
         MaintenanceToolDef tool, string? driveLetter, Action<string>? onOutputLine, CancellationToken cancellationToken,
         PackageChangeReservation? reservation, Action<string>? onNotice, bool subsequentStep = false,
-        Action<MaintenanceToolDef>? onAwaitingAuthorization = null, Action<MaintenanceToolDef>? onStarted = null)
+        Action<MaintenanceToolDef>? onAwaitingAuthorization = null, Action<MaintenanceToolDef>? onStarted = null,
+        DismLocalSourceSelection? localSource = null)
     {
         var arguments = tool.Arguments;
         MaintenanceOutcome outcome;
+        using var sourcePin = tool.Key == DismRestoreHealthLocalKey
+            ? DismLocalSourceValidator.Pin(localSource, WindowsInstallationTarget.ReadCurrent()) : null;
         if (tool.Key == "chkdsk_scan" && !IsValidDriveLetter(driveLetter))
         {
             outcome = Rejected(tool, LocalizationService.Source("Message.InvalidDriveSelectAnAvailableFixedNTFSDrive"));
             outcome.ExitObserved = true; // Validation rejected the request before any process could start.
+        }
+        else if (tool.Key == DismRestoreHealthLocalKey &&
+                 (sourcePin is null || !DismLocalSourceValidator.TryBuildRestoreHealthArguments(localSource, out arguments)))
+        {
+            outcome = Rejected(tool, LocalizationService.Source("Maintenance.DismLocal.InvalidSource"));
+            outcome.ExitObserved = true;
         }
         else
         {
@@ -479,6 +492,15 @@ public sealed class MaintenanceService
                 LocalizationService.Source("Message.ReadOnlyScanThisCanTakeAWhile"),
                 LocalizationService.Source("Message.10To20Minutes")),
             new(
+                DismAnalyzeComponentStoreKey,
+                "DISM AnalyzeComponentStore",
+                Exe("Dism.exe"),
+                "/Online /Cleanup-Image /AnalyzeComponentStore",
+                true,
+                LocalizationService.Source("Maintenance.DismAnalyze.Description"),
+                LocalizationService.Source("Maintenance.DismAnalyze.Effects"),
+                LocalizationService.Source("Maintenance.DismAnalyze.Duration")),
+            new(
                 "dism_restorehealth",
                 "DISM RestoreHealth",
                 Exe("Dism.exe"),
@@ -487,6 +509,24 @@ public sealed class MaintenanceService
                 LocalizationService.Source("Message.RepairsTheWindowsComponentStoreDownloadingHealthyComponents"),
                 LocalizationService.Source("Message.ReplacesWindowsImageComponentsItMayConnectTo"),
                 LocalizationService.Source("Message.15To40Minutes")),
+            new(
+                DismRestoreHealthLocalKey,
+                LocalizationService.Source("Maintenance.DismLocal.Title"),
+                Exe("Dism.exe"),
+                "/Online /Cleanup-Image /RestoreHealth",
+                true,
+                LocalizationService.Source("Maintenance.DismLocal.Description"),
+                LocalizationService.Source("Maintenance.DismLocal.Effects"),
+                LocalizationService.Source("Message.15To40Minutes")),
+            new(
+                DismStartComponentCleanupKey,
+                "DISM StartComponentCleanup",
+                Exe("Dism.exe"),
+                "/Online /Cleanup-Image /StartComponentCleanup",
+                true,
+                LocalizationService.Source("Maintenance.DismCleanup.Description"),
+                LocalizationService.Source("Maintenance.DismCleanup.Effects"),
+                LocalizationService.Source("Maintenance.DismCleanup.Duration")),
             new(
                 "chkdsk_scan",
                 "CHKDSK /scan",
@@ -504,6 +544,15 @@ public sealed class MaintenanceService
                 true,
                 LocalizationService.Source("Message.ClearsTheWindowsDNSResolverCache"),
                 LocalizationService.Source("Message.ClearsTheLocalDNSCacheWithoutRemovingUser"),
+                LocalizationService.Source("Message.Seconds")),
+            new(
+                WinsockResetKey,
+                LocalizationService.Source("Maintenance.Winsock.Title"),
+                Exe("netsh.exe"),
+                "winsock reset",
+                true,
+                LocalizationService.Source("Maintenance.Winsock.Description"),
+                LocalizationService.Source("Maintenance.Winsock.Effects"),
                 LocalizationService.Source("Message.Seconds")),
             new(
                 WmiVerifyRepositoryKey,

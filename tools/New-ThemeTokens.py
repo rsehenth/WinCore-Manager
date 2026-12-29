@@ -162,7 +162,6 @@ SCORE_BAR = {
 }
 # Skins chapadas e Alto Contraste: trilho, preenchimento, neutro, contorno, sinal de "acima da escala".
 SCORE_BAR_FLAT = {
-    "FullBlack": ("#2B2B2B", "#1AEBFF", "#B0B0B0", "Transparent", "#000000"),
     "FullWhite": ("#EAEAEA", "#0A66CC", "#5C5C5C", "Transparent", "#FFFFFF"),
     "HighContrast": tuple(sys_color(n) for n in ("Window", "Highlight", "GrayText", "WindowText", "HighlightText")),
 }
@@ -186,11 +185,6 @@ ART = [
 KEEP = ["SuccessBrush", "WarningBrush", "DangerBrush", "DangerTextBrush", "DangerHoverBrush", "DiskUsedValueBrush",
         "ThermalColdTextBrush", "ThermalNormalTextBrush", "ThermalWarmTextBrush", "ThermalHotTextBrush"]
 FLAT = {
-    "FullBlack": (0, {"Window": "#000000", "WindowText": "#FFFFFF", "Control": "#161616", "ControlText": "#FFFFFF",
-                      "Highlight": "#1AEBFF", "HighlightText": "#000000", "GrayText": "#8A8A8A", "HotTrack": "#1AEBFF"}, {
-        "TextSecondaryBrush": "#D0D0D0", "TextMutedBrush": "#B0B0B0", "ProgressTrackBrush": "#2B2B2B", "ToggleOffBrush": "#3A3A3A",
-        "GridLineBrush": "#3A3A3A", "GaugeDiskBrush": "#1AEBFF",
-    }),
     "FullWhite": (1, {"Window": "#FFFFFF", "WindowText": "#111111", "Control": "#F3F3F3", "ControlText": "#111111",
                       "Highlight": "#0A66CC", "HighlightText": "#FFFFFF", "GrayText": "#8A8A8A", "HotTrack": "#0A66CC"}, {
         "TextSecondaryBrush": "#444444", "TextMutedBrush": "#5C5C5C", "ProgressTrackBrush": "#EAEAEA", "ToggleOffBrush": "#D6D6D6",
@@ -201,7 +195,6 @@ FLAT = {
     }),
 }
 RAW_FLAT = {
-    "FullBlack": {"AccentColor": "#1AEBFF", "AccentColorClear": "#001AEBFF", "ProgressGlowColor": "#1AEBFF"},
     "FullWhite": {"AccentColor": "#0A66CC", "AccentColorClear": "#000A66CC", "ProgressGlowColor": "#0A66CC"},
 }
 
@@ -209,11 +202,10 @@ NOTES = {
     "Dark": "WinCore Manager — skin Nebula Dark. Gerado por tools/New-ThemeTokens.py; edite a tabela, não este arquivo.",
     "Light": "WinCore Manager — skin Nebula Light. Gerado por tools/New-ThemeTokens.py; edite a tabela, não este arquivo.",
     "HighContrast": "Cores do esquema de contraste do Windows. Gerado por tools/New-ThemeTokens.py; edite a tabela, não este arquivo.",
-    "FullBlack": "WinCore Manager — skin Full Black. Gerado por tools/New-ThemeTokens.py; edite a tabela, não este arquivo.",
     "FullWhite": "WinCore Manager — skin Full White. Gerado por tools/New-ThemeTokens.py; edite a tabela, não este arquivo.",
 }
 
-for theme in ["Dark", "Light", "HighContrast", "FullBlack", "FullWhite"]:
+for theme in ["Dark", "Light", "HighContrast", "FullWhite"]:
     system_colors = theme == "HighContrast"
     contrast = system_colors or theme in FLAT  # sem gradientes, sem arte, medidor plano
     base, roles, fixed = FLAT.get(theme, (None, None, {}))

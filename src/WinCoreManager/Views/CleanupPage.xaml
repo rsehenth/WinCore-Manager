@@ -18,7 +18,7 @@
         </CollectionViewSource>
     </UserControl.Resources>
     <ScrollViewer x:Name="CleanupScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-        <StackPanel Margin="{StaticResource PagePadding}" MaxWidth="1320">
+        <h:PageStack MaxWidth="1760" Margin="{StaticResource PagePadding}">
             <HeaderedContentControl Style="{StaticResource PageHeader}" Tag="{Binding Activity}">
                 <HeaderedContentControl.Header>
                     <StackPanel>
@@ -201,7 +201,7 @@
                                                             <TextBlock Text="{loc:Localized Size}" FontWeight="SemiBold" Foreground="{DynamicResource AccentTextBrush}"
                                                                        Typography.NumeralAlignment="Tabular" Margin="0,0,8,0" />
                                                             <Border Style="{StaticResource WarningBadge}" Visibility="{Binding NeedsAttention, Converter={StaticResource BoolToVis}}">
-                                                                <TextBlock Text="{loc:Loc Cleanup.Attention}" Style="{StaticResource CaptionText}" Foreground="{DynamicResource WarningBrush}" />
+                                                                <TextBlock Text="{loc:Localized BadgeText}" Style="{StaticResource CaptionText}" Foreground="{DynamicResource WarningBrush}" />
                                                             </Border>
                                                         </WrapPanel>
                                                     </Expander.Header>
@@ -209,6 +209,7 @@
                                                         <TextBlock Text="{loc:Localized Description}" TextWrapping="Wrap" Style="{StaticResource CaptionText}" />
                                                         <TextBlock Text="{loc:Localized Category.Attention}" TextWrapping="Wrap" Style="{StaticResource OptionalText}" />
                                                         <TextBlock Text="{loc:Localized Category.Availability}" TextWrapping="Wrap" Style="{StaticResource OptionalText}" />
+                                                        <TextBlock Text="{loc:Localized PartialReason}" TextWrapping="Wrap" Style="{StaticResource OptionalText}" />
                                                         <TextBlock Text="{loc:Localized PreviewCaption}" Margin="0,4,0,2" TextWrapping="Wrap"
                                                                    Visibility="{Binding HasFilePreview, Converter={StaticResource BoolToVis}}" />
                                                         <ListBox ItemsSource="{Binding PreviewPaths}" MaxHeight="130"
@@ -260,8 +261,11 @@
                             </Rectangle>
                             <TextBlock Text="{loc:Loc Cleanup.EstimatedSelection}" Foreground="{DynamicResource OnCleanupMutedBrush}"
                                        TextAlignment="Center" TextWrapping="Wrap" Margin="0,8,0,0" />
-                            <TextBlock Text="{loc:Localized SelectedSizeText}" FontFamily="{StaticResource FontDisplay}" FontSize="32"
-                                       FontWeight="Bold" Foreground="{DynamicResource OnCleanupAccentBrush}" TextAlignment="Center" />
+                            <!-- A floor ("at least …") is longer than a total: it shrinks instead of breaking the number from its unit. -->
+                            <Viewbox StretchDirection="DownOnly">
+                                <TextBlock Text="{loc:Localized SelectedSizeText}" FontFamily="{StaticResource FontDisplay}" FontSize="32"
+                                           FontWeight="Bold" Foreground="{DynamicResource OnCleanupAccentBrush}" TextAlignment="Center" />
+                            </Viewbox>
                             <TextBlock Text="{loc:Localized SelectionText}" TextWrapping="Wrap" TextAlignment="Center"
                                        Foreground="{DynamicResource OnCleanupMutedBrush}" Margin="0,4,0,14" AutomationProperties.LiveSetting="Polite" />
                             <Button x:Name="CleanFilesButton" Content="{loc:Loc Message.CleanupSelected}" Command="{Binding EmptyCommand}"
@@ -309,6 +313,6 @@
             </Border>
 
 
-        </StackPanel>
+        </h:PageStack>
     </ScrollViewer>
 </UserControl>

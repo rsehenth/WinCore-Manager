@@ -45,6 +45,9 @@ public partial class SettingsViewModel : ViewModelBase
 
     public SelfUpdateViewModel SelfUpdate { get; }
 
+    internal string? UpdatedFromVersion => _settings.Settings.UpdatedFromVersion;
+    internal SettingsService? Preferences => _settings as SettingsService;
+
     internal bool SidebarCollapsed => _settings.Settings.SidebarCollapsed;
 
     /// <summary>Grava a preferência do menu lateral sem nota na tela: uma falha de disco não pode desfazer o gesto do usuário.</summary>
@@ -283,7 +286,6 @@ public partial class SettingsViewModel : ViewModelBase
     [
         new(AppTheme.Dark, LocalizationService.Source("Message.Dark")),
         new(AppTheme.Light, LocalizationService.Source("Message.Light")),
-        new(AppTheme.FullBlack, LocalizationService.Source("Message.FullBlack")),
         new(AppTheme.FullWhite, LocalizationService.Source("Message.FullWhite")),
     ];
 

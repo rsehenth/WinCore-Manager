@@ -1,6 +1,6 @@
 """Scenes of models_121.py (OBJ parts exported by Sculta) -> layered RGBA PNGs with cast shadows and glow.
-usage: python shade_welcome.py <manifest-121.json> <obj dir> <output dir>
-Writes welcome-<scene>-<layer>.png; every layer of a scene shares one camera frame, so they stack exactly."""
+usage: python shade_welcome.py <manifest-121.json> <obj dir> <output dir> [scene prefix]
+Writes welcome-<scene>-<layer>.png (news and fixmypc scenes keep their own name); every layer of a scene shares one camera frame, so they stack exactly."""
 import json
 import sys
 
@@ -201,6 +201,8 @@ def main():
     manifest, objects, output = json.load(open(sys.argv[1])), sys.argv[2], sys.argv[3]
     rotation = view(TILT, TURN)
     for name, layers in manifest.items():
+        if not name.startswith(sys.argv[4] if len(sys.argv) > 4 else ""):
+            continue
         built = {}
         for layer, parts in layers.items():
             built[layer] = []
@@ -210,18 +212,18 @@ def main():
                 unit, corners = smooth_normals(v, f)
                 built[layer].append((v[f], corners, unit, np.array(part["colour"]), part["glow"], float(part["metal"])))
         everything = [mesh for meshes in built.values() for mesh in meshes]
-        if name in ("badge", "bullet"):
+        if "back" not in layers:
             points = np.concatenate([mesh[0].reshape(-1, 3) for mesh in everything])
             low, high = points.min(0), points.max(0)
             centre = ((low[0] + high[0]) / 2, (low[1] + high[1]) / 2)
-            half, px = max(high[0] - low[0], high[1] - low[1]) / 2 * 1.06, 160 if name == "badge" else 48
+            half, px = max(high[0] - low[0], high[1] - low[1]) / 2 * 1.06, 48 if name == "bullet" else 320 if name.startswith("tools-") else 160
         else:
             half, centre, px = 1.26, (0.0, 0.40), 560
         shadow = shadow_map(everything, 1600)
         for layer, meshes in built.items():
             image = render(meshes, shadow, half, centre, px)
             suffix = "" if len(built) == 1 else f"-{layer}"
-            cv2.imwrite(f"{output}/welcome-{name}{suffix}.png", image, [cv2.IMWRITE_PNG_COMPRESSION, 9])
+            cv2.imwrite(f"{output}/{"" if name.startswith(("news", "fixmypc", "tools")) else "welcome-"}{name}{suffix}.png", image, [cv2.IMWRITE_PNG_COMPRESSION, 9])
         print(name, px)
 
 

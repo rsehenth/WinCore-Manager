@@ -3,10 +3,17 @@ using WinCoreManager.Localization;
 namespace WinCoreManager.Services.Hardware;
 
 /// <summary>One line of the overview. Text is in the source culture and translated at presentation, like every other inventory string.</summary>
-public sealed record HardwareOverviewItem(string Primary, string? Secondary = null, bool Available = true);
+public sealed record HardwareOverviewItem(string Primary, string? Secondary = null, bool Available = true)
+{
+    // What a screen reader says for this card.
+    public override string ToString() => PresentationText.Translate(Secondary is null ? Primary : $"{Primary}, {Secondary}", LocalizationService.Current.Culture);
+}
 
 /// <summary>Title is the source-culture section title, so the existing icon and translation paths apply.</summary>
-public sealed record HardwareOverviewCategory(string Title, IReadOnlyList<HardwareOverviewItem> Items);
+public sealed record HardwareOverviewCategory(string Title, IReadOnlyList<HardwareOverviewItem> Items)
+{
+    public override string ToString() => PresentationText.Translate(Title, LocalizationService.Current.Culture);
+}
 
 /// <summary>
 /// Compact projection of the inventory sections already read for the detailed views. It performs no query of its
@@ -14,7 +21,6 @@ public sealed record HardwareOverviewCategory(string Title, IReadOnlyList<Hardwa
 /// </summary>
 internal static class HardwareOverview
 {
-    private const ulong Gibibyte = 1UL << 30;
 
     internal static IReadOnlyList<HardwareOverviewCategory> Build(IReadOnlyList<HardwareSection> sections)
     {
@@ -91,8 +97,8 @@ internal static class HardwareOverview
         var sizes = modules.Select(m => Bytes(m, "Message.Capacity")).OfType<ulong>().ToArray();
         if (sizes.Length > 0 && sizes.Length == modules.Count)
             details.Add(LocalizationService.Source("Hardware.Overview.Modules", string.Join(" + ", sizes.GroupBy(s => s)
-                .OrderByDescending(g => g.Key).Select(g => g.Count() > 1 ? $"{g.Count()} × {Binary(g.Key)}" : Binary(g.Key)))));
-        yield return new(Binary(total), Join(details));
+                .OrderByDescending(g => g.Key).Select(g => g.Count() > 1 ? $"{g.Count()} × {Memory(g.Key)}" : Memory(g.Key)))));
+        yield return new(Memory(total), Join(details));
     }
 
     private static IEnumerable<HardwareOverviewItem> Graphics(HardwareSection section)
@@ -104,7 +110,7 @@ internal static class HardwareOverview
             if (name is null) continue;
             var video = Bytes(device, "Message.DedicatedVideoMemory");
             yield return new(name, video is null ? null
-                : LocalizationService.Source("Hardware.Overview.VideoMemory", Binary(video.Value)));
+                : LocalizationService.Source("Hardware.Overview.VideoMemory", Memory(video.Value)));
         }
     }
 
@@ -147,9 +153,7 @@ internal static class HardwareOverview
         "X64" => "x64", "X86" => "x86", "ARM64" => "ARM64", _ => value,
     };
 
-    // RAM is sold in binary multiples: 16 GiB must read "16 GB", not 17,18 GB.
-    private static string Binary(ulong bytes) => bytes % Gibibyte == 0
-        ? $"{bytes / Gibibyte} GB" : HardwareReading.FormatBytes(bytes, LocalizationService.SourceCulture);
+    private static string Memory(ulong bytes) => StorageSize.FormatMemory(bytes, LocalizationService.SourceCulture);
 
     private static string? Join(List<string> parts) => parts.Count == 0 ? null : string.Join(" · ", parts);
 
@@ -159,7 +163,7 @@ internal static class HardwareOverview
         return device.Fields.FirstOrDefault(f => f.Label == label && f.State == ReadingState.Available && f.Value is not null);
     }
 
-    private static string? Text(HardwareDevice device, string key) => InventoryText.Clean(Field(device, key)?.Value as string);
-    private static ulong? Number(HardwareDevice device, string key) => Field(device, key)?.Value is ulong value ? value : null;
-    private static ulong? Bytes(HardwareDevice device, string key) => Field(device, key) is { Unit: "B", Value: ulong value } ? value : null;
+    internal static string? Text(HardwareDevice device, string key) => InventoryText.Clean(Field(device, key)?.Value as string);
+    internal static ulong? Number(HardwareDevice device, string key) => Field(device, key)?.Value is ulong value ? value : null;
+    internal static ulong? Bytes(HardwareDevice device, string key) => Field(device, key) is { Unit: "B", Value: ulong value } ? value : null;
 }

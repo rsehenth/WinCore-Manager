@@ -42,6 +42,12 @@ internal static partial class Program
             Shot((FrameworkElement)window.Content, Path.Combine(directory, $"{tag}-{name}.png"), scale);
         }
 
+        if (Args.GetValueOrDefault("local-source") is { Length: > 0 } sources)
+        {
+            await CaptureLocalSourceAsync(window, maintenance, page, sources, directory, tag, scale);
+            return;
+        }
+
         async Task RunAsync(string tool, int code, params string[] output)
         {
             maintenance.ConfirmHandler = _ => Task.FromResult(true);
@@ -114,6 +120,42 @@ internal static partial class Program
         Shot((FrameworkElement)window.Content, Path.Combine(directory, $"{tag}-17-registro.png"), scale);
         maintenance.IsLogExpanded = false;
         await ShotAsync("18-cartoes-com-estado", 560);
+    }
+
+    // Lê imagens sintéticas (.wim) da pasta indicada e mostra as confirmações; toda confirmação é recusada, então nada é executado.
+    private static async Task CaptureLocalSourceAsync(MainWindow window, MaintenanceViewModel maintenance, MaintenancePage page, string sources, string directory, string tag, double scale)
+    {
+        var expander = (Expander)page.FindName("DismLocalSourceExpander");
+        expander.IsExpanded = true;
+
+        async Task DialogAsync(string name, Func<Task> run)
+        {
+            WinCoreManager.Models.MaintenanceConfirmationRequest? request = null;
+            maintenance.ConfirmHandler = value => { request = value; return Task.FromResult(false); };
+            await run();
+            if (request is null) throw new InvalidOperationException($"No confirmation was requested: {name}.");
+            var dialog = new MaintenanceConfirmDialog(request) { Owner = window };
+            dialog.Show();
+            await Settle(700);
+            Shot((FrameworkElement)dialog.Content, Path.Combine(directory, $"{tag}-dialogo-{name}.png"), scale);
+            dialog.Close();
+        }
+
+        foreach (var file in Directory.EnumerateFiles(sources, "*.wim").Order(StringComparer.Ordinal))
+        {
+            var name = Path.GetFileNameWithoutExtension(file);
+            maintenance.LocalSourcePath = file;
+            maintenance.InspectLocalSourceCommand.Execute(null);
+            await Settle(300);
+            expander.BringIntoView();
+            await Settle(400);
+            Shot((FrameworkElement)window.Content, Path.Combine(directory, $"{tag}-fonte-{name}.png"), scale);
+            if (maintenance.RunDismLocalCommand.CanExecute(null))
+                await DialogAsync($"fonte-{name}", () => maintenance.RunDismLocalCommand.ExecuteAsync(null));
+        }
+
+        foreach (var key in new[] { "dism_startcomponentcleanup", "winsock_reset" })
+            await DialogAsync(key, () => maintenance.RunToolCommand.ExecuteAsync(maintenance.Tools.Single(tool => tool.Key == key)));
     }
 
     private static Color[] BrushColors(Brush brush) => brush switch

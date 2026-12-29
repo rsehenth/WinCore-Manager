@@ -23,7 +23,7 @@ public class MaintenanceCancellationTests : IDisposable
     }
     [Fact]
     public void Somente_verificacoes_somente_leitura_podem_ser_encerradas() =>
-        Assert.Equal(["dism_checkhealth", "dism_scanhealth", "sfc_verifyonly", "wmi_verifyrepository"],
+        Assert.Equal(["dism_analyzecomponentstore", "dism_checkhealth", "dism_scanhealth", "sfc_verifyonly", "wmi_verifyrepository"],
             MaintenanceService.Tools.Where(tool => tool.SafeToTerminate).Select(tool => tool.Key).Order(StringComparer.Ordinal));
 
     [Fact]
@@ -31,15 +31,22 @@ public class MaintenanceCancellationTests : IDisposable
     {
         Assert.True(MaintenanceService.Tools.First(t => t.Key == "sfc_scannow").UserCancellable);
         Assert.True(MaintenanceService.Tools.First(t => t.Key == "dism_restorehealth").UserCancellable);
+        Assert.True(MaintenanceService.Tools.First(t => t.Key == "dism_restorehealth_local").UserCancellable);
+        Assert.True(MaintenanceService.Tools.First(t => t.Key == "dism_startcomponentcleanup").UserCancellable);
+        Assert.True(MaintenanceService.Tools.First(t => t.Key == "dism_analyzecomponentstore").UserCancellable);
         Assert.True(MaintenanceService.Tools.First(t => t.Key == "sfc_verifyonly").UserCancellable);
         Assert.False(MaintenanceService.Tools.First(t => t.Key == "chkdsk_scan").UserCancellable);
         Assert.False(MaintenanceService.Tools.First(t => t.Key == "flushdns").UserCancellable);
+        Assert.False(MaintenanceService.Tools.First(t => t.Key == "winsock_reset").UserCancellable);
         Assert.True(MaintenanceService.Tools.First(t => t.Key == "wmi_verifyrepository").UserCancellable);
         Assert.False(MaintenanceService.Tools.First(t => t.Key == "wmi_verifyrepository").ConfirmTermination);
 
-        // A confirmação com aviso existe somente para reparos que alteram o Windows.
+        // A confirmação com aviso existe somente para reparos e limpeza que alteram o Windows.
         Assert.True(MaintenanceService.Tools.First(t => t.Key == "sfc_scannow").ConfirmTermination);
         Assert.True(MaintenanceService.Tools.First(t => t.Key == "dism_restorehealth").ConfirmTermination);
+        Assert.True(MaintenanceService.Tools.First(t => t.Key == "dism_restorehealth_local").ConfirmTermination);
+        Assert.True(MaintenanceService.Tools.First(t => t.Key == "dism_startcomponentcleanup").ConfirmTermination);
+        Assert.False(MaintenanceService.Tools.First(t => t.Key == "dism_analyzecomponentstore").ConfirmTermination);
         Assert.False(MaintenanceService.Tools.First(t => t.Key == "sfc_verifyonly").ConfirmTermination);
     }
 

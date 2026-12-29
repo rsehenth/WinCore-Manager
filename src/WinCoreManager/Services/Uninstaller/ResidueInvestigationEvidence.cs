@@ -4,7 +4,7 @@ using WinCoreManager.Models;
 namespace WinCoreManager.Services.Uninstaller;
 
 internal enum ResidueInvestigationState { Completed, Partial, Canceled }
-internal enum ResidueSourceState { Completed, Unavailable, AccessDenied, Busy, Limited, Changed, Canceled }
+internal enum ResidueSourceState { Completed, Partial, Unavailable, AccessDenied, Busy, Limited, Changed, Canceled }
 internal enum ResidueInvestigationLimit { Probes, Time, Depth, Candidates }
 
 internal sealed record ResidueInvestigationFocus(string Path, CleanupDirectoryIdentity Identity);

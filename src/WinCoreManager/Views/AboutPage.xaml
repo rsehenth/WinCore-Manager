@@ -32,7 +32,7 @@
         </Style>
     </UserControl.Resources>
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-        <StackPanel Margin="{StaticResource PagePadding}" MaxWidth="960" HorizontalAlignment="Stretch">
+        <h:PageStack MaxWidth="1400" Margin="{StaticResource PagePadding}">
             <HeaderedContentControl Style="{StaticResource PageHeader}" Tag="{StaticResource Art.about}">
                 <HeaderedContentControl.Header>
                     <StackPanel>
@@ -111,9 +111,6 @@
                         <HeaderedContentControl Style="{StaticResource Module}" Tag="{StaticResource Icon.Sliders}" Header="{loc:Loc UI.Tweaks}">
                             <TextBlock Text="{loc:Loc About.FeatureTweaksDetails}" Style="{StaticResource ModuleText}" />
                         </HeaderedContentControl>
-                        <HeaderedContentControl Style="{StaticResource Module}" Tag="{StaticResource Icon.Shield}" Header="{loc:Loc Functional.Privacy}">
-                            <TextBlock Text="{loc:Loc About.FeaturePrivacyDetails}" Style="{StaticResource ModuleText}" />
-                        </HeaderedContentControl>
                         <HeaderedContentControl Style="{StaticResource Module}" Tag="{StaticResource Icon.Chart}" Header="{loc:Loc ProcessMonitor.Title}">
                             <TextBlock Text="{loc:Loc About.FeatureProcessMonitorDetails}" Style="{StaticResource ModuleText}" />
                         </HeaderedContentControl>
@@ -158,7 +155,7 @@
                     <TextBlock Text="&#xE946;" Style="{StaticResource IconText}" FontSize="14"
                                Foreground="{DynamicResource AccentTextBrush}" VerticalAlignment="Top" Margin="0,1,12,0" />
                     <TextBlock Grid.Column="1" TextWrapping="Wrap" FontSize="13"
-                               Text="{loc:Loc About.OperationsNotice}" />
+                               MaxWidth="900" HorizontalAlignment="Left" Text="{loc:Loc About.OperationsNotice}" />
                 </Grid>
             </Border>
 
@@ -218,6 +215,6 @@
 
             <TextBlock Text="{loc:Localized LinkMessage}" Style="{StaticResource OptionalCaptionText}"
                        AutomationProperties.LiveSetting="Polite" />
-        </StackPanel>
+        </h:PageStack>
     </ScrollViewer>
 </UserControl>

@@ -577,27 +577,6 @@ public sealed class Stage19BAuditTests
         finally { TryDelete(temp); }
     });
 
-    [Theory]
-    [InlineData("pt-BR", "FileCR", "terceiros", "não oficial")]
-    [InlineData("en-US", "FileCR", "third-party", "unofficial")]
-    public Task Maintenance_winpe_modal_identifies_third_party_source_and_requires_standard_desktop(string lang, string host, string thirdParty, string unofficial) => WpfTestThread.Run(() =>
-    {
-        var loc = LocalizationService.Current;
-        var previous = loc.Culture.Name;
-        try
-        {
-            loc.Apply(lang);
-            var msg = loc["Maintenance.AdvancedRecovery.ExternalMessage"];
-            Assert.Contains(host, msg, StringComparison.OrdinalIgnoreCase);
-            Assert.Contains(thirdParty, msg, StringComparison.OrdinalIgnoreCase);
-            Assert.Contains(unofficial, msg, StringComparison.OrdinalIgnoreCase);
-            Assert.True(EssentialNavigation.RequiresStandardDesktop(EssentialNavigation.AdvancedRecoveryPage));
-            Assert.Equal("https://filecr.com/windows/winpe-sergei-strelec/?id=707297448000", EssentialNavigation.AdvancedRecoveryPage);
-        }
-        finally { loc.Apply(previous); }
-        return Task.CompletedTask;
-    });
-
     [Fact]
     public Task Privacy_unified_catalog_hides_mode_selector_and_distinguishes_notification_uris() => WpfTestThread.Run(async () =>
     {

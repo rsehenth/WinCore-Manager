@@ -9,17 +9,17 @@ namespace WinCoreManager.Tests;
 public sealed class PostRc24Etapa2dTests
 {
     [Theory]
-    [InlineData(0, "0 B")]
-    [InlineData(1024, "1.02 KB")]
-    [InlineData(1000000, "1 MB")]
-    [InlineData(1073741824, "1.07 GB")]
-    [InlineData(1000000000000000000, "1000 PB")]
-    public void Process_monitor_formats_bytes_using_decimal_units(long bytes, string expected)
+    [InlineData(0, "0 B", "0 B")]
+    [InlineData(1024, "1 KiB", "1.02 KB")]
+    [InlineData(1000000, "976.56 KiB", "1 MB")]
+    [InlineData(1073741824, "1 GiB", "1.07 GB")]
+    [InlineData(1000000000000000000, "888.18 PiB", "1000 PB")]
+    public void Process_monitor_shows_memory_in_binary_units_and_rates_in_decimal_ones(long bytes, string memory, string rate)
     {
         var culture = CultureInfo.GetCultureInfo("en-US");
-        Assert.Equal(expected, ProcessMonitorViewModel.Bytes(bytes, culture: culture));
+        Assert.Equal(memory, ProcessMonitorViewModel.Bytes(bytes, culture: culture));
         var expectedRate = bytes >= 1_000_000_000_000_000L
-            ? (bytes / 1_000_000_000_000L).ToString(culture) + " TB/s" : expected + "/s";
+            ? (bytes / 1_000_000_000_000L).ToString(culture) + " TB/s" : rate + "/s";
         Assert.Equal(expectedRate, ProcessMonitorViewModel.Bytes(bytes, true, culture));
     }
 
@@ -27,7 +27,7 @@ public sealed class PostRc24Etapa2dTests
     public void Process_monitor_uses_portuguese_decimal_separator_and_handles_unavailable()
     {
         var culture = CultureInfo.GetCultureInfo("pt-BR");
-        Assert.Equal("1,07 GB", ProcessMonitorViewModel.Bytes(1_073_741_824, culture: culture));
+        Assert.Equal("1 GiB", ProcessMonitorViewModel.Bytes(1_073_741_824, culture: culture));
         Assert.Equal("1,02 KB/s", ProcessMonitorViewModel.Bytes(1024, true, culture));
         Assert.Equal(ProcessMonitorViewModel.L("Unavailable"), ProcessMonitorViewModel.Bytes(null));
         Assert.Equal(ProcessMonitorViewModel.L("Unavailable"), ProcessMonitorViewModel.Bytes(double.NaN));

@@ -120,7 +120,7 @@ public sealed partial class FunctionalRc4OperationsTests
                 var categories = Assert.IsType<ListBox>(appView.FindName("CategoryList"));
                 Assert.True(categories.IsVisible);
                 var catalog = Assert.IsType<ListBox>(appView.FindName("CatalogApps"));
-                Assert.Equal(97, catalog.Items.Count);
+                Assert.Equal(107, catalog.Items.Count);
                 Assert.True(VirtualizingPanel.GetIsVirtualizing(catalog));
                 Assert.Null(appView.FindName("CategoryCombo"));
                 var selectedCard = appHub.CatalogCards.First(card => card.CanSelect);
@@ -129,7 +129,7 @@ public sealed partial class FunctionalRc4OperationsTests
                 selectedCard.IsSelected = false;
                 appHub.SelectedFilter = AppHubFilter.OfficialLinks;
                 await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
-                Assert.InRange(catalog.Items.Count, 1, 73);
+                Assert.InRange(catalog.Items.Count, 1, 74);
                 appHub.SelectedFilter = AppHubFilter.All;
                 await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
                 Assert.Contains(Visuals<TextBlock>(appView), text => text.Text == LocalizationService.Current.Format("AppHub.SelectedCount", 0));
@@ -155,7 +155,8 @@ public sealed partial class FunctionalRc4OperationsTests
                 Render(startup);
 
                 var privacy = model.Privacy!;
-                await Visit(privacy, () => privacy.RefreshCommand.ExecutionTask);
+                model.WindowsSettings.Section = WindowsSettingsSection.Privacy;
+                await Visit(model.WindowsSettings, () => privacy.RefreshCommand.ExecutionTask);
                 var privacyView = Assert.Single(Visuals<PrivacyView>(window));
                 privacyViewForCapture = privacyView;
                 Assert.Equal(8, privacy.Presentation.Tracking.Concat(privacy.Presentation.Permissions).Sum(group => group.Settings.Count));
@@ -235,7 +236,7 @@ public sealed partial class FunctionalRc4OperationsTests
                 var hardwareView = Assert.Single(Visuals<HardwarePage>(window));
                 var sections = model.Hardware.Sections;
                 var hardwareSections = Assert.IsType<ItemsControl>(hardwareView.FindName("HardwareSections"));
-                var hardwareList = Assert.IsType<StackPanel>(VisualTreeHelper.GetParent(hardwareSections));
+                var hardwareList = Assert.IsType<WinCoreManager.Helpers.PageStack>(VisualTreeHelper.GetParent(hardwareSections));
                 Assert.IsType<DiskHealthCard>(hardwareList.Children[hardwareList.Children.Count - 1]);
                 Assert.Same(hardwareSections, hardwareList.Children[hardwareList.Children.Count - 2]);
                 // The overview is the first tab and the default; the category cards belong to the second.

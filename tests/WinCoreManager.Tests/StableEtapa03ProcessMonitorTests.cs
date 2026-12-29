@@ -95,9 +95,9 @@ public sealed class StableEtapa03ProcessMonitorTests
     }
 
     [Theory]
-    [InlineData("pt-BR", 1UL << 30, 512UL << 20, "MB", ",")]
-    [InlineData("en-US", 8UL << 30, 4UL << 30, "GB", ".")]
-    [InlineData("es-ES", 8UL << 30, 4UL << 30, "GB", ",")]
+    [InlineData("pt-BR", 1UL << 30, 500_000_000UL, "MiB", ",")]
+    [InlineData("en-US", 8UL << 30, 3_000_000_000UL, "GiB", ".")]
+    [InlineData("es-ES", 8UL << 30, 3_000_000_000UL, "GiB", ",")]
     public async Task Total_ram_usage_formats_megabytes_and_gigabytes_in_the_active_language(
         string language, ulong total, ulong available, string unit, string decimalSeparator)
     {
@@ -171,7 +171,7 @@ public sealed class StableEtapa03ProcessMonitorTests
                     ProcessMonitorViewModel.L("Unavailable"));
                 Assert.Equal(unavailable, monitor.TotalRamUsageText);
                 Assert.DoesNotContain(" 0 ", monitor.TotalRamUsageText);
-                Assert.DoesNotContain("0 GB", monitor.TotalRamUsageText);
+                Assert.DoesNotContain("0 GiB", monitor.TotalRamUsageText);
                 Assert.DoesNotContain("0 B", monitor.TotalRamUsageText);
 
                 var now = DateTimeOffset.UtcNow;

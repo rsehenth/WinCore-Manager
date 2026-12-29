@@ -1,6 +1,9 @@
+using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
+using System.Runtime.InteropServices;
 using Microsoft.Win32;
+using Microsoft.Win32.SafeHandles;
 using WinCoreManager.Models;
 using WinCoreManager.Services;
 using WinCoreManager.Services.Uninstaller;
@@ -90,9 +93,14 @@ public sealed partial class Rc27SelectiveExecutionTests
         var executor = Executor();
         if (busy)
         {
-            using var open = File.Open(last.Item.Location, FileMode.Open, FileAccess.ReadWrite, FileShare.Read);
+            // Read-only with FileShare.Read denies Delete (blocking OpenForMove with a sharing violation) without
+            // mutating ChangeTime, which Plan() intentionally treats as a metadata change (tested separately below).
+            using var open = File.Open(last.Item.Location, FileMode.Open, FileAccess.Read, FileShare.Read);
             // E11-M01: one member left with a backup and the busy one stayed, so the tree is partial, not failed.
-            Assert.Equal(1, (await Run(executor, [folder], items)).PartialCount);
+            var report = await Run(executor, [folder], items);
+            Assert.Equal(1, report.PartialCount);
+            Assert.Equal(0, report.FailureCount);
+            Assert.Equal(0, report.SuccessCount);
         }
         else
         {
@@ -103,6 +111,17 @@ public sealed partial class Rc27SelectiveExecutionTests
         Assert.False(File.Exists(first.Item.Location));
         var reopened = Executor();
         var receipt = Assert.Single(reopened.GetReceipts());
+        if (busy)
+        {
+            Assert.Equal(SelectiveResidueState.PartiallyRemoved, receipt.State);
+            var members = reopened.GetReceipts(includeTreeMembers: true).Where(r => r.TreeId == receipt.Id).ToArray();
+            var removedMember = Assert.Single(members, r => string.Equals(r.Path, first.Item.Location, StringComparison.OrdinalIgnoreCase));
+            var preservedMember = Assert.Single(members, r => string.Equals(r.Path, last.Item.Location, StringComparison.OrdinalIgnoreCase));
+            Assert.Equal(SelectiveResidueState.Removed, removedMember.State);
+            Assert.True(File.Exists(Journal.Payload(removedMember)));
+            Assert.Equal(SelectiveResidueState.Canceled, preservedMember.State);
+            Assert.False(File.Exists(Journal.Payload(preservedMember)));
+        }
         var occupied = first.Item.Location;
         var parent = Path.GetDirectoryName(occupied)!;
         var parentRemoved = !Directory.Exists(parent);
@@ -117,6 +136,48 @@ public sealed partial class Rc27SelectiveExecutionTests
         Assert.True(File.Exists(occupied));
         Assert.True(File.Exists(last.Item.Location));
     }
+
+    [Fact]
+    public async Task Stage07C_ChangeTimeChangeAfterReviewBlocksTreeWithoutRemovingAnyMember()
+    {
+        var (folder, files, items) = TreeFixture(_env.Local);
+        var changed = files[0].Item.Location;
+        var untouched = files[1].Item.Location;
+        var originalIdentity = files[0].Item.Investigation?.FileIdentity ?? throw new InvalidOperationException();
+        AdvanceChangeTime(changed, originalIdentity.Change + TimeSpan.TicksPerSecond);
+
+        var executor = Executor();
+        var report = await Run(executor, [folder], items);
+        Assert.Equal(1, report.FailureCount);
+        Assert.Equal(0, report.PartialCount);
+        Assert.Equal(0, report.SuccessCount);
+        Assert.Equal(ResidueCleanupItemOutcome.Failed, Assert.Single(report.Results).Outcome);
+
+        Assert.True(Directory.Exists(folder.Item.Location));
+        Assert.True(File.Exists(changed));
+        Assert.True(File.Exists(untouched));
+        Assert.Equal("direct.dll", File.ReadAllText(changed));
+        Assert.Equal("nested.dll", File.ReadAllText(untouched));
+
+        var receipts = executor.GetReceipts(includeTreeMembers: true).ToArray();
+        var rootReceipt = Assert.Single(receipts);
+        Assert.Equal(SelectiveResidueState.Failed, rootReceipt.State);
+        Assert.Empty(Directory.EnumerateFiles(Journal.Root(false), "*.backup", SearchOption.AllDirectories));
+    }
+
+    private static void AdvanceChangeTime(string path, long newChangeFileTime)
+    {
+        using var stream = File.Open(path, FileMode.Open, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete);
+        var basic = new byte[40]; // FILE_BASIC_INFO: ChangeTime sits at offset 24; zeros preserve the other fields.
+        BitConverter.TryWriteBytes(basic.AsSpan(24), newChangeFileTime);
+        if (!SetFileInformationByHandleBasic(stream.SafeFileHandle, 0, basic, (uint)basic.Length))
+            throw new Win32Exception(Marshal.GetLastPInvokeError());
+    }
+
+    [DllImport("kernel32.dll", EntryPoint = "SetFileInformationByHandle", SetLastError = true)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool SetFileInformationByHandleBasic(SafeFileHandle file, int informationClass, byte[] information, uint size);
 
     [Fact]
     public async Task Stage07C_LateChildRemainsAndHistoryRecordsPartialRecovery()
@@ -150,6 +211,52 @@ public sealed partial class Rc27SelectiveExecutionTests
         var report = await Run(Executor(), [folder], items);
         Assert.Equal(1, report.FailureCount);
         Assert.Equal("outside", File.ReadAllText(target));
+    }
+
+    [Theory]
+    [InlineData(false, FileAttributes.Archive)]
+    [InlineData(true, FileAttributes.Archive)]
+    [InlineData(false, FileAttributes.Hidden)]
+    public async Task Stage07C_OnlyTheArchiveBitOfAFolderMayChangeDuringRemoval(bool machine, FileAttributes added)
+    {
+        // Backup and security filters set Archive on a folder that is merely opened for writing.
+        var (folder, files, items) = TreeFixture(machine ? _env.ProgramFiles : _env.Local);
+        var root = folder.Item.Location;
+        var executor = machine ? MachineExecutor() : Executor();
+        executor.AfterFileMoveForTest = () =>
+        {
+            if (Directory.Exists(root)) File.SetAttributes(root, File.GetAttributes(root) | added);
+        };
+        var report = await Run(executor, [folder], items);
+        var tolerated = added == FileAttributes.Archive;
+        Assert.Equal(tolerated, report.IsFullSuccess);
+        Assert.Equal(tolerated ? 0 : 1, report.PartialCount);
+        Assert.Equal(!tolerated, Directory.Exists(root));
+
+        if (!tolerated) File.SetAttributes(root, FileAttributes.Directory);
+        var reopened = machine ? MachineExecutor() : Executor();
+        var restored = reopened.Restore(Assert.Single(reopened.GetReceipts()).Id, default);
+        Assert.True(restored.Status == QuarantineRestoreStatus.Restored, restored.Message);
+        Assert.All(files, file => Assert.Equal(Path.GetFileName(file.Item.Location), File.ReadAllText(file.Item.Location)));
+    }
+
+    [Theory]
+    [InlineData(FileAttributes.Archive)]
+    [InlineData(FileAttributes.Hidden)]
+    public async Task Stage07C_QuarantinedEmptyFolderToleratesOnlyTheArchiveBit(FileAttributes added)
+    {
+        var path = Directory.CreateDirectory(Path.Combine(_env.Local, "Reviewed", "Empty")).FullName;
+        var choice = DirectoryChoice(path, []);
+        var executor = Executor();
+        Assert.True((await Run(executor, [choice], [choice.Item])).IsFullSuccess);
+        var receipt = Assert.Single(executor.GetReceipts());
+        var payload = Assert.Single(Directory.EnumerateDirectories(_env.Root, "*", SearchOption.AllDirectories),
+            directory => Path.GetFileName(directory).Contains(receipt.Id.ToString("N"), StringComparison.OrdinalIgnoreCase));
+        // Toggling covers receipts written with or without the bit, including those of earlier versions.
+        File.SetAttributes(payload, File.GetAttributes(payload) ^ added);
+        var status = Executor().Restore(receipt.Id, default).Status;
+        Assert.Equal(added == FileAttributes.Archive, status == QuarantineRestoreStatus.Restored);
+        Assert.Equal(added == FileAttributes.Archive, Directory.Exists(path));
     }
 
     private (ReviewedResidueSelection Root, ReviewedResidueSelection[] Files, ResidueItem[] Items) TreeFixture(string parent)

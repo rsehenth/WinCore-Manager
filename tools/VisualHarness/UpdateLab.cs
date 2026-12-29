@@ -25,7 +25,7 @@ namespace VisualHarness;
 //
 // VisualHarness --update-lab --installer <setup.exe> --out <evidence folder>
 //     [--uac dry-run|real] [--confirm-disposable-machine <COMPUTERNAME>] [--lang pt-BR|en-US|es-ES]
-//     [--theme Light|Dark|FullBlack|FullWhite]
+//     [--theme Light|Dark|FullWhite]
 //     [--decision-timeout <seconds>] [--simulate-logon] [--auto-answer accept|decline (dry-run only)] [--tamper]
 //
 // dry-run (default) records the elevation request and answers it as a refused UAC; nothing is executed.
@@ -49,7 +49,7 @@ internal static partial class Program
         if (Args.TryGetValue("theme", out var themeName) &&
             (!Enum.TryParse(themeName, ignoreCase: true, out theme) || !Enum.IsDefined(theme)))
         {
-            Console.Error.WriteLine("--theme must be Light, Dark, FullBlack or FullWhite.");
+            Console.Error.WriteLine("--theme must be Light, Dark or FullWhite.");
             return 2;
         }
 

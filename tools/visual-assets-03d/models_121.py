@@ -347,13 +347,203 @@ add("hero", GOLD, sphere(0.0, -0.20, 0.80, 0.09), metal=True)
 add = scene("bullet", stage=False)
 add("hero", CYAN, revolve([(0, -0.9), (0.72, 0.0), (0, 0.9)], 0.0, 0.0, 0.0, segs=4) + " | rot(0,0,18)", glow=0.25)
 
+# ---------------------------------------------------------------- 1.2.0 What's New: a launch, a gift and rising bars
+def lean(shape, turn, x, y, z):
+    """Tilts a shape built around the origin, then puts it in place."""
+    return f"{shape} | rot(0,{turn},0) | move({x:.4f},{y:.4f},{z:.4f})"
+
+
+def rocket(add, layer, turn, x, y, z, k=1.0):
+    def part(profile, segs=56):
+        return lean(revolve([(r*k, h*k) for r, h in profile], segs=segs), turn, x, y, z)
+
+    def plate(points, depth, off=0.0):
+        return lean(upright([(a*k, b*k) for a, b in points], off*k, depth*k, 0.02*k), turn, x, y, z)
+    add(layer, WHITE, part([(0, -0.40), (0.17, -0.40), (0.24, -0.22), (0.265, 0.02), (0.245, 0.24), (0.20, 0.38), (0, 0.38)]))
+    add(layer, BLUE, part([(0, 0.36), (0.206, 0.36), (0.15, 0.52), (0.07, 0.65), (0, 0.70)]))
+    add(layer, VIOLET, part([(0, -0.30), (0.222, -0.30), (0.243, -0.215), (0.25, -0.19), (0, -0.19)]))
+    add(layer, STEEL, part([(0, -0.49), (0.15, -0.49), (0.12, -0.39), (0, -0.39)]), metal=True)
+    add(layer, BLUE, [plate([(s*0.20, -0.06), (s*0.46, -0.34), (s*0.47, -0.58), (s*0.17, -0.36)], 0.07) for s in (-1, 1)]
+        + [plate([(0.035, -0.12), (0.035, -0.52), (-0.035, -0.52), (-0.035, -0.12)], 0.12, -0.25)])
+    add(layer, SKY, lean(f"cyl({0.125*k:.4f},{0.06*k:.4f},segs=48) | rot(90,0,0) | move(0,{-0.245*k:.4f},{0.10*k:.4f})", turn, x, y, z))
+    add(layer, INK, lean(f"cyl({0.088*k:.4f},{0.06*k:.4f},segs=48) | rot(90,0,0) | move(0,{-0.262*k:.4f},{0.10*k:.4f})", turn, x, y, z))
+    add(layer, ORANGE, part([(0, -0.98), (0.06, -0.80), (0.125, -0.60), (0.11, -0.49), (0, -0.49)]), glow=0.85)
+    add(layer, GOLD, part([(0, -0.84), (0.05, -0.68), (0.128, -0.55), (0.114, -0.488), (0, -0.488)]), glow=0.95)
+
+
+def notes(add, layer, x, y, z, s):
+    """Release notes: a sheet with its lines and a star for what is new."""
+    add(layer, BLUE, upright(rrect(s*1.06, s*1.36, s*0.15, x, z + s*0.74), y, s*0.20, s*0.05))
+    add(layer, WHITE, [shape for h, w in [(1.14, 0.30), (0.88, 0.62), (0.62, 0.30)]
+                       for shape in rod([(x - s*0.31, y - s*0.12, z + s*h), (x - s*0.31 + s*w, y - s*0.12, z + s*h)], s*0.055)])
+    add(layer, GOLD, upright(star(x + s*0.40, z + s*0.34, s*0.44, 0.46, 5), y - s*0.17, s*0.18, s*0.03), glow=0.25)
+
+
+def bars(add, layer, x, y, z, k, tall=(0.20, 0.36, 0.54)):
+    for i, (h, colour) in enumerate(zip(tall, (SKY, CYAN, GREEN))):
+        add(layer, colour, box(x + 0.21*k*i, y, z + h*k/2, 0.155*k, 0.155*k, h*k, bevel=0.03*k), glow=0.15)
+
+
+add = scene("news")
+rocket(add, "hero", 17, 0.02, 0.0, 0.98, 1.05)
+add("back", WHITE, [sphere(a, b, c, r) for a, b, c, r in [(-0.30, 0.06, 0.12, 0.17), (-0.52, 0.10, 0.08, 0.12), (-0.08, 0.02, 0.10, 0.15),
+                                                      (-0.20, -0.16, 0.06, 0.13), (-0.42, -0.12, 0.05, 0.10), (0.12, 0.10, 0.06, 0.11)]])
+add("back", BLUE, torus(0, 0, 0.74, 1.00, 0.009, rot=(0, -15, 0), segs=140), glow=0.9)
+notes(add, "front", -0.72, -0.46, 0.0, 0.34)
+bars(add, "front", 0.46, -0.56, 0.0, 1.0)
+add("front", GOLD, upright(star(0.92, 1.28, 0.15, 0.46, 5), -0.10, 0.07, 0.015), glow=0.45)
+add("front", GREEN, cyl(-0.86, -0.20, 1.06, 0.17, 0.09, rot=(90, 0, 0)), glow=0.2)
+add("front", WHITE, rod([(-0.935, -0.265, 1.06), (-0.88, -0.265, 1.00), (-0.775, -0.265, 1.12)], 0.026))
+sparkles(add, [(-0.52, -0.2, 1.52, 0.13), (0.72, -0.3, 0.92, 0.08), (-1.04, -0.2, 0.62, 0.07), (0.62, -0.1, 1.62, 0.07)])
+motes(add, 9, 10, SKY)
+
+# Small art of the What's New cards.
+add = scene("news-rocket", stage=False)
+rocket(add, "hero", 32, 0, 0, 0.8)
+add = scene("news-notes", stage=False)
+notes(add, "hero", 0, 0, 0, 1.0)
+add = scene("news-moon", stage=False)
+crescent = [(0.72*math.cos(math.radians(a)), 0.8 + 0.72*math.sin(math.radians(a))) for a in range(62, 299, 6)]
+crescent += [(0.31 + 0.62*math.cos(math.radians(a)), 0.8 + 0.62*math.sin(math.radians(a))) for a in range(268, 91, -6)]
+add("hero", GOLD, upright(crescent, 0, 0.26, 0.05), glow=0.25)
+add("hero", CYAN, [upright(star(x, z, r), -0.02, 0.09, 0.0) for x, z, r in [(0.40, 1.06, 0.24), (0.66, 0.58, 0.15)]], glow=0.6)
+add = scene("news-chip", stage=False)
+add("hero", GREEN, upright(rrect(1.10, 1.10, 0.12, 0, 0.8), 0.04, 0.16, 0.035))
+add("hero", GOLD, [upright(rrect(w, h, 0.02, x, 0.8 + z), 0.05, 0.08, 0.012) for t in (-0.36, -0.12, 0.12, 0.36)
+                   for x, z, w, h in [(t, 0.62, 0.11, 0.18), (t, -0.62, 0.11, 0.18), (0.62, t, 0.18, 0.11), (-0.62, t, 0.18, 0.11)]], metal=True)
+add("hero", INK, upright(rrect(0.70, 0.70, 0.08, 0, 0.8), -0.07, 0.10, 0.025))
+add("hero", CYAN, upright([(0.10, 1.06), (-0.17, 0.77), (-0.02, 0.77), (-0.10, 0.54), (0.17, 0.84), (0.02, 0.84)], -0.14, 0.05, 0.0), glow=0.9)
+add = scene("news-apps", stage=False)
+for colour, x, z in [(BLUE, -0.36, 1.16), (VIOLET, 0.36, 1.16), (GREEN, -0.36, 0.44)]:
+    add("hero", colour, upright(rrect(0.62, 0.62, 0.15, x, z), 0, 0.22, 0.06))
+add("hero", ORANGE, upright(rrect(0.62, 0.62, 0.15, 0.36, 0.44), 0, 0.22, 0.06))
+add("hero", WHITE, [upright(rrect(0.34, 0.09, 0.04, 0.36, 0.44), -0.13, 0.06, 0.015), upright(rrect(0.09, 0.34, 0.04, 0.36, 0.44), -0.13, 0.06, 0.015)])
+add = scene("news-fix", stage=False)
+add("hero", STEEL, upright(cog(0.80, 9, 0, 0.8), 0.06, 0.24, 0.05), metal=True)
+add("hero", GREEN, upright(circle(0.50, 0, 0.8), -0.09, 0.12, 0.035))
+add("hero", WHITE, rod([(-0.23, -0.18, 0.80), (-0.06, -0.18, 0.63), (0.25, -0.18, 0.98)], 0.070))
+add = scene("news-cursor", stage=False)
+add("hero", SKY, upright([(-0.46, 1.56), (-0.46, 0.34), (-0.17, 0.60), (0.03, 0.14), (0.25, 0.24), (0.05, 0.69), (0.44, 0.69)], 0, 0.24, 0.05))
+add("hero", GOLD, rod([(0.20, 0.0, 1.30), (0.38, 0.0, 1.48)], 0.05) + rod([(0.02, 0.0, 1.46), (0.07, 0.0, 1.70)], 0.05)
+    + rod([(0.36, 0.0, 1.10), (0.60, 0.0, 1.15)], 0.05), glow=0.4)
+add = scene("news-shield", stage=False)
+add("hero", INK, upright(shield(1.0, 0, 0.8), 0.10, 0.18, 0.05))
+add("hero", BLUE, upright(shield(0.86, 0, 0.8), -0.02, 0.14, 0.06))
+add("hero", WHITE, rod([(-0.25, -0.13, 0.82), (-0.06, -0.13, 0.63), (0.29, -0.13, 1.03)], 0.075))
+add = scene("news-widget", stage=False)
+add("hero", INK, upright(rrect(1.50, 1.14, 0.16, 0, 0.8), 0.06, 0.18, 0.05))
+for z, w, colour in [(1.12, 0.92, CYAN), (0.80, 0.58, VIOLET), (0.48, 0.76, GREEN)]:
+    add("hero", STEEL, rod([(-0.52, -0.06, z), (0.52, -0.06, z)], 0.055))
+    add("hero", colour, rod([(-0.52, -0.085, z), (-0.52 + w, -0.085, z)], 0.075), glow=0.45)
+add = scene("news-gamepad", stage=False)
+add("hero", VIOLET, upright(smooth(pad_outline), 0.05, 0.26, 0.09))
+add("hero", WHITE, [upright(rrect(0.32, 0.11, 0.03, -0.46, 0.94), -0.11, 0.08, 0.015), upright(rrect(0.11, 0.32, 0.03, -0.46, 0.94), -0.11, 0.08, 0.015)])
+for colour, dx, dz in [(CYAN, 0.0, 0.15), (PINK, 0.15, 0.0), (GOLD, 0.0, -0.15), (GREEN, -0.15, 0.0)]:
+    add("hero", colour, sphere(0.48 + dx, -0.09, 0.94 + dz, 0.078), glow=0.2)
+
+# ---------------------------------------------------------------- 1.2.0 FixMyPC: a computer under examination
+def pulse(x0, x1, y, z, k):
+    """Heartbeat line between two points of a screen."""
+    w = x1 - x0
+    return [(x0 + w*a, y, z + k*b) for a, b in [(0, 0), (0.26, 0), (0.36, 0.55), (0.48, -0.60), (0.60, 0.90), (0.70, 0), (1, 0)]]
+
+
+def lens(add, layer, x, y, z, r, tick=GREEN):
+    """Magnifier with a confirmation inside the glass."""
+    add(layer, STEEL, upright(circle(r, x, z, 80), y, r*0.32, r*0.09, [circle(r*0.78, x, z, 80)]), metal=True)
+    add(layer, INK, upright(circle(r*0.79, x, z, 72), y + r*0.05, r*0.08, 0.0))
+    add(layer, CYAN, torus(x, y - r*0.17, z, r*0.80, r*0.035, rot=(90, 0, 0)), glow=0.8)
+    add(layer, tick, rod([(x - r*0.36, y - r*0.10, z + r*0.02), (x - r*0.08, y - r*0.10, z - r*0.28), (x + r*0.42, y - r*0.10, z + r*0.32)], r*0.105), glow=0.55)
+    c = math.sqrt(0.5)
+    add(layer, STEEL, rod([(x + r*c, y, z - r*c), (x + r*c*1.30, y, z - r*c*1.30)], r*0.13), metal=True)
+    add(layer, ORANGE, rod([(x + r*c*1.38, y, z - r*c*1.38), (x + r*c*2.05, y, z - r*c*2.05)], r*0.19))
+
+
+add = scene("fixmypc")
+# Tower with a lit fan, behind the monitor.
+add("back", NAVY, box(0.56, 0.34, 0.66, 0.52, 0.62, 1.30, bevel=0.05))
+add("back", INK, upright(rrect(0.40, 1.14, 0.05, 0.56, 0.67), 0.02, 0.03, 0.0))
+add("back", CYAN, [torus(0.56, 0.0, z, 0.145, 0.016, rot=(90, 0, 0)) for z in (0.98, 0.58)], glow=1.0)
+add("back", SKY, [upright(band(0.045, 0.125, a, a + 34, 0.56, z, 6), 0.0, 0.02, 0.0) for z in (0.98, 0.58) for a in range(0, 360, 60)], glow=0.25)
+add("back", GREEN, upright(rrect(0.16, 0.03, 0.014, 0.56, 0.24), 0.0, 0.02, 0.0), glow=0.9)
+# Monitor with the heartbeat of the computer.
+add("back", STEEL, [box(-0.22, 0.02, 0.05, 0.56, 0.36, 0.06, bevel=0.025), box(-0.22, 0.06, 0.26, 0.15, 0.10, 0.42, bevel=0.02)], metal=True)
+add("back", STEEL, upright(rrect(1.34, 0.94, 0.10, -0.22, 0.94), -0.04, 0.13, 0.035), metal=True)
+add("back", INK, upright(rrect(1.20, 0.78, 0.05, -0.22, 0.95), -0.115, 0.03, 0.0))
+add("back", BLUE, upright(rrect(1.18, 0.11, 0.045, -0.22, 1.27), -0.135, 0.03, 0.0))
+for i, colour in enumerate([RED, GOLD, GREEN]):
+    add("back", colour, sphere(-0.74 + 0.085*i, -0.16, 1.27, 0.026, 14), glow=0.4)
+add("back", CYAN, rod(pulse(-0.76, 0.32, -0.15, 0.95, 0.26), 0.028), glow=0.9)
+for i, (w, colour) in enumerate([(0.26, VIOLET), (0.18, SKY), (0.30, GREEN)]):
+    add("back", colour, rod([(-0.74 + 0.36*i, -0.15, 0.67), (-0.74 + 0.36*i + w*0.8, -0.15, 0.67)], 0.024), glow=0.55)
+lens(add, "hero", 0.42, -0.52, 0.62, 0.34)
+# What is examined: a processor, a memory module and a drive.
+add("front", GREEN, box(-0.74, -0.54, 0.09, 0.36, 0.36, 0.08, rot=(0, 0, 16), bevel=0.02))
+add("front", INK, box(-0.74, -0.54, 0.150, 0.23, 0.23, 0.05, rot=(0, 0, 16), bevel=0.015))
+add("front", CYAN, box(-0.74, -0.54, 0.182, 0.10, 0.10, 0.02, rot=(0, 0, 16)), glow=0.9)
+add("front", VIOLET, box(-0.22, -0.74, 0.12, 0.42, 0.05, 0.18, rot=(0, 0, 10), bevel=0.012))
+add("front", INK, [box(-0.22 + d, -0.772 + d*0.18, 0.14, 0.075, 0.02, 0.08, rot=(0, 0, 10)) for d in (-0.14, -0.045, 0.05, 0.145)])
+sparkles(add, [(-0.88, -0.2, 1.54, 0.13), (0.20, -0.3, 1.60, 0.08), (1.00, -0.3, 1.26, 0.09), (-1.06, -0.2, 0.62, 0.06)])
+motes(add, 12, 10, SKY)
+
+# Module icon: the monitor stays and the lens moves while there is work.
+add = scene("fixmypc-icon", stage=False)
+add("hero", STEEL, [box(-0.10, 0.02, 0.07, 0.74, 0.34, 0.09, bevel=0.03), box(-0.10, 0.06, 0.24, 0.20, 0.12, 0.34, bevel=0.02)], metal=True)
+add("hero", BLUE, upright(rrect(1.62, 1.16, 0.15, -0.10, 0.96), 0.0, 0.20, 0.06))
+add("hero", INK, upright(rrect(1.36, 0.88, 0.07, -0.10, 0.98), -0.10, 0.04, 0.0))
+add("hero", CYAN, rod(pulse(-0.66, 0.46, -0.15, 1.04, 0.32), 0.055), glow=0.85)
+lens(add, "front", 0.48, -0.42, 0.52, 0.42)
+
+# Stability card: a steady heartbeat over a plate.
+add = scene("fixmypc-stability", stage=False)
+add("hero", NAVY, upright(shield(1.02, 0, 0.8), 0.10, 0.18, 0.05))
+add("hero", BLUE, upright(shield(0.88, 0, 0.8), -0.02, 0.14, 0.06))
+add("hero", INK, upright(shield(0.70, 0, 0.8), -0.09, 0.06, 0.0))
+add("hero", GREEN, rod(pulse(-0.36, 0.36, -0.16, 0.86, 0.30), 0.052), glow=0.85)
+
+# ---------------------------------------------------------------- 1.2.0 Tools
+def spin(points, degrees, cx, cy):
+    c, s = math.cos(math.radians(degrees)), math.sin(math.radians(degrees))
+    return [(cx + x*c - y*s, cy + x*s + y*c) for x, y in points]
+
+
+# Menu icon: a wrench crossing a screwdriver.
+add = scene("tools", stage=False)
+add("hero", STEEL, upright(spin(rrect(0.13, 0.86, 0.05, 0, 0.42), 45, 0.02, 0.78), 0.10, 0.12, 0.02), metal=True)
+add("hero", ORANGE, upright(spin(rrect(0.30, 0.74, 0.12, 0, -0.42), 45, 0.02, 0.78), 0.10, 0.28, 0.07))
+add("hero", GOLD, upright(spin(rrect(0.34, 0.09, 0.03, 0, -0.10), 45, 0.02, 0.78), 0.10, 0.31, 0.02))
+add("hero", BLUE, [upright(spin(rrect(0.24, 1.16, 0.10, 0, -0.10), -45, 0, 0.80), -0.16, 0.18, 0.05),
+                   upright(spin(band(0.155, 0.37, 128, 412, 0, 0.66, 40), -45, 0, 0.80), -0.16, 0.20, 0.045),
+                   upright(spin(circle(0.21, 0, -0.68), -45, 0, 0.80), -0.16, 0.18, 0.05)])
+add("hero", CYAN, upright(spin(rrect(0.07, 0.74, 0.034, 0, -0.14), -45, 0, 0.80), -0.27, 0.03, 0.0), glow=0.7)
+
+# File unlocker: a page leaving a folder, with the padlock already open.
+add = scene("tools-files", stage=False)
+add("hero", NAVY, [upright(rrect(1.50, 1.06, 0.12, 0, 0.62), 0.22, 0.12, 0.04), upright(rrect(0.62, 0.30, 0.10, -0.42, 1.14), 0.22, 0.12, 0.04)])
+add("hero", WHITE, upright(spin(rrect(0.92, 1.20, 0.07, 0, 0), 5, -0.10, 1.02), 0.06, 0.07, 0.02))
+add("hero", SKY, [upright(spin(rrect(w, 0.07, 0.03, (w - 0.62)/2, z), 5, -0.10, 1.02), 0.01, 0.03, 0.0) for z, w in [(0.42, 0.62), (0.26, 0.48), (0.10, 0.58)]])
+add("hero", BLUE, upright(rrect(1.56, 0.80, 0.13, 0, 0.46), -0.12, 0.16, 0.06))
+add("hero", STEEL, rod([(0.30, -0.36, 0.56), (0.30, -0.36, 0.92)] + [(0.52 - 0.22*math.cos(math.radians(a)), -0.36, 0.92 + 0.22*math.sin(math.radians(a))) for a in range(20, 181, 20)], 0.052), metal=True)
+add("hero", GOLD, upright(rrect(0.78, 0.60, 0.13, 0.52, 0.30), -0.36, 0.26, 0.07))
+add("hero", INK, [upright(circle(0.085, 0.52, 0.34, 32), -0.50, 0.04, 0.0), upright(rrect(0.07, 0.20, 0.03, 0.52, 0.22), -0.50, 0.04, 0.0)])
+
+# Power scheduler: a clock and the switch it presses.
+add = scene("tools-power", stage=False)
+add("hero", BLUE, upright(circle(0.84, 0, 0.90, 96), 0.10, 0.26, 0.09))
+add("hero", INK, upright(circle(0.68, 0, 0.90, 90), -0.04, 0.05, 0.0))
+add("hero", CYAN, torus(0, -0.05, 0.90, 0.69, 0.022, rot=(90, 0, 0)), glow=0.9)
+add("hero", SKY, [upright(spin(rrect(0.05, 0.13, 0.02, 0, 0.55), a, 0, 0.90), -0.08, 0.04, 0.0) for a in range(0, 360, 30)], glow=0.2)
+add("hero", WHITE, [*rod([(0, -0.13, 0.90), (0, -0.13, 1.32)], 0.040), *rod([(0, -0.13, 0.90), (-0.26, -0.13, 1.04)], 0.048)])
+add("hero", ORANGE, upright(circle(0.38, 0.56, 0.34, 72), -0.32, 0.22, 0.07))
+add("hero", WHITE, [*rod([(0.56 + 0.17*math.cos(math.radians(a)), -0.46, 0.32 + 0.17*math.sin(math.radians(a))) for a in range(128, 413, 24)], 0.034), *rod([(0.56, -0.46, 0.36), (0.56, -0.46, 0.55)], 0.034)], glow=0.4)
+
 manifest = {}
 for name, layers in SCENES.items():
     manifest[name] = {}
     for layer, parts in layers.items():
         entry = []
         for index, (colour, shapes, glow, metal) in enumerate(parts):
-            part = f"{name}_{layer}_{index}"
+            part = f"{name}_{layer}_{index}".replace("-", "_")
             body = "; ".join(f"_{part}_{i} = {shape}" for i, shape in enumerate(shapes))
             with open(part + ".sculta", "w") as source:
                 # Shapes stay separate meshes in one file: no boolean between pieces that only touch.

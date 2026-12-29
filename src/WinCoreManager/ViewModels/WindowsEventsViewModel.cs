@@ -63,6 +63,8 @@ public sealed class WindowsEventItem : ObservableObject
     public string ImpactText => Loc[$"WindowsEvents.Impact.{Impact}"];
 
     public string Title => GetTitle(Loc.Culture);
+    // What a screen reader says for this card.
+    public override string ToString() => Title;
 
     internal string GetTitle(CultureInfo culture)
     {
@@ -201,19 +203,29 @@ public sealed partial class WindowsEventsViewModel : ObservableObject
         if (IsLoading) return;
         IsLoading = true;
         UpdateStatus();
-        try { SetResult(await _readEvents()); }
+        try
+        {
+            var result = await _readEvents();
+            // The first interpretation compiles the event patterns: keep that off the interface thread.
+            SetResult(result, await Task.Run(() => Interpret(result)));
+        }
         catch (Exception ex) when (ex is InvalidOperationException or System.IO.IOException or UnauthorizedAccessException
             or System.Diagnostics.Eventing.Reader.EventLogException)
         { SetResult(new WindowsEventsResult(Array.Empty<WindowsEvent>(), new[] { "System", "Application" }, false)); }
         finally { IsLoading = false; UpdateStatus(); }
     }
 
-    internal void SetResult(WindowsEventsResult result)
+    internal void SetResult(WindowsEventsResult result) => SetResult(result, Interpret(result));
+
+    private void SetResult(WindowsEventsResult result, (WindowsEvent Event, EventInterpretation Info)[] entries)
     {
         _result = result;
-        _entries = result.Events.Select(e => (e, WindowsEventCatalog.Interpret(e))).ToArray();
+        _entries = entries;
         Apply();
     }
+
+    private static (WindowsEvent Event, EventInterpretation Info)[] Interpret(WindowsEventsResult result) =>
+        result.Events.Select(e => (e, WindowsEventCatalog.Interpret(e))).ToArray();
 
     private static IEnumerable<WindowsEventItem> Group(IEnumerable<(WindowsEvent Event, EventInterpretation Info)> entries) =>
         entries.GroupBy(x => WindowsEventItem.GroupKeyOf(x.Event, x.Info)).Select(g =>

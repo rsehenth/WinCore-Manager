@@ -63,7 +63,7 @@ public sealed record OverlayContent(IReadOnlyList<OverlayItem> Items, string Not
             var culture = LocalizationService.Current.Culture;
             var text = (used.Value / 1073741824).ToString("0.0", culture);
             if (total is > 0) text += " / " + (total.Value / 1073741824).ToString("0", culture);
-            return new(metric, text, "GB", total is > 0 ? used / total : null);
+            return new(metric, text, "GiB", total is > 0 ? used / total : null);
         }
     }
 

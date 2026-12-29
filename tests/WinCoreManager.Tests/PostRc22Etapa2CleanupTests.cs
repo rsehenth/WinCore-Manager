@@ -5,6 +5,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Threading;
 using WinCoreManager.Components;
+using WinCoreManager.Helpers;
 using WinCoreManager.Localization;
 using WinCoreManager.Models;
 using WinCoreManager.Services;
@@ -285,7 +286,7 @@ public sealed partial class CleanupTests
                 // Cancelando: a barra some imediatamente (ShowBar == false) e a animação para.
                 Assert.True(model.AnalysisProgress!.IsCancelling);
                 Assert.False(bar.IsVisible);
-                Assert.Null(marquee.ShiftClock);
+                Assert.Equal(MotionLoopState.Stopped, marquee.LoopState);
 
                 platform.Release.Set();
                 await analysis;
@@ -321,7 +322,7 @@ public sealed partial class CleanupTests
             model.CancelCommand.Execute(null);
             await Pump();
             Assert.False(bar.IsVisible);
-            Assert.Null(marquee.ShiftClock);
+            Assert.Equal(MotionLoopState.Stopped, marquee.LoopState);
 
             platform.Release.Set();
             await analysis;
@@ -393,7 +394,7 @@ public sealed partial class CleanupTests
                 // Sair da página: a animação para (sem demanda) e a análise continua.
                 window.Content = new Grid();
                 await Pump();
-                Assert.Null(marquee.ShiftClock);
+                Assert.Equal(MotionLoopState.Stopped, marquee.LoopState);
                 Assert.True(model.IsAnalyzing);
 
                 // Voltar: a barra reaparece no mesmo estado e a animação retorna.

@@ -12,7 +12,11 @@ public enum StorageMedia { Unknown, Ssd, Hdd }
 /// Sensor de temperatura absoluta que o WinCore sabe classificar, com as faixas já resolvidas pelo provedor.
 /// Leitura sem este descritor fica neutra: não há base para classificá-la.
 /// </summary>
-public sealed record ThermalSensor(string ComponentKey, string Key, ThermalPart Part, double ElevatedAt, double CriticalAt);
+public sealed record ThermalSensor(string ComponentKey, string Key, ThermalPart Part, double ElevatedAt, double CriticalAt)
+{
+    /// <summary>Limit the component itself reported. Null when the bands above are only the WinCore defaults.</summary>
+    internal double? DeviceLimit { get; init; }
+}
 
 /// <summary>Alertas preventivos do WinCore. Não são limites de desligamento nem do benchmark.</summary>
 internal static class ThermalPolicy
@@ -23,17 +27,19 @@ internal static class ThermalPolicy
 
     internal static ThermalSensor Cpu(string componentKey, string label, double? tjMax) =>
         Create(componentKey, $"{componentKey}|{label}", ThermalPart.Cpu,
-            tjMax is >= 60 and <= 125 ? Math.Min(90, tjMax.Value - 5) : 90);
+            tjMax is >= 60 and <= 125 ? Math.Min(90, tjMax.Value - 5) : 90) with { DeviceLimit = tjMax is >= 60 and <= 125 ? tjMax : null };
 
     internal static ThermalSensor Gpu(string componentKey, string label, int? maxOperating, int? slowdown) =>
         Create(componentKey, $"{componentKey}|{label}", ThermalPart.Gpu,
-            maxOperating is >= 60 and <= 125 ? maxOperating.Value - 3 : slowdown is >= 60 and <= 125 ? slowdown.Value - 5 : 90);
+            maxOperating is >= 60 and <= 125 ? maxOperating.Value - 3 : slowdown is >= 60 and <= 125 ? slowdown.Value - 5 : 90)
+            with { DeviceLimit = maxOperating is >= 60 and <= 125 ? maxOperating : slowdown is >= 60 and <= 125 ? slowdown : null };
 
     internal static ThermalSensor? Storage(string componentKey, string sensorKey, StorageMedia media, int? warning, int? critical)
     {
         double? at = warning is >= 40 and <= 125 ? warning : critical is >= 45 and <= 125 ? critical - 5
             : media switch { StorageMedia.Ssd => 70, StorageMedia.Hdd => 60, _ => null };
-        return at is { } value ? Create(componentKey, sensorKey, ThermalPart.Storage, value) : null;
+        return at is { } value ? Create(componentKey, sensorKey, ThermalPart.Storage, value)
+            with { DeviceLimit = warning is >= 40 and <= 125 ? warning : critical is >= 45 and <= 125 ? critical : null } : null;
     }
 
     internal static ThermalSensor? Disk(string? serial, uint number, StorageMedia media, DiskTemperatureResult? native)

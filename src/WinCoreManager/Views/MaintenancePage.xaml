@@ -90,11 +90,18 @@
                         </WrapPanel>
                         <StackPanel>
                             <TextBlock Text="{loc:Localized Tool.DisplayName}" Style="{StaticResource CardTitleText}" TextWrapping="Wrap" />
-                            <StackPanel Orientation="Horizontal"
-                                        Visibility="{Binding Tool.RequiresElevation, Converter={StaticResource BoolToVis}}">
-                                <c:WcSymbol Kind="shield" Width="12" Height="12" Margin="0,0,4,0" />
-                                <TextBlock Text="{loc:Loc Maintenance.Admin}" Style="{StaticResource CaptionText}" />
-                            </StackPanel>
+                            <WrapPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,10,0"
+                                            Visibility="{Binding Tool.RequiresElevation, Converter={StaticResource BoolToVis}}">
+                                    <c:WcSymbol Kind="shield" Width="12" Height="12" Margin="0,0,4,0" />
+                                    <TextBlock Text="{loc:Loc Maintenance.Admin}" Style="{StaticResource CaptionText}" />
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal"
+                                            Visibility="{Binding Tool.IsAdvanced, Converter={StaticResource BoolToVis}}">
+                                    <c:WcSymbol Kind="attention" Width="12" Height="12" Margin="0,0,4,0" />
+                                    <TextBlock Text="{loc:Loc Maintenance.AdvancedBadge}" Style="{StaticResource CaptionText}" FontWeight="SemiBold" />
+                                </StackPanel>
+                            </WrapPanel>
                             <TextBlock Text="{loc:Localized Tool.CardDescription}" Style="{StaticResource CaptionText}" TextWrapping="Wrap"
                                        Margin="0,3,0,10" />
                         </StackPanel>
@@ -110,7 +117,7 @@
     </UserControl.Resources>
 
     <ScrollViewer x:Name="PageScroll" VerticalScrollBarVisibility="Auto">
-        <StackPanel Margin="{StaticResource PagePadding}" MaxWidth="1320">
+        <h:PageStack Margin="{StaticResource PagePadding}">
 
             <StackPanel Margin="0,0,0,18">
                 <HeaderedContentControl Style="{StaticResource PageHeader}" Tag="{Binding Activity}" Margin="0">
@@ -306,7 +313,11 @@
                             </Grid.ColumnDefinitions>
                             <c:WcSymbol x:Name="ResultSymbol" Kind="{Binding Symbol}" Width="44" Height="44" Margin="0,2,16,0" VerticalAlignment="Top" />
                             <StackPanel x:Name="SummaryPanel" Grid.Column="1">
-                                <TextBlock Text="{loc:Localized Title}" Style="{StaticResource OptionalCaptionText}" />
+                                <WrapPanel Margin="0,0,0,2" Visibility="{Binding HasTitle, Converter={StaticResource BoolToVis}}">
+                                    <TextBlock Text="{loc:Loc Maintenance.Summary.ToolLabel}" Style="{StaticResource CaptionText}" FontWeight="SemiBold" Margin="0,0,6,0" />
+                                    <TextBlock x:Name="SummaryTool" Text="{loc:Localized Title}" Style="{StaticResource CaptionText}"
+                                               Foreground="{DynamicResource TextPrimaryBrush}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                </WrapPanel>
                                 <TextBlock x:Name="SummaryStatus" Text="{loc:Localized Status}" FontSize="20" FontWeight="SemiBold" TextWrapping="Wrap"
                                            Foreground="{DynamicResource TextPrimaryBrush}"
                                            AutomationProperties.HeadingLevel="Level2" AutomationProperties.LiveSetting="Polite" />
@@ -483,6 +494,7 @@
                 <ContentControl Style="{StaticResource CardHost}" Content="{Binding Cards[sfc_verifyonly]}" />
                 <ContentControl Style="{StaticResource CardHost}" Content="{Binding Cards[dism_checkhealth]}" />
                 <ContentControl Style="{StaticResource CardHost}" Content="{Binding Cards[dism_scanhealth]}" />
+                <ContentControl Style="{StaticResource CardHost}" Content="{Binding Cards[dism_analyzecomponentstore]}" />
                 <Border x:Name="WmiVerificationCard" Style="{StaticResource CardBorder}" Padding="16,14" Margin="0,0,12,12">
                     <Grid>
                         <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
@@ -517,36 +529,144 @@
                     </Grid>
                 </Border>
             </h:TileGrid>
-            <TextBlock Text="{loc:Loc Maintenance.Section.Repair}" Style="{StaticResource SectionText}" Margin="0,8,0,0"
-                       TextWrapping="Wrap" AutomationProperties.HeadingLevel="Level2" />
-            <TextBlock Text="{loc:Loc Maintenance.Section.Repair.Hint}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,2,0,8" />
-            <h:TileGrid MinItemWidth="360" Margin="0,0,-12,0">
-                <ContentControl Style="{StaticResource CardHost}" Content="{Binding Cards[sfc_scannow]}" />
-                <ContentControl Style="{StaticResource CardHost}" Content="{Binding Cards[dism_restorehealth]}" />
-            </h:TileGrid>
-            <TextBlock Text="{loc:Loc Maintenance.Section.Storage}" Style="{StaticResource SectionText}" Margin="0,8,0,0"
-                       TextWrapping="Wrap" AutomationProperties.HeadingLevel="Level2" />
-            <TextBlock Text="{loc:Loc Maintenance.Section.Storage.Hint}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,2,0,8" />
-            <h:TileGrid MinItemWidth="360" Margin="0,0,-12,0">
-                <ContentControl Style="{StaticResource CardHost}" Content="{Binding Cards[chkdsk_scan]}" />
-                <Border x:Name="DiskManagementCard" Style="{StaticResource CardBorder}" Padding="16,14" Margin="0,0,12,12">
-                    <Grid>
-                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                        <Image Source="/WinCoreManager;component/Assets/Icons/disk_management.png" Width="36" Height="36" Stretch="Uniform" VerticalAlignment="Top" />
-                        <StackPanel Grid.Column="1" Margin="12,0,0,0">
-                            <TextBlock Text="{loc:Loc Maintenance.Native.Disks.Title}" Style="{StaticResource CardTitleText}" TextWrapping="Wrap" />
-                            <TextBlock Text="{loc:Loc Maintenance.Native.BuiltIn}" Style="{StaticResource CaptionText}" />
-                            <TextBlock Text="{loc:Loc Maintenance.Native.Disks.Description}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,3,0,8" />
-                            <Button Content="{loc:Loc Maintenance.Native.Open}" AutomationProperties.Name="{loc:Loc Maintenance.Native.Disks.Title}" HorizontalAlignment="Left" Command="{Binding OpenShellToolCommand}" CommandParameter="disks" />
-                        </StackPanel>
-                    </Grid>
-                </Border>
-            </h:TileGrid>
-            <TextBlock Text="{loc:Loc Maintenance.Section.Network}" Style="{StaticResource SectionText}" Margin="0,8,0,0"
-                       TextWrapping="Wrap" AutomationProperties.HeadingLevel="Level2" />
-            <TextBlock Text="{loc:Loc Maintenance.Section.Network.Hint}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,2,0,8" />
-            <h:TileGrid MinItemWidth="360" Margin="0,0,-12,0">
-                <ContentControl Style="{StaticResource CardHost}" Content="{Binding Cards[flushdns]}" />
+            <h:TileGrid MinItemWidth="720" Margin="0,0,-12,0">
+                <StackPanel>
+                    <TextBlock Text="{loc:Loc Maintenance.Section.Repair}" Style="{StaticResource SectionText}" Margin="0,8,0,0"
+                               TextWrapping="Wrap" AutomationProperties.HeadingLevel="Level2" />
+                    <TextBlock Text="{loc:Loc Maintenance.Section.Repair.Hint}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,2,0,8" />
+                    <h:TileGrid MinItemWidth="360" KeepColumns="True">
+                        <ContentControl Style="{StaticResource CardHost}" Content="{Binding Cards[sfc_scannow]}" />
+                        <ContentControl Style="{StaticResource CardHost}" Content="{Binding Cards[dism_restorehealth]}" />
+                        <ContentControl Style="{StaticResource CardHost}" Content="{Binding Cards[dism_startcomponentcleanup]}" />
+                    </h:TileGrid>
+                    <Expander x:Name="DismLocalSourceExpander" Margin="0,0,12,12">
+                        <Expander.Header>
+                            <WrapPanel VerticalAlignment="Center">
+                                <c:WcSymbol Kind="image+repair" Width="16" Height="16" Margin="0,0,8,0" />
+                                <TextBlock Text="{loc:Loc Maintenance.DismLocal.ExpanderTitle}" FontWeight="SemiBold" TextWrapping="Wrap" VerticalAlignment="Center" />
+                                <TextBlock Text="{loc:Loc Maintenance.AdvancedBadge}" Style="{StaticResource CaptionText}" FontWeight="SemiBold" Margin="8,0,0,0" VerticalAlignment="Center" />
+                            </WrapPanel>
+                        </Expander.Header>
+                        <Border Style="{StaticResource CardBorder}" Padding="16,14" Margin="0,8,0,0">
+                            <StackPanel>
+                                <TextBlock Text="{loc:Loc Maintenance.DismLocal.Explanation}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" MaxWidth="900" HorizontalAlignment="Left" />
+                                <WrapPanel Margin="0,8,0,0">
+                                    <TextBlock Text="{loc:Loc Maintenance.Confirm.TargetLabel}" Style="{StaticResource CaptionText}" FontWeight="SemiBold" Margin="0,0,6,0" />
+                                    <TextBlock x:Name="DismLocalTargetText" Text="{Binding WindowsTargetSummary}" Style="{StaticResource CaptionText}" Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap" />
+                                </WrapPanel>
+                                <TextBlock Text="{loc:Loc Maintenance.DismLocal.PathLabel}" Style="{StaticResource LabelText}" Margin="0,10,0,4" />
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBox x:Name="DismLocalPathBox"
+                                             Text="{Binding LocalSourcePath, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                             AutomationProperties.Name="{loc:Loc Maintenance.DismLocal.PathLabel}"
+                                             MinHeight="36" VerticalContentAlignment="Center" Padding="10,4" Margin="0,0,8,0" />
+                                    <Button x:Name="InspectLocalSourceButton" Grid.Column="1"
+                                            Content="{loc:Loc Maintenance.DismLocal.Validate}"
+                                            Command="{Binding InspectLocalSourceCommand}" MinHeight="36" />
+                                </Grid>
+                                <WrapPanel Margin="0,8,0,0">
+                                    <Button x:Name="BrowseLocalImageButton" Content="{loc:Loc Maintenance.DismLocal.BrowseFile}" Click="BrowseDismLocalFile" Margin="0,0,8,6" />
+                                    <Button x:Name="BrowseLocalFolderButton" Content="{loc:Loc Maintenance.DismLocal.BrowseFolder}" Click="BrowseDismLocalFolder" Margin="0,0,8,6" />
+                                    <Button x:Name="ClearLocalSourceButton" Style="{StaticResource GhostButton}" Content="{loc:Loc Maintenance.DismLocal.Clear}"
+                                            Command="{Binding ClearLocalSourceCommand}" Visibility="{Binding HasLocalSourcePath, Converter={StaticResource BoolToVis}}" Margin="0,0,0,6" />
+                                </WrapPanel>
+                                <StackPanel Margin="0,6,0,0" Visibility="{Binding HasLocalSourceImages, Converter={StaticResource BoolToVis}}">
+                                    <TextBlock Text="{loc:Loc Maintenance.DismLocal.ImageIndexLabel}" Style="{StaticResource LabelText}" Margin="0,0,0,4" />
+                                    <ComboBox x:Name="DismLocalImageSelector"
+                                              ItemsSource="{Binding LocalSourceImages}"
+                                              SelectedItem="{Binding SelectedLocalImage, Mode=TwoWay}"
+                                              AutomationProperties.Name="{loc:Loc Maintenance.DismLocal.ImageIndexLabel}"
+                                              HorizontalAlignment="Left" MinWidth="280" MaxWidth="560" />
+                                </StackPanel>
+                                <Border x:Name="DismLocalStatusBanner" Style="{StaticResource CardBorder}" Background="{DynamicResource SubtleBgBrush}"
+                                        Padding="12,10" Margin="0,10,0,0"
+                                        Visibility="{Binding HasLocalSourceInspection, Converter={StaticResource BoolToVis}}">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <c:WcSymbol Kind="{Binding LocalSourceCompatibilitySymbol}" Width="18" Height="18" Margin="0,2,10,0" VerticalAlignment="Top" />
+                                        <StackPanel Grid.Column="1">
+                                            <TextBlock x:Name="DismLocalCompatBadgeText" Text="{loc:Localized LocalSourceCompatibilityBadge}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                            <TextBlock x:Name="DismLocalStatusMessageText" Text="{loc:Localized LocalSourceStatusMessage}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+                                <CheckBox x:Name="DismLocalLimitAccessCheck"
+                                          Content="{loc:Loc Maintenance.DismLocal.LimitAccess}"
+                                          IsChecked="{Binding LocalSourceLimitAccess, Mode=TwoWay}"
+                                          Margin="0,10,0,0" />
+                                <TextBlock Text="{loc:Loc Maintenance.DismLocal.LimitAccessHint}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,2,0,0" MaxWidth="900" HorizontalAlignment="Left" />
+                                <Border Background="{DynamicResource InsetBgBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
+                                        CornerRadius="{StaticResource RadiusSm}" Padding="10,8" Margin="0,10,0,0"
+                                        Visibility="{Binding HasLocalSourceCommandPreview, Converter={StaticResource BoolToVis}}">
+                                    <TextBlock x:Name="DismLocalCommandPreviewText" Text="{Binding LocalSourceCommandPreview}" Style="{StaticResource MonoText}" TextWrapping="Wrap" />
+                                </Border>
+                                <WrapPanel Margin="0,10,0,0">
+                                    <Button x:Name="RunDismLocalButton" Content="{loc:Loc Maintenance.DismLocal.Action}"
+                                            Command="{Binding RunDismLocalCommand}"
+                                            ToolTip="{loc:Localized PackageOperationDisabledReason, NullText={x:Null}}"
+                                            AutomationProperties.HelpText="{loc:Localized PackageOperationDisabledReason}"
+                                            ToolTipService.ShowOnDisabled="True" />
+                                </WrapPanel>
+                            </StackPanel>
+                        </Border>
+                    </Expander>
+                </StackPanel>
+                <StackPanel>
+                    <TextBlock Text="{loc:Loc Maintenance.Section.Storage}" Style="{StaticResource SectionText}" Margin="0,8,0,0"
+                               TextWrapping="Wrap" AutomationProperties.HeadingLevel="Level2" />
+                    <TextBlock Text="{loc:Loc Maintenance.Section.Storage.Hint}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,2,0,8" />
+                    <h:TileGrid MinItemWidth="360" KeepColumns="True">
+                        <ContentControl Style="{StaticResource CardHost}" Content="{Binding Cards[chkdsk_scan]}" />
+                        <Border x:Name="DiskManagementCard" Style="{StaticResource CardBorder}" Padding="16,14" Margin="0,0,12,12">
+                            <Grid>
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                <Image Source="/WinCoreManager;component/Assets/Icons/disk_management.png" Width="36" Height="36" Stretch="Uniform" VerticalAlignment="Top" />
+                                <StackPanel Grid.Column="1" Margin="12,0,0,0">
+                                    <TextBlock Text="{loc:Loc Maintenance.Native.Disks.Title}" Style="{StaticResource CardTitleText}" TextWrapping="Wrap" />
+                                    <TextBlock Text="{loc:Loc Maintenance.Native.BuiltIn}" Style="{StaticResource CaptionText}" />
+                                    <TextBlock Text="{loc:Loc Maintenance.Native.Disks.Description}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,3,0,8" />
+                                    <Button Content="{loc:Loc Maintenance.Native.Open}" AutomationProperties.Name="{loc:Loc Maintenance.Native.Disks.Title}" HorizontalAlignment="Left" Command="{Binding OpenShellToolCommand}" CommandParameter="disks" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </h:TileGrid>
+                </StackPanel>
+                <StackPanel>
+                    <TextBlock Text="{loc:Loc Maintenance.Section.Network}" Style="{StaticResource SectionText}" Margin="0,8,0,0"
+                               TextWrapping="Wrap" AutomationProperties.HeadingLevel="Level2" />
+                    <TextBlock Text="{loc:Loc Maintenance.Section.Network.Hint}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,2,0,8" />
+                    <h:TileGrid MinItemWidth="360" KeepColumns="True">
+                        <ContentControl Style="{StaticResource CardHost}" Content="{Binding Cards[flushdns]}" />
+                        <Border x:Name="NetworkDiagnosticsCard" Style="{StaticResource CardBorder}" Padding="16,14" Margin="0,0,12,12"
+                                Visibility="{Binding HasNetworkDiagnosticsShortcut, Converter={StaticResource BoolToVis}}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Image Source="{StaticResource Art.network}" Style="{StaticResource ArtIcon}" Width="36" Height="36" VerticalAlignment="Top" />
+                                <DockPanel Grid.Column="1" Margin="12,0,0,0">
+                                    <Button x:Name="OpenNetworkDiagnosticsButton" DockPanel.Dock="Bottom" HorizontalAlignment="Left"
+                                            Content="{loc:Loc Maintenance.Network.OpenDiagnostics}"
+                                            AutomationProperties.Name="{loc:Loc Maintenance.Network.DiagnosticsTitle}"
+                                            Command="{Binding OpenNetworkDiagnosticsCommand}" />
+                                    <StackPanel>
+                                        <TextBlock Text="{loc:Loc Maintenance.Network.DiagnosticsTitle}" Style="{StaticResource CardTitleText}" TextWrapping="Wrap" />
+                                        <TextBlock Text="{loc:Loc Maintenance.Network.DiagnosticsDescription}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,3,0,10" />
+                                    </StackPanel>
+                                </DockPanel>
+                            </Grid>
+                        </Border>
+                        <ContentControl Style="{StaticResource CardHost}" Content="{Binding Cards[winsock_reset]}" />
+                    </h:TileGrid>
+                </StackPanel>
             </h:TileGrid>
             <TextBlock Text="{loc:Loc Maintenance.Section.Tools}" Style="{StaticResource SectionText}" Margin="0,8,0,0"
                        TextWrapping="Wrap" AutomationProperties.HeadingLevel="Level2" />
@@ -667,16 +787,6 @@
                     </Grid>
                 </Border>
             </h:TileGrid>
-            <Border x:Name="AdvancedRecoveryCard" Style="{StaticResource CardBorder}" Padding="16,14" Margin="0,0,0,12">
-                <StackPanel>
-                    <TextBlock Text="{loc:Loc Maintenance.AdvancedRecovery.Title}" Style="{StaticResource SectionText}"
-                               TextWrapping="Wrap" AutomationProperties.HeadingLevel="Level2" />
-                    <TextBlock Text="{loc:Loc Maintenance.Native.WinPE.Name}" Style="{StaticResource CardTitleText}" Margin="0,8,0,0" TextWrapping="Wrap" />
-                    <TextBlock Text="{loc:Loc Maintenance.AdvancedRecovery.Description}" Style="{StaticResource CaptionText}" Margin="0,4,0,0" TextWrapping="Wrap" />
-                    <TextBlock Text="{loc:Loc Maintenance.AdvancedRecovery.Disclaimer}" Style="{StaticResource CaptionText}" Margin="0,6,0,0" TextWrapping="Wrap" />
-                    <Button x:Name="RecoveryWebsiteButton" Content="{loc:Loc Maintenance.AdvancedRecovery.VisitWebsite}" Command="{Binding OpenAdvancedRecoveryPageCommand}" HorizontalAlignment="Left" Margin="0,8,0,0" />
-                </StackPanel>
-            </Border>
 
             <!-- Eventos do Windows: abaixo de todas as ferramentas; os detalhes abrem em janela própria. -->
             <views:DiskHealthCard x:Name="DiskSection" Detailed="True" Margin="0,12,0,8" />
@@ -718,6 +828,6 @@
                     <views:WindowsEventList x:Name="WindowsEventList" ItemsSource="{Binding Items}" MaxHeight="360" />
                 </StackPanel>
             </Border>
-        </StackPanel>
+        </h:PageStack>
     </ScrollViewer>
 </UserControl>

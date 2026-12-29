@@ -97,7 +97,9 @@ internal static partial class MaintenanceProgressParser
                 {
                     "dism_checkhealth" => "Maintenance.Phase.DismCheck",
                     "dism_scanhealth" => "Maintenance.Phase.DismScan",
-                    "dism_restorehealth" => "Maintenance.Phase.DismRestore",
+                    "dism_analyzecomponentstore" => "Maintenance.Phase.DismAnalyzeStore",
+                    "dism_restorehealth" or "dism_restorehealth_local" => "Maintenance.Phase.DismRestore",
+                    "dism_startcomponentcleanup" => "Maintenance.Phase.DismCleanup",
                     _ => null,
                 };
             }

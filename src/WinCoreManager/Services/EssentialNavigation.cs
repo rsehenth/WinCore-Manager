@@ -12,9 +12,6 @@ public interface IEssentialNavigation
 
 internal sealed class EssentialNavigation : IEssentialNavigation
 {
-    internal const string AdvancedRecoveryPage = "https://filecr.com/windows/winpe-sergei-strelec/?id=707297448000";
-    internal bool OpenAdvancedRecoveryPage() => Open(AdvancedRecoveryPage);
-
     private const string ActivationSettings = "ms-settings:activation";
     private const string ActivationRepository = "https://github.com/massgravel/Microsoft-Activation-Scripts";
     private readonly Func<ProcessStartInfo, bool> _start;
@@ -42,7 +39,7 @@ internal sealed class EssentialNavigation : IEssentialNavigation
 
     internal static bool RequiresStandardDesktop(string destination) => destination is
         "https://www.techpowerup.com/download/visual-c-redistributable-runtime-package-all-in-one/" or
-        "https://www.slsknet.org/news/node/1" or AdvancedRecoveryPage;
+        "https://www.slsknet.org/news/node/1";
 
     private static bool StartInDesktopSession(ProcessStartInfo info)
     {

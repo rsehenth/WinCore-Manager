@@ -221,7 +221,7 @@ public sealed class TweaksResponsivenessTests
     });
 
     [Fact]
-    public Task Hidden_and_unloaded_loader_removes_the_pulse_clock() => WpfTestThread.Run(async () =>
+    public Task Hidden_minimized_and_unloaded_loader_removes_the_pulse_clock() => WpfTestThread.Run(async () =>
     {
         var loader = new WinCoreLoader();
         var window = new Window { Content = loader, ShowInTaskbar = false, ShowActivated = false, Opacity = 0 };
@@ -258,6 +258,9 @@ public sealed class TweaksResponsivenessTests
 
             await StopAndVerifyAsync(() => loader.Visibility = Visibility.Collapsed);
             loader.Visibility = Visibility.Visible;
+            await StopAndVerifyAsync(() => window.WindowState = WindowState.Minimized);
+            window.WindowState = WindowState.Normal;
+            Assert.True(loader.IsAnimating);
             await StopAndVerifyAsync(() => window.Content = null);
         }
         finally { window.Close(); }

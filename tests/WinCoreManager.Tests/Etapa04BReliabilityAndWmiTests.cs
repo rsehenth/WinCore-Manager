@@ -17,11 +17,10 @@ namespace WinCoreManager.Tests;
 
 public sealed partial class Etapa04BReliabilityAndWmiTests
 {
-    private static readonly (string Name, AppTheme Theme, bool HighContrast)[] FiveThemes =
+    private static readonly (string Name, AppTheme Theme, bool HighContrast)[] AllThemes =
     [
         ("Dark", AppTheme.Dark, false),
         ("Light", AppTheme.Light, false),
-        ("FullBlack", AppTheme.FullBlack, false),
         ("FullWhite", AppTheme.FullWhite, false),
         ("HighContrast", AppTheme.Light, true),
     ];
@@ -410,7 +409,7 @@ public sealed partial class Etapa04BReliabilityAndWmiTests
             {
                 window.Show();
                 await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
-                foreach (var (themeName, theme, highContrast) in FiveThemes)
+                foreach (var (themeName, theme, highContrast) in AllThemes)
                 {
                     ThemeResources.Install(Application.Current.Resources, theme, highContrast);
                     foreach (var language in new[] { "pt-BR", "en-US", "es-ES" })
@@ -452,7 +451,7 @@ public sealed partial class Etapa04BReliabilityAndWmiTests
                 Assert.Equal("Lucas Sehnem", Assert.IsType<TextBlock>(page.FindName("AboutAuthor")).Text);
                 Assert.NotEmpty(Assert.IsType<TextBlock>(page.FindName("AboutLicense")).Text);
                 var features = Assert.IsType<Helpers.TileGrid>(page.FindName("FeatureGrid"));
-                Assert.Equal(20, features.Children.Count);
+                Assert.Equal(19, features.Children.Count);
                 Assert.DoesNotContain(Descendants<Button>(page), candidate => Equals(candidate.Content, "Experimente o FixMyPC"));
 
                 var failing = new RecordingNavigation { Result = false };

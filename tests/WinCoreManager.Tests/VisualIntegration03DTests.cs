@@ -225,6 +225,33 @@ public sealed partial class StartupPresentationTests
         }
     });
 
+    // WPF keeps asking for frames while a clock is merely paused, even with the window minimized.
+    [Fact]
+    public Task Visual03D_paused_motion_holds_its_frame_without_an_active_clock() => WpfTestThread.Run(async () =>
+    {
+        var spin = new RotateTransform(7);
+        var loop = new MotionLoop();
+        void Run() => loop.Run(() => [(spin, RotateTransform.AngleProperty,
+            new System.Windows.Media.Animation.DoubleAnimation(0, 3600, TimeSpan.FromSeconds(100)))]);
+        using var scope = new MotionScope(new Border { Width = 20, Height = 20, RenderTransform = spin });
+        Run();
+        await WaitUntilAsync(() => spin.Angle > 8);
+        loop.Pause();
+        var held = spin.Angle;
+        await WaitUntilAsync(() => !loop.Ticking);
+        Assert.False(loop.Ticking);
+        Assert.Equal(held, spin.Angle);
+        await Task.Delay(300);
+        Run();
+        Assert.InRange(spin.Angle, held - .5, held + 5); // resumes from the held frame instead of restarting or jumping
+        await WaitUntilAsync(() => spin.Angle > held + 1);
+        Assert.True(spin.Angle > held + 1);
+        loop.Pause();
+        loop.Stop();
+        Assert.Equal(7, spin.Angle);
+        Assert.False(loop.Ticking);
+    });
+
     [Fact]
     public Task Visual03D_repeated_navigation_does_not_accumulate_motion_subscriptions() => WpfTestThread.Run(async () =>
     {
@@ -250,7 +277,7 @@ public sealed partial class StartupPresentationTests
             for (var i = 0; i < 6; i++)
             {
                 await Visit(vm.Updates);
-                await Visit(vm.Tweaks);
+                await Visit(vm.WindowsSettings);
                 await Visit(vm.Dashboard);
             }
             Assert.Equal(baseline, MotionGate.AttachedCount);
@@ -436,7 +463,7 @@ public sealed partial class StartupPresentationTests
             Assert.False(spinner.ActivityMarkerVisible);
             Assert.Equal(button.Content, button.ToolTip);
 
-            ThemeResources.Install(Application.Current.Resources, AppTheme.FullBlack);
+            ThemeResources.Install(Application.Current.Resources, AppTheme.FullWhite);
             winget.ScanGate = new();
             scan = vm.Updates.RefreshCommand.ExecuteAsync(null);
             await WaitUntilAsync(() => spinner.Activity == UpdatesIconActivity.Checking);

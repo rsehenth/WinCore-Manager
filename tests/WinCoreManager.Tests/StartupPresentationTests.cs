@@ -260,7 +260,7 @@ public sealed partial class StartupPresentationTests
         {
             var state = new ScreenFixture();
             var vm = state.CreateMain();
-            Assert.Equal(new[] { "Painel", "Meu Computador", "Atualizações", "Manutenção", "Desinstalador", "Inicializar", "Limpeza", "Tweaks", "Sensores", "Monitor de Processos", "Central de Apps", "Histórico", "Configurações" },
+            Assert.Equal(new[] { "Painel", "Meu Computador", "Atualizações", "Manutenção", "Desinstalador", "Inicializar", "Limpeza", "Ajustes do Windows", "Sensores", "Monitor de Processos", "Central de Apps", "Histórico", "Configurações" },
                 vm.NavItems.Select(item => item.Title));
             var window = new MainWindow(vm) { ShowActivated = false, ShowInTaskbar = false, Opacity = 0 };
             window.Show();
@@ -333,10 +333,11 @@ public sealed partial class StartupPresentationTests
                 Assert.Same(vm.Cleanup, vm.CurrentViewModel);
                 Assert.Single(Descendants<CleanupPage>(window));
                 Assert.False(vm.Cleanup.EmptyCommand.CanExecute(null));
-                var tweaks = Descendants<RadioButton>(window).Single(button => Equals(button.Content, "Tweaks"));
+                vm.WindowsSettings.Section = WindowsSettingsSection.System;
+                var tweaks = Descendants<RadioButton>(window).Single(button => Equals(button.Content, "Ajustes do Windows"));
                 tweaks.SetCurrentValue(System.Windows.Controls.Primitives.ToggleButton.IsCheckedProperty, true);
                 await vm.Tweaks.OpenAsync();
-                Assert.Same(vm.Tweaks, vm.CurrentViewModel);
+                Assert.Same(vm.WindowsSettings, vm.CurrentViewModel);
                 Assert.Single(Descendants<TweaksPage>(window));
                 Assert.False(vm.Tweaks.UndoCommand.CanExecute(null));
                 var hardware = Descendants<RadioButton>(window).Single(button => Equals(button.Content, "Meu Computador"));
@@ -369,7 +370,7 @@ public sealed partial class StartupPresentationTests
             {
                 window.Show();
                 var layout = new[] { typeof(DashboardPage), typeof(HardwarePage), typeof(UpdatesPage), typeof(MaintenancePage),
-                    typeof(UninstallersPage), typeof(StartupPage), typeof(CleanupPage), typeof(TweaksPage), typeof(SensorPanel), typeof(ProcessMonitorPage), typeof(BenchmarkPage), typeof(GamingBoostPage), typeof(EssentialsPage),
+                    typeof(UninstallersPage), typeof(StartupPage), typeof(CleanupPage), typeof(WindowsSettingsPage), typeof(SensorPanel), typeof(ProcessMonitorPage), typeof(BenchmarkPage), typeof(GamingBoostPage), typeof(EssentialsPage),
                     typeof(HistoryPage), typeof(SettingsPage), typeof(AboutPage) };
                 var items = vm.NavItems.Append(vm.AboutNavItem).ToArray();
                 Assert.Equal(layout.Length, items.Length);
@@ -401,7 +402,7 @@ public sealed partial class StartupPresentationTests
                 await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
                 var page = Assert.Single(Descendants<EssentialsPage>(window));
                 var cards = Assert.IsType<ItemsControl>(page.FindName("AppCards"));
-                Assert.Equal(97, cards.Items.Count);
+                Assert.Equal(107, cards.Items.Count);
                 var search = Assert.IsType<TextBox>(page.FindName("EssentialsSearch"));
                 var filter = Assert.IsType<ComboBox>(page.FindName("CategoryFilter"));
                 Assert.Same(filter, search.PredictFocus(FocusNavigationDirection.Right));
@@ -735,7 +736,8 @@ public sealed partial class StartupPresentationTests
         var closed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         window.Closed += (_, _) => closed.TrySetResult();
         window.Show();
-        var item = vm.NavItems.Single(nav => nav.ViewModel == tweaks);
+        vm.WindowsSettings.Section = WindowsSettingsSection.System;
+        var item = vm.NavItems.Single(nav => nav.ViewModel == vm.WindowsSettings);
         item.IsSelected = true;
         var read = tweaks.OpenAsync();
         Task? reopened = null;

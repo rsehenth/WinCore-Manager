@@ -11,6 +11,7 @@ internal static partial class StorageSize
     internal const int Kibibyte = 1 << 10;
     internal const int Mebibyte = 1 << 20;
     private static readonly string[] Units = ["B", "KB", "MB", "GB", "TB", "PB"];
+    private static readonly string[] MemoryUnits = ["B", "KiB", "MiB", "GiB", "TiB", "PiB"];
 
     internal static decimal Megabytes(decimal bytes) => bytes / Megabyte;
     internal static decimal Gigabytes(decimal bytes) => bytes / Gigabyte;
@@ -19,20 +20,25 @@ internal static partial class StorageSize
     internal static string Format(decimal bytes, CultureInfo? culture = null, int decimals = 2) =>
         FormatCore(bytes, culture, decimals, Units.Length - 1);
 
+    // RAM, video memory and cache are sized in binary multiples; disks, files and transfers stay decimal.
+    internal static string FormatMemory(decimal bytes, CultureInfo? culture = null, int decimals = 2) =>
+        FormatCore(bytes, culture, decimals, MemoryUnits.Length - 1, MemoryUnits, Kibibyte);
+
     internal static string FormatRate(decimal bytesPerSecond, CultureInfo? culture = null, int decimals = 2) =>
         FormatCore(bytesPerSecond, culture, decimals, 4) + "/s";
 
-    private static string FormatCore(decimal bytes, CultureInfo? culture, int decimals, int maximumUnit)
+    private static string FormatCore(decimal bytes, CultureInfo? culture, int decimals, int maximumUnit,
+        string[]? units = null, int step = (int)Kilobyte)
     {
         culture ??= LocalizationService.Current.Culture;
         var index = 0;
-        while (index < maximumUnit && Math.Abs(decimal.Round(bytes, decimals)) >= Kilobyte)
+        while (index < maximumUnit && Math.Abs(decimal.Round(bytes, decimals)) >= step)
         {
-            bytes /= Kilobyte;
+            bytes /= step;
             index++;
         }
         var format = decimals == 0 ? "0" : "0." + new string('#', decimals);
-        return $"{bytes.ToString(format, culture)} {Units[index]}";
+        return $"{bytes.ToString(format, culture)} {(units ?? Units)[index]}";
     }
 
     // Both values share the unit chosen by the total. The downloaded value is truncated so it never

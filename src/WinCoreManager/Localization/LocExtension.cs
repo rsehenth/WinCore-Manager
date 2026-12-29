@@ -214,10 +214,14 @@ internal static partial class PresentationText
         }
 
         // Only arguments that the code fills with a source-language label are translated; app names and paths stay literal.
-        formatted = template.Key is "Message.ThemeChangedTo0" or "Message.Current0" ||
+        formatted = template.Key is "Message.ThemeChangedTo0" or "Message.Current0" or "WindowsSettings.CustomValue" or
+                "MenuDelay.BackupOriginal" or "MenuDelay.ApplyConfirm" or "MenuDelay.RevertConfirm" or
+                "PrintScreen.BackupOriginal" or "PrintScreen.RevertConfirm" ||
             (index == 0 && template.Key is "Message.0IncompleteScan" or "Message.0PartialStatus" or
                 "Message.0CouldNotVerifyThePath" or "Message.0AFileCouldNotBeRead" or
                 "Message.TheClassificationChangedTo0SinceThePreview" or "Message.Uninstaller.UpdateRunningItem") ||
+            (index is 0 or 2 && template.Key is "Message.0Started1HHMmSs" or "Message.0Finished1HHMmSs2" or "Message.0Canceled" or
+                "Message.0OperationCanceled" or "Message.Running0" or "Maintenance.AuthorizationDeclined") ||
             (index == 1 && template.Key == "Message.RestoreFailed01") ||
             (index is 1 or 2 && template.Key == "Message.BackgroundChangeLine012") ||
             (index == 1 && template.Key == "Message.BackgroundRestoreLine01") ||
@@ -229,7 +233,8 @@ internal static partial class PresentationText
             (template.Key == "GamingBoost.History.ComparisonLine" && index is 0 or 3) ||
             (LocalizedMeasurement().IsMatch(text) && template.Key is "Message.Capacity0Used1Free2" or
                 "Message.PotentialSavings0SizesAvailableFor1Of" or "Message.0CategorySelectedEstimatedSize1" or
-                "Message.0CategoriesSelectedEstimatedSize1" or "Cleanup.Result" or "Cleanup.ResultWithFolders" or
+                "Message.0CategoriesSelectedEstimatedSize1" or "Cleanup.AtLeast" or "Cleanup.PartialTotal" or
+                "Cleanup.SelectionAtLeastOne" or "Cleanup.SelectionAtLeastMany" or "Cleanup.Result" or "Cleanup.ResultWithFolders" or
                 "Cleanup.CategoryResult" or "Message.MemoryInstalledAmount" or "Dashboard.Free" or "Dashboard.DiskSpace" or
                 "Startup.ImpactTooltipMeasuredOne" or "Startup.ImpactTooltipMeasuredMany")
             ? Translate(text, culture, depth + 1)
@@ -277,11 +282,13 @@ internal static partial class PresentationText
                 !key.StartsWith("ProcessMonitor.Initial.", StringComparison.Ordinal) &&
                 !key.StartsWith("ProcessMonitor.Action.", StringComparison.Ordinal) &&
                 !key.StartsWith("ProcessMonitor.Outcome.", StringComparison.Ordinal) &&
-                key != "ProcessMonitor.Title" &&
+                key is not ("ProcessMonitor.Title" or "FixMyPc.Title") && !key.StartsWith("Tools.History.", StringComparison.Ordinal) && key != "Tools.Title" &&
                 !key.StartsWith("Advanced.", StringComparison.Ordinal) &&
                 !key.StartsWith("WindowsCard.", StringComparison.Ordinal) &&
                 !key.StartsWith("Settings.StartWithWindows.", StringComparison.Ordinal) &&
-                !key.StartsWith("MenuDelay.", StringComparison.Ordinal))
+                !key.StartsWith("MenuDelay.", StringComparison.Ordinal) &&
+                !key.StartsWith("PrintScreen.", StringComparison.Ordinal) &&
+                !key.StartsWith("WindowsSettings.", StringComparison.Ordinal) && key != "Tweaks.CategoryReadFailed")
             {
                 continue;
             }

@@ -351,7 +351,7 @@
 
         <!-- Recomendação: observação → por que → o que fazer → consequências. Nunca inicia ações. -->
         <DataTemplate x:Key="RecommendationCard">
-            <Border Style="{StaticResource CardPanel}" Margin="0,0,0,10" Padding="14,12">
+            <Border Style="{StaticResource CardPanel}" Margin="0,0,12,10" Padding="14,12">
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
@@ -418,7 +418,7 @@
         </DataTemplate>
     </UserControl.Resources>
 
-    <Grid Margin="16,8">
+    <Grid Margin="28,8">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
@@ -903,12 +903,12 @@
                                 <TextBlock DockPanel.Dock="Left" Style="{StaticResource IconText}" Text="&#xE946;" Margin="0,0,10,0" VerticalAlignment="Top" Foreground="{DynamicResource AccentTextBrush}" />
                                 <StackPanel>
                                     <TextBlock Text="{loc:Loc ProcessMonitor.Rec.LimitTitle}" FontWeight="SemiBold" />
-                                    <TextBlock x:Name="AdviceLimit" AutomationProperties.AutomationId="AdviceLimit"
+                                    <TextBlock MaxWidth="900" HorizontalAlignment="Left" x:Name="AdviceLimit" AutomationProperties.AutomationId="AdviceLimit"
                                                Text="{loc:Loc ProcessMonitor.AdviceLimit}" TextWrapping="Wrap" />
                                 </StackPanel>
                             </DockPanel>
                         </Border>
-                        <ItemsControl ItemsSource="{Binding Recommendations}" ItemTemplate="{StaticResource RecommendationCard}" />
+                        <ItemsControl ItemsSource="{Binding Recommendations}" ItemTemplate="{StaticResource RecommendationCard}" ItemsPanel="{StaticResource CardColumns}" Margin="0,0,-12,0" />
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>

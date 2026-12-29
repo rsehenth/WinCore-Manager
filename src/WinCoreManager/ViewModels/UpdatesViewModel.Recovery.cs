@@ -243,6 +243,23 @@ public partial class UpdatesViewModel
                 return;
             }
 
+            // App Center installation whose installer exited cleanly (code 0), no installer/MSI work remains,
+            // and fresh inventory confirms the exact package is now installed: safe to release automatically
+            // without forcing a manual review visit to Updates.
+            if (!dismissWarning && receipt is { Kind: PackageChangeKind.AppInstall, IsUnreadable: false,
+                    Outcome: { RootExited: true, ExitCode: 0, Interrupted: false, CancellationConfirmed: false, RestartRequired: false } } &&
+                MatchesInstallation(PackageChangeKind.AppInstall, inventory) &&
+                activity.Root == PackageProcessState.Exited && !activity.InstallerActivityOrUnverified &&
+                // Survivors go through the review below; inventory alone does not show that they finished.
+                activity.Delegates is not (PackageProcessState.Active or PackageProcessState.Unverified) &&
+                !WinGetNative.WindowsInstallerBusy())
+            {
+                if (!await RecordRecoveryDecisionAsync(receipt, boot, inventory, dismissed: false, verified: true, automatic: true)) return;
+                await ClearReviewedReceiptAsync(receipt, "UpdateOperation.VerifiedRecoveryReleased");
+                AppendLog(InterruptionNote);
+                return;
+            }
+
             var verified = (!dismissWarning || !survivors) && MatchesInstallation(receipt.Kind, inventory) &&
                 receipt.Outcome is { RootExited: true, ExitCode: 0, Interrupted: false, CancellationConfirmed: false, RestartRequired: false } outcome &&
                 (receipt.Kind != PackageChangeKind.WinGet || outcome.InventoryChangeVerified) &&
@@ -490,8 +507,24 @@ public partial class UpdatesViewModel
             var version = await ReadVersionAsync(service, package, forReview: true);
             // A completed listing without one row for the ID cannot confirm a version, but it is not a failed read.
             // Keeping it "unavailable" would hold the receipt forever; it allows only the supervised risk review.
+            if (string.IsNullOrWhiteSpace(version) && receipt.Kind == PackageChangeKind.AppInstall &&
+                service is Services.Functional.IAppWinGet appWinGetMissing)
+            {
+                var local = await appWinGetMissing.DetectCorroboratedLocalAsync(package, CancellationToken.None);
+                if (local.State == EssentialState.Installed)
+                    return new(local.Version ?? PackageChangeReview.NoInventory, "UpdateOperation.RecoveryInventoryVersion", true);
+            }
             if (version is { Length: 0 })
+            {
+                if (receipt.Kind == PackageChangeKind.AppInstall &&
+                    service is Services.Functional.IAppWinGet appWinGetEmpty)
+                {
+                    var local = await appWinGetEmpty.DetectCorroboratedLocalAsync(package, CancellationToken.None);
+                    if (local.State == EssentialState.Installed)
+                        return new(local.Version ?? PackageChangeReview.NoInventory, "UpdateOperation.RecoveryInventoryVersion", true);
+                }
                 return new(null, "UpdateOperation.RecoveryInventoryUncorrelated", true);
+            }
             if (string.IsNullOrWhiteSpace(version))
                 return new(null, "UpdateOperation.RecoveryInventoryUnavailable", false);
             var label = "UpdateOperation.RecoveryInventoryVersion";

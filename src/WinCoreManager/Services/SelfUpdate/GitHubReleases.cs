@@ -72,7 +72,7 @@ internal sealed partial class GitHubReleases(HttpClient http, string? repository
         CheckAsync(installed, DefaultChannel(installed), cancellationToken);
 
     public async Task<UpdateCheck> CheckAsync(UpdateVersion installed, UpdateChannel channel, CancellationToken cancellationToken,
-        TimeSpan? startupBudget = null, DistributionKind distribution = DistributionKind.Portable)
+        DistributionKind distribution = DistributionKind.Portable)
     {
         if (repository is null)
         {
@@ -85,7 +85,7 @@ internal sealed partial class GitHubReleases(HttpClient http, string? repository
         }
 
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        deadline.CancelAfter(startupBudget is { } budget && budget < checkTimeout ? budget : checkTimeout);
+        deadline.CancelAfter(checkTimeout);
         var token = deadline.Token;
         try
         {

@@ -207,7 +207,10 @@ internal sealed partial class PostUninstallResidues
             catch (Exception ex) when (IsReadError(ex) || StartupErrors.Expected(ex))
             {
                 TraceFailure(ex);
-                limitations.Add(new(source, LimitationFor(ex) == Limit ? ResidueIdentityIssue.Limit : ResidueIdentityIssue.Unavailable));
+                var issue = ex is UnauthorizedAccessException or System.Security.SecurityException or System.ComponentModel.Win32Exception { NativeErrorCode: 5 }
+                    ? ResidueIdentityIssue.AccessDenied
+                    : LimitationFor(ex) == Limit ? ResidueIdentityIssue.Limit : ResidueIdentityIssue.Unavailable;
+                limitations.Add(new(source, issue));
             }
         }
 

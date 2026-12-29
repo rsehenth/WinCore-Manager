@@ -107,6 +107,8 @@ public partial class UpdatesViewModel
         (entry.Source, entry.Id) == (row.Source, row.Id) &&
         (entry.Version is null || UpdateItemRow.IsSameVersion(row.AvailableVersion, entry.Version)));
 
+    internal bool IsHiddenPackage(WinGetPackage package) => IsHidden(new(package));
+
     private void SetHiddenUpdates(IReadOnlyList<HiddenUpdate> entries)
     {
         HiddenUpdates = entries.ToArray();

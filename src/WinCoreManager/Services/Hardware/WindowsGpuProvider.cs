@@ -133,7 +133,7 @@ internal sealed class WindowsGpuProvider(IHardwareWmi wmi, IGraphicsAdapters gra
         {
             var memory = vendorCapacity.TryGetValue(device.Id, out var bytesFromVendor) ? bytesFromVendor :
                 device.Fields.First(field => field.Label == LocalizationService.Source("Message.DedicatedVideoMemory")).Value;
-            return memory is ulong bytes && bytes > 0 ? $"{device.Name} — {HardwareReading.FormatBytes(bytes)}" : device.Name;
+            return memory is ulong bytes && bytes > 0 ? $"{device.Name} — {StorageSize.FormatMemory(bytes)}" : device.Name;
         }));
         return new(LocalizationService.Source("Message.GraphicsCard"), summary + (devices.Count > 3 ? $" • +{devices.Count - 3}" : ""), devices,
             devices.Count > 0 ? ReadingState.Available : controllers.State);

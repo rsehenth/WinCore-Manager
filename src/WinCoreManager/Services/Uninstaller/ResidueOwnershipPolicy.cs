@@ -10,6 +10,7 @@ namespace WinCoreManager.Services.Uninstaller;
 internal enum ResiduePolicyClass { Exclusive, Review, AppData, Protected, Inconclusive, Unavailable }
 internal enum ResidueOwnership { Exclusive, Shared, Other, Unknown }
 internal enum ResidueRemovalRisk { Routine, Integration, DataLoss, Blocked }
+internal enum ResidueProtectionOrigin { None, WinCorePolicy, WindowsPermissionOrLock, CriticalOrShared }
 internal enum ResiduePolicyReason
 {
     DirectOwnership, ExactReference, AppData, Installer, Shortcut, WholeDirectory, WholeKey, RegistryTree, PruneEmptyKey, OrphanArp,
@@ -19,6 +20,8 @@ internal enum ResiduePolicyReason
     PlausibleAppData, PlausibleInstallation, PlausibleRegistry,
     // Only the name of the item or of a folder above it, in a known root, links it to the app: manual review only.
     PlausibleName,
+    // Explicitly unlocked by user opt-in for one verified user AppData folder; still requires individual confirmation and full revalidation.
+    ManualAppDataReview,
 }
 
 internal sealed record ResiduePolicyDecision(ResiduePolicyClass Classification, ResidueConfidence IdentityConfidence,
@@ -31,13 +34,24 @@ internal sealed record ResiduePolicyDecision(ResiduePolicyClass Classification, 
             Classification is ResiduePolicyClass.Exclusive or ResiduePolicyClass.Review or ResiduePolicyClass.AppData ||
          Ownership == ResidueOwnership.Unknown && Classification == ResiduePolicyClass.Inconclusive &&
             Reason is ResiduePolicyReason.PlausibleAppData or ResiduePolicyReason.PlausibleInstallation or
-                ResiduePolicyReason.PlausibleRegistry or ResiduePolicyReason.PlausibleName);
+                ResiduePolicyReason.PlausibleRegistry or ResiduePolicyReason.PlausibleName or
+                ResiduePolicyReason.ManualAppDataReview);
     internal bool CanSelectInBulk => CanSelect && Classification == ResiduePolicyClass.Exclusive;
     internal bool RequiresAdditionalConsent => CanSelect && !CanSelectInBulk;
-    // Selectable inconclusive items are "probable" (captured evidence) or "manual review" (name only).
+    internal ResidueProtectionOrigin ProtectionOrigin => CanSelect ? ResidueProtectionOrigin.None : Reason switch
+    {
+        ResiduePolicyReason.Personal or ResiduePolicyReason.InsufficientEvidence or
+            ResiduePolicyReason.SnapshotUnavailable or ResiduePolicyReason.Mixed
+            => ResidueProtectionOrigin.WinCorePolicy,
+        ResiduePolicyReason.AccessDenied or ResiduePolicyReason.InUse or
+            ResiduePolicyReason.Incomplete or ResiduePolicyReason.Changed or ResiduePolicyReason.AbsenceUnverified
+            => ResidueProtectionOrigin.WindowsPermissionOrLock,
+        _ => ResidueProtectionOrigin.CriticalOrShared,
+    };
+    // Selectable inconclusive items are "probable" (captured evidence) or "manual review" (name or explicit AppData scope).
     // Unavailable items carry a specific operational state rather than a generic fallback whenever a cause is known.
     private string LabelClass => Classification == ResiduePolicyClass.Inconclusive && CanSelect
-        ? Reason == ResiduePolicyReason.PlausibleName ? "ManualReview" : "Probable"
+        ? Reason is ResiduePolicyReason.PlausibleName or ResiduePolicyReason.ManualAppDataReview ? "ManualReview" : "Probable"
         : Classification == ResiduePolicyClass.Unavailable
             ? Reason switch
             {
@@ -86,7 +100,9 @@ internal sealed class ResidueOwnershipPolicy
     private readonly ResiduePathRules _rules;
     private readonly ResiduePolicyReason? _reviewBlock;
     private readonly bool _orphanArpAllowed;
+    private readonly string? _ownerSid;
     private readonly ResidueIdentitySnapshot? _snapshot;
+    private readonly ManualAppDataReviewScope? _manualReview;
     private readonly Dictionary<string, ResidueCandidateEvidence> _files;
     private readonly Dictionary<string, string> _scopes = new(Paths);
     private readonly Dictionary<string, string> _plausibleDataScopes = new(Paths);
@@ -100,6 +116,7 @@ internal sealed class ResidueOwnershipPolicy
     {
         _target = target;
         _rules = rules;
+        _ownerSid = ownerSid;
         var snapshot = target.IdentitySnapshot;
         if (snapshot is not null && snapshot.Version == ResidueIdentitySnapshot.CurrentVersion &&
             snapshot.Id != Guid.Empty && !string.IsNullOrEmpty(ownerSid) && Paths.Equals(snapshot.OwnerSid, ownerSid) &&
@@ -113,7 +130,29 @@ internal sealed class ResidueOwnershipPolicy
             : !absenceVerified ? ResiduePolicyReason.AbsenceUnverified
             : _snapshot is null ? ResiduePolicyReason.SnapshotUnavailable : null;
         _files = files.Candidates.ToDictionary(item => item.Path, Paths);
+        if (target.ManualAppDataReview is { } manual &&
+            manual.Id != Guid.Empty && !string.IsNullOrEmpty(ownerSid) &&
+            absenceVerified && !installedOrOtherVersion &&
+            manual.AuthorizedAt <= now && manual.ExpiresAt > now &&
+            IsUserAppDataFolder(rules, manual.FolderPath) &&
+            _files.TryGetValue(manual.FolderPath, out var manualRoot) &&
+            manualRoot.Category == ResidueCategory.Folder &&
+            manualRoot.DirectoryIdentity is { } liveId &&
+            liveId.SameDirectory(manual.DirectoryIdentity) &&
+            !manualRoot.Flags.HasFlag(ResidueInspectionFlags.ContainsOtherProduct) &&
+            HardProtection(manualRoot) is null)
+            _manualReview = manual;
         if (_snapshot is not null) IndexOwnership();
+    }
+
+    internal static bool IsUserAppDataFolder(ResiduePathRules rules, string path)
+    {
+        if (!ResiduePathRules.TryNormalize(path, out var normalized) || rules.IsMachineCleanupPath(normalized))
+            return false;
+        var underUserAppData = Under(normalized, rules.AppDataRoaming) ||
+            Under(normalized, rules.AppDataLocal) || Under(normalized, rules.AppDataLocalLow);
+        return underUserAppData &&
+            rules.DescribeFileSystemProtection(normalized, isReparsePoint: false, allowMachineCleanup: false) is null;
     }
 
     private void IndexOwnership()
@@ -215,9 +254,13 @@ internal sealed class ResidueOwnershipPolicy
         while (scope is not null && !_scopes.ContainsKey(scope)) scope = Path.GetDirectoryName(scope);
         var identity = _binaries.ContainsKey(item.Path) || VerifiedMetadata(item)
             ? ResidueConfidence.High : scope is null ? ResidueConfidence.Low : ResidueConfidence.Medium;
+        var inManualReview = _manualReview is { } manual &&
+            ResiduePathRules.IsSameOrUnder(item.Path, manual.FolderPath) &&
+            IsUserAppDataFolder(_rules, item.Path);
         if (HardProtection(item) is { } protection) return Block(protection, identity);
-        if (item.Category == ResidueCategory.File && (IsPersonal(item.Path) ||
-            IsBackupContext(item, scope) && !VerifiedProductBinaryBackup(item)))
+        var personalConservative = item.Category == ResidueCategory.File && (IsPersonal(item.Path) ||
+            IsBackupContext(item, scope) && !VerifiedProductBinaryBackup(item));
+        if (personalConservative && !inManualReview)
             return Block(ResiduePolicyReason.Personal, identity);
         if (item.Content == ResidueContentKind.Driver)
         {
@@ -229,7 +272,8 @@ internal sealed class ResidueOwnershipPolicy
         }
         if (_activeImages.Contains(item.Path))
             return Block(ResiduePolicyReason.ActiveReference, identity);
-        if (_reviewBlock is { } blocked) return Block(blocked, identity);
+        if (_reviewBlock is { } blocked && !(inManualReview && blocked == ResiduePolicyReason.SnapshotUnavailable))
+            return Block(blocked, identity);
         if (item.Category == ResidueCategory.Folder ? item.DirectoryIdentity is null : item.FileIdentity is null)
             return Block(ResiduePolicyReason.Incomplete, identity);
         if (item.Flags.HasFlag(ResidueInspectionFlags.Incomplete))
@@ -249,6 +293,10 @@ internal sealed class ResidueOwnershipPolicy
         if (children.Any(child => child?.CanSelect != true))
             return scope is null ? Unknown(identity) : Block(ResiduePolicyReason.Mixed, identity);
 
+        if (inManualReview && (personalConservative || _snapshot is null ||
+            children.Any(child => child!.Reason == ResiduePolicyReason.ManualAppDataReview)))
+            return ManualEligible(item, identity, children);
+
         var data = IsAppDataContent(item, scope) || children.Any(child => child!.Classification == ResiduePolicyClass.AppData);
         var review = item.Content is ResidueContentKind.Installer or ResidueContentKind.Shortcut ||
             children.Any(child => child!.Classification == ResiduePolicyClass.Review);
@@ -264,7 +312,8 @@ internal sealed class ResidueOwnershipPolicy
         var scopeProof = scope is null ? null : _scopes[scope];
         var capturedDataProof = uncertain && scopeProof is null ? FindPlausibleDataScope(item) : null;
         var nameProof = uncertain && scopeProof is null && capturedDataProof is null ? FindNameAnchor(item) : null;
-        if (uncertain && scopeProof is null && capturedDataProof is null && nameProof is null) return Unknown(identity);
+        if (uncertain && scopeProof is null && capturedDataProof is null && nameProof is null)
+            return inManualReview ? ManualEligible(item, identity, children) : Unknown(identity);
 
         var classification = uncertain ? ResiduePolicyClass.Inconclusive :
             data ? ResiduePolicyClass.AppData : review ? ResiduePolicyClass.Review : ResiduePolicyClass.Exclusive;
@@ -511,6 +560,23 @@ internal sealed class ResidueOwnershipPolicy
                 root.Source is ResidueIdentitySource.InstallLocation or ResidueIdentitySource.WindowsInstaller &&
                 Paths.Equals(root.Location, Path.GetDirectoryName(path)))));
     }
+
+    private ResiduePolicyDecision ManualEligible(ResidueCandidateEvidence item, ResidueConfidence identity,
+        ResiduePolicyDecision?[] children) =>
+        new(ResiduePolicyClass.Inconclusive, identity, ResidueOwnership.Unknown, ResidueRemovalRisk.DataLoss,
+            ResiduePolicyReason.ManualAppDataReview, Stamp(new
+            {
+                PolicyVersion = 2,
+                ManualScope = _manualReview!.Id,
+                _manualReview.FolderPath,
+                ScopeDirectoryIdentity = _manualReview.DirectoryIdentity,
+                _ownerSid,
+                _manualReview.AuthorizedAt,
+                _target.Program.Name,
+                item.Path, item.FileIdentity, item.DirectoryIdentity, item.ParentIdentity,
+                item.Content, item.Flags, item.EmptyDirectoryFingerprint,
+                children = children.Select(child => child!.Revision),
+            }), _manualReview.ExpiresAt);
 
     private ResiduePolicyDecision Eligible(ResiduePolicyClass classification, ResidueConfidence identity,
         ResiduePolicyReason reason, object proof)

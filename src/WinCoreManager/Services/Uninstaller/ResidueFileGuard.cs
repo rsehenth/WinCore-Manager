@@ -223,13 +223,16 @@ internal static class ResidueFileGuard
                && string.Equals(GetFinalPath(handle), normalizedPath, StringComparison.OrdinalIgnoreCase);
     }
 
-    internal static string? ResolveLocalDirectory(string path)
+    internal static string? ResolveLocalDirectory(string path) => ResolveLocalPath(path, directoryOnly: true);
+
+    /// <summary>Real local path with links, junctions, SUBST drives and short names resolved; null when missing or on the network.</summary>
+    internal static string? ResolveLocalPath(string path, bool directoryOnly = false)
     {
         if (!ResiduePathRules.TryNormalize(path, out var normalized)) return null;
         using var handle = CreateFileW(@"\\?\" + normalized, FileReadAttributes, ShareRead | ShareWrite | ShareDelete,
             IntPtr.Zero, OpenExisting, FlagBackupSemantics, IntPtr.Zero);
         if (handle.IsInvalid || !GetFileInformationByHandle(handle, out var info)
-            || ((FileAttributes)info.FileAttributes & FileAttributes.Directory) == 0)
+            || directoryOnly && ((FileAttributes)info.FileAttributes & FileAttributes.Directory) == 0)
         {
             return null;
         }

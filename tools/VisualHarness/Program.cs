@@ -38,6 +38,13 @@ internal static partial class Program
             }
         }
         if (Args.TryGetValue("overlay-seed", out var preset)) return OverlayLab.Seed(preset, Args["out"]);
+        if (Args.TryGetValue("diagnose", out var diagnosis)) return DiagnosisLab.Run(diagnosis, Args["out"], Args.GetValueOrDefault("language", "pt-BR"),
+            Args.TryGetValue("cancel-after", out var after) ? double.Parse(after, System.Globalization.CultureInfo.InvariantCulture) : null, int.Parse(Args.GetValueOrDefault("runs", "1")));
+        if (Args.TryGetValue("fixmypc", out var fix))
+        {
+            Args["out"] = Path.GetFullPath(Args["out"]);
+            if (fix is "catalog" or "scenarios" or "simulate") return FixMyPcLab.RunOffline(fix, Args["out"], Args.GetValueOrDefault("language", "pt-BR"));
+        }
         if (Args.TryGetValue("overlay-lab", out var lab)) return OverlayLab.Run(lab, Args["out"], Args.ContainsKey("overhead"));
         if (Args.TryGetValue("maintenance-emit", out var rate)) return EmitMaintenanceOutput(int.Parse(rate), int.Parse(Args["seconds"]));
         if (Args.ContainsKey("update-lab")) return RunUpdateLab();
@@ -63,7 +70,7 @@ internal static partial class Program
         if (Args.ContainsKey("appcenter-2") || Args.ContainsKey("rc20-applogos") || Args.ContainsKey("rc22-updates-progress") ||
             Args.ContainsKey("stable-1.0.1") || Args.ContainsKey("stable-etapa05") || Args.ContainsKey("etapa04-dns") ||
             Args.ContainsKey("etapa05e-diagnostics") || Args.ContainsKey("etapa06e-design") || Args.ContainsKey("etapa07a") ||
-            Args.ContainsKey("etapa07b") || Args.ContainsKey("v111") || Args.ContainsKey("etapa04b") || Args.ContainsKey("etapa02") || Args.ContainsKey("etapa02-116") || Args.ContainsKey("etapa03-04") || Args.ContainsKey("gaming-boost") || Args.ContainsKey("gaming-boost-profile") || Args.ContainsKey("etapa04a") || Args.ContainsKey("network-redesign") || Args.ContainsKey("maintenance-perf") || Args.ContainsKey("maintenance-capture") || Args.ContainsKey("etapa04-apps") || Args.ContainsKey("v119") || Args.ContainsKey("welcome"))
+            Args.ContainsKey("etapa07b") || Args.ContainsKey("v111") || Args.ContainsKey("etapa04b") || Args.ContainsKey("etapa02") || Args.ContainsKey("etapa02-116") || Args.ContainsKey("etapa03-04") || Args.ContainsKey("gaming-boost") || Args.ContainsKey("gaming-boost-profile") || Args.ContainsKey("etapa04a") || Args.ContainsKey("network-redesign") || Args.ContainsKey("maintenance-perf") || Args.ContainsKey("maintenance-capture") || Args.ContainsKey("etapa04-apps") || Args.ContainsKey("v119") || Args.ContainsKey("welcome") || Args.ContainsKey("layout"))
             Args["out"] = Path.GetFullPath(Args["out"]);
         if (Args.ContainsKey("rc22-etapa16b-capture") || Args.ContainsKey("rc22-etapa16b-profile"))
         {
@@ -74,7 +81,7 @@ internal static partial class Program
         }
         var app = new App(services =>
         {
-            if (!Args.ContainsKey("functional-nebula"))
+            if (!Args.ContainsKey("functional-nebula") && !Args.ContainsKey("fixmypc"))
                 services.AddSingleton<IWinGetService, FixtureWinGet>();
             if (Args.ContainsKey("rc3"))
             {
@@ -84,7 +91,7 @@ internal static partial class Program
                     Path.Combine(Args["out"], "isolated-quarantine"), sp.GetRequiredService<IResidueRegistryReader>(),
                     sp.GetRequiredService<IResidueRegistryWriter>(), sp.GetRequiredService<ResiduePathRules>()));
             }
-            if (!Args.ContainsKey("startup-readonly") && !Args.ContainsKey("functional-nebula")) services.AddSingleton<IStartupInventory, FixtureStartup>();
+            if (!Args.ContainsKey("startup-readonly") && !Args.ContainsKey("functional-nebula") && !Args.ContainsKey("fixmypc")) services.AddSingleton<IStartupInventory, FixtureStartup>();
             services.AddSingleton(_ => new WinGetInterruptionStore(Path.Combine(Args["out"], "isolated-receipts"), () => null));
             services.AddSingleton<ISettingsService>(_ =>
             {
@@ -93,7 +100,7 @@ internal static partial class Program
                 return settings;
             });
             services.AddSingleton<IWindowsStartupRegistration, InMemoryVisualStartupRegistration>();
-            if (!Args.ContainsKey("programs-readonly")) services.AddSingleton<IProgramInventoryService, FixturePrograms>();
+            if (!Args.ContainsKey("programs-readonly") && !Args.ContainsKey("fixmypc")) services.AddSingleton<IProgramInventoryService, FixturePrograms>();
             if (Args.ContainsKey("background-fixture"))
             {
                 services.AddSingleton<IBackgroundAppsPlatform, FixtureBackgroundApps>();
@@ -109,6 +116,7 @@ internal static partial class Program
             if (Args.ContainsKey("rc22-etapa16b-capture") || Args.ContainsKey("rc22-etapa16b-profile"))
                 ConfigureEtapa16B(services);
             if (Args.ContainsKey("tweaks-removal-capture")) ConfigureTweaksRemoval(services);
+            if (Args.ContainsKey("windows-settings")) ConfigureWindowsSettingsFixtures(services);
             if (Args.ContainsKey("appcenter-2") || Args.ContainsKey("rc20-applogos") || Args.ContainsKey("rc21-appcenter") ||
                 Args.ContainsKey("rc22-appcenter") || Args.ContainsKey("stable-1.0.1") || Args.ContainsKey("etapa04-apps")) ConfigureAppCenter2Capture(services);
             if (Args.ContainsKey("nebula") || Args.ContainsKey("rc20-cleanup")) ConfigureNebula(services);
@@ -146,8 +154,10 @@ internal static partial class Program
             if (Args.ContainsKey("maintenance-perf")) ConfigureMaintenancePerf(services);
             if (Args.ContainsKey("etapa04b")) ConfigureEtapa04B(services);
             if (Args.ContainsKey("gaming-boost")) ConfigureGamingBoost(services);
-            if (Args.ContainsKey("v119")) ConfigureV119(services);
+            if (Args.ContainsKey("v119") || Args.ContainsKey("whats-new")) ConfigureV119(services);
             if (Args.ContainsKey("v1110")) ConfigureV1110(services);
+            if (Args.ContainsKey("layout")) ConfigureLayoutCapture(services);
+            if (Args.GetValueOrDefault("fixmypc") == "page") ConfigureFixMyPcPage(services);
         });
         if (Args.GetValueOrDefault("welcome-offer") == "minimized")
             EventManager.RegisterClassHandler(typeof(MainWindow), FrameworkElement.LoadedEvent,
@@ -190,6 +200,16 @@ internal static partial class Program
             await CaptureWelcomeOfferAsync(window, (SettingsService)App.Services.GetRequiredService<ISettingsService>(), outDir, scale);
             return;
         }
+        if (Args.ContainsKey("fixmypc"))
+        {
+            await (Args["fixmypc"] switch
+            {
+                "page" => CaptureFixMyPcPageAsync(window, vm, outDir, scale),
+                "open" => FixMyPcLab.MeasurePageAsync(window, outDir, path => Shot((FrameworkElement)window.Content, path, scale)),
+                _ => FixMyPcLab.RunRealAsync(window, Args),
+            });
+            return;
+        }
         if (Args.ContainsKey("v1110"))
         {
             await CaptureV1110Async(window, vm, outDir, scale);
@@ -198,6 +218,11 @@ internal static partial class Program
         if (Args.ContainsKey("v119"))
         {
             await CaptureV119Async(window, vm, outDir, scale);
+            return;
+        }
+        if (Args.ContainsKey("whats-new"))
+        {
+            await CaptureWhatsNewAsync(window, vm, outDir, scale);
             return;
         }
         if (Args.ContainsKey("welcome"))
@@ -223,6 +248,12 @@ internal static partial class Program
         window.MinWidth = 0; window.MinHeight = 0;
         window.Width = double.Parse(size[0]); window.Height = double.Parse(size[1]);
         await Settle(300);
+
+        if (Args.ContainsKey("layout"))
+        {
+            await CaptureLayoutAsync(window, vm, outDir, scale);
+            return;
+        }
 
         if (Args.ContainsKey("expanded-chart-check"))
         {
@@ -325,6 +356,11 @@ internal static partial class Program
             await CaptureRc27Ownership(window, outDir, tag, scale);
             return;
         }
+        if (Args.ContainsKey("residue-audit"))
+        {
+            await CaptureResidueAudit(window, outDir, tag, scale, Args.ContainsKey("full-flow"), Args.ContainsKey("perf"));
+            return;
+        }
 
         if (Args.ContainsKey("post-rc26-etapa14"))
         {
@@ -412,6 +448,12 @@ internal static partial class Program
         if (Args.ContainsKey("rc22-etapa15-capture"))
         {
             await CaptureEtapa15Async(window, vm, outDir, tag, scale);
+            return;
+        }
+        if (Args.ContainsKey("windows-settings"))
+        {
+            if (Args.ContainsKey("perf")) await MeasureWindowsSettingsAsync(vm, outDir);
+            else await CaptureWindowsSettingsAsync(window, vm, outDir, scale);
             return;
         }
         if (Args.ContainsKey("tweaks-removal-capture"))

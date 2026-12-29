@@ -94,8 +94,11 @@ internal static partial class Program
 
         bool Wanted(string name) => only is null || only.Contains(name);
         void Save(string name) => Shot(root, Path.Combine(output, name + ".png"), scale);
-        void Go(ViewModelBase page) => model.NavItems.Append(model.AboutNavItem)
-            .Single(item => ReferenceEquals(item.ViewModel, page)).IsSelected = true;
+        void Go(ViewModelBase page)
+        {
+            if (page == model.About) model.AboutNavItem.IsSelected = true;
+            else model.OnNavigateRequested(page);
+        }
 
         async Task Page(ViewModelBase page, string name, Func<Task>? prepare = null)
         {

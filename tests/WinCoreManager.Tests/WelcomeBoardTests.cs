@@ -62,7 +62,6 @@ public sealed class WelcomeBoardTests
     [InlineData(AppTheme.Dark, false)]
     [InlineData(AppTheme.Light, false)]
     [InlineData(AppTheme.FullWhite, false)]
-    [InlineData(AppTheme.FullBlack, false)]
     [InlineData(AppTheme.Dark, true)]
     public Task Every_screen_has_its_own_art_except_in_high_contrast(AppTheme theme, bool highContrast) => WpfTestThread.Run(() =>
     {
@@ -113,16 +112,19 @@ public sealed class WelcomeBoardTests
         host.Show();
         try
         {
-            var opened = false;
-            var close = page.Dispatcher.InvokeAsync(() =>
+            foreach (var (button, window) in new[] { (page.OpenWelcomeBoardButton, typeof(WelcomeBoardWindow)), (page.OpenWhatsNewButton, typeof(WhatsNewWindow)) })
             {
-                var board = host.OwnedWindows.OfType<WelcomeBoardWindow>().Single();
-                opened = true;
-                board.Close();
-            }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
-            Press(page.OpenWelcomeBoardButton);
-            await close;
-            Assert.True(opened);
+                var opened = false;
+                var close = page.Dispatcher.InvokeAsync(() =>
+                {
+                    var board = host.OwnedWindows.Cast<Window>().Single();
+                    opened = board.GetType() == window;
+                    board.Close();
+                }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+                Press(button);
+                await close;
+                Assert.True(opened, window.Name);
+            }
         }
         finally { host.Close(); }
     });

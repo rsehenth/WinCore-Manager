@@ -519,27 +519,7 @@ internal sealed class WindowsRecycleRemover : IResidueRecycleRemover
                     return current is not null ? current != approved : error is ErrorFileNotFound or ErrorPathNotFound;
                 });
 
-            ProgramDataRemovalResult? result = null;
-            var thread = new Thread(() =>
-            {
-                try
-                {
-                    result = _shell(guard);
-                }
-                catch (Exception ex) when (ex is COMException or IOException or UnauthorizedAccessException
-                                              or ArgumentException or InvalidOperationException)
-                {
-                    result = Failed(ex.Message);
-                }
-            })
-            {
-                IsBackground = true,
-            };
-            thread.SetApartmentState(ApartmentState.STA);
-            thread.Start();
-            thread.Join();
-
-            var finalResult = result ?? Failed(LocalizationService.Source("Message.Supervised.NotConfirmed"));
+            var finalResult = RunShell(guard);
 
             opPin?.Dispose();
             opPin = null;
@@ -594,6 +574,56 @@ internal sealed class WindowsRecycleRemover : IResidueRecycleRemover
             stagingPins?.Dispose();
         }
     }
+
+    private ProgramDataRemovalResult RunShell(RecycleIdentityGuard guard)
+    {
+        ProgramDataRemovalResult? result = null;
+        var thread = new Thread(() =>
+        {
+            try
+            {
+                result = _shell(guard);
+            }
+            catch (Exception ex) when (ex is COMException or IOException or UnauthorizedAccessException
+                                          or ArgumentException or InvalidOperationException)
+            {
+                result = Failed(ex.Message);
+            }
+        })
+        {
+            IsBackground = true,
+        };
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+        thread.Join();
+        return result ?? Failed(LocalizationService.Source("Message.Supervised.NotConfirmed"));
+    }
+
+    /// <summary>
+    /// Sends one file or folder to the Recycle Bin from where it is, so that Windows can put it back there. The folders above it stay pinned,
+    /// and it only counts as done when the item that reached the bin is the approved one.
+    /// </summary>
+    internal ProgramDataRemovalResult RecycleInPlace(string path, DirectoryIdentity approved)
+    {
+        lock (OperationGate)
+        {
+            if (!ResiduePathRules.TryNormalize(path, out var full))
+                return Failed(LocalizationService.Source("Message.TheItemChangedOrDisappearedSinceThePreview"));
+            if (!TryPinAncestors(full, out var pins, out var problem)) return Failed(problem!);
+            using (pins)
+            {
+                if (!IsRecycleBinAvailable(full)) return Failed(LocalizationService.Source("Message.Supervised.BinUnavailable"));
+                return RunShell(new(full, approved, CaptureItemIdentity, gone =>
+                {
+                    var current = ReadIdentity(gone, out var error, files: true);
+                    return current is not null ? current != approved : error is ErrorFileNotFound or ErrorPathNotFound;
+                }));
+            }
+        }
+    }
+
+    /// <summary>Identity of a file or folder, without following links.</summary>
+    internal static DirectoryIdentity? CaptureItemIdentity(string path) => ReadIdentity(path, out _, files: true);
 
     // ------------------------------------------------------------- Fase B: reciclagem estrita via ITransferSource
 
@@ -1297,7 +1327,7 @@ internal sealed class WindowsRecycleRemover : IResidueRecycleRemover
             FlagBackupSemantics | FlagOpenReparsePoint, IntPtr.Zero);
 
     /// <summary>Identidade do objeto no caminho, sem seguir junction/symlink.</summary>
-    private static DirectoryIdentity? ReadIdentity(string path, out int openError)
+    private static DirectoryIdentity? ReadIdentity(string path, out int openError, bool files = false)
     {
         var prefixed = path.StartsWith(@"\\?\", StringComparison.Ordinal) ? path : @"\\?\" + path;
         using var handle = CreateFileW(prefixed, FileReadAttributes, FileShareAll, IntPtr.Zero, OpenExisting,
@@ -1306,7 +1336,7 @@ internal sealed class WindowsRecycleRemover : IResidueRecycleRemover
         if (handle.IsInvalid
             || GetFileType(handle) != FileTypeDisk
             || !GetFileAttributeTagInfo(handle, FileAttributeTagInfoClass, out var attributes, sizeof(uint) * 2)
-            || (attributes.Attributes & (FileAttributes.Directory | FileAttributes.ReparsePoint)) != FileAttributes.Directory)
+            || attributes.Attributes.HasFlag(FileAttributes.ReparsePoint) || !files && !attributes.Attributes.HasFlag(FileAttributes.Directory))
         {
             return null;
         }

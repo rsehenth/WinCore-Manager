@@ -114,14 +114,22 @@ public partial class TweaksViewModel
     }
 
     [RelayCommand(CanExecute = nameof(CanApplyMenuDelay))]
-    private Task ApplyMenuDelayAsync() => ChangeMenuDelayAsync(
-        LocalizationService.Source("MenuDelay.ApplyConfirm", MenuDelay?.ValueText ?? "", MenuShowDelayService.Optimized),
-        service => service.ApplyAsync(confirmed: true));
+    private Task ApplyMenuDelayAsync()
+    {
+        var shown = MenuDelay?.Status.Observation;
+        return ChangeMenuDelayAsync(
+            LocalizationService.Source("MenuDelay.ApplyConfirm", MenuDelay?.ValueText ?? "", MenuShowDelayService.Optimized),
+            service => service.ApplyAsync(confirmed: true, shown));
+    }
 
     [RelayCommand(CanExecute = nameof(CanRevertMenuDelay))]
-    private Task RevertMenuDelayAsync() => ChangeMenuDelayAsync(
-        LocalizationService.Source("MenuDelay.RevertConfirm", MenuDelay?.BackupText ?? ""),
-        service => service.RevertAsync(confirmed: true));
+    private Task RevertMenuDelayAsync()
+    {
+        var shown = MenuDelay?.Status.Observation;
+        return ChangeMenuDelayAsync(
+            LocalizationService.Source("MenuDelay.RevertConfirm", MenuDelay?.BackupText ?? ""),
+            service => service.RevertAsync(confirmed: true, shown));
+    }
 
     private async Task ChangeMenuDelayAsync(string prompt, Func<MenuShowDelayService, Task<WindowsActionResult>> change)
     {

@@ -6,7 +6,7 @@ English | [Português (Brasil)](docs/README.pt-BR.md)
 
 <p align="center">
   <strong>Open-source maintenance, diagnostics and game performance for Windows 10 and Windows 11.</strong><br>
-  Hardware monitoring, process inspection, supervised repair, app updates, advanced uninstallation and a complete module for games, in one place.
+  Advanced Diagnostics, hardware monitoring, process inspection, supervised repair, app updates, advanced uninstallation and a complete module for games, in one place.
 </p>
 
 <p align="center">
@@ -31,11 +31,11 @@ English | [Português (Brasil)](docs/README.pt-BR.md)
   <a href="docs/assets/screenshots/en/dashboard.webp"><img src="docs/assets/screenshots/en/dashboard.webp" alt="WinCore Manager Dashboard in the Dark theme: quick actions, four gauges for CPU, RAM, GPU and system drive, Windows activation, drive health and recent activity" width="100%"></a>
 </p>
 
-**Contents:** [Overview](#overview) · [Gaming Boost](#gaming-boost) · [Screenshots](#screenshots) · [Features](#features) · [Download & Install](#download-and-install) · [Security & Transparency](#security-and-transparency) · [Requirements](#system-requirements-and-compatibility) · [Documentation & Build](#documentation-and-build-from-source) · [Community](#community-and-support) · [Contributing](#contributing) · [License](#license)
+**Contents:** [Overview](#overview) · [New in 1.2.0](#new-in-120) · [Gaming Boost](#gaming-boost) · [Screenshots](#screenshots) · [Features](#features) · [Download & Install](#download-and-install) · [Security & Transparency](#security-and-transparency) · [Requirements](#system-requirements-and-compatibility) · [Documentation & Build](#documentation-and-build-from-source) · [Community](#community-and-support) · [Contributing](#contributing) · [License](#license)
 
 ## Overview
 
-**WinCore Manager** is a free utility written in C# with WPF on .NET 10. It coordinates the tools Windows already has (`WinGet`, Windows Update, `SFC`, `DISM`, `CHKDSK`) and adds hardware monitoring, process inspection, uninstallation with leftover review, cleanup, reversible settings, benchmarks and a module for games.
+**WinCore Manager** is a free utility written in C# with WPF on .NET 10. It coordinates the tools Windows already has (`WinGet`, Windows Update, `SFC`, `DISM`, `CHKDSK`) and adds hardware monitoring, process inspection, uninstallation with leftover review, cleanup, Windows adjustments, file and power tools, benchmarks and a module for games.
 
 - **Reads first, changes only after confirmation.** It shows what was detected, what could not be read and what will change.
 - **Recovery where Windows allows it.** Quarantine, verified Registry backups and a local operation history.
@@ -43,6 +43,17 @@ English | [Português (Brasil)](docs/README.pt-BR.md)
 - **Honest scope.** WinCore Manager is not an antivirus and does not replace Microsoft Defender or endpoint security software. It does not promise frame rate gains.
 
 The only checks it runs on its own are looking for its own updates at startup (which you can [turn off](#updating-wincore-manager)) and verifying, at most once every 24 hours, whether the WinGet App Installer is below the supported minimum version. Opening Updates or App Center also prepares WinGet, at most once a day while it works, as described in [Configure and protect](#configure-and-protect).
+
+## New in 1.2.0
+
+- **Advanced Diagnostics.** Analyzes the hardware and Windows, explains what it found and suggests what to do. Nothing comes selected and nothing runs without your confirmation. It works without artificial intelligence, keeps a history and saves reports as HTML or TXT. A result covers only the checks that were made: it does not guarantee that every problem is found.
+- **Windows Adjustments.** Tweaks and Privacy & Security are now one module, with system options, privacy, services, protections and change history.
+- **Tools.** See which programs Windows reports as using a file or folder, and schedule a shutdown, restart, sleep, hibernation, sign-out or screen lock.
+- **Maintenance.** Component store analysis and cleanup, `DISM RestoreHealth` from a local source and an advanced Winsock reset. Some of these cannot be undone.
+- **App Center.** 107 recommended apps, a warning for unsigned installers and a more careful installation queue.
+- **Performance.** On the test computer, the app was ready to use in about 1.3 s instead of 1.9 s in 1.1.10, and used under 0.1% of one processor core when minimized without the widget (over 2% before). These are lab measurements taken during development, before the new modules were added; your results will differ.
+
+The full list is in the [changelog](CHANGELOG.md). These items need version 1.2.0 or later; the [Releases page](https://github.com/rsehenth/WinCore-Manager/releases/latest) shows which version is published.
 
 ## Gaming Boost
 
@@ -63,7 +74,7 @@ Gaming Boost keeps the games on your PC in one place. It has a library, profiles
   <sub>The global profile and the changes a session makes. Nothing changes on the PC until a session starts.</sub>
 </p>
 
-<sub>**Demonstration data.** The games in these screenshots are fictional and the frame rates, comparisons and diagnoses are illustrative examples, not measured results. Overlay previews are labelled as illustrative data.</sub>
+<sub>**Demonstration data.** The games in these screenshots are fictional and the frame rates, comparisons and diagnoses are illustrative examples, not measured results. Overlay previews are labelled as illustrative data. This screenshot comes from version 1.1.9, before the 1.2.0 side menu changes.</sub>
 
 ### Before you rely on the numbers
 
@@ -79,12 +90,16 @@ Frame measurement uses [PresentMon](https://github.com/GameTechDev/PresentMon) 2
 
 <table>
   <tr>
+    <td width="50%" valign="top" align="center"><a href="docs/assets/screenshots/en/advanced-diagnostics.webp"><img src="docs/assets/screenshots/en/advanced-diagnostics.webp" alt="Advanced Diagnostics overview with counts of confirmed problems, signs, opportunities and normal checks, followed by the main recommendations"></a><br><b>Advanced Diagnostics</b><br><sub>What was found, how sure WinCore is and what can be done</sub></td>
+    <td width="50%" valign="top" align="center"><a href="docs/assets/screenshots/en/windows-adjustments.webp"><img src="docs/assets/screenshots/en/windows-adjustments.webp" alt="Windows Adjustments overview with System and performance, Privacy, Services, Security and Change history, and a list of items to review"></a><br><b>Windows Adjustments</b><br><sub>System, privacy, services and protections in one place</sub></td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top" align="center"><a href="docs/assets/screenshots/en/app-center.webp"><img src="docs/assets/screenshots/en/app-center.webp" alt="App Center listing 107 recommended apps with category filters and the install selection"></a><br><b>App Center</b><br><sub>107 curated apps by category, with installed-status checks and saved kits</sub></td>
     <td width="50%" valign="top" align="center"><a href="docs/assets/screenshots/en/widget-customization.webp"><img src="docs/assets/screenshots/en/widget-customization.webp" alt="Monitoring widget settings with the Orbit layout, the information shown, colours, size and opacity, and a preview with illustrative data"></a><br><b>Monitoring widget</b><br><sub>Cards, Discreet and Orbit layouts, with a preview before you apply</sub></td>
-    <td width="50%" valign="top" align="center"><a href="docs/assets/screenshots/en/app-center.webp"><img src="docs/assets/screenshots/en/app-center.webp" alt="App Center listing 97 recommended apps with category filters and the install selection"></a><br><b>App Center</b><br><sub>97 curated apps by category, with installed-status checks and saved kits</sub></td>
   </tr>
 </table>
 
-<sub>Captured in English (United States) from versions 1.1.9 and 1.1.10, in standard user mode, with synthetic demonstration data: hardware, apps, processes, network addresses (documentation ranges) and disk figures are not real, and Windows title bars are omitted. Select an image to see it at full size.</sub>
+<sub>Captured in English (United States), in standard user mode, with synthetic demonstration data: hardware, apps, findings, settings and disk figures are not real, and Windows title bars are omitted. The Dashboard, Advanced Diagnostics, Windows Adjustments and App Center come from the 1.2.0 development build; the widget comes from version 1.1.9. Select an image to see it at full size.</sub>
 
 ## Features
 
@@ -92,7 +107,8 @@ Frame measurement uses [PresentMon](https://github.com/GameTechDev/PresentMon) 2
 
 | Module | What it does |
 | --- | --- |
-| **Dashboard** | Quick actions, real-time CPU, memory, GPU and system-drive gauges, Windows edition and activation status, hardware summary, drive health, recent activity and Windows events. |
+| **Dashboard** | Quick actions, real-time CPU, memory, GPU and system-drive gauges, Windows edition and activation status, hardware summary, drive health, the last Advanced Diagnostics result, recent activity and Windows events. |
+| **Advanced Diagnostics** | Quick or complete analysis of hardware and Windows, in the Overview, Hardware, System, Recommendations and History tabs. Checks that use the internet are optional and labelled. You choose and confirm what runs; Windows repairs stay in Maintenance. HTML and TXT reports. |
 | **Sensors** | Instrument tiles with 3D hardware models and segmented meters for processor, memory, GPU and drives. Intel CPU temperature needs administrator mode and [PawnIO](https://pawnio.eu/) 2.2+. |
 | **Process Monitor & Widget** | Overview with enlargeable live charts, process list by app or tree, recommendations and history. Closing an app or ending a process or tree is verified first. Tray mode and the floating **WinCore Monitor** widget, in Cards, Discreet or Orbit layout. Its customization panel previews the components, colours, size and opacity before you apply them. |
 | **My Computer** | Hardware and Windows inventory with TXT export, plus read-only driver information with filters for problem devices and missing drivers. |
@@ -104,20 +120,20 @@ Frame measurement uses [PresentMon](https://github.com/GameTechDev/PresentMon) 2
 | Module | What it does |
 | --- | --- |
 | **Updates** | Searches for updates of installed apps through WinGet, with a review of the queue, progress and hidden updates. After a batch with failures, a review opens with the reason and a recommendation (can be turned off). Interrupted updates are flagged for verification. |
-| **Maintenance** | `SFC`, `DISM`, `CHKDSK /scan`, Full Repair, DNS flush, WMI Integrity Check (verification only), disk health, Windows events, Reliability Monitor, advanced startup and other built-in Windows tools. A Full Repair result shows each phase, its outcome and the suggested next step. |
-| **Advanced Uninstaller** | Uninstalls apps, then investigates leftover files and Registry keys for your review, with eligibility, confidence and reason per item. Quarantine and verified Registry backups allow recovery; access-denied and in-use items are reported as such. |
+| **Maintenance** | `SFC`, `DISM` (including component store analysis and cleanup, and repair from a local source), `CHKDSK /scan`, Full Repair, DNS flush, advanced Winsock reset, WMI Integrity Check (verification only), disk health, Windows events, Reliability Monitor, advanced startup and other built-in Windows tools. A Full Repair result shows each phase, its outcome and the suggested next step. |
+| **Advanced Uninstaller** | Uninstalls apps, then investigates leftover files and Registry keys for your review, with eligibility, confidence, reason and protection origin per item. Folders under AppData can be opened for manual review, item by item. Quarantine and verified Registry backups allow recovery; access-denied and in-use items are reported as such. |
 | **Startup** | Registry Run keys, Startup folders, scheduled tasks and Store startup tasks, with their impact and staged apply or discard. |
-| **Cleanup & Space Analysis** | Category-based cleanup with preview and Recycle Bin handling; Advanced Space Analysis with a folder treemap and SHA-256 duplicate confirmation. |
-| **App Center** | 97 recommended apps installed through `winget`, `msstore` or the publisher's page (RustyFiles, Frame Rust and Folio Browser, a beta with an unsigned installer, among them), installed-status checks, saved kits and the `.NET Framework 3.5` toggle. |
+| **Cleanup & Space Analysis** | Category-based cleanup with preview and Recycle Bin handling; a partial analysis shows its sizes as a minimum and says why. Advanced Space Analysis with a folder treemap and SHA-256 duplicate confirmation. |
+| **App Center** | 107 recommended apps installed through `winget`, `msstore`, a Windows feature or the publisher's page, installed-status checks, saved kits, an installation queue that can be resumed and a warning before installing software whose installer has no digital signature. |
+| **Tools** | **Unlock files:** shows the programs Windows identifies as using an item, asks them to close normally and lets you rename, move or delete it. **Power scheduler:** shut down, restart, sleep, hibernate, sign out or lock, with a warning first and a cancel button. |
 
 ### Configure and protect
 
 | Module | What it does |
 | --- | --- |
-| **Tweaks** | Reversible Windows and Edge settings (power plan, timeouts, Explorer, notifications, hibernation, menu delay and more) showing the current value. |
-| **Privacy & Security** | Privacy policy controls, read-only Defender, SmartScreen, Firewall and UAC status, and a 15-service inspector that explains the impact of each one. |
-| **Welcome Board** | A short tour of the main areas. It only explains and changes nothing on the PC. It is shown once after a new installation and after each update, and can be reopened from **Settings**. |
-| **Settings & History** | Searchable local operation history; English, Português (Brasil) and Español; Light, Dark, Full Black, Full White and High Contrast themes; notification center, optional Windows notifications and sound effects. |
+| **Windows Adjustments** | Windows and Edge settings (power plan, timeouts, Explorer, notifications, hibernation, menu delay, Print Screen and more) showing the current value; privacy controls; a 15-service inspector that explains the impact of each one; read-only Defender, SmartScreen, Firewall and UAC status; and a history of what WinCore changed and can still undo. |
+| **Welcome Board** | A short tour of the main areas. It only explains and changes nothing on the PC. It is shown once in a new installation and can be reopened from **Settings**. After an update, a **What's New** window shows the changes once. |
+| **Settings & History** | Searchable local operation history; English, Português (Brasil) and Español; Light, Dark, Full White and High Contrast themes; notification center, optional Windows notifications and sound effects. |
 
 <details>
 <summary>Scope notes</summary>
@@ -141,7 +157,7 @@ The latest official release is on the [GitHub Releases page](https://github.com/
 | **Installer** | `WinCoreManager-<version>-win-x64-setup.exe` | You want a system-wide install with Start menu entry and Windows repair/uninstall. Each Windows user keeps separate settings and data. |
 | **Portable ZIP** | `WinCoreManager-<version>-win-x64-portable.zip` | You want a self-contained folder with no installation. |
 
-The Welcome Board, the widget layouts, the global profile, the text-only overlay template and the automatic WinGet preparation are new in 1.1.9 and need that version or a later one. Folio Browser, the Welcome Board after each update and the administrator option of the installer are new in 1.1.10. The Releases page shows which version is the latest published.
+The modules and changes listed in [New in 1.2.0](#new-in-120) need that version or a later one. The Welcome Board, the widget layouts, the global profile, the text-only overlay template and the automatic WinGet preparation are new in 1.1.9 and need that version or a later one. Folio Browser and the administrator option of the installer are new in 1.1.10. The Releases page shows which version is the latest published.
 
 > **Before installing**
 > - **Unsigned Windows binaries:** Published executables are **not Authenticode-signed**, so Microsoft Defender SmartScreen may warn about an unknown publisher. The distribution ECDSA P-256 signatures are separate from Authenticode. See [docs/SIGNING.md](docs/SIGNING.md).
@@ -190,7 +206,7 @@ WinCore Manager starts with standard permissions and requests UAC elevation only
 - **Game profiles change only what they list:** Gaming Boost applies the power plan and priority of a profile during a session and restores them afterwards, and the global profile follows the same rule. It installs no driver or service and never changes game files.
 - **ECDSA P-256 update verification (not Authenticode):** Update packages and distribution manifests carry SHA-256 hashes and ECDSA P-256 signatures verified by the built-in updater. **ECDSA P-256 is not Windows Authenticode**; published binaries do not yet carry an Authenticode signature.
 - **Optional SensorHost disabled in unsigned builds:** The optional `SensorHost` service cannot be installed from unsigned releases because its setup enforces production Authenticode verification.
-- **Zero telemetry:** Network requests happen only for update checks and downloads, WinGet and Microsoft Store, Windows Update driver queries, app icons, Network & Internet tools that run only when you start them, and links you open.
+- **Zero telemetry:** Network requests happen only for update checks and downloads, WinGet and Microsoft Store, Windows Update driver queries, app icons, Network & Internet tools that run only when you start them, the online checks of Advanced Diagnostics when you turn them on, and links you open.
 - **Verification:** Releases are preceded by automated tests, regression runs, technical reviews and CI checks in this repository (`.github/workflows/ci.yml`). The maintainer also reports informal testing by external users and on other personal machines; those reports have no published logs, so the public evidence is the CI suite, the release gates and the repository audit records.
 - **Private vulnerability disclosure:** Report security issues privately as described in [SECURITY.md](SECURITY.md); never open public issues for vulnerabilities.
 
@@ -213,6 +229,11 @@ WinCore Manager starts with standard permissions and requests UAC elevation only
 - **Elevation boundaries:** Restoring an existing window across elevation levels is restricted by Windows integrity rules.
 - **Monitoring and benchmarks:** No per-process network usage; per-process GPU depends on Windows performance counters; Intel CPU temperatures require administrator mode and PawnIO 2.2+; motherboard temperatures are not shown; no RAM or disk stress tests.
 - **Gaming Boost:** Frame metrics depend on what Windows publishes for each game; the overlay does not cover exclusive full-screen games; protected games and anti-cheat software were not tested. See [Gaming Boost](#gaming-boost).
+- **Advanced Diagnostics:** A result covers only the checks that ran. Sources that fail or are not allowed are reported as unavailable, and a clean result does not prove the PC has no defects.
+- **Reversibility:** Not every action can be undone. Component store cleanup, repair from a local source, Winsock reset and permanent file deletion have no automatic undo.
+- **Local repair source:** It needs administrator approval. Encrypted ESD files and images without readable metadata are refused, and a confirmed base compatibility does not guarantee that the repair will succeed. The new maintenance actions were tested with simulated commands and synthetic images, not by repairing a real Windows installation.
+- **File unlocker:** Windows does not always identify who is using a file, and WinCore never ends a program by force. Network locations and protected locations are refused, and items can only be moved within the same disk.
+- **Power scheduler:** WinCore must stay running (the system tray counts); closing it cancels the schedule and no Windows task is created. Sleep is not available on computers with Modern Standby, and shutting down, restarting or signing out can discard unsaved work.
 - **Recycle Bin staging:** Leftover folders enter the Recycle Bin from a protected staging folder, so Explorer **Restore** returns them to staging rather than their original path.
 - **Legacy `0.2.0-rc.5`:** Upgrading from `0.2.0-rc.5` is manual.
 - **Windows notifications:** Their visibility depends on Windows notification settings and Focus Assist, and they have not yet been validated on every supported Windows build.

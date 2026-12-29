@@ -69,9 +69,8 @@ internal static partial class Program
 
     private static async Task CaptureBackgroundPageAsync(MainWindow window, MainViewModel vm, string outDir, string tag, double scale)
     {
-        var tweaks = vm.NavItems.Single(item => item.ViewModel is TweaksViewModel);
-        tweaks.IsSelected = true;
-        var model = (TweaksViewModel)tweaks.ViewModel;
+        vm.OnNavigateRequested(vm.Tweaks);
+        var model = vm.Tweaks;
         await model.OpenAsync();
         await Settle(600);
 

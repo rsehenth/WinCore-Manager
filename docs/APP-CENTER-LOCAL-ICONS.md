@@ -7,7 +7,8 @@ Step 08A of the 1.1.3 cycle added nine more files supplied by the project owner,
 including `windirstat.png`, kept under CC BY 3.0. The 1.1.7 cycle added two, bringing the set to 60. The 1.1.8 cycle
 removed `marktext.png` and added six logos (`markdown-core.png`, `argus.png`, `arke.png`, `prism.png`, `rustyrar.png` and
 `affine.png`), for a total of 65. The 1.1.9 cycle added `paperbat.png`, `madify.png` and `rscode.png`, for a total of 68. The
-1.1.10 cycle added `folio.png`, for the current total of 69. The Stirling PDF artwork remains in a separate resource, `src/WinCoreManager/Assets/Icons/stirling_pdf.png`.
+1.1.10 cycle added `folio.png`, for a total of 69. The 1.2.0 cycle added `shadetube.png`, `zapfast.png`, `rustdesk.png`,
+`skills-manager.png` and `antigravity.png`, and then completed full 106/106 bundled logo coverage in `src/WinCoreManager/Assets/AppLogos/` (adding `markdown-rust.png` beside `markdown-core.png`, replacing the generic `stirling_pdf.png` binding with Stirling PDF's official `stirling.png`, and bundling the remaining 30 official product logos so no catalog card falls back to a generic category icon). `image-viewer.png` then brought the coverage to 107/107.
 
 The table and notes below record Step 8B. The set includes seven IDs beyond the 40 recorded in that step: `framework35`,
 `klite`, `opera-gx`, `rufus`, `soulseek`, `vc-aio` and `ventoy`. The provenance and licensing of the historical images added or
@@ -173,6 +174,55 @@ Added on 2026-12-24 with the same normalization. Both sources are the original P
 
 `affine` uses the WinGet package `ToEverything.AFFiNE`, whose x64 installer is the one in the official release. `rustyrar` has no
 WinGet package and opens its official GitHub repository.
+
+## 1.2.0 cycle — ShadeTube, ZapFast, RustDesk and Skills Manager
+
+Retrieved on 2026-12-26 directly from each project's official GitHub repository and normalized as in the 1.1.8 cycle, without
+redrawing, recoloring or enlargement.
+
+| ID | Official repository source | Code license | Brand / logo terms | SHA-256 of the source file | SHA-256 of the embedded PNG |
+| --- | --- | --- | --- | --- | --- |
+| `shadetube` | `shadesofdeath/ShadeTube` — `assets/app.ico` (256×256), commit `7d83ced7cf28d5dcbce0e837e70bedd710733ba7` | BSD-4-Clause, reproduced in `THIRD-PARTY-NOTICES.md` | No separate trademark license was found; the mark belongs to shadesofdeath. | `788d555c981c49391a50473591361eb0365745b389d34874696aaa77882327a5` | `5dc97cb336707e12d042cb3286165bb361632da4e6a8b3efad99b844aaef6219` |
+| `zapfast` | `crmne/zapfast` — `packaging/macos/icon-1024.png` (1024×1024), commit `3e8b8629f231a0fcf161ad3fec517b315b9c02c4` | MIT | No separate trademark license was found; the project is not affiliated with WhatsApp or Meta. | `ca37ecd842122b8eb67da88027b32c4a43023b51a4d3871e92b9d516f1c96762` | `dbdf96d505962c92e40b6668f2732ad3cad1f7d8a5d814a38d32d19b2a6a55c1` |
+| `rustdesk` | `rustdesk/rustdesk` — `res/icon.png` (1024×1024), commit `ed3a5708764a053edf9906800aafa23fe88a3288` | AGPL-3.0 | No separate trademark license was found; the mark belongs to Purslane. | `9dc3ea42b25890c70a1b31d37e89c39a02a4f2bbc1a7d80cbbf6859a40bb4973` | `4313991f0eaac08226696b443574ce57284c757c5003f8be866f33d47bd88ca2` |
+| `skills-manager` | `xingkongliang/skills-manager` — `src-tauri/icons/128x128@2x.png` (256×256), commit `28c9f62effb865aeb22849f6d199db50769eb0c8` | MIT | No separate trademark license was found; the mark belongs to xingkongliang. | `2d0f0eda8fe747f6bac1ac08326b700f1cf356c9dda3c1029452a0600c1d8bec` | `5ae878924ab8b44b112b8c59311d96793978c63b89d6536132cb43c58e7067fd` |
+
+`skills-manager` uses the WinGet package `xingkongliang.SkillsManager`. The other three have no WinGet package and open their
+official GitHub repositories.
+
+Google Antigravity was added on 2026-12-27 with the same normalization.
+
+| ID | Official source | Brand / logo terms | SHA-256 of the source file | SHA-256 of the embedded PNG |
+| --- | --- | --- | --- | --- |
+| `antigravity` | `https://antigravity.google/assets/brand/press/antigravity-symbol-full-color.png` (1024×1024), offered for download on the [press page](https://antigravity.google/press/) | Official full-color press asset. The [Antigravity terms](https://antigravity.google/terms/) govern the service. The [Google product icon guidelines](https://partnermarketinghub.withgoogle.com/brands/google/branding-guidelines/how-to-show-googles-brand/#product-icons) direct third parties to request permission. The reviewed materials do not establish permission to bundle this icon in the WinCore Manager catalog. | `cecb98e88d6e320db8fc12bcf59ee297ad18e64b28c483e4a66d4a069c2325ea` | `ee8ba2ff2da35ac8866f2649fa2bd242ad2638fd33518d17bcf18be2701ac15c` |
+
+Provenance rechecked on 2026-12-27. The official PNG still matches the recorded source hash. The catalog image is the normalized 256×256 PNG and retains the original design and colors. The local homologation candidate retains the asset. For public distribution, the project owner can request written permission covering the catalog and its packages, or use the existing generic category icon while retaining the product name and WinGet entry.
+
+`antigravity` uses the WinGet package `Google.Antigravity`. `Google.AntigravityIDE` and `Google.AntigravityCLI` are separate
+products and are not listed.
+
+## 1.2.0 cycle — Complete 106/106 local logo coverage and Markdown Rust
+
+On 2026-12-28 `markdown-rust` (preview) was added beside `markdown-core`: (`https://github.com/rsehenth/MarkdownRust`, MIT, official `assets/brand/logo.png` at commit `4011f8d7d75dc24dd7fe00092f014f04ef1d1a03`), `stirling` switched from the generic `stirling_pdf.png` icon to Stirling PDF's official logo, and the remaining 30 catalog entries without a bundled `Art.app.<id>` logo were bundled into `src/WinCoreManager/Assets/AppLogos/` (normalized to 256×256 RGBA PNG, outer transparency cropped, centered at 224×224; `qoder` placed at 192×192 on the `#F3F7FC` light neutral plate for Dark-theme contrast).
+
+All 107 entries in `EssentialAppCatalog.Apps` ship with a local logo in `Assets/AppLogos/<id>.png`. Names, trademarks, icons and logos remain the property of their respective owners; identifying a product does not by itself grant permission to redistribute its logo.
+
+**Pending owner decision.** 42 files have no source file, version and SHA-256 recorded in this document, so neither their origin nor their redistribution terms are established here: `arroxy`, `artcraft`, `battlenet`, `chrome`, `commandcode`, `desktop10`, `desktop11`, `desktop8`, `discord`, `docker`, `edge`, `framework35`, `git`, `kiro`, `klite`, `lightshot`, `markdown-rust`, `nextgenup`, `nodejs`, `nvidia`, `obs`, `openbot`, `opencode`, `opera`, `opera-gx`, `orca`, `python`, `qoder`, `recordly`, `rufus`, `soulseek`, `steam`, `stirling`, `uv`, `vc-aio`, `ventoy`, `vscodium`, `webview2`, `windirstat`, `windows10-mct`, `windows11-mct`, `winrar`. Some of them replace cards that Stage 08B had returned to generic icons for lack of a license (for example `desktop8` and `qoder`). `antigravity` has a recorded source, but the reviewed terms do not establish permission to bundle it.
+
+- Restored owner-supplied logos from Step 07C: `desktop8`, `desktop10`, `desktop11`, `nvidia`, `openbot`, `python`, `qoder`.
+- Bundled directly from official publisher/repository sources: `artcraft`, `arroxy`, `battlenet`, `chrome`, `commandcode`, `discord`, `docker` (official Docker Moby whale from `docker.com`), `edge`, `git`, `kiro`, `lightshot`, `markdown-rust`, `nextgenup`, `nodejs`, `obs`, `opencode`, `orca`, `recordly`, `steam`, `stirling`, `vscodium` (256×256 frame of existing `Assets/AppCenter/vscodium.ico`), `webview2`, `windows10-mct`, `windows11-mct`, `winrar`.
+
+## 1.2.0 cycle — Image Viewer
+
+Retrieved on 2026-12-29 from the project's official GitHub repository and normalized as in the 1.1.8 cycle, without redrawing,
+recoloring or enlargement.
+
+| ID | Official repository source | Code license | Brand / logo terms | SHA-256 of the source file | SHA-256 of the embedded PNG |
+| --- | --- | --- | --- | --- | --- |
+| `image-viewer` | `dragonofmercy/image-viewer` — `.github/icon.png` (256×256), tag `v2.8.0`, commit `8c64e34c15715a5acca91f4baf930da0aa4d1390` | BSD-3-Clause, reproduced in `THIRD-PARTY-NOTICES.md` | No separate trademark license was found; the mark belongs to DragonOfMercy. | `bc628967027493c576153edd890bc5bf7ddbcacd0b252ab4fa4bebe36f6d4a41` | `2a5dca50fa8be59407cfcf6492694de183c7469837c0ec7167e3deadb3fcef30` |
+
+On 2026-12-29 the WinGet community source had no package for this app, and the 2.8.0 installer had no Authenticode signature, as
+the project's README states. The card opens the official GitHub repository.
 
 ## MarkText — removed in 1.1.8 (previously added in Stable 1.0.0 Step 02)
 

@@ -71,10 +71,11 @@ public class LocalizationTests
         fixture.Disk.Catalog = [];
         var cleanup = new CleanupPage { DataContext = fixture.CleanupPage };
         var tweaks = new TweaksPage { DataContext = fixture.TweaksPage };
+        var restore = new SystemRestoreCard { DataContext = fixture.TweaksPage };
         var window = new Window
         {
             ShowInTaskbar = false, ShowActivated = false, Opacity = 0,
-            Content = new StackPanel { Children = { cleanup, tweaks } }
+            Content = new StackPanel { Children = { cleanup, tweaks, restore } }
         };
         window.Show();
         try
@@ -364,8 +365,7 @@ public class LocalizationTests
     [Theory]
     [InlineData("pt-BR", AppTheme.Dark)]
     [InlineData("en-US", AppTheme.Light)]
-    [InlineData("es-ES", AppTheme.FullBlack)]
-    [InlineData("pt-BR", AppTheme.FullWhite)]
+    [InlineData("es-ES", AppTheme.FullWhite)]
     public Task TodasAsAbasRenderizamComCulturaETemaSelecionados(string language, AppTheme theme) => WpfTestThread.Run(() =>
     {
         var loc = LocalizationService.Current;
@@ -403,6 +403,38 @@ public class LocalizationTests
         }
         return Task.CompletedTask;
     });
+
+    [Fact]
+    public Task WindowsSettingsConfirmationIsShownInTheSelectedLanguage() => WpfTestThread.Run(async () =>
+    {
+        var fixture = new WindowsFeaturesFixture();
+        await fixture.TweaksPage.RefreshCommand.ExecuteAsync(null);
+        var loc = LocalizationService.Current;
+        loc.Apply(LocalizationService.English);
+        try
+        {
+            fixture.Confirmation.Accepted = false;
+            var row = fixture.TweaksPage.Power.First(item => item.CanEdit);
+            row.Choice = row.Choices.First(choice => choice.Value != row.Reading.Current);
+            await fixture.TweaksPage.ApplyCommand.ExecuteAsync(row);
+            var message = Assert.Single(fixture.Confirmation.Requests).Message;
+            Assert.DoesNotContain("Atual", message);
+            Assert.DoesNotContain("Plano de energia", message);
+            Assert.Contains("Undo last change", message);
+        }
+        finally { loc.Apply(LocalizationService.Portuguese); }
+    });
+
+    [Fact]
+    public void WindowsSettingsAndPrintScreenTextsAreTranslated()
+    {
+        var backup = LocalizationService.Source("PrintScreen.BackupOriginal",
+            LocalizationService.Source("PrintScreen.BackupValueEnabled"));
+        Assert.Equal("Original backup saved: Enabled (1)", PresentationText.Translate(backup, English));
+        var custom = LocalizationService.Source("WindowsSettings.CustomValue", LocalizationService.Source("Message.1Hour"));
+        Assert.DoesNotContain("hora", PresentationText.Translate(custom, English));
+        Assert.Contains("(custom value)", PresentationText.Translate(custom, English));
+    }
 
     [Fact]
     public void HistoricoRotulaLimpezaENomesDeAplicativosPermanecemLiterais()
@@ -492,6 +524,12 @@ public class LocalizationTests
             Assert.Contains(Descendants<Button>(confirmation), button => Equals("Cancel", button.Content));
             Assert.Contains(Descendants<TextBlock>(confirmation), block => block.Text == command);
             Assert.Equal(1, scheduler.Starts);
+            var labeled = new MaintenanceConfirmDialog(new MaintenanceConfirmationRequest
+            {
+                Title = "", Description = "", Effects = "", TypicalDuration = "", CommandText = command, ConfirmLabelKey = "Maintenance.Winsock.Action",
+            });
+            Assert.Equal("Reset Winsock", ((Button)labeled.FindName("ConfirmButton")).Content);
+            labeled.Close();
         }
         finally
         {

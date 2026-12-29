@@ -1,8 +1,11 @@
+using System.Globalization;
 using WinCoreManager.Localization;
 using WinCoreManager.Models;
 using WinCoreManager.Services.WindowsFeatures;
+using WinCoreManager.ViewModels;
 using WinCoreManager.Views;
 using WinCoreManager.Components;
+using WinCoreManager.Helpers;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -52,7 +55,7 @@ public sealed partial class CleanupTests
             await task;
             Assert.False(page.IsAnalyzing);
             Assert.Equal(Visibility.Collapsed, loading.Visibility);
-            Assert.Null(marquee.ShiftClock);
+            Assert.Equal(MotionLoopState.Stopped, marquee.LoopState);
             Assert.False(marquee.HasAnimatedProperties);
             Assert.NotEmpty(page.Categories);
         }
@@ -93,6 +96,7 @@ public sealed partial class CleanupTests
         Assert.Null(page.AnalysisProgress);
         Assert.False(page.EmptyCommand.CanExecute(null));
         Assert.False(page.EmptyNativeCommand.CanExecute(null));
+        Assert.Equal(LocalizationService.Source("Cleanup.AnalysisCancelled"), page.Message);
         Assert.Contains("interromp", page.Message, StringComparison.OrdinalIgnoreCase);
         platform.CatalogError = new InvalidOperationException("fixture");
         await page.RefreshCommand.ExecuteAsync(null);
@@ -231,6 +235,131 @@ public sealed partial class CleanupTests
             return path;
         }
     });
+
+    [Fact]
+    public Task Partial_results_are_labelled_until_the_analysis_is_complete() => WpfTestThread.Run(async () =>
+    {
+        var scratch = Directory.CreateTempSubdirectory("WinCoreCleanupTest-");
+        try
+        {
+            var temporary = scratch.CreateSubdirectory("temporary");
+            var reports = scratch.CreateSubdirectory("reports");
+            var dumps = scratch.CreateSubdirectory("dumps");
+            var packages = scratch.CreateSubdirectory("packages");
+            Put(reports, "report.wer");
+            Put(dumps, "crash.dmp");
+            var chain = Path.Combine(Enumerable.Repeat("d", 18).ToArray()); // beyond the depth the analysis reads
+            dumps.CreateSubdirectory(chain);
+            packages.CreateSubdirectory(chain);
+            var state = new WindowsFeaturesFixture();
+            var service = new CleanupService(state.Disk, state.Tools, new FakeHistoryService())
+            {
+                DirectFiles = new([
+                    new(CleanupFiles.UserTemp, temporary.FullName, ".tmp", TimeSpan.FromDays(7), false),
+                    new(CleanupFiles.UserReports, reports.FullName, ".wer", TimeSpan.Zero, false),
+                    new(CleanupFiles.UserDumps, dumps.FullName, ".dmp", TimeSpan.Zero, true),
+                    new("WinCore.Npm", packages.FullName, ".bin", TimeSpan.Zero, true),
+                ]),
+            };
+            var page = new WinCoreManager.ViewModels.CleanupViewModel(service, state.Confirmation);
+            CleanupRow Row(string id) => Assert.Single(page.Categories, row => row.Category.Id == id);
+            var english = CultureInfo.GetCultureInfo("en-US");
+            var spanish = CultureInfo.GetCultureInfo("es-ES");
+
+            await page.RefreshCommand.ExecuteAsync(null);
+            await page.AnalyzeUserTempCommand.ExecuteAsync(null);
+
+            var partial = Row(CleanupFiles.UserDumps);
+            var complete = Row(CleanupFiles.UserReports);
+            var unread = Row("WinCore.Npm");
+            var size = LocalizationService.Source(CleanupService.FormatBytes(partial.Category.Bytes));
+            Assert.Equal("Pelo menos " + size, partial.Size);
+            Assert.Equal("Pelo menos 1 item", partial.ItemCount);
+            Assert.Equal("Prévia de arquivos (1 de pelo menos 1)", partial.PreviewCaption);
+            Assert.True(partial.NeedsAttention);
+            Assert.DoesNotContain("Pelo menos", complete.Size + complete.ItemCount + complete.PreviewCaption);
+            Assert.Null(unread.Category.Bytes);
+            Assert.Equal("Tamanho indisponível", unread.Size);
+            Assert.Equal("", unread.ItemCount);
+            Assert.StartsWith("Indisponível", unread.Category.Availability);
+            Assert.StartsWith("Resultado parcial: pelo menos ", page.EstimateText);
+            Assert.Contains("Cleanup.AnalysisPartial", page.AnalysisResult.Keys);
+            Assert.StartsWith("Pelo menos ", (string)new CleanupGroupSizeConverter().Convert(new object[] { partial }, typeof(string), null!, english)!);
+            Assert.StartsWith("At least ", PresentationText.Translate(partial.Size, english));
+            Assert.StartsWith("Al menos ", PresentationText.Translate(partial.Size, spanish));
+            Assert.StartsWith("At least 1 item", PresentationText.Translate(partial.ItemCount, english));
+            Assert.StartsWith("Partial result: at least ", PresentationText.Translate(page.EstimateText, english));
+            Assert.StartsWith("Resultado parcial: al menos ", PresentationText.Translate(page.EstimateText, spanish));
+
+            var texts = RowTexts(page, partial);
+            Assert.Contains("Resultado parcial", texts);
+            var reason = Assert.Single(texts, text => text.StartsWith("Resultado parcial:", StringComparison.Ordinal));
+            Assert.Contains("não puderam ser analisados", reason);
+
+            complete.IsSelected = true;
+            Assert.DoesNotContain("elo menos", page.SelectionText + page.SelectedSizeText);
+            partial.IsSelected = true;
+            Assert.StartsWith("Pelo menos ", page.SelectedSizeText);
+            Assert.Contains("pelo menos", page.SelectionText);
+            Assert.Contains("at least", PresentationText.Translate(page.SelectionText, english));
+            Assert.Contains("al menos", PresentationText.Translate(page.SelectionText, spanish));
+            state.Confirmation.Accepted = false;
+            await page.EmptyCommand.ExecuteAsync(null);
+            var review = Assert.Single(state.Confirmation.Requests).Message;
+            Assert.Contains("Pelo menos " + size, review);
+            Assert.Contains("de pelo menos 1", review);
+            Assert.Contains("não puderam ser analisados", review);
+
+            Directory.Delete(Path.Combine(dumps.FullName, "d"), recursive: true);
+            Directory.Delete(Path.Combine(packages.FullName, "d"), recursive: true);
+            await page.RefreshCommand.ExecuteAsync(null);
+            Assert.StartsWith("Resultado parcial: ", page.EstimateText); // the temporary files are still waiting
+            await page.AnalyzeUserTempCommand.ExecuteAsync(null);
+            Assert.StartsWith("Potencial identificado ", page.EstimateText);
+            Assert.Contains("Cleanup.AnalysisComplete", page.AnalysisResult.Keys);
+            Assert.DoesNotContain("elo menos", Row(CleanupFiles.UserDumps).Size + Row(CleanupFiles.UserDumps).ItemCount);
+            Assert.Equal("0 B", Row("WinCore.Npm").Size);
+        }
+        finally { scratch.Delete(recursive: true); }
+
+        static void Put(DirectoryInfo folder, string name) => File.WriteAllBytes(Path.Combine(folder.FullName, name), new byte[8192]);
+
+        static string[] RowTexts(WinCoreManager.ViewModels.CleanupViewModel page, CleanupRow item)
+        {
+            var view = new CleanupPage { DataContext = page };
+            var area = new Size(1100, 900);
+            view.Measure(area);
+            view.Arrange(new Rect(area));
+            view.UpdateLayout();
+            var categories = (ItemsControl)view.FindName("CleanupCategories");
+            var row = Assert.IsType<ContentPresenter>(categories.ItemContainerGenerator.ContainerFromItem(item));
+            var expander = (Expander)row.ContentTemplate.FindName("DirectFilePreview", row);
+            expander.IsExpanded = true;
+            view.UpdateLayout();
+            var found = new List<string>();
+            Walk(expander);
+            return [.. found];
+
+            void Walk(DependencyObject node)
+            {
+                if (node is TextBlock { Text.Length: > 0 } block && block.Visibility == Visibility.Visible) found.Add(block.Text);
+                for (var i = 0; i < System.Windows.Media.VisualTreeHelper.GetChildrenCount(node); i++)
+                    Walk(System.Windows.Media.VisualTreeHelper.GetChild(node, i));
+            }
+        }
+    });
+
+    [Fact]
+    public void Item_limit_is_reported_as_the_reason_of_a_partial_category()
+    {
+        var scan = new CleanupFileScan(new CleanupFiles([]), [], [], [], [], 100_000) { IsPartial = true, ItemLimit = true };
+        var row = new CleanupRow(new(CleanupFiles.UserDumps, "n", "d", 2048, "", "", true, "", 100_000) { FileScan = scan });
+
+        Assert.Equal("Pelo menos 100000 itens", row.ItemCount);
+        Assert.Contains("100.000 itens", row.PartialReason);
+        Assert.Contains("100,000 eligible items", PresentationText.Translate(row.PartialReason, CultureInfo.GetCultureInfo("en-US")));
+        Assert.Contains("100.000 elementos", PresentationText.Translate(row.PartialReason, CultureInfo.GetCultureInfo("es-ES")));
+    }
 
     [Fact]
     public async Task Catalogo_dinamico_volume_D_e_estimativa_parcial()

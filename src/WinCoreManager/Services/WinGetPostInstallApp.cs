@@ -29,6 +29,38 @@ internal static class WinGetPostInstallApp
         { return false; }
     }
 
+    internal static bool IsInstalledApplicationProcess(WinGetProcessIdentity identity,
+        Func<WinGetProcessIdentity, string?>? readImage = null)
+    {
+        try
+        {
+            var path = (readImage ?? WinGetNative.ReadOriginalImage)(identity);
+            if (path is null || !StartupPaths.IsSafeFile(path)) return false;
+            return !WinGetNative.IsLikelyInstallerImage(path);
+        }
+        catch (Exception ex) when (StartupErrors.Expected(ex) || ex is Win32Exception or InvalidOperationException)
+        { return false; }
+    }
+
+    // "Does not look like an installer" is not enough to release the queue: helpers and redistributables still
+    // working look like that too. The survivors must include the executable the product registered as its own,
+    // and all others must run from its folder. Anything else keeps the receipt for review.
+    internal static bool AreRegisteredApplication(IReadOnlyList<WinGetProcessIdentity> active,
+        IReadOnlyList<string> registeredExecutables, Func<WinGetProcessIdentity, string?>? readImage = null)
+    {
+        var read = readImage ?? WinGetNative.ReadOriginalImage;
+        List<string> images = [];
+        foreach (var identity in active)
+        {
+            if (readImage is null && WinGetNative.IsSystemConsoleHost(identity)) continue;
+            if (read(identity) is not { } image || !IsInstalledApplicationProcess(identity, _ => image)) return false;
+            images.Add(image);
+        }
+        return registeredExecutables.Any(main => images.Contains(main, StringComparer.OrdinalIgnoreCase) &&
+            Path.GetDirectoryName(main) is { Length: > 0 } root &&
+            images.All(image => image.StartsWith(root + "\\", StringComparison.OrdinalIgnoreCase)));
+    }
+
     internal static bool IsInstalledImage(string location, string image)
     {
         if (!StartupPaths.TryLocalPath(Path.TrimEndingDirectorySeparator(location), out var installRoot) ||

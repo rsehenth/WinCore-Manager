@@ -1,0 +1,94 @@
+<UserControl x:Class="WinCoreManager.Views.PowerScheduleView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="clr-namespace:WinCoreManager.Localization"
+             xmlns:h="clr-namespace:WinCoreManager.Helpers"
+             xmlns:c="clr-namespace:WinCoreManager.Components">
+    <UserControl.Resources>
+        <ResourceDictionary Source="/WinCoreManager;component/Themes/FixMyPcStyles.xaml" />
+    </UserControl.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False" Padding="0,0,6,0">
+        <h:PageStack MaxWidth="1400">
+            <Border x:Name="NoticeBanner" Margin="0,0,0,12">
+                <Border.Style>
+                    <Style TargetType="Border" BasedOn="{StaticResource InfoBanner}">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding Notice}" Value="">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+                <TextBlock Text="{Binding Notice}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+            </Border>
+
+            <Border Style="{StaticResource FixHero}" Visibility="{Binding IsActive, Converter={StaticResource Show}}">
+                <DockPanel>
+                    <Image DockPanel.Dock="Right" Source="/WinCoreManager;component/Assets/Visual/tools-power.png" Width="150" Height="150" Margin="20,0,0,0" RenderOptions.BitmapScalingMode="HighQuality" Visibility="{DynamicResource WelcomeArtVisibility}" />
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="{loc:Loc Tools.Power.Active}" Style="{StaticResource CaptionText}" />
+                        <TextBlock Text="{Binding ActionText}" Style="{StaticResource FixHeroTitle}" />
+                        <TextBlock Text="{Binding RemainingText}" FontSize="40" FontWeight="Bold" Typography.NumeralAlignment="Tabular" AutomationProperties.Name="{Binding RemainingText, StringFormat={}{0}}" AutomationProperties.HelpText="{loc:Loc Tools.Power.Remaining}" />
+                        <TextBlock Text="{Binding ExpectedText}" Style="{StaticResource FixText}" />
+                        <TextBlock Text="{Binding StageText}" Style="{StaticResource FixText}" AutomationProperties.LiveSetting="Polite" />
+                        <Button x:Name="CancelScheduleButton" Content="{loc:Loc Tools.Power.Cancel}" Command="{Binding CancelCommand}" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Left" Margin="0,14,0,0" />
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+
+            <Border Style="{StaticResource CardBorder}" Margin="0,0,0,12" Visibility="{Binding IsIdle, Converter={StaticResource Show}}">
+                <StackPanel>
+                    <TextBlock Text="{loc:Loc Tools.Power.What}" Style="{StaticResource CardTitleText}" Margin="0,0,0,8" />
+                    <ItemsControl x:Name="ActionList" ItemsSource="{Binding Options}" Focusable="False" AutomationProperties.Name="{loc:Loc Tools.Power.What}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <h:TileGrid MinItemWidth="270" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Margin="0,4,16,8">
+                                    <RadioButton GroupName="PowerAction" IsChecked="{Binding IsSelected}" IsEnabled="{Binding IsAvailable}" AutomationProperties.Name="{Binding Name}" AutomationProperties.HelpText="{Binding About}">
+                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                    </RadioButton>
+                                    <!-- Outside the button, so the reason stays readable when the action is not available. -->
+                                    <TextBlock Text="{Binding About}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="28,0,0,0" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <TextBlock Text="{loc:Loc Tools.Power.When}" Style="{StaticResource CardTitleText}" Margin="0,10,0,8" />
+                    <h:TileGrid MinItemWidth="330">
+                        <DockPanel Margin="0,0,16,10">
+                            <RadioButton DockPanel.Dock="Left" GroupName="PowerWhen" Content="{loc:Loc Tools.Power.In}" IsChecked="{Binding IsDuration}" VerticalAlignment="Center" Margin="0,0,10,0" />
+                            <StackPanel Orientation="Horizontal">
+                                <ComboBox ItemsSource="{Binding HourChoices}" SelectedItem="{Binding Hours}" IsEnabled="{Binding IsDuration}" Width="76" Margin="0,0,6,0" AutomationProperties.Name="{loc:Loc Tools.Power.Hours}" />
+                                <TextBlock Text="{loc:Loc Tools.Power.Unit.Hours}" VerticalAlignment="Center" Margin="0,0,10,0" />
+                                <ComboBox ItemsSource="{Binding MinuteChoices}" SelectedItem="{Binding Minutes}" IsEnabled="{Binding IsDuration}" Width="76" Margin="0,0,6,0" AutomationProperties.Name="{loc:Loc Tools.Power.Minutes}" />
+                                <TextBlock Text="{loc:Loc Tools.Power.Unit.Minutes}" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </DockPanel>
+                        <DockPanel Margin="0,0,16,10">
+                            <RadioButton DockPanel.Dock="Left" GroupName="PowerWhen" Content="{loc:Loc Tools.Power.At}" IsChecked="{Binding IsClockTime}" VerticalAlignment="Center" Margin="0,0,10,0" />
+                            <StackPanel Orientation="Horizontal">
+                                <ComboBox ItemsSource="{Binding ClockHours}" SelectedIndex="{Binding ClockHour}" IsEnabled="{Binding IsClockTime}" Width="76" Margin="0,0,6,0" AutomationProperties.Name="{loc:Loc Tools.Power.Hours}" />
+                                <TextBlock Text=":" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                <ComboBox ItemsSource="{Binding ClockMinutes}" SelectedIndex="{Binding ClockMinute}" IsEnabled="{Binding IsClockTime}" Width="76" Margin="0" AutomationProperties.Name="{loc:Loc Tools.Power.Minutes}" />
+                            </StackPanel>
+                        </DockPanel>
+                    </h:TileGrid>
+                    <Button x:Name="StartButton" Content="{loc:Loc Tools.Power.Start}" Command="{Binding StartCommand}" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Left" Margin="0,6,0,0" />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource CardBorder}">
+                <StackPanel>
+                    <TextBlock Text="{loc:Loc Tools.Power.Notes}" Style="{StaticResource CardTitleText}" />
+                    <TextBlock MaxWidth="900" HorizontalAlignment="Left" Text="{loc:Loc Tools.Power.Notes.Text}" Style="{StaticResource FixCaption}" Margin="0,8,0,0" LineHeight="20" />
+                </StackPanel>
+            </Border>
+        </h:PageStack>
+    </ScrollViewer>
+</UserControl>

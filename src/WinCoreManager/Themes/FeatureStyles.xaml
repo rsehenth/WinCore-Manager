@@ -35,6 +35,10 @@
             <DataTrigger Binding="{Binding Tone}" Value="Info">
                 <Setter TargetName="Badge" Property="Background" Value="{DynamicResource AccentSubtleBrush}" />
             </DataTrigger>
+            <DataTrigger Binding="{Binding Tone}" Value="Running">
+                <Setter TargetName="Badge" Property="Background" Value="{DynamicResource AccentSubtleBrush}" />
+                <Setter TargetName="Glyph" Property="Kind" Value="running" />
+            </DataTrigger>
             <DataTrigger Binding="{Binding Tone}" Value="Locked">
                 <Setter TargetName="Glyph" Property="Kind" Value="locked" />
             </DataTrigger>
@@ -200,6 +204,8 @@
     <!-- What a tab is for, in one or two sentences, before anything else on it. -->
     <Style x:Key="TabGuide" TargetType="TextBlock" BasedOn="{StaticResource CaptionText}">
         <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="MaxWidth" Value="900" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
         <Setter Property="Margin" Value="0,0,0,10" />
     </Style>
     <!-- A dim game-like backdrop: the overlay is judged against a picture, not against the theme of the app. -->

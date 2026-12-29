@@ -57,6 +57,16 @@
     <BitmapImage x:Key="Art.health_scan" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/health_scan.png" />
     <BitmapImage x:Key="Art.history" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/history.png" />
     <BitmapImage x:Key="Art.maintenance" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/maintenance.png" />
+    <BitmapImage x:Key="Art.tools" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/tools.png" />
+    <BitmapImage x:Key="Art.fixmypc" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/fixmypc.png" />
+    <!-- The computer parts of FixMyPC: one 3D set for every skin. -->
+    <BitmapImage x:Key="Art.part.Processor" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/sensor-cpu-dark.png" />
+    <BitmapImage x:Key="Art.part.Graphics" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/sensor-gpu-dark.png" />
+    <BitmapImage x:Key="Art.part.Memory" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/sensor-ram-dark.png" />
+    <BitmapImage x:Key="Art.part.Storage" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/sensor-disk-dark.png" />
+    <BitmapImage x:Key="Art.part.Board" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/sensor-board-dark.png" />
+    <BitmapImage x:Key="Art.part.Cooling" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/sensor-fan-dark.png" />
+    <BitmapImage x:Key="Art.part.Stability" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Visual/fixmypc-stability.png" />
     <BitmapImage x:Key="Art.memory_ram" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/memory_ram.png" />
     <BitmapImage x:Key="Art.notifications_settings" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/notifications_settings.png" />
     <BitmapImage x:Key="Art.monitors" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/monitors.png" />
@@ -118,6 +128,7 @@
     <BitmapImage x:Key="Art.app.librewolf" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/librewolf.png" />
     <BitmapImage x:Key="Art.app.mediahuman" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/mediahuman.png" />
     <BitmapImage x:Key="Art.app.markdown-core" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/markdown-core.png" />
+    <BitmapImage x:Key="Art.app.markdown-rust" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/markdown-rust.png" />
     <BitmapImage x:Key="Art.app.misterdownload" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/misterdownload.png" />
     <BitmapImage x:Key="Art.app.notepad-plus-plus" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/notepad-plus-plus.png" />
     <BitmapImage x:Key="Art.app.opera-gx" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/opera-gx.png" />
@@ -128,7 +139,7 @@
     <BitmapImage x:Key="Art.app.postman" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/postman.png" />
     <BitmapImage x:Key="Art.app.signal" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/signal.png" />
     <BitmapImage x:Key="Art.app.slack" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/slack.png" />
-    <BitmapImage x:Key="Art.app.stirling" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/Icons/stirling_pdf.png" />
+    <BitmapImage x:Key="Art.app.stirling" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/stirling.png" />
     <BitmapImage x:Key="Art.app.teams" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/teams.png" />
     <BitmapImage x:Key="Art.app.teamspeak" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/teamspeak.png" />
     <BitmapImage x:Key="Art.app.telegram" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/telegram.png" />
@@ -165,5 +176,41 @@
     <BitmapImage x:Key="Art.app.paperbat" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/paperbat.png" />
     <BitmapImage x:Key="Art.app.madify" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/madify.png" />
     <BitmapImage x:Key="Art.app.rscode" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/rscode.png" />
+    <BitmapImage x:Key="Art.app.shadetube" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/shadetube.png" />
+    <BitmapImage x:Key="Art.app.image-viewer" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/image-viewer.png" />
+    <BitmapImage x:Key="Art.app.zapfast" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/zapfast.png" />
+    <BitmapImage x:Key="Art.app.rustdesk" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/rustdesk.png" />
+    <BitmapImage x:Key="Art.app.antigravity" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/antigravity.png" />
+    <BitmapImage x:Key="Art.app.skills-manager" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/skills-manager.png" />
     <BitmapImage x:Key="Art.app.folio" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/folio.png" />
+    <BitmapImage x:Key="Art.app.artcraft" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/artcraft.png" />
+    <BitmapImage x:Key="Art.app.arroxy" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/arroxy.png" />
+    <BitmapImage x:Key="Art.app.battlenet" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/battlenet.png" />
+    <BitmapImage x:Key="Art.app.chrome" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/chrome.png" />
+    <BitmapImage x:Key="Art.app.commandcode" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/commandcode.png" />
+    <BitmapImage x:Key="Art.app.desktop8" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/desktop8.png" />
+    <BitmapImage x:Key="Art.app.desktop10" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/desktop10.png" />
+    <BitmapImage x:Key="Art.app.desktop11" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/desktop11.png" />
+    <BitmapImage x:Key="Art.app.discord" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/discord.png" />
+    <BitmapImage x:Key="Art.app.docker" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/docker.png" />
+    <BitmapImage x:Key="Art.app.edge" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/edge.png" />
+    <BitmapImage x:Key="Art.app.git" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/git.png" />
+    <BitmapImage x:Key="Art.app.kiro" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/kiro.png" />
+    <BitmapImage x:Key="Art.app.lightshot" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/lightshot.png" />
+    <BitmapImage x:Key="Art.app.nextgenup" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/nextgenup.png" />
+    <BitmapImage x:Key="Art.app.nodejs" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/nodejs.png" />
+    <BitmapImage x:Key="Art.app.nvidia" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/nvidia.png" />
+    <BitmapImage x:Key="Art.app.obs" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/obs.png" />
+    <BitmapImage x:Key="Art.app.openbot" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/openbot.png" />
+    <BitmapImage x:Key="Art.app.opencode" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/opencode.png" />
+    <BitmapImage x:Key="Art.app.orca" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/orca.png" />
+    <BitmapImage x:Key="Art.app.python" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/python.png" />
+    <BitmapImage x:Key="Art.app.qoder" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/qoder.png" />
+    <BitmapImage x:Key="Art.app.recordly" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/recordly.png" />
+    <BitmapImage x:Key="Art.app.steam" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/steam.png" />
+    <BitmapImage x:Key="Art.app.vscodium" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/vscodium.png" />
+    <BitmapImage x:Key="Art.app.webview2" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/webview2.png" />
+    <BitmapImage x:Key="Art.app.windows10-mct" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/windows10-mct.png" />
+    <BitmapImage x:Key="Art.app.windows11-mct" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/windows11-mct.png" />
+    <BitmapImage x:Key="Art.app.winrar" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/winrar.png" />
 </ResourceDictionary>

@@ -69,6 +69,15 @@ public partial class MainWindow
             () => maintenance.IsAdvancedStartupPending,
             criticalReason: loc["Shutdown.CriticalReason.SystemTransaction"]);
 
+        Add("fixmypc.analysis", "FixMyPc.Title", loc["Shutdown.OpFixMyPcAnalysis"], ShutdownBehavior.Query,
+            () => vm.FixMyPc?.IsAnalyzing == true, () => vm.FixMyPc?.Cancel());
+        Add("fixmypc.repair", "FixMyPc.Title", loc["Shutdown.OpFixMyPcRun"], ShutdownBehavior.Critical,
+            () => vm.FixMyPc?.IsRepairing == true, () => vm.FixMyPc?.Cancel(),
+            criticalReason: loc["Shutdown.CriticalReason.MaintenanceRepair"]);
+        // Closing leaves out the steps that did not start and waits for the one in progress.
+        Add("fixmypc.run", "FixMyPc.Title", loc["Shutdown.OpFixMyPcRun"], ShutdownBehavior.Cancellable,
+            () => vm.FixMyPc is { IsRunning: true, IsRepairing: false }, () => vm.FixMyPc?.Cancel());
+
         var uninstallers = vm.Uninstallers;
         Add("uninstaller.run", "Message.Uninstaller", uninstallers.CurrentOperation.Length > 0
                 ? T(uninstallers.CurrentOperation) : loc["Shutdown.OpUninstall"],
@@ -146,9 +155,15 @@ public partial class MainWindow
             () => vm.ProcessMonitor.ActionInProgress,
             criticalReason: loc["Shutdown.CriticalReason.ProcessAction"]);
 
+        Add("tools.files.change", "Tools.Title", loc["Shutdown.OpFileChange"], ShutdownBehavior.Critical,
+            () => vm.Tools?.Files.IsChanging == true,
+            criticalReason: loc["Shutdown.CriticalReason.SystemTransaction"]);
+        Add("tools.files.check", "Tools.Title", loc["Shutdown.OpFileCheck"], ShutdownBehavior.Query,
+            () => vm.Tools?.Files.IsAnalyzing == true, () => vm.Tools?.Files.Cancel(), wait: false);
+
         // A package reservation or local write no module above claims keeps the guarantee: wait for it.
         var hasClaimedPackageReservation = operations.Any(op =>
-            op.Id is "updates.queue" or "updates.recovery" or "appcenter.install" or "uninstaller.run" or "maintenance.repair" or "windowsapps.remove");
+            op.Id is "updates.queue" or "updates.recovery" or "appcenter.install" or "uninstaller.run" or "maintenance.repair" or "windowsapps.remove" or "fixmypc.repair");
         if (!hasClaimedPackageReservation)
             Add("unknown.reservation", "Shutdown.ModuleApp", loc["Shutdown.OpUnknown"], ShutdownBehavior.Critical,
                 () => updates.HasExternalReservation,
@@ -157,9 +172,18 @@ public partial class MainWindow
             Add("unknown", "Shutdown.ModuleApp", loc["Shutdown.OpUnknown"], ShutdownBehavior.Critical,
                 () => !LocalWritesIdle(vm),
                 criticalReason: loc["Shutdown.CriticalReason.ExternalReservation"]);
+        // After the check above: a schedule never hides an operation that nobody claims.
+        if (vm.Tools?.Power is { } power)
+            Add(PowerScheduleOperation, "Tools.Title", power.ShutdownText, ShutdownBehavior.Cancellable, () => power.IsActive, power.Cancel);
 
         return new(operations, ScheduledUninstallName(vm), updates.CanCloseWithoutWaiting);
     }
+
+    private const string PowerScheduleOperation = "power.schedule";
+
+    /// <summary>What a scheduled power action has to wait for. Readings can be lost, and a game session puts its settings back when Windows ends.</summary>
+    internal bool PowerActionWouldInterrupt() => CollectShutdownPlan().Operations.Any(operation =>
+        operation.Behavior != ShutdownBehavior.Query && operation.Id is not (PowerScheduleOperation or "gamingboost.session"));
 
     // The scheduled uninstall (S1) is not an operation: it has not started and is discarded on close.
     private static string? ScheduledUninstallName(MainViewModel vm) => vm.Uninstallers.ScheduledUninstallName;

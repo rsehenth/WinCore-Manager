@@ -30,19 +30,31 @@ public partial class CleanupRow(CleanupCategory category) : ObservableObject
     };
     public bool CanAnalyze => Category.Id == CleanupFiles.UserTemp;
     internal bool IsDirect => Category.FileScan is not null || Category.AnalysisPending;
-    public bool NeedsAttention => !Category.AnalysisPending && (Category.Bytes is null || Category.Items > 0 && !Selectable);
+    public bool NeedsAttention => !Category.AnalysisPending && (Category.Bytes is null || Category.Items > 0 && !Selectable || IsPartial);
+    /// <summary>Something was read and something was left out: count and size are a floor, not a total.</summary>
+    internal bool IsPartial => Category.Bytes.HasValue && Category.FileScan?.IsPartial == true;
+    internal bool IsComplete => Category.Bytes.HasValue && !IsPartial;
+    public string BadgeText => LocalizationService.Source(IsPartial ? "Cleanup.PartialBadge" : "Cleanup.Attention");
+    public string PartialReason => !IsPartial ? "" : string.Join("\n", new[]
+    {
+        "Cleanup.PartialNote",
+        Category.FileScan!.ItemLimit ? "Cleanup.PartialReason.Limit" : "",
+        Category.FileScan.Unread ? "Cleanup.PartialReason.Unread" : "",
+    }.Where(key => key.Length > 0).Select(LocalizationService.Source));
     public string Description => Category.Description;
-    public string Size => Category.AnalysisPending ? LocalizationService.Source("Cleanup.TempPending") : CleanupService.FormatBytes(Category.Bytes);
+    public string Size => Category.AnalysisPending ? LocalizationService.Source("Cleanup.TempPending")
+        : IsPartial ? LocalizationService.Source("Cleanup.AtLeast", CleanupService.FormatBytes(Category.Bytes))
+        : CleanupService.FormatBytes(Category.Bytes);
     public string ItemCount => (Category.Items, Category.Folders) switch
     {
-        ({ } files, { } folders) => LocalizationService.Source("Cleanup.FileAndFolderCount", files, folders),
-        (1, _) => LocalizationService.Source("Cleanup.SingleItem"),
-        ({ } count, _) => LocalizationService.Source("Message.CleanupItemCount", count),
+        ({ } files, { } folders) => LocalizationService.Source(IsPartial ? "Cleanup.AtLeastFileAndFolderCount" : "Cleanup.FileAndFolderCount", files, folders),
+        (1, _) => LocalizationService.Source(IsPartial ? "Cleanup.AtLeastSingleItem" : "Cleanup.SingleItem"),
+        ({ } count, _) => LocalizationService.Source(IsPartial ? "Cleanup.AtLeastItemCount" : "Message.CleanupItemCount", count),
         _ => "",
     };
     public IReadOnlyList<string> PreviewPaths => Category.FileScan?.Preview ?? [];
     public bool HasFilePreview => PreviewPaths.Count > 0;
-    internal string PreviewKey => Category.Folders is null ? "Cleanup.PreviewCount" : "Cleanup.PreviewItemCount";
+    internal string PreviewKey => (Category.Folders is null ? "Cleanup.PreviewCount" : "Cleanup.PreviewItemCount") + (IsPartial ? "Partial" : "");
     internal int PreviewTotal => Category.FileScan?.Count ?? 0;
     public string PreviewCaption => LocalizationService.Source(PreviewKey, PreviewPaths.Count, PreviewTotal);
     public bool Selectable => Category.Selectable;
@@ -184,9 +196,10 @@ public partial class CleanupViewModel : ViewModelBase, IModuleActivitySource
         var selected = DirectCategories.Where(row => row.Selectable && row.IsSelected).ToArray();
         var loc = LocalizationService.Current;
         var blocks = selected.Select(row =>
-            $"{PresentationText.Translate(row.Name, loc.Culture)} · {PresentationText.Translate(CleanupService.FormatBytes(row.Category.Bytes), loc.Culture)} · " +
+            $"{PresentationText.Translate(row.Name, loc.Culture)} · {PresentationText.Translate(row.Size, loc.Culture)} · " +
             $"{PresentationText.Translate(row.ItemCount, loc.Culture)}{Environment.NewLine}" +
             $"{PresentationText.Translate(row.Description, loc.Culture)}{Environment.NewLine}" +
+            (row.IsPartial ? PresentationText.Translate(row.PartialReason, loc.Culture) + Environment.NewLine : "") +
             $"{loc.Format(row.PreviewKey, Math.Min(row.PreviewPaths.Count, 4), row.PreviewTotal)}{Environment.NewLine}" +
             string.Join(Environment.NewLine, row.PreviewPaths.Take(4)));
         var confirmed = _confirmation.Confirm(loc["Message.CleanupConfirmTitle"],
@@ -321,6 +334,8 @@ public partial class CleanupViewModel : ViewModelBase, IModuleActivitySource
             var partial = snapshot.StatusKey is "Message.TheWindowsVolumeCouldNotBeIdentified"
                 or "Message.TheDiskCleanupCatalogIsUnavailable";
             partial = analysis.Finish(partial);
+            // Analyzing only the temporary files does not complete what the earlier analysis left out.
+            if (onlyUserTemp) partial |= DirectCategories.Any(row => !row.IsComplete && !row.Category.AnalysisPending);
             AnalysisResult = new(partial ? "Cleanup.AnalysisPartial"
                 : DirectCategories.All(row => !row.Selectable) ? "Cleanup.AnalysisNoCategories"
                 : "Cleanup.AnalysisComplete");
@@ -335,7 +350,7 @@ public partial class CleanupViewModel : ViewModelBase, IModuleActivitySource
         catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
             if (!onlyUserTemp) _analysisTimings.Record(null);
-            ReportAnalysisFailure("Message.CleanupStopped");
+            ReportAnalysisFailure(onlyUserTemp ? "Cleanup.TempAnalysisCancelled" : "Cleanup.AnalysisCancelled");
             if (operationId is not null)
                 Notifications?.Publish(ModuleNotificationFactory.ForCleanupAnalysis(
                     operationId, failed: false, cancelled: true, partial: false, 0, 0));
@@ -400,7 +415,8 @@ public partial class CleanupViewModel : ViewModelBase, IModuleActivitySource
         var measured = DirectCategories.Count(row => row.Category.Bytes.HasValue);
         var bytes = DirectCategories.Sum(row => row.Category.Bytes.GetValueOrDefault());
         EstimateText = measured == 0 ? LocalizationService.Source("Message.SpaceEstimateUnavailable")
-            : LocalizationService.Source("Message.PotentialSavings0SizesAvailableFor1Of", CleanupService.FormatBytes(bytes), measured, DirectCategories.Count);
+            : LocalizationService.Source(DirectCategories.All(row => row.IsComplete) ? "Message.PotentialSavings0SizesAvailableFor1Of" : "Cleanup.PartialTotal",
+                CleanupService.FormatBytes(bytes), measured, DirectCategories.Count);
         HasEstimate = true;
         List<string> warnings = [snapshot.StatusKey];
         if (volume is not null && !snapshot.NativeAvailable) warnings.Add("Message.WindowsDiskCleanupIsUnavailable");
@@ -429,14 +445,15 @@ public partial class CleanupViewModel : ViewModelBase, IModuleActivitySource
     private void UpdateSelection()
     {
         var selected = DirectCategories.Where(row => row.Selectable && row.IsSelected).ToArray();
+        var floor = selected.Any(row => row.IsPartial);
+        var size = CleanupService.FormatBytes(selected.Sum(row => row.Category.Bytes.GetValueOrDefault()));
         SelectionText = selected.Length > 0
-            ? LocalizationService.Source(selected.Length == 1 ? "Message.0CategorySelectedEstimatedSize1"
-                : "Message.0CategoriesSelectedEstimatedSize1", selected.Length,
-                CleanupService.FormatBytes(selected.Sum(row => row.Category.Bytes.GetValueOrDefault())))
+            ? LocalizationService.Source(selected.Length == 1
+                ? floor ? "Cleanup.SelectionAtLeastOne" : "Message.0CategorySelectedEstimatedSize1"
+                : floor ? "Cleanup.SelectionAtLeastMany" : "Message.0CategoriesSelectedEstimatedSize1", selected.Length, size)
             : LocalizationService.Source(DirectCategories.Count == 0 ? _analysisCompleted ? "Cleanup.NothingToSelect" : "Message.CleanupAnalyzeFirst"
                 : DirectCategories.Any(row => row.Selectable) ? "Cleanup.SelectToClean" : "Cleanup.NothingToSelect");
-        SelectedSizeText = selected.Length > 0
-            ? CleanupService.FormatBytes(selected.Sum(row => row.Category.Bytes.GetValueOrDefault())) : "—";
+        SelectedSizeText = selected.Length == 0 ? "—" : floor ? LocalizationService.Source("Cleanup.AtLeast", size) : size;
         EmptyCommand.NotifyCanExecuteChanged();
         EmptyNativeCommand.NotifyCanExecuteChanged();
     }

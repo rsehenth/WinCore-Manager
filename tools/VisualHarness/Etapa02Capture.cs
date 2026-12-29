@@ -28,7 +28,6 @@ internal static partial class Program
         {
             ("escuro", AppTheme.Dark, false),
             ("claro", AppTheme.Light, false),
-            ("full-black", AppTheme.FullBlack, false),
             ("full-white", AppTheme.FullWhite, false),
             ("alto-contraste", AppTheme.Light, true),
         };

@@ -709,6 +709,39 @@ public sealed partial class SelfUpdateTests
         Assert.True(vmWithoutReleaseSig.DownloadCommand.CanExecute(null));
     }
 
+    [Fact]
+    public async Task Late_startup_answer_opens_the_window_and_only_offers_the_update()
+    {
+        if (Environment.IsPrivilegedProcess) return;
+        using var temp = new Temp();
+        using var signer = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var root = Directory.CreateDirectory(Path.Combine(temp.Path, "portable")).FullName;
+        WriteRealPortableLayout(root, signer, incoming: false);
+        var target = GitHubReleases.InstalledVersion;
+        var asset = $"WinCoreManager-{target}-win-x64-portable.zip";
+        var zipBytes = BuildSignedReleaseZip(temp.Path, target.ToString(), signer, out var sigBytes);
+        var answer = new TaskCompletionSource();
+        using var client = FakeWithSignature($"v{target}", asset, ReleaseWithSignature($"v{target}", !target.IsStable, asset, zipBytes, sigBytes),
+            zipBytes, sigBytes, answer: answer.Task);
+        var vm = new SelfUpdateViewModel(new SettingsService(root, temp.Path), Releases(client), ParseVersion("1.0.0-rc.1"), root,
+            publisherPublicKey: Convert.ToBase64String(signer.ExportSubjectPublicKeyInfo()), isLegacySetup: _ => false, session: new(false, () => null))
+        {
+            CanCloseApp = () => throw new InvalidOperationException("The window is in use"),
+            LaunchHelper = (_, _) => throw new InvalidOperationException("The window is in use"),
+        };
+        var phases = new List<StartupUpdatePhase>();
+        vm.BeginStartupCheck();
+        Assert.False(await vm.WaitForStartupCheckAsync(status => phases.Add(status.Phase), TimeSpan.FromMilliseconds(50), default));
+        Assert.Equal([StartupUpdatePhase.Checking], phases);
+
+        var offer = vm.UpdateOnStartupAsync(_ => { }, default, offerOnly: true);
+        answer.SetResult();
+        await offer;
+        Assert.Equal(UpdateState.Available, vm.State);
+        Assert.True(vm.ShowBanner);
+        Assert.True(vm.ApplyUpdateCommand.CanExecute(null));
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -1597,9 +1630,10 @@ public sealed partial class SelfUpdateTests
         });
 
     private static HttpClient FakeWithSignature(string tag, string asset, string releaseJson, byte[] zipBytes, byte[] sigBytes,
-        HttpStatusCode downloadStatus = HttpStatusCode.OK) =>
-        new(new Handler((request, _) =>
+        HttpStatusCode downloadStatus = HttpStatusCode.OK, Task? answer = null) =>
+        new(new Handler(async (request, _) =>
         {
+            if (answer is not null) await answer;
             var response = request.RequestUri!.AbsolutePath switch
             {
                 $"/repos/{Repository}" => new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(Identity(RepositoryId)) },
@@ -1610,7 +1644,7 @@ public sealed partial class SelfUpdateTests
                     new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(sigBytes) },
                 _ => throw new InvalidOperationException(request.RequestUri.AbsoluteUri),
             };
-            return Task.FromResult(response);
+            return response;
         }));
 
     private static (string Root, PortableUpdateTransaction Update) SetupTransaction(string temp)

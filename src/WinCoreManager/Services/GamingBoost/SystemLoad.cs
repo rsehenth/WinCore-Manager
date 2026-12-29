@@ -6,6 +6,7 @@ using Microsoft.Win32.SafeHandles;
 using WinCoreManager.Services.Benchmark;
 using WinCoreManager.Services.Hardware;
 using WinCoreManager.Services.ProcessMonitor;
+using static WinCoreManager.Services.Hardware.PdhNative;
 
 namespace WinCoreManager.Services.GamingBoost;
 
@@ -197,30 +198,22 @@ internal sealed class SystemLoad : IDisposable
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool DeviceIoControl(SafeFileHandle device, uint code, nint input, uint inputSize, [Out] long[] output, uint outputSize, out uint returned, nint overlapped);
     [DllImport("kernel32.dll"), DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-    private static extern nint CreateMemoryResourceNotification(int kind);
+    internal static extern nint CreateMemoryResourceNotification(int kind);
     [DllImport("kernel32.dll"), DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool QueryMemoryResourceNotification(nint notification, [MarshalAs(UnmanagedType.Bool)] out bool low);
+    internal static extern bool QueryMemoryResourceNotification(nint notification, [MarshalAs(UnmanagedType.Bool)] out bool low);
     [DllImport("kernel32.dll"), DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool CloseHandle(nint handle);
+    internal static extern bool CloseHandle(nint handle);
 
     [StructLayout(LayoutKind.Explicit, Size = 16)]
-    private struct CounterValue
+    internal struct CounterValue
     {
         [FieldOffset(8)] public double Number;
     }
 
     [DllImport("pdh.dll"), DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-    private static extern int PdhOpenQueryW(nint source, nint user, out nint query);
-    [DllImport("pdh.dll", CharSet = CharSet.Unicode, ExactSpelling = true), DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-    private static extern int PdhAddEnglishCounterW(nint query, string path, nint user, out nint counter);
-    [DllImport("pdh.dll"), DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-    private static extern int PdhCollectQueryData(nint query);
-    [DllImport("pdh.dll"), DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-    private static extern int PdhGetFormattedCounterValue(nint counter, uint format, nint type, out CounterValue value);
-    [DllImport("pdh.dll"), DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-    private static extern int PdhCloseQuery(nint query);
+    internal static extern int PdhGetFormattedCounterValue(nint counter, uint format, nint type, out CounterValue value);
 }
 
 /// <summary>

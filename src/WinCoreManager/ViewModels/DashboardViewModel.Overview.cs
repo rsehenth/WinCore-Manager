@@ -32,6 +32,10 @@ public partial class DashboardViewModel
 
     internal Action<string>? OpenPageRequested { get; set; }
 
+    /// <summary>Only what its history already saved is shown here.</summary>
+    public ViewModelBase? Diagnostics { get; internal set; }
+    public bool HasDiagnostics => Diagnostics is not null;
+
     internal Func<(long Total, long Free, string Root)?> SystemVolume { get; set; } = ReadSystemVolume;
 
     private readonly ObservableCollection<DashboardGauge> _gaugeItems = [];
@@ -91,7 +95,7 @@ public partial class DashboardViewModel
             };
         UpdateGauge(0, cpuGauge);
         UpdateGauge(1, Gauge("RAM", "Icon.Ram", Load(ram), ram?.Readings.FirstOrDefault(reading => reading.Unit == "B") is { Value: ulong free }
-            ? LocalizationService.Source("Dashboard.Free", HardwareReading.FormatBytes(free, LocalizationService.SourceCulture)) : ""));
+            ? LocalizationService.Source("Dashboard.Free", StorageSize.FormatMemory(free, LocalizationService.SourceCulture)) : ""));
         UpdateGauge(2, ThermalGauge("GPU", "Icon.Gpu", Load(gpu), gpuTemperature));
         UpdateGauge(3, DiskGauge());
         Gauges = _gaugeItems;

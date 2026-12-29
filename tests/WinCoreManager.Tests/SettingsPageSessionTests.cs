@@ -1,6 +1,7 @@
 using System.IO;
 using System.Globalization;
 using WinCoreManager.Localization;
+using WinCoreManager.Models;
 using WinCoreManager.Services;
 using WinCoreManager.Services.Functional;
 using WinCoreManager.Services.WindowsFeatures;
@@ -102,6 +103,57 @@ public sealed class SettingsPageSessionTests
         }
         finally { Directory.Delete(settings.DataDirectory, recursive: true); }
     });
+
+    [Fact]
+    public Task Windows_settings_routes_sections_searches_settings_and_lists_one_history() => WpfTestThread.Run(async () =>
+    {
+        var locations = new TestSettings();
+        Directory.CreateDirectory(locations.DataDirectory);
+        try
+        {
+            var history = new ListHistory();
+            await history.AddAsync(new() { Type = HistoryType.Tweak, Target = "older", Timestamp = DateTime.Now.AddMinutes(-1) });
+            await history.AddAsync(new() { Type = HistoryType.Privacy, Target = "newer", Timestamp = DateTime.Now });
+            await history.AddAsync(new() { Type = HistoryType.Cleanup, Target = "other module", Timestamp = DateTime.Now });
+            var fixture = new WindowsFeaturesFixture();
+            var privacy = new PrivacyViewModel(new(new PrivacyFixture(), new(locations.DataDirectory), new(locations.DataDirectory)),
+                _ => Task.FromResult<IReadOnlyList<ProtectionReading>>([]), history);
+            var module = new WindowsSettingsViewModel(fixture.TweaksPage, privacy);
+
+            module.Section = WindowsSettingsSection.Services;
+            Assert.Equal(3, privacy.Presentation.SelectedTab);
+            Assert.Same(privacy.Presentation, module.Content);
+            privacy.Presentation.SelectedTab = 2;
+            Assert.Equal(WindowsSettingsSection.Privacy, module.Section);
+            module.Section = WindowsSettingsSection.System;
+            Assert.Same(fixture.TweaksPage, module.Content);
+            module.Section = WindowsSettingsSection.Privacy;
+            Assert.Equal(2, privacy.Presentation.SelectedTab);
+
+            await privacy.RefreshCommand.ExecuteAsync(null);
+            Assert.Equal(new[] { "newer", "older" }, privacy.HistoryRows.Select(row => row.Target));
+
+            await fixture.TweaksPage.RefreshCommand.ExecuteAsync(null);
+            fixture.TweaksPage.Search = "extens";
+            Assert.True(fixture.TweaksPage.FoldersMatches);
+            Assert.False(fixture.TweaksPage.PowerMatches);
+            fixture.TweaksPage.Search = "zzzz";
+            Assert.True(fixture.TweaksPage.NoSearchResults);
+            Assert.Empty(fixture.System.Writes);
+        }
+        finally { Directory.Delete(locations.DataDirectory, recursive: true); }
+    });
+
+    private sealed class ListHistory : IHistoryService
+    {
+        private readonly List<HistoryRecord> _records = [];
+        public Task AddAsync(HistoryRecord record) { _records.Add(record); return Task.CompletedTask; }
+        public Task<IReadOnlyList<HistoryRecord>> QueryAsync(HistoryFilter filter) =>
+            Task.FromResult<IReadOnlyList<HistoryRecord>>(_records.Where(record => record.Type == filter.Type).ToArray());
+        public Task<IReadOnlyList<HistoryRecord>> RecentAsync(int count) => throw new NotSupportedException();
+        public Task<int> ClearAsync() => throw new NotSupportedException();
+        public Task<int> DeleteOlderThanAsync(DateTimeOffset cutoff) => throw new NotSupportedException();
+    }
 
     [Fact]
     public Task Tweaks_reuses_inflight_and_completed_results_until_manual_refresh() => WpfTestThread.Run(async () =>

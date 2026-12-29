@@ -37,6 +37,8 @@ public sealed class HistoryTargetConverter : IValueConverter
             // Tweak and cleanup targets are WinCore's own labels. Every other target is a product name and stays literal.
             HistoryType.Tweak or HistoryType.Cleanup => string.Join(", ",
                 record.Target.Split(", ").Select(part => PresentationText.Translate(part, culture))),
+            // A path stays literal and a power action is a label.
+            HistoryType.Tools when !System.IO.Path.IsPathFullyQualified(record.Target) => PresentationText.Translate(record.Target, culture),
             _ => record.Target,
         }
         : string.Empty;
@@ -64,6 +66,7 @@ public sealed class HistoryTypeToLabelConverter : IValueConverter
                 HistoryType.BackgroundApps => LocalizationService.Source("Message.BackgroundApps"),
                 HistoryType.ProcessMonitor => LocalizationService.Source("ProcessMonitor.Title"),
                 HistoryType.GamingBoost => LocalizationService.Source("GamingBoost.Title"),
+                HistoryType.Tools => LocalizationService.Source("Tools.Title"),
                 _ => string.Empty,
             }
             : string.Empty;
