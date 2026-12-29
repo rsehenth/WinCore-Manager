@@ -161,7 +161,7 @@ The modules and changes listed in [New in 1.2.0](#new-in-120) need that version 
 
 > **Before installing**
 > - **Unsigned Windows binaries:** Published executables are **not Authenticode-signed**, so Microsoft Defender SmartScreen may warn about an unknown publisher. The distribution ECDSA P-256 signatures are separate from Authenticode. See [docs/SIGNING.md](docs/SIGNING.md).
-> - **WinGet catalog:** A submission as `br.WinCoreManager` is planned in [ROADMAP.md](ROADMAP.md), but **WinCore Manager is not yet available in the official WinGet catalog**.
+> - **WinGet catalog:** The `br.WinCoreManager` submission is an open pull request (see [ROADMAP.md](ROADMAP.md)), so **WinCore Manager is not yet available in the official WinGet catalog**.
 
 **Portable:** extract the ZIP into a **new writable folder** (for example `D:\Apps\WinCoreManager`, not `%ProgramFiles%` and not over an older copy) and run `WinCoreManager\WinCoreManager.exe`. A new copy opens the [language selector](#first-start-and-language).
 

@@ -2,9 +2,11 @@
 
 This roadmap describes the current release, distribution and community status, and longer-term goals for users. Priorities may adjust based on testing, technical constraints, and community feedback, and no release dates or third-party approvals are promised.
 
-## Current version (`v1.0.1`)
+## Current version (`v1.2.0`)
 
-Available now on the [official Releases page](https://github.com/rsehenth/WinCore-Manager/releases/tag/v1.0.1) as an x64 Windows installer (`setup.exe`), a portable ZIP, and a matching source archive. The release keeps the same eight-artifact distribution contract, including `SHA256SUMS.txt`, the signed distribution manifest and detached `.sig` signatures.
+Available now on the [official Releases page](https://github.com/rsehenth/WinCore-Manager/releases/tag/v1.2.0) as an x64 Windows installer (`setup.exe`), a portable ZIP, and a matching source archive. The release keeps the same eight-artifact distribution contract, including `SHA256SUMS.txt`, the signed distribution manifest and detached `.sig` signatures.
+
+The changes in each version are listed in the [changelog](CHANGELOG.md).
 
 ### Maintenance improvements in `1.0.1`
 
@@ -31,7 +33,7 @@ Available now on the [official Releases page](https://github.com/rsehenth/WinCor
 
 ## Distribution, community and trust status
 
-- **WinGet catalog:** package identifier `br.WinCoreManager` version `1.0.1` was submitted to [`microsoft/winget-pkgs`](https://github.com/microsoft/winget-pkgs/pull/506295). **Status:** open pull request; the Contributor License Agreement was signed, while validation steps `08`–`10` and catalog review are pending. WinCore Manager is **not yet available in the official WinGet catalog**.
+- **WinGet catalog:** package identifier `br.WinCoreManager` version `1.2.0` is submitted to [`microsoft/winget-pkgs`](https://github.com/microsoft/winget-pkgs/pull/506295) (the pull request was opened with `1.0.1` and updated on 2026-12-29). **Status:** open pull request; the Contributor License Agreement is signed and catalog review is pending. WinCore Manager is **not yet available in the official WinGet catalog**.
 - **VirusTotal:** public SHA-256 lookups on 2026-12-14 returned no existing analysis for the `1.0.1` binaries. With owner authorization, `WinCoreManager.exe` and `WinCoreManager.dll` were registered, but analysis could not complete because the service required reCAPTCHA; the remaining public files await manual/API upload. No vendor detections were produced; VirusTotal results are not a certification or a guarantee of safety.
 - **Official website:** [`https://wincoremanager.pages.dev/`](https://wincoremanager.pages.dev/) — updated and live for `1.0.1`, with production indexation enabled and verified, previews kept `noindex`, and canonical, hreflang, `robots.txt`, `sitemap.xml` and `llms.txt` validated publicly.
 - **Community:** GitHub Discussions is enabled alongside Issues, Support, Contributing, Code of Conduct, issue/PR templates and this public roadmap. Bug reports, ideas and questions use those official channels.

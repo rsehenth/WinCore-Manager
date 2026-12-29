@@ -161,7 +161,7 @@ Os módulos e mudanças listados em [Novidades da 1.2.0](#novidades-da-120) exig
 
 > **Antes de instalar**
 > - **Binários sem assinatura Authenticode:** Os executáveis publicados ainda **não possuem assinatura Authenticode**, portanto o Microsoft Defender SmartScreen pode avisar sobre editor desconhecido. As assinaturas ECDSA P-256 da distribuição são independentes do Authenticode. Consulte [SIGNING.md](SIGNING.md).
-> - **Catálogo WinGet:** A submissão como `br.WinCoreManager` está planejada no [ROADMAP.md](../ROADMAP.md), mas **o WinCore Manager ainda não está disponível no catálogo oficial do WinGet**.
+> - **Catálogo WinGet:** A submissão como `br.WinCoreManager` é um pull request aberto (veja o [ROADMAP.md](../ROADMAP.md)), portanto **o WinCore Manager ainda não está disponível no catálogo oficial do WinGet**.
 
 **Portátil:** extraia o ZIP em uma **pasta nova na qual você possa gravar** (por exemplo, `D:\Apps\WinCoreManager`; não em `%ProgramFiles%` nem sobre uma cópia anterior) e execute `WinCoreManager\WinCoreManager.exe`. Uma cópia nova abre o [seletor de idioma](#primeira-abertura-e-idioma).
 
