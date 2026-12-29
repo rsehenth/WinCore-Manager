@@ -12,6 +12,8 @@ public sealed class TileGrid : Panel
     public bool NoOrphan { get; set; }
     /// <summary>Cada item entra na coluna mais baixa, sem o vão das linhas de alturas diferentes.</summary>
     public bool Masonry { get; set; }
+    /// <summary>Few items keep the width of a column instead of stretching over the whole row.</summary>
+    public bool KeepColumns { get; set; }
 
     // Coluna de cada item: só é refeita quando mudam os itens ou o número de colunas, para um cartão não saltar
     // de lugar a cada amostra.
@@ -42,6 +44,7 @@ public sealed class TileGrid : Panel
 
     private int Columns(double width)
     {
+        if (KeepColumns) return Math.Max(1, (int)(width / MinItemWidth));
         var visible = InternalChildren.Cast<UIElement>().Count(child => child.Visibility != Visibility.Collapsed);
         var columns = Math.Clamp((int)(width / MinItemWidth), 1, Math.Max(1, visible));
         // 4 itens em 3 colunas deixariam um sozinho: prefira 2 x 2.

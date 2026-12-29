@@ -12,7 +12,7 @@
         </Style>
     </UserControl.Resources>
     <ScrollViewer x:Name="OverviewScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-        <StackPanel Margin="28,10,28,24" MaxWidth="1040">
+        <h:PageStack Margin="28,10,28,24">
             <views:SettingsPageToolbar DataContext="{Binding Host.Privacy.Page}" />
             <views:SettingsPageLoader DataContext="{Binding Host.Privacy.Page.Load}" />
             <Border Style="{StaticResource DangerBanner}" Margin="0,0,0,10"
@@ -92,10 +92,10 @@
             <Border x:Name="FindingsCard" Style="{StaticResource CardBorder}" Padding="18,12" DataContext="{Binding Host.Privacy.Presentation}">
                 <StackPanel>
                     <TextBlock Text="{loc:Loc Privacy.Findings}" Style="{StaticResource SectionText}" Margin="0,0,0,6" />
-                    <ItemsControl Focusable="False" ItemsSource="{Binding Findings}" KeyboardNavigation.TabNavigation="Continue">
+                    <ItemsControl Focusable="False" ItemsSource="{Binding Findings}" ItemsPanel="{StaticResource CardColumns}" Margin="0,0,-24,0" KeyboardNavigation.TabNavigation="Continue">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Border BorderBrush="{DynamicResource GridLineBrush}" BorderThickness="0,1,0,0" Padding="0,10">
+                                <Border BorderBrush="{DynamicResource GridLineBrush}" BorderThickness="0,1,0,0" Padding="0,10" Margin="0,0,24,0">
                                     <DockPanel>
                                         <Button DockPanel.Dock="Right" Content="{Binding ActionLabel}" Margin="12,0,0,0"
                                                 VerticalAlignment="Center" AutomationProperties.HelpText="{Binding Title}"
@@ -132,6 +132,6 @@
                     </TextBlock>
                 </StackPanel>
             </Border>
-        </StackPanel>
+        </h:PageStack>
     </ScrollViewer>
 </UserControl>

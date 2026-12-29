@@ -106,7 +106,7 @@ public sealed partial class StartupPresentationTests
                 await Idle(window);
                 var maintenance = Assert.Single(Descendants<MaintenancePage>(window));
                 var section = Assert.IsType<Border>(maintenance.FindName("WindowsEventsCard"));
-                var page = Assert.IsType<StackPanel>(section.Parent);
+                var page = Assert.IsType<WinCoreManager.Helpers.PageStack>(section.Parent);
                 Assert.Equal(page.Children.Count - 1, page.Children.IndexOf(section));
                 Assert.IsType<DiskHealthCard>(page.Children[page.Children.Count - 2]);
                 var list = Assert.IsType<WindowsEventList>(maintenance.FindName("WindowsEventList"));

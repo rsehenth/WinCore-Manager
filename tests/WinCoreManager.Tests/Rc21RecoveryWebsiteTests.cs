@@ -98,7 +98,7 @@ public sealed partial class Etapa04BReliabilityAndWmiTests
                     Assert.True(button.DesiredSize.Width > 0);
                     var disk = Assert.IsType<DiskHealthCard>(view.FindName("DiskSection"));
                     var events = Assert.IsType<Border>(view.FindName("WindowsEventsCard"));
-                    var sections = Assert.IsType<StackPanel>(disk.Parent);
+                    var sections = Assert.IsType<WinCoreManager.Helpers.PageStack>(disk.Parent);
                     Assert.True(sections.Children.IndexOf(disk) < sections.Children.IndexOf(events));
                     var card = Assert.IsType<Border>(view.FindName("AdvancedRecoveryCard"));
                     Assert.True(button.DesiredSize.Width <= card.ActualWidth);

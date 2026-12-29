@@ -248,6 +248,11 @@
                                                   AutomationProperties.Name="{Binding Name}"
                                                   AutomationProperties.HelpText="{Binding State.Text}">
                                             <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition x:Name="IdentityColumn" Width="*" />
+                                                    <ColumnDefinition x:Name="DescriptionColumn" Width="0" />
+                                                    <ColumnDefinition x:Name="StateColumn" Width="0" />
+                                                </Grid.ColumnDefinitions>
                                                 <Grid.RowDefinitions>
                                                     <RowDefinition Height="Auto" />
                                                     <RowDefinition Height="*" />
@@ -265,9 +270,9 @@
                                                         <TextBlock Text="{Binding InstallMethod}" Style="{StaticResource CaptionText}" TextWrapping="Wrap" />
                                                     </StackPanel>
                                                 </DockPanel>
-                                                <TextBlock Grid.Row="1" Text="{Binding Description}" Style="{StaticResource CaptionText}"
+                                                <TextBlock x:Name="CardDescription" Grid.Row="1" Text="{Binding Description}" Style="{StaticResource CaptionText}"
                                                            TextWrapping="Wrap" Margin="0,8,0,10" />
-                                                <StackPanel Grid.Row="2">
+                                                <StackPanel x:Name="CardState" Grid.Row="2">
                                                     <ContentControl Content="{Binding State}" Focusable="False"
                                                                     ContentTemplate="{StaticResource StatusBadge}" />
                                                     <TextBlock Text="{loc:Loc AppHub.SelectForInstall}" TextWrapping="Wrap"
@@ -280,13 +285,29 @@
                                                        Foreground="{DynamicResource SuccessBrush}" HorizontalAlignment="Center" />
                                         </Border>
                                         <!-- Fora do CheckBox: um cartão sem seleção não pode desabilitar o link. -->
-                                        <Button Grid.Row="1" Content="{Binding PageButtonLabel}" Style="{StaticResource GhostButton}"
+                                        <Button x:Name="CardPage" Grid.Row="1" Content="{Binding PageButtonLabel}" Style="{StaticResource GhostButton}"
                                                 HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,6,5" MinHeight="30"
                                                 Padding="8,0" FontSize="12"
                                                 Command="{Binding DataContext.OpenPageCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                 CommandParameter="{Binding}"
                                                 Visibility="{Binding CanOpenOfficial, Converter={StaticResource Show}}" />
                                     </Grid>
+                                    <DataTemplate.Triggers>
+                                        <DataTrigger Binding="{Binding WideCards, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="True">
+                                            <Setter TargetName="IdentityColumn" Property="Width" Value="380" />
+                                            <Setter TargetName="DescriptionColumn" Property="Width" Value="*" />
+                                            <Setter TargetName="StateColumn" Property="Width" Value="320" />
+                                            <Setter TargetName="CardDescription" Property="Grid.Row" Value="0" />
+                                            <Setter TargetName="CardDescription" Property="Grid.Column" Value="1" />
+                                            <Setter TargetName="CardDescription" Property="VerticalAlignment" Value="Center" />
+                                            <Setter TargetName="CardDescription" Property="HorizontalAlignment" Value="Left" />
+                                            <Setter TargetName="CardDescription" Property="MaxWidth" Value="860" />
+                                            <Setter TargetName="CardDescription" Property="Margin" Value="0,0,24,0" />
+                                            <Setter TargetName="CardState" Property="Grid.Row" Value="0" />
+                                            <Setter TargetName="CardState" Property="Grid.Column" Value="2" />
+                                            <Setter TargetName="CardPage" Property="Grid.Row" Value="0" />
+                                        </DataTrigger>
+                                    </DataTemplate.Triggers>
                                 </DataTemplate>
                             </ListBox.ItemTemplate>
                         </ListBox>

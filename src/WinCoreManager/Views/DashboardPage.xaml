@@ -39,7 +39,7 @@
     </UserControl.Resources>
 
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-        <StackPanel Margin="{StaticResource PagePadding}" MaxWidth="1320">
+        <h:PageStack Margin="{StaticResource PagePadding}">
             <!-- Cabeçalho com a arte da marca; as bordas suaves já vêm no alfa do PNG -->
             <Grid MinHeight="78" Margin="0,0,0,14">
                 <Image x:Name="HeaderBanner" Source="pack://application:,,,/WinCoreManager;component/Assets/Nebula/banner.png"
@@ -85,7 +85,7 @@
                 </Border.Style>
                 <StackPanel>
                     <TextBlock Text="{loc:Loc Administrator.CardTitle}" FontWeight="SemiBold" FontSize="14" TextWrapping="Wrap" />
-                    <TextBlock Margin="0,6,0,12" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap"
+                    <TextBlock MaxWidth="900" HorizontalAlignment="Left" Margin="0,6,0,12" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap"
                                Text="{loc:Loc Administrator.CardBody}" />
                     <StackPanel Orientation="Horizontal">
                         <Button Content="{loc:Loc Administrator.Restart}" Style="{StaticResource PrimaryButton}"
@@ -429,6 +429,6 @@
                     <Button Content="{loc:Loc Dashboard.OpenInventory}" Command="{Binding OpenPageCommand}" CommandParameter="hardware" Margin="0,0,0,8" />
                 </WrapPanel>
             </Border>
-        </StackPanel>
+        </h:PageStack>
     </ScrollViewer>
 </UserControl>

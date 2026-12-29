@@ -22,13 +22,13 @@
                 <Button Content="{loc:Loc FixMyPc.Page.History.Clear}" Command="{Binding ClearHistoryCommand}" IsEnabled="{Binding HasHistory}" VerticalAlignment="Bottom" Margin="0,0,0,8" />
             </WrapPanel>
             <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False" Padding="0,0,6,0">
-                <StackPanel Style="{StaticResource FixColumn}">
+                <h:PageStack>
                     <TextBlock Text="{loc:Loc FixMyPc.Page.History.Guide}" Style="{StaticResource TabGuide}" />
                     <HeaderedContentControl Style="{StaticResource FixEmpty}" Header="{Binding HistoryEmptyText}" Visibility="{Binding HistoryEmptyText, Converter={StaticResource HasText}}" />
-                    <ItemsControl ItemsSource="{Binding HistoryRows}" Focusable="False">
+                    <ItemsControl ItemsSource="{Binding HistoryRows}" ItemsPanel="{StaticResource CardColumns}" Margin="0,0,-12,0" Focusable="False">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Border Style="{StaticResource CardBorder}" Padding="16,12" Margin="0,0,0,8" AutomationProperties.Name="{Binding AccessibleName}">
+                                <Border Style="{StaticResource CardBorder}" Padding="16,12" Margin="0,0,12,8" AutomationProperties.Name="{Binding AccessibleName}">
                                     <DockPanel>
                                         <WrapPanel DockPanel.Dock="Right" VerticalAlignment="Center" Margin="12,0,-8,-8">
                                             <Button Content="{loc:Loc FixMyPc.Page.History.Open}" CommandParameter="{Binding}" Style="{StaticResource FixButton}"
@@ -49,7 +49,7 @@
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
-                </StackPanel>
+                </h:PageStack>
             </ScrollViewer>
         </DockPanel>
 
@@ -60,7 +60,7 @@
                 <Button Content="{loc:Loc FixMyPc.Page.History.Delete}" Command="{Binding DeleteHistoryCommand}" CommandParameter="{Binding SelectedHistory}" Style="{StaticResource FixButton}" />
             </WrapPanel>
             <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False" Padding="0,0,6,0">
-                <StackPanel DataContext="{Binding HistoryDocument}" Style="{StaticResource FixColumn}">
+                <h:PageStack DataContext="{Binding HistoryDocument}">
                     <Border Style="{StaticResource CardBorder}" Margin="0,0,0,12">
                         <StackPanel>
                             <TextBlock Text="{Binding Overall}" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap" />
@@ -69,10 +69,10 @@
                         </StackPanel>
                     </Border>
                     <!-- Each section opens on request. Only the hardware, the first one, starts open. -->
-                    <ItemsControl ItemsSource="{Binding Sections}" Focusable="False" AlternationCount="100">
+                    <ItemsControl ItemsSource="{Binding Sections}" ItemsPanel="{StaticResource CardColumns}" Margin="0,0,-12,0" Focusable="False" AlternationCount="100">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Border Style="{StaticResource CardBorder}" Margin="0,0,0,10" Padding="16,12">
+                                <Border Style="{StaticResource CardBorder}" Margin="0,0,12,10" Padding="16,12">
                                     <StackPanel>
                                         <StackPanel x:Name="Nothing" Visibility="Collapsed">
                                             <TextBlock Text="{Binding Title}" Style="{StaticResource CardTitleText}" AutomationProperties.HeadingLevel="Level3" />
@@ -120,7 +120,7 @@
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
                     <TextBlock Text="{Binding Privacy}" Style="{StaticResource FixCaption}" Margin="0,0,0,8" />
-                </StackPanel>
+                </h:PageStack>
             </ScrollViewer>
         </DockPanel>
     </Grid>

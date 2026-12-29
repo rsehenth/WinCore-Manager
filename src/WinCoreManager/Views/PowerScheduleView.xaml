@@ -9,7 +9,7 @@
     </UserControl.Resources>
 
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False" Padding="0,0,6,0">
-        <StackPanel>
+        <h:PageStack MaxWidth="1400">
             <Border x:Name="NoticeBanner" Margin="0,0,0,12">
                 <Border.Style>
                     <Style TargetType="Border" BasedOn="{StaticResource InfoBanner}">
@@ -86,9 +86,9 @@
             <Border Style="{StaticResource CardBorder}">
                 <StackPanel>
                     <TextBlock Text="{loc:Loc Tools.Power.Notes}" Style="{StaticResource CardTitleText}" />
-                    <TextBlock Text="{loc:Loc Tools.Power.Notes.Text}" Style="{StaticResource FixCaption}" Margin="0,8,0,0" LineHeight="20" />
+                    <TextBlock MaxWidth="900" HorizontalAlignment="Left" Text="{loc:Loc Tools.Power.Notes.Text}" Style="{StaticResource FixCaption}" Margin="0,8,0,0" LineHeight="20" />
                 </StackPanel>
             </Border>
-        </StackPanel>
+        </h:PageStack>
     </ScrollViewer>
 </UserControl>

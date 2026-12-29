@@ -32,7 +32,7 @@
         </Style>
     </UserControl.Resources>
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-        <StackPanel Margin="{StaticResource PagePadding}" MaxWidth="960" HorizontalAlignment="Stretch">
+        <h:PageStack MaxWidth="1400" Margin="{StaticResource PagePadding}">
             <HeaderedContentControl Style="{StaticResource PageHeader}" Tag="{StaticResource Art.about}">
                 <HeaderedContentControl.Header>
                     <StackPanel>
@@ -155,7 +155,7 @@
                     <TextBlock Text="&#xE946;" Style="{StaticResource IconText}" FontSize="14"
                                Foreground="{DynamicResource AccentTextBrush}" VerticalAlignment="Top" Margin="0,1,12,0" />
                     <TextBlock Grid.Column="1" TextWrapping="Wrap" FontSize="13"
-                               Text="{loc:Loc About.OperationsNotice}" />
+                               MaxWidth="900" HorizontalAlignment="Left" Text="{loc:Loc About.OperationsNotice}" />
                 </Grid>
             </Border>
 
@@ -215,6 +215,6 @@
 
             <TextBlock Text="{loc:Localized LinkMessage}" Style="{StaticResource OptionalCaptionText}"
                        AutomationProperties.LiveSetting="Polite" />
-        </StackPanel>
+        </h:PageStack>
     </ScrollViewer>
 </UserControl>

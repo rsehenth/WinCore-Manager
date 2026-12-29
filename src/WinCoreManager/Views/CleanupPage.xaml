@@ -18,7 +18,7 @@
         </CollectionViewSource>
     </UserControl.Resources>
     <ScrollViewer x:Name="CleanupScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-        <StackPanel Margin="{StaticResource PagePadding}" MaxWidth="1320">
+        <h:PageStack MaxWidth="1760" Margin="{StaticResource PagePadding}">
             <HeaderedContentControl Style="{StaticResource PageHeader}" Tag="{Binding Activity}">
                 <HeaderedContentControl.Header>
                     <StackPanel>
@@ -313,6 +313,6 @@
             </Border>
 
 
-        </StackPanel>
+        </h:PageStack>
     </ScrollViewer>
 </UserControl>

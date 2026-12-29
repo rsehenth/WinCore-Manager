@@ -56,6 +56,11 @@
     <!-- Escala de espaçamento: 4 / 8 / 12 / 16 / 24 / 32 (valores usados direto nos Margin/Padding). -->
     <Thickness x:Key="PagePadding">28,22,28,24</Thickness>
 
+    <!-- Lists of cards with their own text: a second and a third column appear when each one keeps a readable width. -->
+    <ItemsPanelTemplate x:Key="CardColumns">
+        <h:TileGrid MinItemWidth="560" Masonry="True" KeepColumns="True" />
+    </ItemsPanelTemplate>
+
     <!-- ============ 7. MOVIMENTO ============ -->
     <ExponentialEase x:Key="EaseOut" EasingMode="EaseOut" Exponent="5" />
 

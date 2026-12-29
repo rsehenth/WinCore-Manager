@@ -9,7 +9,7 @@
     </UserControl.Resources>
 
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False" Padding="0,0,6,0">
-        <StackPanel Style="{StaticResource FixColumn}">
+        <h:PageStack>
             <Border Style="{StaticResource FixHero}">
                 <DockPanel>
                     <c:FixMyPcScene x:Name="Scene" DockPanel.Dock="Right" Width="230" Height="230" Margin="20,-6,0,-6" VerticalAlignment="Center" IsWorking="{Binding IsAnalyzing}" />
@@ -194,6 +194,6 @@
                 <TextBlock Text="{loc:Loc FixMyPc.Page.Promise.Private}" />
                 <TextBlock Text="{loc:Loc FixMyPc.Page.Promise.NoChange}" />
             </WrapPanel>
-        </StackPanel>
+        </h:PageStack>
     </ScrollViewer>
 </UserControl>

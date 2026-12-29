@@ -9,7 +9,7 @@
     </UserControl.Resources>
 
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False" Padding="0,0,6,0">
-        <StackPanel>
+        <h:PageStack MaxWidth="1400">
             <Border Style="{StaticResource CardBorder}" Margin="0,0,0,12">
                 <StackPanel>
                     <TextBlock Text="{loc:Loc Tools.Files.Pick.Title}" Style="{StaticResource CardTitleText}" />
@@ -123,6 +123,6 @@
                     <TextBlock Text="{Binding LimitsText}" Style="{StaticResource FixCaption}" Margin="0,8,0,0" LineHeight="20" />
                 </StackPanel>
             </Border>
-        </StackPanel>
+        </h:PageStack>
     </ScrollViewer>
 </UserControl>

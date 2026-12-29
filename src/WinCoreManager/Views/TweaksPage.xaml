@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:c="clr-namespace:WinCoreManager.Components"
              xmlns:views="clr-namespace:WinCoreManager.Views"
+             xmlns:h="clr-namespace:WinCoreManager.Helpers"
              xmlns:loc="clr-namespace:WinCoreManager.Localization">
     <UserControl.Resources>
         <ResourceDictionary>
@@ -121,7 +122,7 @@
         </DataTemplate>
         <!-- Um cartão por ajuste, no padrão visual dos cartões de Tweaks: sem categorias, contadores ou expansores. -->
         <DataTemplate x:Key="OptimizationCardTemplate">
-            <Border Style="{StaticResource CardBorder}" Margin="0,0,0,16" Padding="16,14">
+            <Border Style="{StaticResource CardBorder}" Margin="0,0,12,12" Padding="16,14">
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
@@ -175,7 +176,7 @@
         </ResourceDictionary>
     </UserControl.Resources>
     <ScrollViewer x:Name="TweaksScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-        <StackPanel Margin="28,10,28,24" MaxWidth="1040">
+        <h:PageStack Margin="28,10,28,24">
             <views:SettingsPageToolbar DataContext="{Binding Page}" />
             <views:SettingsPageLoader DataContext="{Binding Page.Load}" />
             <WrapPanel Margin="0,0,0,4">
@@ -220,6 +221,8 @@
                            Placeholder="{loc:Loc WindowsSettings.System.Search}" Query="{Binding Search, Mode=TwoWay}" />
             <TextBlock Text="{loc:Loc WindowsSettings.NoMatches}" Style="{StaticResource EmptyStateText}" Margin="0,16" Visibility="{Binding NoSearchResults, Converter={StaticResource Show}}" />
 
+            <h:TileGrid MinItemWidth="560" Masonry="True" KeepColumns="True" Margin="0,0,-12,0">
+                <StackPanel Margin="0,0,12,0">
             <!-- Energia -->
             <Border Style="{StaticResource CardBorder}" Margin="0,8,0,16" Visibility="{Binding PowerMatches, Converter={StaticResource Show}}">
                 <StackPanel>
@@ -258,7 +261,8 @@
                                   IsEnabled="{Binding CanEditPower}" />
                 </StackPanel>
             </Border>
-
+                </StackPanel>
+                <StackPanel Margin="0,0,12,0">
             <TextBlock Text="{loc:Loc WindowsSettings.Group.Appearance}" Style="{StaticResource SectionText}" TextWrapping="Wrap" Margin="0,8,0,10"
                        AutomationProperties.HeadingLevel="Level2" Visibility="{Binding AppearanceMatches, Converter={StaticResource Show}}" />
             <!-- Desempenho -->
@@ -355,7 +359,8 @@
                 </StackPanel>
             </Border>
             </StackPanel>
-
+                </StackPanel>
+                <StackPanel Margin="0,0,12,0">
             <TextBlock Text="{loc:Loc WindowsSettings.Group.Keyboard}" Style="{StaticResource SectionText}" TextWrapping="Wrap" Margin="0,8,0,10"
                        AutomationProperties.HeadingLevel="Level2" Visibility="{Binding KeyboardMatches, Converter={StaticResource Show}}" />
             <!-- Tecla Print Screen (Ferramenta de Captura): ajuste direto, reversível e por usuário. -->
@@ -448,11 +453,14 @@
                                   IsEnabled="{Binding CanEditFolders}" />
                 </StackPanel>
             </Border>
+                </StackPanel>
+            </h:TileGrid>
 
             <TextBlock Text="{loc:Loc WindowsSettings.Group.Apps}" Style="{StaticResource SectionText}" TextWrapping="Wrap" Margin="0,8,0,10"
                        AutomationProperties.HeadingLevel="Level2" Visibility="{Binding AppsMatches, Converter={StaticResource Show}}" />
             <!-- Notificações do Windows: atalho nativo não destrutivo, disponível em qualquer modo. -->
-            <Border x:Name="NotificationsCard" Style="{StaticResource CardBorder}" Margin="0,0,0,16" Visibility="{Binding NotificationsMatches, Converter={StaticResource Show}}">
+            <h:TileGrid MinItemWidth="560" KeepColumns="True" Margin="0,0,-12,0">
+            <Border x:Name="NotificationsCard" Style="{StaticResource CardBorder}" Margin="0,0,12,16" Visibility="{Binding NotificationsMatches, Converter={StaticResource Show}}">
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
@@ -469,12 +477,14 @@
                             Command="{Binding OpenNotificationsCommand}" />
                 </Grid>
             </Border>
+            </h:TileGrid>
 
             <!-- Ajustes do Windows: um cartão por ajuste, sem categorias, contadores ou expansores. -->
             <TextBlock Text="{loc:Loc Message.ReadingWindowsSettings}" Style="{StaticResource CaptionText}" Margin="0,0,0,8"
                        Visibility="{Binding IsOptimizationLoading, Converter={StaticResource Show}}" AutomationProperties.LiveSetting="Polite" />
             <TextBlock Text="{loc:Localized OptimizationStatus}" Style="{StaticResource OptionalText}" AutomationProperties.LiveSetting="Polite" />
-            <ItemsControl x:Name="OptimizationOptions" ItemTemplate="{StaticResource OptimizationCardTemplate}" Focusable="False">
+            <ItemsControl x:Name="OptimizationOptions" ItemTemplate="{StaticResource OptimizationCardTemplate}" ItemsPanel="{StaticResource CardColumns}"
+                          Margin="0,0,-12,0" Focusable="False">
                 <ItemsControl.Resources>
                     <CollectionViewSource x:Key="OptimizationByAction" Source="{Binding VisibleOptimizationRows}">
                         <CollectionViewSource.GroupDescriptions>
@@ -513,6 +523,6 @@
                 </ItemsControl.GroupStyle>
             </ItemsControl>
 
-        </StackPanel>
+        </h:PageStack>
     </ScrollViewer>
 </UserControl>

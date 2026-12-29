@@ -76,7 +76,8 @@ public partial class DiskHealthCard : UserControl
     {
         // A margem negativa da lista já inclui o espaçamento do último card de cada linha.
         var width = DiskList.ActualWidth;
-        var columns = !Detailed && DiskList.Items.Count > 1 && width >= TwoColumnWidth ? 2 : 1;
+        var columns = Detailed ? Math.Clamp((int)(width / TwoColumnWidth), 1, Math.Max(1, DiskList.Items.Count))
+            : DiskList.Items.Count > 1 && width >= TwoColumnWidth ? 2 : 1;
         if (width > 0)
             ItemWidth = Math.Floor(width / columns);
     }

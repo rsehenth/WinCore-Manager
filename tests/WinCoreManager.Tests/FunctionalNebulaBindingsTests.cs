@@ -236,7 +236,7 @@ public sealed partial class FunctionalRc4OperationsTests
                 var hardwareView = Assert.Single(Visuals<HardwarePage>(window));
                 var sections = model.Hardware.Sections;
                 var hardwareSections = Assert.IsType<ItemsControl>(hardwareView.FindName("HardwareSections"));
-                var hardwareList = Assert.IsType<StackPanel>(VisualTreeHelper.GetParent(hardwareSections));
+                var hardwareList = Assert.IsType<WinCoreManager.Helpers.PageStack>(VisualTreeHelper.GetParent(hardwareSections));
                 Assert.IsType<DiskHealthCard>(hardwareList.Children[hardwareList.Children.Count - 1]);
                 Assert.Same(hardwareSections, hardwareList.Children[hardwareList.Children.Count - 2]);
                 // The overview is the first tab and the default; the category cards belong to the second.

@@ -10,6 +10,9 @@ public partial class AppHubView : UserControl
     public static readonly DependencyProperty CardColumnsProperty =
         DependencyProperty.Register(nameof(CardColumns), typeof(int), typeof(AppHubView), new(2));
 
+    public static readonly DependencyProperty WideCardsProperty =
+        DependencyProperty.Register(nameof(WideCards), typeof(bool), typeof(AppHubView), new(false));
+
     public AppHubView()
     {
         InitializeComponent();
@@ -18,6 +21,9 @@ public partial class AppHubView : UserControl
     }
 
     public int CardColumns { get => (int)GetValue(CardColumnsProperty); set => SetValue(CardColumnsProperty, value); }
+
+    /// <summary>Identity, description and state side by side in each catalog card, when there is width for the three.</summary>
+    public bool WideCards { get => (bool)GetValue(WideCardsProperty); set => SetValue(WideCardsProperty, value); }
 
     /// <summary>Larguras da área de conteúdo (sem a sidebar): categorias e catálogo, com a seleção lateral ou inferior.</summary>
     private void Arrange(Size size)
@@ -40,5 +46,6 @@ public partial class AppHubView : UserControl
         SelectionBar.Visibility = panel ? Visibility.Collapsed : Visibility.Visible;
         var cards = width - 56 - categories - selection;
         CardColumns = Math.Clamp((int)(cards / 230), 1, 4);
+        WideCards = cards >= 1000;
     }
 }
