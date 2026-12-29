@@ -116,6 +116,7 @@ internal static class EssentialAppCatalog
         new("mediahuman", "MediaHuman YouTube to MP3 Converter", AppCategory.Media, new("https://www.mediahuman.com/youtube-to-mp3/"), AppOrigin.Vendor, AppNote.Optional, Publisher: "MediaHuman"),
         new("youtube-dl", "youtube-dl", AppCategory.Media, new("https://github.com/ytdl-org/youtube-dl"), AppOrigin.GitHub, AppNote.Optional, Publisher: "ytdl-org"),
         new("shadetube", "ShadeTube", AppCategory.Media, new("https://github.com/shadesofdeath/ShadeTube"), AppOrigin.GitHub, AppNote.Optional, Publisher: "shadesofdeath", UnsignedInstaller: true),
+        new("image-viewer", "Image Viewer", AppCategory.Media, new("https://github.com/dragonofmercy/image-viewer"), AppOrigin.GitHub, AppNote.Optional, Publisher: "DragonOfMercy", UnsignedInstaller: true),
         new("kodi", "Kodi", AppCategory.Media, new("https://kodi.tv/"), AppOrigin.Vendor, AppNote.Optional, Publisher: "Team Kodi"),
         new("concat", "Concat", AppCategory.Media, new("https://concat.standalones.org/"), AppOrigin.GitHub, AppNote.Optional, Publisher: "jub0t"),
         new("inkscape", "Inkscape", AppCategory.Design, new("https://inkscape.org/"), AppOrigin.Vendor, AppNote.Optional, Publisher: "Inkscape Project"),

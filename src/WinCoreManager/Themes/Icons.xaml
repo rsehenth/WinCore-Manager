@@ -177,6 +177,7 @@
     <BitmapImage x:Key="Art.app.madify" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/madify.png" />
     <BitmapImage x:Key="Art.app.rscode" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/rscode.png" />
     <BitmapImage x:Key="Art.app.shadetube" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/shadetube.png" />
+    <BitmapImage x:Key="Art.app.image-viewer" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/image-viewer.png" />
     <BitmapImage x:Key="Art.app.zapfast" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/zapfast.png" />
     <BitmapImage x:Key="Art.app.rustdesk" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/rustdesk.png" />
     <BitmapImage x:Key="Art.app.antigravity" DecodePixelWidth="128" UriSource="pack://application:,,,/WinCoreManager;component/Assets/AppLogos/antigravity.png" />

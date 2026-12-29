@@ -31,11 +31,11 @@
       },
       {
         "category": "New", "icon": "news-apps",
-        "title": { "pt-BR": "Cinco novos aplicativos", "en-US": "Five new apps", "es-ES": "Cinco aplicaciones nuevas" },
+        "title": { "pt-BR": "Novos aplicativos", "en-US": "New apps", "es-ES": "Aplicaciones nuevas" },
         "text": {
-          "pt-BR": "ShadeTube, ZapFast, RustDesk, Skills Manager e Google Antigravity chegaram à Central de Apps, que agora tem 102 aplicativos.",
-          "en-US": "ShadeTube, ZapFast, RustDesk, Skills Manager and Google Antigravity are now in App Center, which lists 102 apps.",
-          "es-ES": "ShadeTube, ZapFast, RustDesk, Skills Manager y Google Antigravity llegaron a la Central de Apps, que ahora tiene 102 aplicaciones."
+          "pt-BR": "ShadeTube, ZapFast, RustDesk, Skills Manager, Google Antigravity e Image Viewer estão entre as novidades da Central de Apps, que agora tem 107 aplicativos.",
+          "en-US": "ShadeTube, ZapFast, RustDesk, Skills Manager, Google Antigravity and Image Viewer are among the additions to App Center, which now lists 107 apps.",
+          "es-ES": "ShadeTube, ZapFast, RustDesk, Skills Manager, Google Antigravity e Image Viewer están entre las novedades de la Central de Apps, que ahora tiene 107 aplicaciones."
         }
       },
       {

@@ -8,7 +8,7 @@ including `windirstat.png`, kept under CC BY 3.0. The 1.1.7 cycle added two, bri
 removed `marktext.png` and added six logos (`markdown-core.png`, `argus.png`, `arke.png`, `prism.png`, `rustyrar.png` and
 `affine.png`), for a total of 65. The 1.1.9 cycle added `paperbat.png`, `madify.png` and `rscode.png`, for a total of 68. The
 1.1.10 cycle added `folio.png`, for a total of 69. The 1.2.0 cycle added `shadetube.png`, `zapfast.png`, `rustdesk.png`,
-`skills-manager.png` and `antigravity.png`, and then completed full 106/106 bundled logo coverage in `src/WinCoreManager/Assets/AppLogos/` (adding `markdown-rust.png` beside `markdown-core.png`, replacing the generic `stirling_pdf.png` binding with Stirling PDF's official `stirling.png`, and bundling the remaining 30 official product logos so no catalog card falls back to a generic category icon).
+`skills-manager.png` and `antigravity.png`, and then completed full 106/106 bundled logo coverage in `src/WinCoreManager/Assets/AppLogos/` (adding `markdown-rust.png` beside `markdown-core.png`, replacing the generic `stirling_pdf.png` binding with Stirling PDF's official `stirling.png`, and bundling the remaining 30 official product logos so no catalog card falls back to a generic category icon). `image-viewer.png` then brought the coverage to 107/107.
 
 The table and notes below record Step 8B. The set includes seven IDs beyond the 40 recorded in that step: `framework35`,
 `klite`, `opera-gx`, `rufus`, `soulseek`, `vc-aio` and `ventoy`. The provenance and licensing of the historical images added or
@@ -205,12 +205,24 @@ products and are not listed.
 
 On 2026-12-28 `markdown-rust` (preview) was added beside `markdown-core`: (`https://github.com/rsehenth/MarkdownRust`, MIT, official `assets/brand/logo.png` at commit `4011f8d7d75dc24dd7fe00092f014f04ef1d1a03`), `stirling` switched from the generic `stirling_pdf.png` icon to Stirling PDF's official logo, and the remaining 30 catalog entries without a bundled `Art.app.<id>` logo were bundled into `src/WinCoreManager/Assets/AppLogos/` (normalized to 256×256 RGBA PNG, outer transparency cropped, centered at 224×224; `qoder` placed at 192×192 on the `#F3F7FC` light neutral plate for Dark-theme contrast).
 
-All 106 entries in `EssentialAppCatalog.Apps` ship with a local logo in `Assets/AppLogos/<id>.png`. Names, trademarks, icons and logos remain the property of their respective owners; identifying a product does not by itself grant permission to redistribute its logo.
+All 107 entries in `EssentialAppCatalog.Apps` ship with a local logo in `Assets/AppLogos/<id>.png`. Names, trademarks, icons and logos remain the property of their respective owners; identifying a product does not by itself grant permission to redistribute its logo.
 
 **Pending owner decision.** 42 files have no source file, version and SHA-256 recorded in this document, so neither their origin nor their redistribution terms are established here: `arroxy`, `artcraft`, `battlenet`, `chrome`, `commandcode`, `desktop10`, `desktop11`, `desktop8`, `discord`, `docker`, `edge`, `framework35`, `git`, `kiro`, `klite`, `lightshot`, `markdown-rust`, `nextgenup`, `nodejs`, `nvidia`, `obs`, `openbot`, `opencode`, `opera`, `opera-gx`, `orca`, `python`, `qoder`, `recordly`, `rufus`, `soulseek`, `steam`, `stirling`, `uv`, `vc-aio`, `ventoy`, `vscodium`, `webview2`, `windirstat`, `windows10-mct`, `windows11-mct`, `winrar`. Some of them replace cards that Stage 08B had returned to generic icons for lack of a license (for example `desktop8` and `qoder`). `antigravity` has a recorded source, but the reviewed terms do not establish permission to bundle it.
 
 - Restored owner-supplied logos from Step 07C: `desktop8`, `desktop10`, `desktop11`, `nvidia`, `openbot`, `python`, `qoder`.
 - Bundled directly from official publisher/repository sources: `artcraft`, `arroxy`, `battlenet`, `chrome`, `commandcode`, `discord`, `docker` (official Docker Moby whale from `docker.com`), `edge`, `git`, `kiro`, `lightshot`, `markdown-rust`, `nextgenup`, `nodejs`, `obs`, `opencode`, `orca`, `recordly`, `steam`, `stirling`, `vscodium` (256×256 frame of existing `Assets/AppCenter/vscodium.ico`), `webview2`, `windows10-mct`, `windows11-mct`, `winrar`.
+
+## 1.2.0 cycle — Image Viewer
+
+Retrieved on 2026-12-29 from the project's official GitHub repository and normalized as in the 1.1.8 cycle, without redrawing,
+recoloring or enlargement.
+
+| ID | Official repository source | Code license | Brand / logo terms | SHA-256 of the source file | SHA-256 of the embedded PNG |
+| --- | --- | --- | --- | --- | --- |
+| `image-viewer` | `dragonofmercy/image-viewer` — `.github/icon.png` (256×256), tag `v2.8.0`, commit `8c64e34c15715a5acca91f4baf930da0aa4d1390` | BSD-3-Clause, reproduced in `THIRD-PARTY-NOTICES.md` | No separate trademark license was found; the mark belongs to DragonOfMercy. | `bc628967027493c576153edd890bc5bf7ddbcacd0b252ab4fa4bebe36f6d4a41` | `2a5dca50fa8be59407cfcf6492694de183c7469837c0ec7167e3deadb3fcef30` |
+
+On 2026-12-29 the WinGet community source had no package for this app, and the 2.8.0 installer had no Authenticode signature, as
+the project's README states. The card opens the official GitHub repository.
 
 ## MarkText — removed in 1.1.8 (previously added in Stable 1.0.0 Step 02)
 

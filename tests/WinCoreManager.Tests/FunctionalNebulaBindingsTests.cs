@@ -120,7 +120,7 @@ public sealed partial class FunctionalRc4OperationsTests
                 var categories = Assert.IsType<ListBox>(appView.FindName("CategoryList"));
                 Assert.True(categories.IsVisible);
                 var catalog = Assert.IsType<ListBox>(appView.FindName("CatalogApps"));
-                Assert.Equal(106, catalog.Items.Count);
+                Assert.Equal(107, catalog.Items.Count);
                 Assert.True(VirtualizingPanel.GetIsVirtualizing(catalog));
                 Assert.Null(appView.FindName("CategoryCombo"));
                 var selectedCard = appHub.CatalogCards.First(card => card.CanSelect);
@@ -129,7 +129,7 @@ public sealed partial class FunctionalRc4OperationsTests
                 selectedCard.IsSelected = false;
                 appHub.SelectedFilter = AppHubFilter.OfficialLinks;
                 await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
-                Assert.InRange(catalog.Items.Count, 1, 73);
+                Assert.InRange(catalog.Items.Count, 1, 74);
                 appHub.SelectedFilter = AppHubFilter.All;
                 await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
                 Assert.Contains(Visuals<TextBlock>(appView), text => text.Text == LocalizationService.Current.Format("AppHub.SelectedCount", 0));
