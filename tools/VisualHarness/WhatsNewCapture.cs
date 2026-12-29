@@ -72,7 +72,7 @@ internal static partial class Program
         foreach (var language in new[] { LocalizationService.Portuguese, LocalizationService.English, LocalizationService.Spanish })
         {
             loc.Apply(language);
-            foreach (var id in new[] { "shadetube", "zapfast", "rustdesk", "skills-manager" })
+            foreach (var id in new[] { "shadetube", "zapfast", "rustdesk", "skills-manager", "image-viewer" })
             {
                 hub.SearchText = WinCoreManager.Models.EssentialAppCatalog.Apps.Single(app => app.Id == id).Name;
                 await hub.SearchTask;
