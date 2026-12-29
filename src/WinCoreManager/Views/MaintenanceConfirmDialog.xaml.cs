@@ -16,7 +16,7 @@ public partial class MaintenanceConfirmDialog : Window
         DataContext = request;
         if (request.WindowTitleKey is { } titleKey) Title = LocalizationService.Source(titleKey);
         if (request.ConfirmLabelKey is { } confirmKey)
-            ConfirmButton.Content = LocalizationService.Source(confirmKey);
+            ConfirmButton.Content = LocalizationService.Current[confirmKey];
         MaxHeight = SystemParameters.WorkArea.Height;
         SourceInitialized += (_, _) => WindowEffects.Apply(this);
     }

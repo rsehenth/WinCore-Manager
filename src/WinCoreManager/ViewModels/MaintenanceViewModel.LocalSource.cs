@@ -103,12 +103,15 @@ public partial class MaintenanceViewModel
     private void InspectLocalSource() => InspectLocalSource(LocalSourcePath, null);
 
     [RelayCommand]
-    private void ClearLocalSource()
+    private void ClearLocalSource() => LocalSourcePath = string.Empty;
+
+    // A result only describes the path it was read from.
+    partial void OnLocalSourcePathChanged(string value)
     {
+        if (_syncingLocalImages) return;
         _syncingLocalImages = true;
         try
         {
-            LocalSourcePath = string.Empty;
             LocalSourceImages.Clear();
             SelectedLocalImage = null;
             LocalSourceInspection = null;
@@ -161,7 +164,11 @@ public partial class MaintenanceViewModel
     {
         if (!CanRunDismLocal() || LocalSourceInspection is not { IsValid: true } inspection) return;
         var selection = inspection.ToSelection(LocalSourceLimitAccess);
-        if (selection is null || !DismLocalSourceValidator.TryBuildRestoreHealthArguments(selection, out var arguments, WindowsDirectoryOverride))
+        // Held through the confirmation and the run; the dialog shows what is read now, not what was read when it was chosen.
+        using var sourcePin = DismLocalSourceValidator.Pin(selection, WindowsTarget, WindowsDirectoryOverride);
+        InspectLocalSource(inspection.CanonicalPath, inspection.SelectedIndex);
+        inspection = LocalSourceInspection!;
+        if (sourcePin is null || selection is null || !DismLocalSourceValidator.TryBuildRestoreHealthArguments(selection, out var arguments, WindowsDirectoryOverride))
         {
             StatusText = LocalizationService.Source("Maintenance.DismLocal.InvalidSource");
             return;
@@ -186,7 +193,7 @@ public partial class MaintenanceViewModel
             ConfirmLabelKey = "Maintenance.StartRepair",
         };
 
-        var displayTitle = $"{DismLocalTool.DisplayName} ({System.IO.Path.GetFileName(selection.CanonicalPath)})";
+        var displayTitle = $"{DismLocalTool.DisplayName} · {System.IO.Path.GetFileName(selection.CanonicalPath)}";
         await RunToolInternalAsync(DismLocalTool, driveOverride: null, localSource: selection,
             customRequest: request, customDisplayTitle: displayTitle, customCommandArguments: arguments).ConfigureAwait(true);
     }
@@ -205,14 +212,16 @@ public partial class MaintenanceViewModel
         return $"{kindText} · {compat}";
     }
 
-    private static string? BuildLocalSourceWarning(DismLocalSourceInspection inspection)
+    // Matching metadata never guarantees the repair, so the confirmation always says so.
+    private static string BuildLocalSourceWarning(DismLocalSourceInspection inspection)
     {
-        if (inspection.Compatibility == DismSourceCompatibility.Unproven)
-            return LocalizationService.Source("Maintenance.DismLocal.ConfirmWarning.Unproven");
-        if (inspection.NewerOsUpdatesCaveat)
-            return LocalizationService.Source("Maintenance.DismLocal.Caveat.NewerUpdates");
-        if (inspection.LanguageDiffersCaveat)
-            return LocalizationService.Source("Maintenance.DismLocal.Caveat.LanguageDiffers");
-        return null;
+        var lines = new List<string>
+        {
+            LocalizationService.Source(inspection.Compatibility == DismSourceCompatibility.Confirmed
+                ? "Maintenance.DismLocal.Status.Confirmed" : "Maintenance.DismLocal.ConfirmWarning.Unproven"),
+        };
+        if (inspection.NewerOsUpdatesCaveat) lines.Add(LocalizationService.Source("Maintenance.DismLocal.Caveat.NewerUpdates"));
+        if (inspection.LanguageDiffersCaveat) lines.Add(LocalizationService.Source("Maintenance.DismLocal.Caveat.LanguageDiffers"));
+        return string.Join('\n', lines);
     }
 }

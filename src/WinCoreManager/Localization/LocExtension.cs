@@ -220,6 +220,8 @@ internal static partial class PresentationText
             (index == 0 && template.Key is "Message.0IncompleteScan" or "Message.0PartialStatus" or
                 "Message.0CouldNotVerifyThePath" or "Message.0AFileCouldNotBeRead" or
                 "Message.TheClassificationChangedTo0SinceThePreview" or "Message.Uninstaller.UpdateRunningItem") ||
+            (index is 0 or 2 && template.Key is "Message.0Started1HHMmSs" or "Message.0Finished1HHMmSs2" or "Message.0Canceled" or
+                "Message.0OperationCanceled" or "Message.Running0" or "Maintenance.AuthorizationDeclined") ||
             (index == 1 && template.Key == "Message.RestoreFailed01") ||
             (index is 1 or 2 && template.Key == "Message.BackgroundChangeLine012") ||
             (index == 1 && template.Key == "Message.BackgroundRestoreLine01") ||

@@ -209,13 +209,15 @@ public sealed class MaintenanceService
     {
         var arguments = tool.Arguments;
         MaintenanceOutcome outcome;
+        using var sourcePin = tool.Key == DismRestoreHealthLocalKey
+            ? DismLocalSourceValidator.Pin(localSource, WindowsInstallationTarget.ReadCurrent()) : null;
         if (tool.Key == "chkdsk_scan" && !IsValidDriveLetter(driveLetter))
         {
             outcome = Rejected(tool, LocalizationService.Source("Message.InvalidDriveSelectAnAvailableFixedNTFSDrive"));
             outcome.ExitObserved = true; // Validation rejected the request before any process could start.
         }
         else if (tool.Key == DismRestoreHealthLocalKey &&
-                 !DismLocalSourceValidator.TryBuildRestoreHealthArguments(localSource, out arguments))
+                 (sourcePin is null || !DismLocalSourceValidator.TryBuildRestoreHealthArguments(localSource, out arguments)))
         {
             outcome = Rejected(tool, LocalizationService.Source("Maintenance.DismLocal.InvalidSource"));
             outcome.ExitObserved = true;

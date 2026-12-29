@@ -29,7 +29,8 @@ internal static class ElevatedMaintenanceRunner
                 : candidate.Key == MaintenanceService.DismRestoreHealthLocalKey
                     ? DismLocalSourceValidator.TryParseAndValidateArguments(arguments, out _)
                     : candidate.Arguments == arguments));
-        if (tool is null)
+        // The PowerShell fallback cannot re-validate a file source after elevation, so that tool needs the WinCore worker.
+        if (tool is null || tool.Key == MaintenanceService.DismRestoreHealthLocalKey && !CanUseWinCoreWorker())
         {
             return Task.FromResult(new ProcessRunResult
             {
@@ -417,6 +418,7 @@ internal static class ElevatedMaintenanceRunner
         if (tool is null) return 1;
 
         string arguments;
+        DismLocalSourceSelection? localSource = null;
         if (tool.Key == "chkdsk_scan")
         {
             if (args.Length != 7 || !MaintenanceService.IsValidDriveLetter(args[6])) return 1;
@@ -424,7 +426,7 @@ internal static class ElevatedMaintenanceRunner
         }
         else if (tool.Key == MaintenanceService.DismRestoreHealthLocalKey)
         {
-            if (args.Length != 7 || !DismLocalSourceValidator.TryParseAndValidateArguments(args[6], out _)) return 1;
+            if (args.Length != 7 || !DismLocalSourceValidator.TryParseAndValidateArguments(args[6], out localSource)) return 1;
             arguments = args[6];
         }
         else
@@ -474,6 +476,15 @@ internal static class ElevatedMaintenanceRunner
                 if (execute is null && !File.Exists(tool.SystemExecutable))
                 {
                     WriteLineSafe(LocalizationService.Source("Message.TheExecutable0WasNotFoundOnThis", tool.SystemExecutable));
+                    WriteLineSafe(completionMarker + DrainedSuffix);
+                    return 1;
+                }
+
+                using var sourcePin = localSource is null ? null
+                    : DismLocalSourceValidator.Pin(localSource, WindowsInstallationTarget.ReadCurrent());
+                if (localSource is not null && sourcePin is null)
+                {
+                    WriteLineSafe(LocalizationService.Source("Maintenance.DismLocal.InvalidSource"));
                     WriteLineSafe(completionMarker + DrainedSuffix);
                     return 1;
                 }

@@ -6,6 +6,7 @@ using System.Text;
 using System.Xml;
 using System.Xml.Linq;
 using Microsoft.Win32;
+using WinCoreManager.Services.Uninstaller;
 
 namespace WinCoreManager.Services;
 
@@ -178,7 +179,7 @@ internal static class DismLocalSourceValidator
         {
             var full = Path.GetFullPath(trimmed);
             if (full.Length > MaxPathLength || full.IndexOfAny(ForbiddenPathChars) >= 0) return false;
-            if (full.StartsWith(@"\\", StringComparison.Ordinal)) return false;
+            if (full.StartsWith(@"\\", StringComparison.Ordinal) || full.IndexOf(':', 2) >= 0) return false;
             canonical = Path.TrimEndingDirectorySeparator(full);
             return canonical.Length >= 3 && char.IsAsciiLetter(canonical[0]) && canonical[1] == ':';
         }
@@ -195,6 +196,7 @@ internal static class DismLocalSourceValidator
         try
         {
             var systemWinSxS = Path.TrimEndingDirectorySeparator(Path.GetFullPath(Path.Combine(winDir, "WinSxS")));
+            systemWinSxS = ResidueFileGuard.ResolveLocalPath(systemWinSxS) ?? systemWinSxS;
             var target = Path.TrimEndingDirectorySeparator(Path.GetFullPath(canonicalPath));
             return string.Equals(target, systemWinSxS, StringComparison.OrdinalIgnoreCase);
         }
@@ -218,6 +220,12 @@ internal static class DismLocalSourceValidator
 
         // Resolve common Windows media layouts when the user selects a mounted ISO root, sources\, or Windows\ folder.
         var resolvedPath = ResolveKnownMediaLayout(canonical);
+        if (File.Exists(resolvedPath) || Directory.Exists(resolvedPath))
+        {
+            // Everything from here on uses the real location: a junction must not disguise the system store or a network share.
+            if (!IsSafeLocalPath(ResidueFileGuard.ResolveLocalPath(resolvedPath), out resolvedPath)) return Invalid("InvalidPath");
+        }
+
         if (File.Exists(resolvedPath))
         {
             return InspectImageFile(resolvedPath, requestedIndex, target ?? WindowsInstallationTarget.ReadCurrent(), currentUiLanguage);
@@ -239,6 +247,7 @@ internal static class DismLocalSourceValidator
         arguments = string.Empty;
         if (selection is null) return false;
         if (!IsSafeLocalPath(selection.CanonicalPath, out var canonical)) return false;
+        if (!string.Equals(ResidueFileGuard.ResolveLocalPath(canonical), canonical, StringComparison.OrdinalIgnoreCase)) return false;
 
         string sourceSpec;
         switch (selection.Kind)
@@ -331,6 +340,42 @@ internal static class DismLocalSourceValidator
         return true;
     }
 
+    /// <summary>
+    /// Holds the source against writes, renames and deletion and re-inspects it, so what was reviewed is what DISM reads.
+    /// Returns null when the source can no longer be used. The content of a WinSxS folder cannot be held, only the folder.
+    /// </summary>
+    internal static IDisposable? Pin(DismLocalSourceSelection? selection, WindowsInstallationTarget target, string? windowsDirectory = null)
+    {
+        if (selection is null || !TryBuildRestoreHealthArguments(selection, out _, windowsDirectory)) return null;
+        IDisposable pin;
+        try
+        {
+            if (selection.Kind == DismLocalSourceKind.WinSxS)
+            {
+                var folder = ResidueFileGuard.OpenForSecurity(selection.CanonicalPath, pin: true);
+                if (folder.IsInvalid)
+                {
+                    folder.Dispose();
+                    return null;
+                }
+                pin = folder;
+            }
+            else
+            {
+                pin = new FileStream(selection.CanonicalPath, FileMode.Open, FileAccess.Read, FileShare.Read);
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+
+        var current = Inspect(selection.CanonicalPath, selection.ImageIndex, target, windowsDirectory: windowsDirectory);
+        if (current.IsValid && current.ToSelection(selection.LimitAccess) == selection) return pin;
+        pin.Dispose();
+        return null;
+    }
+
     private static string ResolveKnownMediaLayout(string canonical)
     {
         if (File.Exists(canonical) || !Directory.Exists(canonical)) return canonical;
@@ -400,36 +445,26 @@ internal static class DismLocalSourceValidator
             return Invalid("UnsupportedFileType", canonical);
         }
 
-        if (!TryReadWimImages(canonical, out var validHeader, out var images))
+        if (ReadWimImages(canonical, out var images) is { } problem)
         {
-            return validHeader
+            // Without readable metadata nobody can tell which image an index refers to, so the source stays unavailable.
+            return problem == "MetadataUnavailable"
                 ? new DismLocalSourceInspection(
-                    IsValid: true,
+                    IsValid: false,
                     Kind: kind,
                     CanonicalPath: canonical,
                     Images: [],
-                    SelectedIndex: requestedIndex is >= 1 and <= 999 ? requestedIndex : 1,
+                    SelectedIndex: null,
                     Compatibility: DismSourceCompatibility.Unproven,
-                    StatusCode: "MetadataUnavailable")
-                : Invalid("InvalidWimHeader", canonical);
-        }
-
-        if (images.Count == 0)
-        {
-            return new DismLocalSourceInspection(
-                IsValid: true,
-                Kind: kind,
-                CanonicalPath: canonical,
-                Images: [],
-                SelectedIndex: requestedIndex is >= 1 and <= 999 ? requestedIndex : 1,
-                Compatibility: DismSourceCompatibility.Unproven,
-                StatusCode: "MetadataUnavailable");
+                    StatusCode: problem)
+                : Invalid(problem, canonical);
         }
 
         var selected = requestedIndex is int req
             ? images.FirstOrDefault(img => img.Index == req)
             : null;
-        selected ??= images.FirstOrDefault(img => IsExactBaseMatch(img, target))
+        selected ??= images.FirstOrDefault(img => img.Build == target.Build && IsBaseMatch(img, target))
+            ?? images.FirstOrDefault(img => IsBaseMatch(img, target))
             ?? images.FirstOrDefault(img => IsBuildAndArchMatch(img, target))
             ?? images[0];
 
@@ -448,7 +483,7 @@ internal static class DismLocalSourceValidator
         }
 
         if (selected.Major > 0 && selected.Build > 0 && target.Build > 0 &&
-            (selected.Major != target.Major || selected.Minor != target.Minor || selected.Build != target.Build))
+            (selected.Major != target.Major || selected.Minor != target.Minor || BaseBuild(selected.Build) != BaseBuild(target.Build)))
         {
             return new DismLocalSourceInspection(
                 IsValid: false,
@@ -485,14 +520,15 @@ internal static class DismLocalSourceValidator
             !string.IsNullOrEmpty(selected.EditionId) &&
             !string.IsNullOrEmpty(target.EditionId))
         {
+            var sameBuild = selected.Build == target.Build;
             return new DismLocalSourceInspection(
                 IsValid: true,
                 Kind: kind,
                 CanonicalPath: canonical,
                 Images: images,
                 SelectedIndex: selected.Index,
-                Compatibility: DismSourceCompatibility.Confirmed,
-                StatusCode: "Confirmed",
+                Compatibility: sameBuild ? DismSourceCompatibility.Confirmed : DismSourceCompatibility.Unproven,
+                StatusCode: sameBuild ? "Confirmed" : "SharedBaseBuild",
                 NewerOsUpdatesCaveat: newerUpdates,
                 LanguageDiffersCaveat: langDiffers);
         }
@@ -509,15 +545,24 @@ internal static class DismLocalSourceValidator
             LanguageDiffersCaveat: langDiffers);
     }
 
-    private static bool IsExactBaseMatch(DismWimImageInfo image, WindowsInstallationTarget target) =>
+    private static bool IsBaseMatch(DismWimImageInfo image, WindowsInstallationTarget target) =>
         IsBuildAndArchMatch(image, target) &&
         !string.IsNullOrEmpty(image.EditionId) &&
         !string.IsNullOrEmpty(target.EditionId) &&
         string.Equals(image.EditionId, target.EditionId, StringComparison.OrdinalIgnoreCase);
 
     private static bool IsBuildAndArchMatch(DismWimImageInfo image, WindowsInstallationTarget target) =>
-        image.Major == target.Major && image.Minor == target.Minor && image.Build == target.Build &&
+        image.Major == target.Major && image.Minor == target.Minor && BaseBuild(image.Build) == BaseBuild(target.Build) &&
         string.Equals(image.Architecture, target.Architecture, StringComparison.OrdinalIgnoreCase);
+
+    // Versions delivered as an enablement package share one component store, and official media reports the shared base build.
+    private static int BaseBuild(int build) => build switch
+    {
+        >= 19041 and <= 19045 => 19041,
+        22621 or 22631 => 22621,
+        26100 or 26200 or 26300 => 26100,
+        _ => build,
+    };
 
     private static bool LooksLikeWinSxS(string directoryPath)
     {
@@ -549,32 +594,30 @@ internal static class DismLocalSourceValidator
         }
     }
 
-    internal static bool TryReadWimImages(string filePath, out bool validHeader, out IReadOnlyList<DismWimImageInfo> images)
+    /// <summary>Reads the image list; returns null on success or the status code that explains why it is not available.</summary>
+    private static string? ReadWimImages(string filePath, out IReadOnlyList<DismWimImageInfo> images)
     {
-        validHeader = false;
+        const string unavailable = "MetadataUnavailable";
         images = [];
         try
         {
             using var stream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-            if (stream.Length < MinWimHeaderSize) return false;
             var header = new byte[MinWimHeaderSize];
-            if (!ReadExact(stream, header)) return false;
-            if (!header.AsSpan(0, 8).SequenceEqual(WimMagic)) return false;
-            validHeader = true;
+            if (!ReadExact(stream, header) || !header.AsSpan(0, 8).SequenceEqual(WimMagic)) return "InvalidWimHeader";
 
             // WIM_HEADER_V1.rhXmlData sits at byte offset 0x48 (72): 8-byte size/flags + 8-byte offset + 8-byte original size.
             var sizeAndFlags = BinaryPrimitives.ReadUInt64LittleEndian(header.AsSpan(72, 8));
             var xmlSize = (long)(sizeAndFlags & 0x00FF_FFFF_FFFF_FFFFUL);
             var xmlOffset = BinaryPrimitives.ReadInt64LittleEndian(header.AsSpan(80, 8));
-            if (xmlOffset < MinWimHeaderSize || xmlSize < 4 || xmlSize > MaxXmlBytes || xmlOffset + xmlSize > stream.Length)
-                return false;
+            if (xmlOffset < MinWimHeaderSize || xmlSize < 4 || xmlSize > MaxXmlBytes || xmlOffset > stream.Length - xmlSize)
+                return unavailable;
 
             stream.Seek(xmlOffset, SeekOrigin.Begin);
             var xmlBytes = new byte[xmlSize];
-            if (!ReadExact(stream, xmlBytes)) return false;
+            if (!ReadExact(stream, xmlBytes)) return unavailable;
 
             var xmlText = Encoding.Unicode.GetString(xmlBytes).Trim('\uFEFF', '\0', ' ', '\t', '\r', '\n');
-            if (xmlText.Length == 0) return false;
+            if (xmlText.Length == 0) return unavailable;
 
             var settings = new XmlReaderSettings
             {
@@ -585,6 +628,7 @@ internal static class DismLocalSourceValidator
             };
             using var reader = XmlReader.Create(new StringReader(xmlText), settings);
             var doc = XDocument.Load(reader);
+            if (doc.Root?.Element("ESD")?.Element("ENCRYPTED") is not null) return "EncryptedImage";
             var parsed = new List<DismWimImageInfo>();
             foreach (var imageEl in doc.Root?.Elements("IMAGE") ?? [])
             {
@@ -599,7 +643,7 @@ internal static class DismLocalSourceValidator
                     "0" => "x86",
                     "9" => "x64",
                     "12" => "ARM64",
-                    _ => string.Empty,
+                    _ => archCode,
                 };
                 var edition = ((string?)win?.Element("EDITIONID") ?? string.Empty).Trim();
                 var version = win?.Element("VERSION");
@@ -613,11 +657,15 @@ internal static class DismLocalSourceValidator
             }
 
             images = parsed;
-            return parsed.Count > 0;
+            return parsed.Count > 0 ? null : unavailable;
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or XmlException or ArgumentException)
+        catch (XmlException)
         {
-            return false;
+            return unavailable;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return "Unreadable";
         }
     }
 

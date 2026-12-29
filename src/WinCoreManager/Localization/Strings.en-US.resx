@@ -13213,9 +13213,9 @@ To: {1}</value></data>
   <data name="Maintenance.DismAnalyze.Effects" xml:space="preserve"><value>Read-only: measures the WinSxS store and reports Windows’ recommendation. Does not start cleanup automatically.</value></data>
   <data name="Maintenance.DismAnalyze.Duration" xml:space="preserve"><value>1 to 5 minutes</value></data>
   <data name="Maintenance.DismCleanup.Description" xml:space="preserve"><value>Separate, explicit action to remove superseded older versions of Windows components via DISM, without /ResetBase.</value></data>
-  <data name="Maintenance.DismCleanup.Effects" xml:space="preserve"><value>Uses DISM to remove only superseded older versions of expired components. Does not delete files directly from WinSxS and does not use /ResetBase. Windows may request a restart.</value></data>
+  <data name="Maintenance.DismCleanup.Effects" xml:space="preserve"><value>Uses DISM to remove superseded component versions right away, without the 30-day wait of the automatic Windows cleanup. Does not delete files directly from WinSxS and does not use /ResetBase. Windows may request a restart.</value></data>
   <data name="Maintenance.DismCleanup.Duration" xml:space="preserve"><value>5 to 20 minutes</value></data>
-  <data name="Maintenance.DismCleanup.ConfirmWarning" xml:space="preserve"><value>This cleanup offers no automatic undo or recovery of removed superseded components. Continue only if you want to run the cleanup now.</value></data>
+  <data name="Maintenance.DismCleanup.ConfirmWarning" xml:space="preserve"><value>This cleanup cannot be undone: the older versions it removes do not come back. If you installed an update recently and may need to roll it back, wait before cleaning up.</value></data>
   <data name="Maintenance.DismLocal.Title" xml:space="preserve"><value>DISM RestoreHealth (Local source)</value></data>
   <data name="Maintenance.DismLocal.ExpanderTitle" xml:space="preserve"><value>DISM RestoreHealth with local source</value></data>
   <data name="Maintenance.DismLocal.Description" xml:space="preserve"><value>Repairs the Windows component store using a local install.wim, install.esd image, or WinSxS folder.</value></data>
@@ -13240,15 +13240,18 @@ To: {1}</value></data>
   <data name="Maintenance.DismLocal.Compat.Incompatible" xml:space="preserve"><value>Incompatible or invalid source</value></data>
   <data name="Maintenance.DismLocal.Status.Confirmed" xml:space="preserve"><value>Architecture, base build, and edition of this image match the running Windows installation. Success still depends on the required components being present in the source.</value></data>
   <data name="Maintenance.DismLocal.Status.WinSxSUnproven" xml:space="preserve"><value>The folder has a WinSxS structure, but version, edition, and patch level cannot be automatically confirmed from a folder alone. Repair may fail if components do not match.</value></data>
-  <data name="Maintenance.DismLocal.Status.MetadataUnavailable" xml:space="preserve"><value>The WIM/ESD header is valid, but embedded XML metadata could not be read to confirm version and edition. Compatibility remains unproven.</value></data>
+  <data name="Maintenance.DismLocal.Status.MetadataUnavailable" xml:space="preserve"><value>This is a WIM/ESD file, but the list of images inside it could not be read. Without it there is no way to know which edition would be used, so repair with this file is unavailable.</value></data>
   <data name="Maintenance.DismLocal.Status.PartialMetadata" xml:space="preserve"><value>The image metadata is incomplete to fully confirm compatibility with the running Windows installation.</value></data>
-  <data name="Maintenance.DismLocal.Status.InvalidPath" xml:space="preserve"><value>Invalid path. Provide a full local path without UNC network paths or special characters.</value></data>
+  <data name="Maintenance.DismLocal.Status.InvalidPath" xml:space="preserve"><value>Invalid path. Provide a full path on a drive of this computer, not on the network, without special characters and up to 240 characters long.</value></data>
   <data name="Maintenance.DismLocal.Status.NotFound" xml:space="preserve"><value>File or folder not found at the specified path.</value></data>
   <data name="Maintenance.DismLocal.Status.UnsupportedFileType" xml:space="preserve"><value>Unsupported file type. Select a .wim file, .esd file, or WinSxS folder.</value></data>
   <data name="Maintenance.DismLocal.Status.InvalidWimHeader" xml:space="preserve"><value>The selected file does not have a valid WIM/ESD header (MSWIM).</value></data>
   <data name="Maintenance.DismLocal.Status.NotWinSxS" xml:space="preserve"><value>The selected folder does not appear to be a WinSxS folder or Windows media containing install.wim or install.esd.</value></data>
   <data name="Maintenance.DismLocal.Status.SystemWinSxSNotAllowed" xml:space="preserve"><value>Using the running Windows installation’s own WinSxS folder as a repair source is not allowed.</value></data>
   <data name="Maintenance.DismLocal.Status.ArchMismatch" xml:space="preserve"><value>This image’s architecture does not match the running Windows installation.</value></data>
+  <data name="Maintenance.DismLocal.Status.SharedBaseBuild" xml:space="preserve"><value>Architecture and edition match. The image reports another build of the same base as the running Windows, which is common in official media but does not prove that the components are the same.</value></data>
+  <data name="Maintenance.DismLocal.Status.EncryptedImage" xml:space="preserve"><value>This ESD file is encrypted and DISM cannot use it as a source. Use the install.wim or install.esd from a Windows ISO.</value></data>
+  <data name="Maintenance.DismLocal.Status.Unreadable" xml:space="preserve"><value>The file could not be read. Check that you have permission and that no other program is using it.</value></data>
   <data name="Maintenance.DismLocal.Status.BuildMismatch" xml:space="preserve"><value>This image’s build number differs from the running Windows installation.</value></data>
   <data name="Maintenance.DismLocal.Status.EditionMismatch" xml:space="preserve"><value>This image’s edition differs from the running Windows installation. Choose another index from the list if available.</value></data>
   <data name="Maintenance.DismLocal.Caveat.NewerUpdates" xml:space="preserve"><value>Note: the installed Windows has newer update revisions than this image; DISM may still need updated components or Windows Update.</value></data>
