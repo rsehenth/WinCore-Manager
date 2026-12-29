@@ -14,7 +14,8 @@ internal sealed record EmptyResidueDirectory(FileAttributes Attributes, long Cre
     private const AccessControlSections Sections = AccessControlSections.Owner | AccessControlSections.Group | AccessControlSections.Access;
     private static readonly EnumerationOptions Enumeration = new() { AttributesToSkip = 0, IgnoreInaccessible = false };
 
-    internal string Fingerprint() => ResidueOwnershipPolicy.Stamp(this);
+    // Archive is excluded, as in ResidueFileGuard.Mask: security and backup filters set it on a folder that is merely opened.
+    internal string Fingerprint() => ResidueOwnershipPolicy.Stamp(this with { Attributes = Attributes & ~FileAttributes.Archive });
 
     internal static EmptyResidueDirectory Capture(string path, bool requireEmpty = true)
     {
@@ -98,10 +99,20 @@ internal sealed record EmptyResidueDirectory(FileAttributes Attributes, long Cre
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool CreateDirectoryW(string path, IntPtr securityAttributes);
 
-    internal static string BackupFingerprint(string path) =>
+    internal static string BackupFingerprint(string path) => BackupFingerprint(path, Capture(path));
+
+    /// <summary>Compares with a stored receipt. Receipts keep the exact attributes, so either state of the Archive bit matches.</summary>
+    internal static bool BackupMatches(string path, string? integrity)
+    {
+        var current = Capture(path);
+        return BackupFingerprint(path, current) == integrity ||
+            BackupFingerprint(path, current with { Attributes = current.Attributes ^ FileAttributes.Archive }) == integrity;
+    }
+
+    private static string BackupFingerprint(string path, EmptyResidueDirectory metadata) =>
         ResidueOwnershipPolicy.Stamp(new
         {
-            Metadata = Capture(path).Fingerprint(),
+            Metadata = ResidueOwnershipPolicy.Stamp(metadata),
             Identity = ResidueFileGuard.ReadRecoveryIdentity(path, directory: true),
         });
 

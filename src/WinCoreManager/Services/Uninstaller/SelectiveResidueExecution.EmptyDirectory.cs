@@ -70,7 +70,7 @@ internal sealed partial class SelectiveResidueExecution
             EnsureCurrent(choice, current, token);
             if (ResidueFileGuard.ReadCleanupDirectoryIdentity(directory.Handle, path) != identity ||
                 EmptyResidueDirectory.Capture(path).Fingerprint() != expected ||
-                EmptyResidueDirectory.BackupFingerprint(payload) != integrity)
+                !EmptyResidueDirectory.BackupMatches(payload, integrity))
                 throw FolderChanged();
 
             // Even if a child appears after the last comparison, this operation cannot remove it.
@@ -89,7 +89,7 @@ internal sealed partial class SelectiveResidueExecution
             using var pins = new WindowsStartupFileMove.DirectoryPins();
             store.PinPayloadRoot(pins, receipt.AlternateVolume);
             var payload = store.Payload(receipt.Id, receipt.AlternateVolume);
-            return EmptyResidueDirectory.BackupFingerprint(payload) == receipt.Integrity;
+            return EmptyResidueDirectory.BackupMatches(payload, receipt.Integrity);
         }
         catch (Exception ex) when (Expected(ex))
         {
@@ -113,12 +113,12 @@ internal sealed partial class SelectiveResidueExecution
             return new(QuarantineRestoreStatus.ConflictDestinationExists, LocalizationService.Source(Conflict), null);
         ResidueFileGuard.VerifyCanRestoreFileIn(parent, restoreDirectory: true);
         using var backup = ResidueFileGuard.OpenForMove(payload, ResidueCategory.Folder, denyWrites: true);
-        if (EmptyResidueDirectory.BackupFingerprint(payload) != receipt.Integrity)
+        if (!EmptyResidueDirectory.BackupMatches(payload, receipt.Integrity))
             throw new IOException(LocalizationService.Source("Message.TheQuarantinedContentChangedOrIsIncompleteRestore"));
         EnsureRecoveryContext(receipt, token);
         store.Save(receipt with { State = SelectiveResidueState.Restoring });
         ResidueFileGuard.RenameNoReplace(backup.Handle, path);
-        if (EmptyResidueDirectory.BackupFingerprint(path) != receipt.Integrity || !IsAbsent(payload))
+        if (!EmptyResidueDirectory.BackupMatches(path, receipt.Integrity) || !IsAbsent(payload))
             throw new IOException(LocalizationService.Source(Unverified));
         store.Save(receipt with { State = SelectiveResidueState.Restored });
         return new(QuarantineRestoreStatus.Restored, LocalizationService.Source("Message.ItemRestoredToItsOriginalLocation"), null);

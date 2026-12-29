@@ -152,6 +152,52 @@ public sealed partial class Rc27SelectiveExecutionTests
         Assert.Equal("outside", File.ReadAllText(target));
     }
 
+    [Theory]
+    [InlineData(false, FileAttributes.Archive)]
+    [InlineData(true, FileAttributes.Archive)]
+    [InlineData(false, FileAttributes.Hidden)]
+    public async Task Stage07C_OnlyTheArchiveBitOfAFolderMayChangeDuringRemoval(bool machine, FileAttributes added)
+    {
+        // Backup and security filters set Archive on a folder that is merely opened for writing.
+        var (folder, files, items) = TreeFixture(machine ? _env.ProgramFiles : _env.Local);
+        var root = folder.Item.Location;
+        var executor = machine ? MachineExecutor() : Executor();
+        executor.AfterFileMoveForTest = () =>
+        {
+            if (Directory.Exists(root)) File.SetAttributes(root, File.GetAttributes(root) | added);
+        };
+        var report = await Run(executor, [folder], items);
+        var tolerated = added == FileAttributes.Archive;
+        Assert.Equal(tolerated, report.IsFullSuccess);
+        Assert.Equal(tolerated ? 0 : 1, report.PartialCount);
+        Assert.Equal(!tolerated, Directory.Exists(root));
+
+        if (!tolerated) File.SetAttributes(root, FileAttributes.Directory);
+        var reopened = machine ? MachineExecutor() : Executor();
+        var restored = reopened.Restore(Assert.Single(reopened.GetReceipts()).Id, default);
+        Assert.True(restored.Status == QuarantineRestoreStatus.Restored, restored.Message);
+        Assert.All(files, file => Assert.Equal(Path.GetFileName(file.Item.Location), File.ReadAllText(file.Item.Location)));
+    }
+
+    [Theory]
+    [InlineData(FileAttributes.Archive)]
+    [InlineData(FileAttributes.Hidden)]
+    public async Task Stage07C_QuarantinedEmptyFolderToleratesOnlyTheArchiveBit(FileAttributes added)
+    {
+        var path = Directory.CreateDirectory(Path.Combine(_env.Local, "Reviewed", "Empty")).FullName;
+        var choice = DirectoryChoice(path, []);
+        var executor = Executor();
+        Assert.True((await Run(executor, [choice], [choice.Item])).IsFullSuccess);
+        var receipt = Assert.Single(executor.GetReceipts());
+        var payload = Assert.Single(Directory.EnumerateDirectories(_env.Root, "*", SearchOption.AllDirectories),
+            directory => Path.GetFileName(directory).Contains(receipt.Id.ToString("N"), StringComparison.OrdinalIgnoreCase));
+        // Toggling covers receipts written with or without the bit, including those of earlier versions.
+        File.SetAttributes(payload, File.GetAttributes(payload) ^ added);
+        var status = Executor().Restore(receipt.Id, default).Status;
+        Assert.Equal(added == FileAttributes.Archive, status == QuarantineRestoreStatus.Restored);
+        Assert.Equal(added == FileAttributes.Archive, Directory.Exists(path));
+    }
+
     private (ReviewedResidueSelection Root, ReviewedResidueSelection[] Files, ResidueItem[] Items) TreeFixture(string parent)
     {
         var root = Directory.CreateDirectory(Path.Combine(parent, "Reviewed")).FullName;
