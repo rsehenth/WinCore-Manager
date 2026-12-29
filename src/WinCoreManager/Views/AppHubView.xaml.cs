@@ -37,7 +37,7 @@ public partial class AppHubView : UserControl
         CatalogSearch.Width = width < 800 ? 166 : 240;
         FilterScroll.HorizontalScrollBarVisibility = shortWindow ? ScrollBarVisibility.Auto : ScrollBarVisibility.Disabled;
 
-        var categories = width < 800 ? 154 : 186;
+        const int categories = 186;
         var panel = width >= 1000;
         var selection = panel ? (width >= 1280 ? 300 : 268) : 0;
         CategoryColumn.Width = new GridLength(categories);
