@@ -9418,6 +9418,7 @@ Reduces the wait time for compatible submenus. It does not increase processor or
   <data name="Maintenance.AdvancedStartup.Status.Missing" xml:space="preserve"><value>shutdown.exe is not available in the Windows system directory.</value></data>
   <data name="Maintenance.AdvancedStartup.Status.Denied" xml:space="preserve"><value>Insufficient permission to restart. Run WinCore Manager as administrator and try again.</value></data>
   <data name="Maintenance.AdvancedStartup.Status.Failed" xml:space="preserve"><value>Could not request the restart to advanced options.</value></data>
+  <data name="Maintenance.AdvancedStartup.Status.NotRestarted" xml:space="preserve"><value>Windows did not restart. Another program may have prevented it, or the restart was canceled. You can try again.</value></data>
   <data name="Maintenance.AdvancedStartup.Status.Conflict" xml:space="preserve"><value>Cannot restart while a critical operation or recovery is active or pending.</value></data>
   <data name="Settings.Notifications" xml:space="preserve"><value>Notifications</value></data>
   <data name="Settings.NotificationsDescription" xml:space="preserve"><value>Control alerts shown by Windows when relevant operations finish.</value></data>

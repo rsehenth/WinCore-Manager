@@ -9,6 +9,8 @@ namespace WinCoreManager.ViewModels;
 public partial class MaintenanceViewModel
 {
     internal AdvancedStartupLauncher AdvancedStartup { get; set; } = new();
+    /// <summary>Windows restarts right after accepting. If the app is still open after this, a program or the person stopped the restart.</summary>
+    internal Func<Task> AdvancedStartupDeadline { get; set; } = () => Task.Delay(TimeSpan.FromMinutes(2));
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(RestartAdvancedStartupCommand))]
@@ -74,6 +76,7 @@ public partial class MaintenanceViewModel
             if (result == AdvancedStartupRestartStatus.Requested)
             {
                 requested = true;
+                _ = ReleaseAdvancedStartupAsync();
                 await RecordShellActionAsync(name, "shutdown.exe", HistoryStatus.Success, message);
             }
         }
@@ -81,6 +84,15 @@ public partial class MaintenanceViewModel
         {
             if (!requested) IsAdvancedStartupPending = false;
         }
+    }
+
+    // Pending holds the window open, so a restart that never came must not hold it forever.
+    private async Task ReleaseAdvancedStartupAsync()
+    {
+        await AdvancedStartupDeadline().ConfigureAwait(true);
+        IsAdvancedStartupPending = false;
+        if (StatusText == LocalizationService.Source("Maintenance.AdvancedStartup.Status.Requested"))
+            StatusText = LocalizationService.Source("Maintenance.AdvancedStartup.Status.NotRestarted");
     }
 
     private bool CriticalAdvancedStartupOperationActive() => PackageOperationDisabledReason is not null ||

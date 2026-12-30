@@ -148,6 +148,8 @@ public sealed partial class StartupPresentationTests
         };
         MaintenanceConfirmationRequest? request = null;
         vm.ConfirmHandler = value => { request = value; return Task.FromResult(true); };
+        var deadline = new TaskCompletionSource();
+        vm.AdvancedStartupDeadline = () => deadline.Task;
 
         await vm.RestartAdvancedStartupCommand.ExecuteAsync(null);
 
@@ -181,6 +183,14 @@ public sealed partial class StartupPresentationTests
         await vm.RestartAdvancedStartupCommand.ExecuteAsync(null);
         Assert.Equal(1, launches);
         Assert.Single(history.Records);
+
+        // Another program stopped the restart: the window must be able to close again.
+        Assert.True(vm.IsAdvancedStartupPending);
+        deadline.SetResult();
+        await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.Background);
+        Assert.False(vm.IsAdvancedStartupPending);
+        Assert.Equal(LocalizationService.Source("Maintenance.AdvancedStartup.Status.NotRestarted"), vm.StatusText);
+        Assert.True(vm.RestartAdvancedStartupCommand.CanExecute(null));
     });
 
     [Fact]

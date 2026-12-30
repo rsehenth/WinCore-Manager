@@ -9418,6 +9418,7 @@ Reduz o tempo de espera dos submenus compatíveis. Não aumenta o desempenho do 
   <data name="Maintenance.AdvancedStartup.Status.Missing" xml:space="preserve"><value>O shutdown.exe não está disponível no diretório do sistema Windows.</value></data>
   <data name="Maintenance.AdvancedStartup.Status.Denied" xml:space="preserve"><value>Permissão insuficiente para reiniciar. Execute o WinCore Manager como administrador e tente novamente.</value></data>
   <data name="Maintenance.AdvancedStartup.Status.Failed" xml:space="preserve"><value>Não foi possível solicitar a reinicialização em modo avançado.</value></data>
+  <data name="Maintenance.AdvancedStartup.Status.NotRestarted" xml:space="preserve"><value>O Windows não foi reiniciado. Outro programa pode ter impedido ou a reinicialização foi cancelada. Você pode tentar novamente.</value></data>
   <data name="Maintenance.AdvancedStartup.Status.Conflict" xml:space="preserve"><value>Não é possível reiniciar enquanto uma operação crítica ou recuperação estiver em andamento ou pendente.</value></data>
   <data name="Settings.Notifications" xml:space="preserve"><value>Notificações</value></data>
   <data name="Settings.NotificationsDescription" xml:space="preserve"><value>Controle os avisos exibidos pelo Windows ao concluir operações relevantes.</value></data>
