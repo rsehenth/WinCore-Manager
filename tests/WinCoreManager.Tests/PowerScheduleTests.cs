@@ -132,6 +132,7 @@ public sealed class PowerScheduleTests
         Assert.Equal(Utc(6, 11, 3), PowerSchedule.Next(new(23, 0), Utc(6, 10, 12), zone));
         Assert.Equal(Utc(6, 11, 11, 30), PowerSchedule.Next(new(7, 30), Utc(6, 10, 12), zone));
         Assert.Null(PowerSchedule.Next(new(2, 30), Utc(3, 8, 5), zone));
+        Assert.Equal(Utc(3, 9, 6, 30), PowerSchedule.Next(new(2, 30), Utc(3, 8, 12), zone)); // The skipped hour has passed: tomorrow has it.
         Assert.Equal(Utc(11, 1, 5, 30), PowerSchedule.Next(new(1, 30), Utc(11, 1, 5), zone));
         Assert.Equal(Utc(11, 1, 6, 30), PowerSchedule.Next(new(1, 30), Utc(11, 1, 6), zone));
     }
