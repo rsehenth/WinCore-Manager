@@ -14723,7 +14723,9 @@ Solicitado: {1}
     <value>Recuperación verificada</value>
   </data>
   <data name="Uninstaller.Selective.Confirmation" xml:space="preserve">
-    <value>Solo se revalidarán los elementos enumerados. Los archivos aptos irán a la cuarentena del mismo volumen. Las carpetas vacías y los elementos del Registro requieren una copia de seguridad verificada antes de eliminarse.</value>
+    <value>Solo se revalidarán los elementos enumerados. Los archivos aptos irán a la cuarentena del mismo volumen. Las carpetas vacías y los elementos del Registro requieren una copia de seguridad verificada antes de eliminarse.
+
+Cada elemento se analiza de nuevo antes de moverlo, por lo que una selección grande puede tardar bastante. Puede cancelar: lo que ya se movió sigue en cuarentena y el resto permanece en su lugar.</value>
   </data>
   <data name="Uninstaller.Selective.FolderChanged" xml:space="preserve">
     <value>La carpeta cambió, contiene datos o sus metadatos no se pudieron conservar.</value>

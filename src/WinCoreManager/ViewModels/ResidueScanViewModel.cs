@@ -2141,8 +2141,14 @@ public partial class ResidueScanViewModel : ViewModelBase
                 result =>
                 {
                     completed.Add(result);
-                    var progress = completed.Count * 100.0 / selected.Length;
-                    Post(() => Progress = progress);
+                    var done = completed.Count;
+                    // Every item is investigated again before it moves, so a large selection needs a visible count.
+                    Post(() =>
+                    {
+                        if (!IsCleaning) return;
+                        Progress = done * 100.0 / selected.Length;
+                        CurrentOperation = $"{LocalizationService.Source("Message.ValidatingItemsAgain")} {done}/{selected.Length}";
+                    });
                 }, token), CancellationToken.None).ConfigureAwait(true);
         }
         finally

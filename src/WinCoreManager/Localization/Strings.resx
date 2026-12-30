@@ -8116,7 +8116,9 @@ Deseja selecionar este item nesta revisão?</value></data>
     <value>Recuperação verificada</value>
   </data>
   <data name="Uninstaller.Selective.Confirmation" xml:space="preserve">
-    <value>Somente os itens listados serão revalidados. Arquivos elegíveis irão para a quarentena no mesmo volume. Pastas vazias e itens do Registro exigem um backup verificado antes da remoção.</value>
+    <value>Somente os itens listados serão revalidados. Arquivos elegíveis irão para a quarentena no mesmo volume. Pastas vazias e itens do Registro exigem um backup verificado antes da remoção.
+
+Cada item é analisado novamente antes de ser movido, por isso uma seleção grande pode demorar bastante. Você pode cancelar: o que já foi movido continua na quarentena e o restante fica no lugar.</value>
   </data>
   <data name="Uninstaller.Selective.FolderChanged" xml:space="preserve">
     <value>A pasta mudou, contém dados ou seus metadados não puderam ser preservados.</value>

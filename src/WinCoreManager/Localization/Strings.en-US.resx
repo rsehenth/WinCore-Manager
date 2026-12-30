@@ -8116,7 +8116,9 @@ Select this item for this review?</value></data>
     <value>Recovery verified</value>
   </data>
   <data name="Uninstaller.Selective.Confirmation" xml:space="preserve">
-    <value>Only the listed items will be revalidated. Eligible files will go to quarantine on the same volume. Empty folders and Registry items require a verified backup before removal.</value>
+    <value>Only the listed items will be revalidated. Eligible files will go to quarantine on the same volume. Empty folders and Registry items require a verified backup before removal.
+
+Each item is analyzed again before it is moved, so a large selection can take a long time. You can cancel: items already moved stay in quarantine and the rest stay in place.</value>
   </data>
   <data name="Uninstaller.Selective.FolderChanged" xml:space="preserve">
     <value>The folder changed, contains data, or its metadata could not be preserved.</value>
