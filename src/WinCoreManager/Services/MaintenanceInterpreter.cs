@@ -104,12 +104,14 @@ internal static partial class MaintenanceInterpreter
         var restart = evidence.Has("there is a system repair pending which requires reboot to complete",
             "ha um reparo de sistema pendente que requer a reinicializacao para ser concluido",
             "ha um reparo do sistema pendente que requer reinicializacao para ser concluido",
+            "ha um reparo de sistema pendente; e preciso reinicializar o computador para concluir a operacao",
             "ha um reparo de sistema pendente que requer uma reinicializacao para ser concluido",
             "hay una reparacion del sistema pendiente que requiere reiniciar",
             "hay una reparacion del sistema pendiente que requiere un reinicio",
             "hay una reparacion pendiente del sistema que requiere reiniciar para completarse");
         var failed = evidence.Has("windows resource protection could not perform the requested operation",
             "a protecao de recursos do windows nao pode executar a operacao solicitada",
+            "a protecao de recursos do windows nao pode executar a opercao solicitada", // Windows PT-BR ships this typo
             "a protecao de recursos do windows nao conseguiu executar a operacao solicitada",
             "windows resource protection could not start the repair service",
             "a protecao de recursos do windows nao pode iniciar o servico de reparo",
@@ -129,6 +131,7 @@ internal static partial class MaintenanceInterpreter
     private static MaintenanceDiagnostic Dism(Evidence evidence, int code, bool repair)
     {
         var clean = evidence.Has("no component store corruption detected",
+            "nenhuma corrupcao de repositorio de componentes detectada",
             "nenhuma corrupcao do repositorio de componentes detectada",
             "nenhuma corrupcao detectada no repositorio de componentes",
             "nenhuma corrupcao do armazenamento de componentes detectada",
@@ -139,17 +142,23 @@ internal static partial class MaintenanceInterpreter
             "o repositorio de componentes pode ser reparado", "o armazenamento de componentes e reparavel",
             "o armazenamento de componentes pode ser reparado", "o repositorio de componentes e reparavel",
             "el almacen de componentes se puede reparar", "el almacen de componentes es reparable");
-        var notRepairable = evidence.HasError(code, ImageUnserviceableHResult) ||
+        // This failure names two possible causes, so it proves neither of them.
+        var ambiguousFailure = evidence.Has(
+            "either the repair source was not found or the component store cannot be repaired",
+            "a fonte do reparo nao foi encontrada ou o repositorio de componentes nao pode ser reparado");
+        var notRepairable = evidence.HasError(code, ImageUnserviceableHResult) || !ambiguousFailure &&
             evidence.Has("the component store cannot be repaired", "the component store is not repairable",
                 "o repositorio de componentes nao pode ser reparado", "o armazenamento de componentes nao pode ser reparado",
                 "el almacen de componentes no se puede reparar", "el almacen de componentes no es reparable");
         var restored = evidence.Has("the restore operation completed successfully",
+            "operacao de restauracao concluida com exito",
             "a operacao de restauracao foi concluida com exito", "a operacao de restauracao foi concluida com sucesso",
             "la operacion de restauracion se completo correctamente", "la operacion de restauracion se completo con exito");
         var sourceMissing = evidence.HasError(code, SourceMissingHResult, SourceDownloadHResult) ||
             evidence.Has("the source files could not be found", "the source files could not be downloaded",
                 "nao foi possivel localizar os arquivos de origem", "os arquivos de origem nao puderam ser encontrados",
                 "nao foi possivel encontrar os arquivos de origem", "nao foi possivel baixar os arquivos de origem",
+                "os arquivos de origem nao foram encontrados", "nao foi possivel fazer o download dos arquivos de origem",
                 "no se pudieron encontrar los archivos de origen", "no se pudieron descargar los archivos de origen",
                 "no se pudo encontrar los archivos de origen");
         var restart = repair && (code == RebootRequired ||
@@ -158,6 +167,7 @@ internal static partial class MaintenanceInterpreter
                 "es necesario reiniciar para completar la operacion", "reinicie windows para completar esta operacion",
                 "se requiere reiniciar para completar la operacion"));
         var failed = evidence.Has("the restore operation failed", "a operacao de restauracao falhou",
+            "falha na operacao de restauracao",
             "nao foi possivel concluir a operacao de restauracao",
             "error en la operacion de restauracion", "la operacion de restauracion fallo",
             "no se pudo completar la operacion de restauracion");
@@ -252,24 +262,32 @@ internal static partial class MaintenanceInterpreter
     private static MaintenanceDiagnostic Disk(Evidence evidence, int code)
     {
         var clean = evidence.Has("windows has scanned the file system and found no problems",
+            "nao ha problemas no sistema de arquivos",
             "o windows examinou o sistema de arquivos e nao encontrou problemas",
             "o windows verificou o sistema de arquivos e nao encontrou problemas",
             "o windows verificou o sistema de arquivos e nao encontrou nenhum problema",
             "windows ha examinado el sistema de archivos y no ha encontrado problemas",
             "windows examino el sistema de archivos y no encontro problemas");
         var changes = evidence.Has("windows has made corrections to the file system",
+            "windows has found problems and they were all fixed online",
+            "o windows encontrou problemas e todos foram resolvidos online",
             "o windows fez correcoes no sistema de arquivos", "o windows realizou correcoes no sistema de arquivos",
             "windows ha realizado correcciones en el sistema de archivos",
             "windows realizo correcciones en el sistema de archivos");
         var problems = evidence.Has("windows found problems with the file system",
             "o windows encontrou problemas no sistema de arquivos",
+            "o windows verificou o sistema de arquivos e encontrou problemas",
             "windows ha encontrado problemas en el sistema de archivos",
             "windows encontro problemas en el sistema de archivos");
         var offline = evidence.Has("windows has found problems that must be fixed offline",
+            "o windows encontrou problemas que devem ser resolvidos offline",
+            "os problemas restantes devem ser resolvidos offline",
             "o windows encontrou problemas que devem ser corrigidos offline",
             "o windows encontrou problemas que precisam ser corrigidos offline",
             "please run chkdsk /spotfix", "please run \"chkdsk /spotfix\"", "please run chkdsk /f to fix",
             "please run chkdsk /scan to find the problems and queue them for repair",
+            "execute \"chkdsk /spotfix\"", "execute \"chkdsk /f\"", "\"chkdsk /f\" exigido",
+            "execute chkdsk /scan para encontrar os problemas",
             "execute chkdsk /spotfix", "execute chkdsk /f para corrigir",
             "windows ha encontrado problemas que deben corregirse sin conexion",
             "windows encontro problemas que deben corregirse sin conexion",
@@ -278,6 +296,7 @@ internal static partial class MaintenanceInterpreter
         var access = evidence.Has("cannot open volume for direct access", "cannot lock current drive",
             "access denied as you do not have sufficient privileges", "nao e possivel abrir o volume para acesso direto",
             "nao e possivel bloquear a unidade atual", "acesso negado porque voce nao tem privilegios suficientes",
+            "acesso negado, pois voce nao tem privilegios suficientes",
             "no se puede abrir el volumen para acceso directo", "no se puede bloquear la unidad actual",
             "acceso denegado porque no tiene privilegios suficientes");
         var finding = Resolve((clean, DiskClean), (changes, DiskRepaired), (problems && !offline && !changes, DiskProblems),
