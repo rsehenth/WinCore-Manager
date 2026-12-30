@@ -12822,9 +12822,9 @@ Deseja selecionar estes itens nesta revisão?</value></data>
   <data name="Uninstaller.Review.FilterEligible" xml:space="preserve"><value>Somente elegíveis</value></data>
   <data name="Uninstaller.Review.FilterBlocked" xml:space="preserve"><value>Protegidos e bloqueados</value></data>
   <data name="Uninstaller.Review.FilterAria" xml:space="preserve"><value>Filtrar itens por estado</value></data>
-  <data name="Uninstaller.Review.Overview" xml:space="preserve"><value>Elegíveis para revisão: {0} ({1} confirmados · {2} exigem confirmação) · Protegidos: {3} · Indisponíveis/parciais: {4} · Destino: quarentena, com opção de restaurar.</value></data>
+  <data name="Uninstaller.Review.Overview" xml:space="preserve"><value>Elegíveis para revisão: {0} ({1} confirmados · {2} exigem confirmação) · Protegidos: {3} · Indisponíveis ou não examinados: {4} · Pastas parciais: {5} · Destino: quarentena, com opção de restaurar.</value></data>
   <data name="Uninstaller.Review.OverviewPartialSuffix" xml:space="preserve"><value>Análise parcial — abra Cobertura para ver as fontes incompletas.</value></data>
-  <data name="Uninstaller.Review.FolderSummaryBreakdown" xml:space="preserve"><value>Nesta pasta: {0} elegível(is) ({1} confirmados · {2} exigem confirmação) · {3} protegido(s) · {4} indisponível(is) ou não examinado(s).</value></data>
+  <data name="Uninstaller.Review.FolderSummaryBreakdown" xml:space="preserve"><value>Nesta pasta: {0} elegível(is) ({1} confirmados · {2} exigem confirmação) · {3} protegido(s) · {4} indisponível(is) ou não examinado(s) · {5} subpasta(s) parcial(is).</value></data>
   <data name="Uninstaller.Review.FolderSelectionPreview" xml:space="preserve"><value>"Selecionar elegíveis desta pasta" marcará {0} item(ns) para quarentena, com opção de restaurar e manterá {1} protegido(s)/indisponível(is) intactos. Tudo é revalidado antes de qualquer alteração.</value></data>
   <data name="Uninstaller.Review.FolderSelectionPreviewIncomplete" xml:space="preserve"><value>Nem todos os subitens desta pasta foram examinados (limite de profundidade ou cobertura). Use "Aprofundar investigação" ou selecione apenas os {0} item(ns) já validados.</value></data>
   <data name="Uninstaller.Review.FolderBlockersHeader" xml:space="preserve"><value>Itens que impedem selecionar a pasta inteira:</value></data>

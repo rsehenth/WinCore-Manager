@@ -32,6 +32,12 @@ public sealed partial class Updates14BTests
                 Assert.Equal(2, grid.Items.Count);
                 Assert.True(grid.ActualHeight > 0);
             }
+
+            // A second click on the selection cell must not leave an edit transaction that makes the next search throw.
+            grid.CurrentCell = new DataGridCellInfo(grid.Items[0], grid.Columns[0]);
+            grid.BeginEdit();
+            viewModel.SearchText = "Dois";
+            Assert.Single(grid.Items);
         });
 
     [Fact]

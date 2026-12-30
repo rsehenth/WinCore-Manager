@@ -236,7 +236,7 @@
                               MouseDoubleClick="OnFileRowDoubleClick"
                               Margin="6,0"
                               ItemsSource="{Binding Rows}"
-                              IsReadOnly="False"
+                              IsReadOnly="True"
                               SelectionMode="Single"
                               RowHeight="36"
                               EnableRowVirtualization="True"
@@ -253,8 +253,10 @@
                             <DataGridTemplateColumn Width="44" CanUserResize="False" CanUserSort="False">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
-                                        <CheckBox IsChecked="{Binding IsSelected, UpdateSourceTrigger=PropertyChanged}"
-                                                  IsEnabled="{Binding CanSelect}"
+                                        <CheckBox IsChecked="{Binding SelectionState, UpdateSourceTrigger=PropertyChanged}"
+                                                  IsEnabled="{Binding CanToggleSelection}"
+                                                  ToolTip="{Binding FolderSelectionHint}"
+                                                  AutomationProperties.HelpText="{Binding FolderSelectionHint}"
                                                   HorizontalAlignment="Center"
                                                   AutomationProperties.Name="{loc:Localized SelectionLabel, FormatKey=Uninstaller.Review.SelectRow, Translate=False}" />
                                     </DataTemplate>
@@ -336,7 +338,7 @@
                     <DataGrid x:Name="RegistryResults" SelectionChanged="OnResultSelected"
                               Margin="6,0"
                               ItemsSource="{Binding Rows}"
-                              IsReadOnly="False"
+                              IsReadOnly="True"
                               SelectionMode="Single"
                               RowHeight="36"
                               EnableRowVirtualization="True"
@@ -353,8 +355,10 @@
                             <DataGridTemplateColumn Width="44" CanUserResize="False" CanUserSort="False">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
-                                        <CheckBox IsChecked="{Binding IsSelected, UpdateSourceTrigger=PropertyChanged}"
-                                                  IsEnabled="{Binding CanSelect}"
+                                        <CheckBox IsChecked="{Binding SelectionState, UpdateSourceTrigger=PropertyChanged}"
+                                                  IsEnabled="{Binding CanToggleSelection}"
+                                                  ToolTip="{Binding FolderSelectionHint}"
+                                                  AutomationProperties.HelpText="{Binding FolderSelectionHint}"
                                                   HorizontalAlignment="Center"
                                                   AutomationProperties.Name="{loc:Localized SelectionLabel, FormatKey=Uninstaller.Review.SelectRow, Translate=False}" />
                                     </DataTemplate>

@@ -12822,9 +12822,9 @@ Select these items in this review?</value></data>
   <data name="Uninstaller.Review.FilterEligible" xml:space="preserve"><value>Eligible only</value></data>
   <data name="Uninstaller.Review.FilterBlocked" xml:space="preserve"><value>Protected and blocked</value></data>
   <data name="Uninstaller.Review.FilterAria" xml:space="preserve"><value>Filter items by status</value></data>
-  <data name="Uninstaller.Review.Overview" xml:space="preserve"><value>Eligible for review: {0} ({1} confirmed · {2} require confirmation) · Protected: {3} · Unavailable/partial: {4} · Destination: quarantine, with a restore option.</value></data>
+  <data name="Uninstaller.Review.Overview" xml:space="preserve"><value>Eligible for review: {0} ({1} confirmed · {2} require confirmation) · Protected: {3} · Unavailable or unexamined: {4} · Partial folders: {5} · Destination: quarantine, with a restore option.</value></data>
   <data name="Uninstaller.Review.OverviewPartialSuffix" xml:space="preserve"><value>Partial analysis — open Coverage to see incomplete sources.</value></data>
-  <data name="Uninstaller.Review.FolderSummaryBreakdown" xml:space="preserve"><value>In this folder: {0} eligible ({1} confirmed · {2} require confirmation) · {3} protected · {4} unavailable or unexamined.</value></data>
+  <data name="Uninstaller.Review.FolderSummaryBreakdown" xml:space="preserve"><value>In this folder: {0} eligible ({1} confirmed · {2} require confirmation) · {3} protected · {4} unavailable or unexamined · {5} partial subfolder(s).</value></data>
   <data name="Uninstaller.Review.FolderSelectionPreview" xml:space="preserve"><value>"Select eligible in this folder" will select {0} item(s) for quarantine, with a restore option and keep {1} protected/unavailable item(s) untouched. Everything is revalidated before any change.</value></data>
   <data name="Uninstaller.Review.FolderSelectionPreviewIncomplete" xml:space="preserve"><value>Not all items inside this folder were examined (depth or coverage limit). Use "Deepen investigation" or select only the {0} already validated item(s).</value></data>
   <data name="Uninstaller.Review.FolderBlockersHeader" xml:space="preserve"><value>Items preventing whole-folder selection:</value></data>

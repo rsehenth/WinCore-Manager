@@ -63,6 +63,14 @@ public sealed partial class Rc27Stage09BackupTests
             Assert.Contains(entry.Location, peer.GetName());
             Localization.LocalizationService.Current.Apply("en-US");
             Assert.StartsWith("Select backup for discard", peer.GetName());
+
+            // A double click on a text cell used to open an editor bound to a get-only property, which throws.
+            var grid = Assert.Single(Descendants<DataGrid>(window));
+            foreach (var column in grid.Columns)
+            {
+                grid.CurrentCell = new DataGridCellInfo(row, column);
+                Assert.False(grid.BeginEdit());
+            }
         }
         finally { window.Close(); }
 

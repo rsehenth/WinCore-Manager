@@ -129,17 +129,83 @@ public sealed class ResidueProtectedPanelTests : IDisposable
             }
             finally { window.Close(); }
         }
-
-        static IEnumerable<T> Descendants<T>(DependencyObject root) where T : DependencyObject
-        {
-            for (var index = 0; index < VisualTreeHelper.GetChildrenCount(root); index++)
-            {
-                var child = VisualTreeHelper.GetChild(root, index);
-                if (child is T selected) yield return selected;
-                foreach (var nested in Descendants<T>(child)) yield return nested;
-            }
-        }
     });
+
+    // 1.2.0 crash (0x80131509): the second click put the shared list view in an edit transaction, and opening the folder refreshed it.
+    [Fact]
+    public Task DoubleClickingThePartialFolderCheckboxOpensItsContentsWithoutThrowing() => WpfTestThread.Run(async () =>
+    {
+        var root = Directory.CreateDirectory(Path.Combine(_env.Local, "frame-fixture")).FullName;
+        File.WriteAllText(Path.Combine(root, "settings.json"), "{}");
+        File.WriteAllText(Path.Combine(root, "invoice.pdf"), "keep");
+        Directory.CreateDirectory(Path.Combine(_env.Roaming, "frame-fixture"));
+        var program = new InstalledProgram
+        {
+            Name = "frame-fixture", Publisher = "Vendor", RegistryKeyName = "frame-fixture", Is64Bit = true,
+            RegistryPath = @"HKEY_CURRENT_USER\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\frame-fixture",
+        };
+        var scanner = new PostUninstallResidues(_env.Rules, _reader, _memoryQuarantine, _ => false);
+        var target = Assert.Single(await scanner.CaptureAsync([program], default));
+        var review = await scanner.ScanAsync(target, new FakeProgramInventory(), default);
+        var model = CreateViewModel([]);
+        model.InitializePostUninstallReview(review, _ => Task.FromResult(review), null);
+        var window = new ResidueScanWindow(model) { Width = 1100, Height = 750, ShowInTaskbar = false };
+        try
+        {
+            window.Show();
+            await window.Dispatcher.InvokeAsync(window.UpdateLayout, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+            var folder = Assert.Single(model.Rows, row => row.Location.Equals(root, StringComparison.OrdinalIgnoreCase));
+            Assert.True(folder.IsPartialMixedFolder);
+
+            foreach (var name in new[] { "FileResults", "RegistryResults" })
+            {
+                var grid = Assert.IsType<DataGrid>(window.FindName(name));
+                grid.CurrentCell = new DataGridCellInfo(folder, grid.Columns[0]);
+                grid.BeginEdit();
+            }
+            var files = Assert.IsType<DataGrid>(window.FindName("FileResults"));
+            var cell = Descendants<DataGridCell>(files).First(item => ReferenceEquals(item.DataContext, folder));
+            var doubleClick = new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Left) { RoutedEvent = Mouse.MouseDownEvent };
+            typeof(MouseButtonEventArgs).GetProperty(nameof(MouseButtonEventArgs.ClickCount))!.SetValue(doubleClick, 2);
+            cell.RaiseEvent(doubleClick);
+
+            Assert.True(model.HasDirectoryFilter);
+            Assert.Equal(3, files.Items.Count);
+            Assert.All(files.Items.Cast<ResidueItemRow>(), row => Assert.StartsWith(root, row.Location, StringComparison.OrdinalIgnoreCase));
+            Assert.True(model.CanSelectFilteredFolderEligible);
+            model.ReviewStatusFilterIndex = 1;
+            model.ReviewStatusFilterIndex = 0;
+            model.ClearFolderFilterCommand.Execute(null);
+
+            // The checkbox works by itself: it selects the eligible items, and quick clicks on it do not open the folder.
+            window.UpdateLayout();
+            model.ConfirmFolderEligibleConsent = (_, _, _, _) => true;
+            var check = Descendants<CheckBox>(files).Single(item => ReferenceEquals(item.DataContext, folder));
+            Assert.True(check.IsEnabled);
+            var toggle = Assert.IsAssignableFrom<System.Windows.Automation.Provider.IToggleProvider>(new CheckBoxAutomationPeer(check));
+            toggle.Toggle();
+            Assert.Null(check.IsChecked);
+            Assert.True(model.Rows.Single(row => row.ItemName == "settings.json").IsSelected);
+            toggle.Toggle();
+            Assert.False(check.IsChecked);
+            Assert.DoesNotContain(model.Rows, row => row.IsSelected);
+            doubleClick = new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Left) { RoutedEvent = Mouse.MouseDownEvent };
+            typeof(MouseButtonEventArgs).GetProperty(nameof(MouseButtonEventArgs.ClickCount))!.SetValue(doubleClick, 2);
+            check.RaiseEvent(doubleClick);
+            Assert.False(model.HasDirectoryFilter);
+        }
+        finally { window.Close(); }
+    });
+
+    private static IEnumerable<T> Descendants<T>(DependencyObject root) where T : DependencyObject
+    {
+        for (var index = 0; index < VisualTreeHelper.GetChildrenCount(root); index++)
+        {
+            var child = VisualTreeHelper.GetChild(root, index);
+            if (child is T selected) yield return selected;
+            foreach (var nested in Descendants<T>(child)) yield return nested;
+        }
+    }
 
     [Fact]
     public async Task ResiduoDeMaquinaProtegidoAlimentaPainelENaoESelecionavel()

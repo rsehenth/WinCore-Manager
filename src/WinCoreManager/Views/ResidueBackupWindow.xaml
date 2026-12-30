@@ -72,7 +72,7 @@
 
         <Border Grid.Row="3" Style="{StaticResource CardBorder}" Padding="0,0,0,6">
             <DataGrid ItemsSource="{Binding Entries}"
-                      IsReadOnly="False"
+                      IsReadOnly="True"
                       CanUserAddRows="False"
                       CanUserDeleteRows="False"
                       RowHeight="34"
