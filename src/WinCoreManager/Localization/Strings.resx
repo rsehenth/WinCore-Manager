@@ -8116,7 +8116,9 @@ Deseja selecionar este item nesta revisão?</value></data>
     <value>Recuperação verificada</value>
   </data>
   <data name="Uninstaller.Selective.Confirmation" xml:space="preserve">
-    <value>Somente os itens listados serão revalidados. Arquivos elegíveis irão para a quarentena no mesmo volume. Pastas vazias e itens do Registro exigem um backup verificado antes da remoção.</value>
+    <value>Somente os itens listados serão revalidados. Arquivos elegíveis irão para a quarentena no mesmo volume. Pastas vazias e itens do Registro exigem um backup verificado antes da remoção.
+
+Cada item é analisado novamente antes de ser movido, por isso uma seleção grande pode demorar bastante. Você pode cancelar: o que já foi movido continua na quarentena e o restante fica no lugar.</value>
   </data>
   <data name="Uninstaller.Selective.FolderChanged" xml:space="preserve">
     <value>A pasta mudou, contém dados ou seus metadados não puderam ser preservados.</value>
@@ -9418,6 +9420,7 @@ Reduz o tempo de espera dos submenus compatíveis. Não aumenta o desempenho do 
   <data name="Maintenance.AdvancedStartup.Status.Missing" xml:space="preserve"><value>O shutdown.exe não está disponível no diretório do sistema Windows.</value></data>
   <data name="Maintenance.AdvancedStartup.Status.Denied" xml:space="preserve"><value>Permissão insuficiente para reiniciar. Execute o WinCore Manager como administrador e tente novamente.</value></data>
   <data name="Maintenance.AdvancedStartup.Status.Failed" xml:space="preserve"><value>Não foi possível solicitar a reinicialização em modo avançado.</value></data>
+  <data name="Maintenance.AdvancedStartup.Status.NotRestarted" xml:space="preserve"><value>O Windows não foi reiniciado. Outro programa pode ter impedido ou a reinicialização foi cancelada. Você pode tentar novamente.</value></data>
   <data name="Maintenance.AdvancedStartup.Status.Conflict" xml:space="preserve"><value>Não é possível reiniciar enquanto uma operação crítica ou recuperação estiver em andamento ou pendente.</value></data>
   <data name="Settings.Notifications" xml:space="preserve"><value>Notificações</value></data>
   <data name="Settings.NotificationsDescription" xml:space="preserve"><value>Controle os avisos exibidos pelo Windows ao concluir operações relevantes.</value></data>
@@ -12822,9 +12825,9 @@ Deseja selecionar estes itens nesta revisão?</value></data>
   <data name="Uninstaller.Review.FilterEligible" xml:space="preserve"><value>Somente elegíveis</value></data>
   <data name="Uninstaller.Review.FilterBlocked" xml:space="preserve"><value>Protegidos e bloqueados</value></data>
   <data name="Uninstaller.Review.FilterAria" xml:space="preserve"><value>Filtrar itens por estado</value></data>
-  <data name="Uninstaller.Review.Overview" xml:space="preserve"><value>Elegíveis para revisão: {0} ({1} confirmados · {2} exigem confirmação) · Protegidos: {3} · Indisponíveis/parciais: {4} · Destino: quarentena, com opção de restaurar.</value></data>
+  <data name="Uninstaller.Review.Overview" xml:space="preserve"><value>Elegíveis para revisão: {0} ({1} confirmados · {2} exigem confirmação) · Protegidos: {3} · Indisponíveis ou não examinados: {4} · Pastas parciais: {5} · Destino: quarentena, com opção de restaurar.</value></data>
   <data name="Uninstaller.Review.OverviewPartialSuffix" xml:space="preserve"><value>Análise parcial — abra Cobertura para ver as fontes incompletas.</value></data>
-  <data name="Uninstaller.Review.FolderSummaryBreakdown" xml:space="preserve"><value>Nesta pasta: {0} elegível(is) ({1} confirmados · {2} exigem confirmação) · {3} protegido(s) · {4} indisponível(is) ou não examinado(s).</value></data>
+  <data name="Uninstaller.Review.FolderSummaryBreakdown" xml:space="preserve"><value>Nesta pasta: {0} elegível(is) ({1} confirmados · {2} exigem confirmação) · {3} protegido(s) · {4} indisponível(is) ou não examinado(s) · {5} subpasta(s) parcial(is).</value></data>
   <data name="Uninstaller.Review.FolderSelectionPreview" xml:space="preserve"><value>"Selecionar elegíveis desta pasta" marcará {0} item(ns) para quarentena, com opção de restaurar e manterá {1} protegido(s)/indisponível(is) intactos. Tudo é revalidado antes de qualquer alteração.</value></data>
   <data name="Uninstaller.Review.FolderSelectionPreviewIncomplete" xml:space="preserve"><value>Nem todos os subitens desta pasta foram examinados (limite de profundidade ou cobertura). Use "Aprofundar investigação" ou selecione apenas os {0} item(ns) já validados.</value></data>
   <data name="Uninstaller.Review.FolderBlockersHeader" xml:space="preserve"><value>Itens que impedem selecionar a pasta inteira:</value></data>

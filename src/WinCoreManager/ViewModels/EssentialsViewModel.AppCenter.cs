@@ -538,6 +538,8 @@ public partial class EssentialsViewModel : IModuleActivitySource
             revalidated.Add(new AppInstallProgress(item.AppId, state, stage, item.ExitCode, InstalledVersion: version, LogExcerpt: item.LogExcerpt));
         }
 
+        // The checks above can take minutes; an installation started meanwhile owns the queue.
+        if (InstallSelectedAppsCommand.IsRunning || InstallationProgress.Count > 0) return;
         _catalogStates = states;
         UpdateResults();
         var hasPending = revalidated.Any(row => row.State is AppInstallState.Waiting or AppInstallState.Interrupted or AppInstallState.Unconfirmed or AppInstallState.RestartRequired);
@@ -575,13 +577,15 @@ public partial class EssentialsViewModel : IModuleActivitySource
 
     internal bool CancelPendingQueueItems()
     {
-        var waitingCount = InstallationProgress.Count(row => row.State == AppInstallState.Waiting);
+        // A started item still reads "Waiting" during its inventory check, but it will be installed.
+        bool Pending(AppInstallProgress row) => row.State == AppInstallState.Waiting && _activeQueueController?.HasStarted(row.AppId) != true;
+        var waitingCount = InstallationProgress.Count(Pending);
         if (waitingCount == 0) return false;
         if (ConfirmCancelPending is { } confirm && !confirm(waitingCount)) return false;
         _activeQueueController?.CancelPendingOnly();
         PendingQueueCancelled = true;
         InstallationProgress = InstallationProgress
-            .Select(row => row.State == AppInstallState.Waiting ? row with { State = AppInstallState.Cancelled } : row)
+            .Select(row => Pending(row) ? row with { State = AppInstallState.Cancelled } : row)
             .ToArray();
         PersistCurrentQueue();
         return true;
@@ -630,9 +634,24 @@ public partial class EssentialsViewModel : IModuleActivitySource
         }
     }
 
+    private Func<CancellationToken, Task>? _queueWork;
+
+    // Resume and retry share the install command: its IsRunning and cancellation guard rows, shutdown and elevation.
+    private Task RunThroughInstallCommandAsync(Func<CancellationToken, Task> work)
+    {
+        _queueWork = work;
+        return InstallSelectedAppsCommand.ExecuteAsync(null);
+    }
+
     [RelayCommand(IncludeCancelCommand = true)]
     private async Task InstallSelectedAppsAsync(CancellationToken token)
     {
+        if (_queueWork is { } work)
+        {
+            _queueWork = null;
+            await work(token);
+            return;
+        }
         if (_appCenter is null || TryReservePackageChange is null || ConfirmInstallation is null || SelectedAppIds.Count == 0) return;
         var selection = SelectedAppIds.ToArray();
         _queueRestoredFromDisk = false;
@@ -640,7 +659,7 @@ public partial class EssentialsViewModel : IModuleActivitySource
         await RunQueueBatchAsync(selection, preservePriorRows: false, requireConfirm: true, token);
     }
 
-    internal async Task ResumeQueueAsync(CancellationToken token = default)
+    internal async Task ResumeQueueAsync()
     {
         if (_appCenter is null || TryReservePackageChange is null || InstallSelectedAppsCommand.IsRunning) return;
         var waiting = InstallationProgress.Where(row => row.State == AppInstallState.Waiting).Select(row => row.AppId).ToArray();
@@ -648,10 +667,10 @@ public partial class EssentialsViewModel : IModuleActivitySource
         var requireConfirm = _queueRestoredFromDisk && ConfirmInstallation is not null;
         _queueRestoredFromDisk = false;
         HasRestoredQueue = false;
-        await RunQueueBatchAsync(waiting, preservePriorRows: true, requireConfirm: requireConfirm, token);
+        await RunThroughInstallCommandAsync(token => RunQueueBatchAsync(waiting, preservePriorRows: true, requireConfirm, token));
     }
 
-    internal async Task RetryQueueItemAsync(string appId, CancellationToken token = default)
+    internal async Task RetryQueueItemAsync(string appId)
     {
         if (_appCenter is null || TryReservePackageChange is null || InstallSelectedAppsCommand.IsRunning) return;
         var row = InstallationProgress.FirstOrDefault(item => item.AppId.Equals(appId, StringComparison.OrdinalIgnoreCase));
@@ -661,7 +680,7 @@ public partial class EssentialsViewModel : IModuleActivitySource
             .Select(item => item.AppId.Equals(appId, StringComparison.OrdinalIgnoreCase)
                 ? new AppInstallProgress(item.AppId, AppInstallState.Waiting) : item)
             .ToArray();
-        await RunQueueBatchAsync([appId], preservePriorRows: true, requireConfirm: false, token);
+        await RunThroughInstallCommandAsync(token => RunQueueBatchAsync([appId], preservePriorRows: true, requireConfirm: false, token));
     }
 
     internal async Task RecheckQueueItemAsync(string appId, CancellationToken token = default)

@@ -386,7 +386,7 @@
                               VerticalScrollBarVisibility="Visible"
                               Margin="6,0"
                               ItemsSource="{Binding Rows}"
-                              IsReadOnly="False"
+                              IsReadOnly="True"
                               SelectionMode="Single"
                               RowHeight="46"
                               HeadersVisibility="Column"

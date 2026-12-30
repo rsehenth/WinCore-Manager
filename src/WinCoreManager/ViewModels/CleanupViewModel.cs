@@ -98,7 +98,9 @@ public partial class CleanupViewModel : ViewModelBase, IModuleActivitySource
     [ObservableProperty] private LocalizedMessages _analysisResult = new();
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowOperationProgress))]
+    [NotifyCanExecuteChangedFor(nameof(CancelCommand))]
     private bool _isAnalyzing;
+    private CancellationTokenSource? _analysisAfterRecycle;
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(RefreshCommand))]
@@ -251,16 +253,19 @@ public partial class CleanupViewModel : ViewModelBase, IModuleActivitySource
             var playedSound = emptied.Success && _sounds?.NotifyTaskCompleted() == true;
             Notifications?.Publish(ModuleNotificationFactory.ForCleanupRecycleBin(
                 operationId, emptied.Success, emptied.IsInconclusive, emptied.RecoveredBytes, playedSound, emptied.IsCancelled));
-            await LoadAsync();
+            using var cancellation = _analysisAfterRecycle = new();
+            await LoadAsync(cancellation.Token);
         }
         finally
         {
+            _analysisAfterRecycle = null;
             IsBusy = false;
             CancelCommand.NotifyCanExecuteChanged();
         }
     }
 
-    private bool CanCancel() => IsBusy && !EmptyNativeCommand.IsRunning && !_analysisToken.IsCancellationRequested;
+    // Emptying the bin cannot be stopped; the analysis that follows it can.
+    private bool CanCancel() => IsBusy && (IsAnalyzing || !EmptyNativeCommand.IsRunning) && !_analysisToken.IsCancellationRequested;
 
     [RelayCommand(CanExecute = nameof(CanCancel))]
     private void Cancel()
@@ -269,6 +274,7 @@ public partial class CleanupViewModel : ViewModelBase, IModuleActivitySource
         RefreshCommand.Cancel();
         AnalyzeUserTempCommand.Cancel();
         EmptyCommand.Cancel();
+        _analysisAfterRecycle?.Cancel();
         SampleAnalysis();
         CancelCommand.NotifyCanExecuteChanged();
     }

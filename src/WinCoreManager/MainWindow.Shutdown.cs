@@ -101,10 +101,10 @@ public partial class MainWindow
         Add("cleanup.files", "Message.Cleanup", loc["Shutdown.OpCleanupEmpty"], ShutdownBehavior.Cancellable,
             () => cleanup.EmptyCommand.IsRunning, () => Run(cleanup.CancelCommand));
         Add("cleanup.recycle", "Message.Cleanup", loc["Shutdown.OpCleanupRecycle"], ShutdownBehavior.Critical,
-            () => cleanup.EmptyNativeCommand.IsRunning,
+            () => cleanup.EmptyNativeCommand.IsRunning && !cleanup.IsAnalyzing,
             criticalReason: loc["Shutdown.CriticalReason.CleanupRecycle"]);
         Add("cleanup.analysis", "Message.Cleanup", loc["Shutdown.OpCleanupAnalysis"], ShutdownBehavior.Query,
-            () => cleanup.IsAnalyzing && !cleanup.EmptyCommand.IsRunning && !cleanup.EmptyNativeCommand.IsRunning,
+            () => cleanup.IsAnalyzing && !cleanup.EmptyCommand.IsRunning,
             () => Run(cleanup.CancelCommand), wait: false);
         foreach (var space in OwnedWindows.OfType<DiskSpaceWindow>())
             Add("space.analysis", "DiskSpace.Title", loc["Shutdown.OpSpaceAnalysis"], ShutdownBehavior.Query,

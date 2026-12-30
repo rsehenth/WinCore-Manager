@@ -358,8 +358,30 @@ public partial class ResidueScanViewModelTests : IDisposable
         Assert.Equal(12, rootRow.ContainedEligibleCount);
         Assert.Equal(1, rootRow.ContainedBlockedCount);
 
-        vm.SelectFolderEligibleCommand.Execute(rootRow);
+        // The row checkbox follows the same confirmed route as the folder button, and unchecking it clears the folder.
+        Assert.True(rootRow.CanToggleSelection);
+        Assert.Equal(false, rootRow.SelectionState);
+        rootRow.SelectionState = true;
         Assert.Equal(1, consentPrompts);
+        Assert.Null(rootRow.SelectionState);
+        Assert.True(cacheRow.IsSelected && cfgRow.IsSelected);
+        Assert.False(rootRow.IsSelected || personalRow.IsSelected || personalRow.CanToggleSelection);
+        var recounts = 0;
+        void CountRecounts(object? sender, PropertyChangedEventArgs e) => recounts += e.PropertyName == nameof(vm.SelectionSummary) ? 1 : 0;
+        vm.PropertyChanged += CountRecounts;
+        rootRow.SelectionState = false;
+        vm.PropertyChanged -= CountRecounts;
+        Assert.Equal(1, recounts);
+        Assert.Equal(false, rootRow.SelectionState);
+        Assert.DoesNotContain(vm.Rows, row => row.IsSelected);
+
+        // The partial folder itself is not one more protected item: both lines report the single personal file.
+        Assert.Contains("Protegidos: 1 ", vm.SelectionSummary);
+        Assert.Contains("Protegidos: 1 ", vm.ReviewOverviewText);
+        Assert.Contains("Pastas parciais: 1 ", vm.ReviewOverviewText);
+
+        vm.SelectFolderEligibleCommand.Execute(rootRow);
+        Assert.Equal(2, consentPrompts);
         Assert.True(cacheRow.IsSelected);
         Assert.True(cfgRow.IsSelected);
         Assert.False(personalRow.IsSelected);

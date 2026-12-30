@@ -14723,7 +14723,9 @@ Solicitado: {1}
     <value>Recuperación verificada</value>
   </data>
   <data name="Uninstaller.Selective.Confirmation" xml:space="preserve">
-    <value>Solo se revalidarán los elementos enumerados. Los archivos aptos irán a la cuarentena del mismo volumen. Las carpetas vacías y los elementos del Registro requieren una copia de seguridad verificada antes de eliminarse.</value>
+    <value>Solo se revalidarán los elementos enumerados. Los archivos aptos irán a la cuarentena del mismo volumen. Las carpetas vacías y los elementos del Registro requieren una copia de seguridad verificada antes de eliminarse.
+
+Cada elemento se analiza de nuevo antes de moverlo, por lo que una selección grande puede tardar bastante. Puede cancelar: lo que ya se movió sigue en cuarentena y el resto permanece en su lugar.</value>
   </data>
   <data name="Uninstaller.Selective.FolderChanged" xml:space="preserve">
     <value>La carpeta cambió, contiene datos o sus metadatos no se pudieron conservar.</value>
@@ -16179,6 +16181,7 @@ Reduce el tiempo de espera de los submenús compatibles. No aumenta el rendimien
   <data name="Maintenance.AdvancedStartup.Status.Missing" xml:space="preserve"><value>shutdown.exe no está disponible en el directorio del sistema de Windows.</value></data>
   <data name="Maintenance.AdvancedStartup.Status.Denied" xml:space="preserve"><value>Permisos insuficientes para reiniciar. Ejecute WinCore Manager como administrador e inténtelo de nuevo.</value></data>
   <data name="Maintenance.AdvancedStartup.Status.Failed" xml:space="preserve"><value>No se pudo solicitar el reinicio en modo avanzado.</value></data>
+  <data name="Maintenance.AdvancedStartup.Status.NotRestarted" xml:space="preserve"><value>Windows no se reinició. Es posible que otro programa lo haya impedido o que se haya cancelado el reinicio. Puede intentarlo de nuevo.</value></data>
   <data name="Maintenance.AdvancedStartup.Status.Conflict" xml:space="preserve"><value>No se puede reiniciar mientras haya una operación crítica o una recuperación activa o pendiente.</value></data>
   <data name="Settings.Notifications" xml:space="preserve"><value>Notificaciones</value></data>
   <data name="Settings.NotificationsDescription" xml:space="preserve"><value>Controle los avisos que muestra Windows al finalizar operaciones relevantes.</value></data>
@@ -19583,9 +19586,9 @@ Se seleccionarán {1} elemento(s) elegible(s) con asociación no concluyente o d
   <data name="Uninstaller.Review.FilterEligible" xml:space="preserve"><value>Solo elegibles</value></data>
   <data name="Uninstaller.Review.FilterBlocked" xml:space="preserve"><value>Protegidos y bloqueados</value></data>
   <data name="Uninstaller.Review.FilterAria" xml:space="preserve"><value>Filtrar elementos por estado</value></data>
-  <data name="Uninstaller.Review.Overview" xml:space="preserve"><value>Elegibles para revisión: {0} ({1} confirmados · {2} requieren confirmación) · Protegidos: {3} · No disponibles/parciales: {4} · Destino: cuarentena, con opción de restaurar.</value></data>
+  <data name="Uninstaller.Review.Overview" xml:space="preserve"><value>Elegibles para revisión: {0} ({1} confirmados · {2} requieren confirmación) · Protegidos: {3} · No disponibles o sin examinar: {4} · Carpetas parciales: {5} · Destino: cuarentena, con opción de restaurar.</value></data>
   <data name="Uninstaller.Review.OverviewPartialSuffix" xml:space="preserve"><value>Análisis parcial — abra Cobertura para ver las fuentes incompletas.</value></data>
-  <data name="Uninstaller.Review.FolderSummaryBreakdown" xml:space="preserve"><value>En esta carpeta: {0} elegible(s) ({1} confirmados · {2} requieren confirmación) · {3} protegido(s) · {4} no disponible(s) o sin examinar.</value></data>
+  <data name="Uninstaller.Review.FolderSummaryBreakdown" xml:space="preserve"><value>En esta carpeta: {0} elegible(s) ({1} confirmados · {2} requieren confirmación) · {3} protegido(s) · {4} no disponible(s) o sin examinar · {5} subcarpeta(s) parcial(es).</value></data>
   <data name="Uninstaller.Review.FolderSelectionPreview" xml:space="preserve"><value>"Seleccionar elegibles de esta carpeta" marcará {0} elemento(s) para cuarentena, con opción de restaurar y mantendrá {1} protegido(s)/no disponible(s) intactos. Todo se revalida antes de cualquier cambio.</value></data>
   <data name="Uninstaller.Review.FolderSelectionPreviewIncomplete" xml:space="preserve"><value>No se examinaron todos los elementos de esta carpeta (límite de profundidad o cobertura). Use "Profundizar investigación" o seleccione solo los {0} elemento(s) ya validados.</value></data>
   <data name="Uninstaller.Review.FolderBlockersHeader" xml:space="preserve"><value>Elementos que impiden seleccionar la carpeta completa:</value></data>

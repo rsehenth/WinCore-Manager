@@ -66,7 +66,7 @@
         </StackPanel>
 
         <Border Grid.Row="2" Style="{StaticResource CardBorder}" Padding="0" Margin="0,0,0,10">
-            <DataGrid x:Name="CandidatesGrid" IsReadOnly="False" AutoGenerateColumns="False" SelectionMode="Single"
+            <DataGrid x:Name="CandidatesGrid" IsReadOnly="True" AutoGenerateColumns="False" SelectionMode="Single"
                       RowHeight="38" EnableRowVirtualization="True" VirtualizingPanel.VirtualizationMode="Recycling"
                       VirtualizingPanel.IsVirtualizing="True" ScrollViewer.CanContentScroll="True"
                       views:TableColumnUsability.Enable="True" CanUserResizeColumns="True"

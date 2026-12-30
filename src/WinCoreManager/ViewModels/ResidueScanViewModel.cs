@@ -34,6 +34,7 @@ public partial class ResidueItemRow : ObservableObject
     internal Func<ResidueItemRow, bool>? ConfirmAdditionalConsent { get; set; }
     internal Func<string, int, int, bool, bool>? ConfirmFolderEligibleConsent { get; set; }
     internal Func<ResidueItemRow, bool>? ConfirmManualFolderReview { get; set; }
+    internal Action<ResidueItemRow, bool>? ToggleFolderEligible { get; set; }
     public ResidueItem Item { get; }
     public string? UnavailableReason { get; }
     internal string? UnavailableReasonKey { get; init; }
@@ -128,6 +129,9 @@ public partial class ResidueItemRow : ObservableObject
             if (SetProperty(ref _containedEligibleCount, value))
             {
                 OnPropertyChanged(nameof(CanSelectFolderEligible));
+                OnPropertyChanged(nameof(CanToggleSelection));
+                OnPropertyChanged(nameof(SelectionState));
+                OnPropertyChanged(nameof(FolderSelectionHint));
                 OnPropertyChanged(nameof(IsPartialMixedFolder));
                 OnPropertyChanged(nameof(ProtectionStateLabel));
                 OnPropertyChanged(nameof(StateSymbol));
@@ -158,8 +162,9 @@ public partial class ResidueItemRow : ObservableObject
         get => _containedSelectedCount;
         set
         {
-            if (SetProperty(ref _containedSelectedCount, value))
-                OnPropertyChanged(nameof(ItemTitle));
+            if (!SetProperty(ref _containedSelectedCount, value)) return;
+            OnPropertyChanged(nameof(ItemTitle));
+            OnPropertyChanged(nameof(SelectionState));
         }
     }
 
@@ -201,7 +206,12 @@ public partial class ResidueItemRow : ObservableObject
         OnPropertyChanged(nameof(DestinationNotice));
         OnPropertyChanged(nameof(FolderSummaryText));
         OnPropertyChanged(nameof(FolderBlockersText));
+        OnPropertyChanged(nameof(Justification));
     }
+
+    // Partial folders only hold the blocked items; counting them as protected too would report more protected items than exist.
+    internal bool IsMixedContainer => Category == ResidueCategory.Folder && Item.Policy?.Reason == ResiduePolicyReason.Mixed;
+    private int ContainedKeptCount => _containedProtectedCount + _containedUnavailableCount;
 
     internal bool IsMachineTarget { get; init; }
     public bool CanSelectFolderEligible => CanShowChildren && !CanSelect && ContainedEligibleCount > 0;
@@ -225,13 +235,13 @@ public partial class ResidueItemRow : ObservableObject
             var loc = LocalizationService.Current;
             var breakdown = loc.Format("Uninstaller.Review.FolderSummaryBreakdown",
                 ContainedEligibleCount, _containedHighConfidenceCount, _containedConfirmCount,
-                _containedProtectedCount, _containedUnavailableCount);
+                _containedProtectedCount, _containedUnavailableCount, ContainedBlockedCount - ContainedKeptCount);
             if (ContainedManualCount > 0)
                 breakdown += "\n" + loc.Format("Uninstaller.Review.FolderManualItems", ContainedManualCount);
             if (HasIncompleteContent && ContainedEligibleCount > 0)
                 return breakdown + "\n" + loc.Format("Uninstaller.Review.FolderSelectionPreviewIncomplete", ContainedEligibleCount);
             if (ContainedEligibleCount > 0)
-                return breakdown + "\n" + loc.Format("Uninstaller.Review.FolderSelectionPreview", ContainedEligibleCount, ContainedBlockedCount);
+                return breakdown + "\n" + loc.Format("Uninstaller.Review.FolderSelectionPreview", ContainedEligibleCount, ContainedKeptCount);
             return breakdown;
         }
     }
@@ -380,7 +390,7 @@ public partial class ResidueItemRow : ObservableObject
                     ? new[]
                     {
                         decision.Explanation,
-                        localization.Format("Uninstaller.Review.FolderPartialSummary", ContainedEligibleCount, ContainedBlockedCount),
+                        localization.Format("Uninstaller.Review.FolderPartialSummary", ContainedEligibleCount, ContainedKeptCount),
                     }
                     : new[] { decision.Explanation };
                 reasons = lead.Concat(translated);
@@ -412,6 +422,25 @@ public partial class ResidueItemRow : ObservableObject
             }
             if (!value) _consent.Revoke(Item);
             SetProperty(ref _isSelected, value);
+            OnPropertyChanged(nameof(SelectionState));
+        }
+    }
+
+    public bool CanToggleSelection => CanSelect || CanSelectFolderEligible;
+    public string? FolderSelectionHint => CanSelectFolderEligible ? SelectFolderEligibleLabel : null;
+
+    /// <summary>
+    /// Checkbox of the row. A partial folder is never selected itself: checking it selects its eligible items through the
+    /// same confirmation as the folder button, and it shows the indeterminate state while any of its items is selected.
+    /// </summary>
+    public bool? SelectionState
+    {
+        get => !CanSelectFolderEligible ? IsSelected : ContainedSelectedCount > 0 ? null : false;
+        set
+        {
+            if (CanSelectFolderEligible) ToggleFolderEligible?.Invoke(this, value == true);
+            else IsSelected = value == true;
+            OnPropertyChanged();
         }
     }
 
@@ -430,6 +459,7 @@ public partial class ResidueItemRow : ObservableObject
         if (Item.Policy is { } decision && !_consent.Grant(Item, decision.RequiresAdditionalConsent))
             return false;
         SetProperty(ref _isSelected, true, nameof(IsSelected));
+        OnPropertyChanged(nameof(SelectionState));
         return true;
     }
 }
@@ -914,7 +944,7 @@ public partial class ResidueScanViewModel : ViewModelBase
         {
             var isIncomplete = row.Item.Investigation?.Flags.HasFlag(ResidueInspectionFlags.Incomplete) == true ||
                 row.Item.Policy?.Reason == ResiduePolicyReason.Incomplete;
-            var isMixedContainer = row.Category == ResidueCategory.Folder && row.Item.Policy?.Reason == ResiduePolicyReason.Mixed;
+            var isMixedContainer = row.IsMixedContainer;
             var isUnavailable = !row.CanSelect && !isMixedContainer &&
                 (row.UnavailableReason is not null || row.Item.Policy?.Classification == ResiduePolicyClass.Unavailable ||
                  row.Item.Policy is { Classification: ResiduePolicyClass.Inconclusive, CanSelect: false });
@@ -1126,6 +1156,7 @@ public partial class ResidueScanViewModel : ViewModelBase
     [NotifyCanExecuteChangedFor(nameof(StartManualFolderReviewCommand))]
     [NotifyCanExecuteChangedFor(nameof(SelectFolderEligibleCommand))]
     [NotifyCanExecuteChangedFor(nameof(SelectFilteredFolderEligibleCommand))]
+    [NotifyPropertyChangedFor(nameof(CanSelectFilteredFolderEligible))]
     private bool _isBusy;
 
     /// <summary>Somente itens elegíveis são marcados (nunca ambíguos, protegidos ou de baixa confiança).</summary>
@@ -1337,12 +1368,7 @@ public partial class ResidueScanViewModel : ViewModelBase
     private void RefreshFilter()
     {
         _filteredView?.Refresh();
-        foreach (var row in Rows.Where(row => row.IsSelected && !MatchesFilters(row)))
-        {
-            row.IsSelected = false;
-        }
-
-        RecountSelected();
+        Deselect(row => !MatchesFilters(row));
     }
 
     // Selection works on every row in scope, including contents collapsed under their folder.
@@ -1443,6 +1469,12 @@ public partial class ResidueScanViewModel : ViewModelBase
         SelectEligibleUnderFolder(folder.Item.Location);
     }
 
+    private void ToggleFolderEligible(ResidueItemRow folder, bool select)
+    {
+        if (select) SelectFolderEligible(folder);
+        else Deselect(row => !row.Item.IsRegistry && ResiduePathRules.IsSameOrUnder(row.Item.Location, folder.Item.Location));
+    }
+
     [RelayCommand(CanExecute = nameof(CanSelectFilteredFolderEligible))]
     private void SelectFilteredFolderEligible()
     {
@@ -1473,7 +1505,7 @@ public partial class ResidueScanViewModel : ViewModelBase
         if (needsConsent)
         {
             var eligibleTotal = descendants.Count(row => row.CanSelect && !row.IsManualOnly);
-            var blockedTotal = descendants.Count(row => !row.CanSelect);
+            var blockedTotal = descendants.Count(row => !row.CanSelect && !row.IsMixedContainer);
             var hasInconclusive = toSelect.Any(row => row.Item.Policy?.Classification == ResiduePolicyClass.Inconclusive);
             var approved = ConfirmFolderEligibleConsent is { } confirmFolder
                 ? confirmFolder(normalizedFolder, eligibleTotal, blockedTotal, hasInconclusive)
@@ -1514,8 +1546,7 @@ public partial class ResidueScanViewModel : ViewModelBase
     private bool MatchesReviewStatusFilter(ResidueItemRow row) => _reviewStatusFilterIndex switch
     {
         1 => row.CanSelect,
-        2 => !row.CanSelect && !(row.Category == ResidueCategory.Folder &&
-            row.Item.Policy?.Reason == ResiduePolicyReason.Mixed && row.ContainedBlockedCount > 0),
+        2 => !row.CanSelect && !(row.IsMixedContainer && row.ContainedBlockedCount > 0),
         _ => true,
     };
 
@@ -1610,6 +1641,7 @@ public partial class ResidueScanViewModel : ViewModelBase
         foreach (var row in Rows)
         {
             row.ConfirmAdditionalConsent = item => ConfirmAdditionalConsent?.Invoke(item) == true;
+            row.ToggleFolderEligible = ToggleFolderEligible;
             row.PropertyChanged -= OnRowPropertyChanged;
             row.PropertyChanged += OnRowPropertyChanged;
         }
@@ -1746,8 +1778,9 @@ public partial class ResidueScanViewModel : ViewModelBase
             // Legacy results use zero as an unknown-size sentinel; investigation evidence has a nullable length.
             if (files.Any(row => row.KnownSize is null))
                 size = LocalizationService.Current.Format("Uninstaller.Review.SizePartial", size);
-            var protectedCount = Rows.Count(row => row.Item.Policy?.Classification == ResiduePolicyClass.Protected ||
-                row.Item.Policy is null && row.Item.Confidence == ResidueConfidence.Protected);
+            var protectedCount = Rows.Count(row => !row.IsMixedContainer &&
+                (row.Item.Policy?.Classification == ResiduePolicyClass.Protected ||
+                 row.Item.Policy is null && row.Item.Confidence == ResidueConfidence.Protected));
             var inconclusive = Rows.Count(row => row.Item.Policy?.Classification == ResiduePolicyClass.Inconclusive ||
                 row.Item.Policy is null && !row.CanSelect && row.Item.Confidence != ResidueConfidence.Protected);
             var consent = Rows.Count(row => row.CanSelect && row.Item.Policy?.RequiresAdditionalConsent == true);
@@ -1766,14 +1799,14 @@ public partial class ResidueScanViewModel : ViewModelBase
             var eligible = Rows.Count(row => row.CanSelect);
             var confirmed = Rows.Count(row => row.CanSelect && row.Item.Policy?.RequiresAdditionalConsent != true);
             var confirmReq = Rows.Count(row => row.CanSelect && row.Item.Policy?.RequiresAdditionalConsent == true);
-            var protectedActual = Rows.Count(row => !row.CanSelect && row.Item.Policy?.Reason != ResiduePolicyReason.Mixed &&
+            var protectedActual = Rows.Count(row => !row.CanSelect && !row.IsMixedContainer &&
                 (row.Item.Policy?.Classification == ResiduePolicyClass.Protected ||
                  row.Item.Policy is null && row.Item.Confidence == ResidueConfidence.Protected));
-            var unavailableActual = Rows.Count(row => !row.CanSelect && row.Item.Policy?.Reason != ResiduePolicyReason.Mixed &&
+            var unavailableActual = Rows.Count(row => !row.CanSelect && !row.IsMixedContainer &&
                 (row.UnavailableReason is not null || row.Item.Policy?.Classification == ResiduePolicyClass.Unavailable ||
                  row.Item.Policy is { Classification: ResiduePolicyClass.Inconclusive, CanSelect: false }));
             var overview = loc.Format("Uninstaller.Review.Overview",
-                eligible, confirmed, confirmReq, protectedActual, unavailableActual);
+                eligible, confirmed, confirmReq, protectedActual, unavailableActual, Rows.Count(row => row.IsMixedContainer));
             return _partialFileCoverage || _partialRegistryCoverage
                 ? overview + " " + loc["Uninstaller.Review.OverviewPartialSuffix"]
                 : overview;
@@ -1781,9 +1814,18 @@ public partial class ResidueScanViewModel : ViewModelBase
     }
 
     [RelayCommand]
-    private void ClearSelection()
+    private void ClearSelection() => Deselect(_ => true);
+
+    // One recount for the whole batch: recounting after each row made large selections freeze the window.
+    private void Deselect(Func<ResidueItemRow, bool> match)
     {
-        foreach (var row in Rows.Where(row => row.IsSelected).ToArray()) row.IsSelected = false;
+        _bulkSelecting = true;
+        try
+        {
+            foreach (var row in Rows.Where(row => row.IsSelected && match(row)).ToArray()) row.IsSelected = false;
+        }
+        finally { _bulkSelecting = false; }
+        RecountSelected();
     }
 
     public int ExecutableSelectionCount => SelectedEligibleRows.Count(row => row.CanExecuteCleanup);
@@ -2099,8 +2141,14 @@ public partial class ResidueScanViewModel : ViewModelBase
                 result =>
                 {
                     completed.Add(result);
-                    var progress = completed.Count * 100.0 / selected.Length;
-                    Post(() => Progress = progress);
+                    var done = completed.Count;
+                    // Every item is investigated again before it moves, so a large selection needs a visible count.
+                    Post(() =>
+                    {
+                        if (!IsCleaning) return;
+                        Progress = done * 100.0 / selected.Length;
+                        CurrentOperation = $"{LocalizationService.Source("Message.ValidatingItemsAgain")} {done}/{selected.Length}";
+                    });
                 }, token), CancellationToken.None).ConfigureAwait(true);
         }
         finally

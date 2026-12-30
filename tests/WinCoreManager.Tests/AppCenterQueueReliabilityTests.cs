@@ -415,6 +415,105 @@ public sealed class AppCenterQueueReliabilityTests : IDisposable
             Assert.Null(store.LoadAppQueue());
         });
 
+    // A resumed queue ran outside the install command: a removed item was installed anyway and nothing could cancel or wait for it.
+    [Fact]
+    public Task Resumed_queue_honours_removal_cancellation_and_items_already_started() => WpfTestThread.Run(async () =>
+    {
+        var store = new WinGetInterruptionStore(_root, () => "100");
+        store.SaveAppQueue(new WinGetInterruptionStore.SavedAppInstallQueue(
+            [.. new[] { "firefox", "git", "7zip", "vscodium" }.Select(id => new WinGetInterruptionStore.SavedAppQueueItem(id, AppInstallState.Waiting))],
+            QueueBlocked: false, DateTime.UtcNow.Ticks));
+        var firstStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var releaseFirst = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var checking = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var releaseCheck = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var lab = new ProcessAppLab
+        {
+            OnInstall = async (package, output, control, token) =>
+            {
+                if (package.Id == "Mozilla.Firefox")
+                {
+                    firstStarted.TrySetResult();
+                    await releaseFirst.Task;
+                }
+                return await ProcessRunner.RunWinGetAsync(WinGetCancellationTests.Fixture("supervised-success"), output, token, control, externalInstallerPossible: true);
+            },
+            InstalledAfterLaunch = _ => true,
+            BeforeList = async id =>
+            {
+                if (id != "7zip.7zip" || !releaseFirst.Task.IsCompleted) return;
+                checking.TrySetResult();
+                await releaseCheck.Task;
+            },
+        };
+        var model = Model(store, lab);
+        await model.OpenAppCenterCommand.ExecuteAsync(null);
+        var run = model.AppHub!.ResumeQueueCommand.ExecuteAsync(null);
+        await firstStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+
+        Assert.True(model.InstallSelectedAppsCommand.IsRunning); // Shutdown, elevation and row actions all ask this command.
+        Assert.True(model.AppHub.CancelAllCommand.CanExecute(null));
+        Assert.True(model.TryRemovePendingFromQueue("git"));
+        releaseFirst.SetResult();
+
+        // 7-Zip still reads "Waiting" while its inventory check runs, but the queue already started it.
+        await checking.Task.WaitAsync(TimeSpan.FromSeconds(8));
+        await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+        Assert.True(model.CancelPendingQueueItems());
+        Assert.NotEqual(AppInstallState.Cancelled, model.InstallationProgress.Single(row => row.AppId == "7zip").State);
+        Assert.Equal(AppInstallState.Cancelled, model.InstallationProgress.Single(row => row.AppId == "vscodium").State);
+        releaseCheck.SetResult();
+        await run.WaitAsync(TimeSpan.FromSeconds(8));
+
+        Assert.Equal(["Mozilla.Firefox", "7zip.7zip"], lab.Launched);
+        Assert.False(store.HasReceipt);
+    });
+
+    [Fact]
+    public Task Restoring_a_saved_queue_never_replaces_an_installation_started_meanwhile() => WpfTestThread.Run(async () =>
+    {
+        var store = new WinGetInterruptionStore(_root, () => "100");
+        store.SaveAppQueue(new WinGetInterruptionStore.SavedAppInstallQueue(
+            [new("firefox", AppInstallState.Waiting)], QueueBlocked: false, DateTime.UtcNow.Ticks));
+        var checking = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var releaseCheck = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var lab = new ProcessAppLab
+        {
+            OnInstall = (_, output, control, token) =>
+                ProcessRunner.RunWinGetAsync(WinGetCancellationTests.Fixture("supervised-success"), output, token, control, externalInstallerPossible: true),
+            InstalledAfterLaunch = _ => true,
+            BeforeList = async id =>
+            {
+                if (id != "Mozilla.Firefox") return;
+                checking.TrySetResult();
+                await releaseCheck.Task;
+            },
+        };
+        var model = Model(store, lab);
+        var opening = model.OpenAppCenterCommand.ExecuteAsync(null);
+        await checking.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        model.SetAppSelected("git", true);
+        await model.InstallSelectedAppsCommand.ExecuteAsync(null);
+        releaseCheck.SetResult();
+        await opening.WaitAsync(TimeSpan.FromSeconds(8));
+
+        Assert.Equal("git", Assert.Single(model.InstallationProgress).AppId);
+        Assert.False(model.HasRestoredQueue);
+    });
+
+    private EssentialsViewModel Model(WinGetInterruptionStore store, ProcessAppLab lab) =>
+        new(new EssentialNavigation(_ => false), new EssentialInstallationService(),
+            new AppCenter(lab.Service, new RecordingHistory()) { VerificationDelays = [TimeSpan.Zero] },
+            new AppKitStore(new FunctionalStateStore(Path.Combine(_root, "kits"))),
+            new AppCenterIcons(new FunctionalStateStore(Path.Combine(_root, "icons"))))
+        {
+            QueueStore = store,
+            ConfirmInstallation = _ => true,
+            ConfirmCancelPending = _ => true,
+            TryReservePackageChange = Reserve(store),
+        };
+
     [Fact]
     public Task Pending_receipt_resolves_inside_app_center_and_unblocks_resume_while_sharing_updates_lock() =>
         WpfTestThread.Run(async () =>
@@ -613,6 +712,7 @@ public sealed class AppCenterQueueReliabilityTests : IDisposable
         public HashSet<string> PreInstalled { get; } = new(StringComparer.OrdinalIgnoreCase);
         public required Func<WinGetPackage, Action<string>?, WinGetProcessControl, CancellationToken, Task<ProcessRunResult>> OnInstall { get; init; }
         public required Func<string, bool> InstalledAfterLaunch { get; init; }
+        public Func<string, Task>? BeforeList { get; init; }
 
         public WinGetService Service => new(() => @"C:\Fixture\winget.exe", RunAsync);
 
@@ -621,6 +721,7 @@ public sealed class AppCenterQueueReliabilityTests : IDisposable
         {
             var args = start.ArgumentList.ToArray();
             string Arg(string name) => args[Array.IndexOf(args, name) + 1];
+            if (args[0] == "list" && BeforeList is { } gate) await gate(Arg("--id"));
             return args[0] switch
             {
                 "--version" => new ProcessRunResult { Output = ["v1.30.320"] },

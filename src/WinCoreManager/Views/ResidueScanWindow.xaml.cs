@@ -59,7 +59,7 @@ public partial class ResidueScanWindow : Window
             _viewModel.ConfirmAdditionalConsent = null;
             _viewModel.ConfirmFolderEligibleConsent = null;
             _viewModel.ConfirmManualFolderReview = null;
-            foreach (var row in _viewModel.Rows) row.IsSelected = false;
+            _viewModel.ClearSelectionCommand.Execute(null);
         };
     }
 
@@ -227,13 +227,23 @@ public partial class ResidueScanWindow : Window
 
     private void OnFileRowDoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
     {
-        // Headers and scroll bars also raise this event.
-        if (e.OriginalSource is DependencyObject source &&
+        // Headers, scroll bars and two quick clicks on a selection checkbox also raise this event.
+        if (e.OriginalSource is DependencyObject source && !IsInCheckBox(source) &&
             ItemsControl.ContainerFromElement(FileResults, source) is DataGridRow { Item: ResidueItemRow { CanShowChildren: true } folder } &&
             _viewModel.ShowFolderContentsCommand.CanExecute(folder))
         {
             _viewModel.ShowFolderContentsCommand.Execute(folder);
         }
+    }
+
+    private static bool IsInCheckBox(DependencyObject? element)
+    {
+        while (element is System.Windows.Media.Visual and not DataGridCell)
+        {
+            if (element is CheckBox) return true;
+            element = System.Windows.Media.VisualTreeHelper.GetParent(element);
+        }
+        return false;
     }
 
     private void UpdateResultDetails()

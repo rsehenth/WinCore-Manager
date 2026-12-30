@@ -83,7 +83,11 @@ internal sealed class PowerSchedule(IPowerSystem system, Func<bool> busy)
         for (var day = 0; day < 2; day++)
         {
             var wanted = DateOnly.FromDateTime(local.DateTime).AddDays(day).ToDateTime(time);
-            if (zone.IsInvalidTime(wanted)) return null;
+            if (zone.IsInvalidTime(wanted))
+            {
+                if (wanted > local.DateTime) return null;
+                continue;
+            }
             // An hour that happens twice counts the first time, which has the larger offset, unless that one has passed.
             TimeSpan[] offsets = zone.IsAmbiguousTime(wanted) ? [.. zone.GetAmbiguousTimeOffsets(wanted).OrderDescending()] : [zone.GetUtcOffset(wanted)];
             foreach (var offset in offsets)

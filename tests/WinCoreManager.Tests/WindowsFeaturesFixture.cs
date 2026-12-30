@@ -35,6 +35,7 @@ internal sealed class WindowsFeaturesFixture
         public List<string> Requested { get; } = [];
         public bool DoNotActuallyEmpty { get; set; }
         public Exception? DiskError { get; set; }
+        public Action? BeforeCatalog { get; set; }
         public IReadOnlyList<CleanupCategory> Catalog { get; set; } =
         [
             new(CleanupService.RecycleBin, "Lixeira", "Arquivos recuperáveis serão removidos.", null, "Alta", "Sem elevação", false, "Registrada"),
@@ -42,7 +43,11 @@ internal sealed class WindowsFeaturesFixture
         ];
 
         public WindowsVolume ReadWindowsVolume() => DiskError is null ? Volume : throw DiskError;
-        public IReadOnlyList<CleanupCategory> ReadCatalog() => Catalog;
+        public IReadOnlyList<CleanupCategory> ReadCatalog()
+        {
+            BeforeCatalog?.Invoke();
+            return Catalog;
+        }
         public RecycleEstimate? QueryRecycleBin(string root)
         {
             Assert.Equal(Volume.Root, root);

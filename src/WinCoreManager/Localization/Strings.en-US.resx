@@ -8116,7 +8116,9 @@ Select this item for this review?</value></data>
     <value>Recovery verified</value>
   </data>
   <data name="Uninstaller.Selective.Confirmation" xml:space="preserve">
-    <value>Only the listed items will be revalidated. Eligible files will go to quarantine on the same volume. Empty folders and Registry items require a verified backup before removal.</value>
+    <value>Only the listed items will be revalidated. Eligible files will go to quarantine on the same volume. Empty folders and Registry items require a verified backup before removal.
+
+Each item is analyzed again before it is moved, so a large selection can take a long time. You can cancel: items already moved stay in quarantine and the rest stay in place.</value>
   </data>
   <data name="Uninstaller.Selective.FolderChanged" xml:space="preserve">
     <value>The folder changed, contains data, or its metadata could not be preserved.</value>
@@ -9418,6 +9420,7 @@ Reduces the wait time for compatible submenus. It does not increase processor or
   <data name="Maintenance.AdvancedStartup.Status.Missing" xml:space="preserve"><value>shutdown.exe is not available in the Windows system directory.</value></data>
   <data name="Maintenance.AdvancedStartup.Status.Denied" xml:space="preserve"><value>Insufficient permission to restart. Run WinCore Manager as administrator and try again.</value></data>
   <data name="Maintenance.AdvancedStartup.Status.Failed" xml:space="preserve"><value>Could not request the restart to advanced options.</value></data>
+  <data name="Maintenance.AdvancedStartup.Status.NotRestarted" xml:space="preserve"><value>Windows did not restart. Another program may have prevented it, or the restart was canceled. You can try again.</value></data>
   <data name="Maintenance.AdvancedStartup.Status.Conflict" xml:space="preserve"><value>Cannot restart while a critical operation or recovery is active or pending.</value></data>
   <data name="Settings.Notifications" xml:space="preserve"><value>Notifications</value></data>
   <data name="Settings.NotificationsDescription" xml:space="preserve"><value>Control alerts shown by Windows when relevant operations finish.</value></data>
@@ -12822,9 +12825,9 @@ Select these items in this review?</value></data>
   <data name="Uninstaller.Review.FilterEligible" xml:space="preserve"><value>Eligible only</value></data>
   <data name="Uninstaller.Review.FilterBlocked" xml:space="preserve"><value>Protected and blocked</value></data>
   <data name="Uninstaller.Review.FilterAria" xml:space="preserve"><value>Filter items by status</value></data>
-  <data name="Uninstaller.Review.Overview" xml:space="preserve"><value>Eligible for review: {0} ({1} confirmed · {2} require confirmation) · Protected: {3} · Unavailable/partial: {4} · Destination: quarantine, with a restore option.</value></data>
+  <data name="Uninstaller.Review.Overview" xml:space="preserve"><value>Eligible for review: {0} ({1} confirmed · {2} require confirmation) · Protected: {3} · Unavailable or unexamined: {4} · Partial folders: {5} · Destination: quarantine, with a restore option.</value></data>
   <data name="Uninstaller.Review.OverviewPartialSuffix" xml:space="preserve"><value>Partial analysis — open Coverage to see incomplete sources.</value></data>
-  <data name="Uninstaller.Review.FolderSummaryBreakdown" xml:space="preserve"><value>In this folder: {0} eligible ({1} confirmed · {2} require confirmation) · {3} protected · {4} unavailable or unexamined.</value></data>
+  <data name="Uninstaller.Review.FolderSummaryBreakdown" xml:space="preserve"><value>In this folder: {0} eligible ({1} confirmed · {2} require confirmation) · {3} protected · {4} unavailable or unexamined · {5} partial subfolder(s).</value></data>
   <data name="Uninstaller.Review.FolderSelectionPreview" xml:space="preserve"><value>"Select eligible in this folder" will select {0} item(s) for quarantine, with a restore option and keep {1} protected/unavailable item(s) untouched. Everything is revalidated before any change.</value></data>
   <data name="Uninstaller.Review.FolderSelectionPreviewIncomplete" xml:space="preserve"><value>Not all items inside this folder were examined (depth or coverage limit). Use "Deepen investigation" or select only the {0} already validated item(s).</value></data>
   <data name="Uninstaller.Review.FolderBlockersHeader" xml:space="preserve"><value>Items preventing whole-folder selection:</value></data>

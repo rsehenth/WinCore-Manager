@@ -60,6 +60,17 @@ public class MaintenanceSummaryTests
     [InlineData("winsock_reset", 0, "", MaintenanceFinding.Inconclusive)]
     [InlineData("sfc_verifyonly", 12345, "Windows Resource Protection did not find any integrity violations.", MaintenanceFinding.Inconclusive)]
     [InlineData("dism_checkhealth", 0, "The operation completed successfully.", MaintenanceFinding.Inconclusive)]
+    // Copied from the PT-BR message resources of Windows 11 (build 26300), including its own spelling mistakes.
+    [InlineData("dism_checkhealth", 0, "Nenhuma corrupção de repositório de componentes detectada.\nA operação foi concluída com êxito.", MaintenanceFinding.DismClean)]
+    [InlineData("dism_restorehealth", 0, "Operação de restauração concluída com êxito.\nA operação foi concluída com êxito.", MaintenanceFinding.DismRestored)]
+    [InlineData("dism_restorehealth", 1, "Falha na operação de restauração. A fonte do reparo não foi encontrada ou o repositório de componentes não pode ser reparado.", MaintenanceFinding.DismRepairFailed)]
+    [InlineData("dism_restorehealth", unchecked((int)0x800f081f), "Falha na operação de restauração. A fonte do reparo não foi encontrada ou o repositório de componentes não pode ser reparado.\nErro: 0x800f081f", MaintenanceFinding.DismSourceMissing)]
+    [InlineData("dism_restorehealth", unchecked((int)0x800f081f), "The restore operation failed. Either the repair source was not found or the component store cannot be repaired.\nError: 0x800f081f", MaintenanceFinding.DismSourceMissing)]
+    [InlineData("sfc_scannow", 1, "A Proteção de Recursos do Windows não pode executar a operção solicitada.", MaintenanceFinding.SfcOperationFailed)]
+    [InlineData("chkdsk_scan", 0, "Não há problemas no sistema de arquivos.\nNenhuma ação necessária.", MaintenanceFinding.DiskClean)]
+    [InlineData("chkdsk_scan", 1, "O Windows encontrou problemas e todos foram resolvidos online.\nNenhuma outra ação é necessária.", MaintenanceFinding.DiskRepaired)]
+    [InlineData("chkdsk_scan", 3, "O Windows encontrou problemas que devem ser resolvidos offline.\nExecute \"chkdsk /spotfix\" para corrigir os problemas.", MaintenanceFinding.DiskOfflineRepair)]
+    [InlineData("chkdsk_scan", 3, "Acesso negado, pois você não tem privilégios suficientes ou o disco pode estar bloqueado por outro processo.", MaintenanceFinding.AccessDenied)]
     public void Interpreta_evidências_representativas(string tool, int exitCode, string line, MaintenanceFinding expected)
     {
         Assert.Equal(expected, MaintenanceInterpreter.Interpret(Outcome(tool, exitCode, line)).Finding);
@@ -107,6 +118,15 @@ public class MaintenanceSummaryTests
     {
         var outcome = Outcome("dism_restorehealth", 3010, "The restore operation completed successfully.", incomplete: true);
         Assert.Equal(new MaintenanceDiagnostic(MaintenanceFinding.Inconclusive, RestartRequired: true),
+            MaintenanceInterpreter.Interpret(outcome));
+    }
+
+    [Fact]
+    public void Reparo_pendente_do_sfc_em_português_pede_reinício()
+    {
+        var outcome = Outcome("sfc_scannow", 1,
+            "Há um reparo de sistema pendente; é preciso reinicializar o computador para concluir a operação. Reinicie o Windows e execute novamente o sfc.");
+        Assert.Equal(new MaintenanceDiagnostic(MaintenanceFinding.SfcOperationFailed, RestartRequired: true),
             MaintenanceInterpreter.Interpret(outcome));
     }
 

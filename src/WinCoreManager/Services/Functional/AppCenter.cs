@@ -56,6 +56,7 @@ internal sealed class AppInstallQueueController
     }
 
     internal bool IsRemoved(string appId) { lock (_gate) return _removed.Contains(appId); }
+    internal bool HasStarted(string appId) { lock (_gate) return _activeOrDone.Contains(appId); }
     internal bool IsPendingCancelled { get { lock (_gate) return _cancelPending; } }
 }
 
