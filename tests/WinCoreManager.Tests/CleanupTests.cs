@@ -491,5 +491,34 @@ public sealed partial class CleanupTests
         Assert.Single(state.Confirmation.Requests);
         Assert.Empty(state.Disk.Requested);
     }
+
+    // The bin is already empty by then: only the new analysis of every category is still running.
+    [Fact]
+    public async Task Analise_depois_de_esvaziar_a_lixeira_pode_ser_cancelada()
+    {
+        var state = new WindowsFeaturesFixture();
+        var page = state.CleanupPage;
+        await page.RefreshCommand.ExecuteAsync(null);
+        page.Recycle!.IsSelected = true;
+        using var reading = new ManualResetEventSlim();
+        using var release = new ManualResetEventSlim();
+        state.Disk.BeforeCatalog = () => { reading.Set(); release.Wait(TimeSpan.FromSeconds(10)); };
+
+        var run = page.EmptyNativeCommand.ExecuteAsync(null);
+        try
+        {
+            Assert.True(await Task.Run(() => reading.Wait(TimeSpan.FromSeconds(10))));
+            Assert.Single(state.Disk.Requested);
+            Assert.True(page.CancelCommand.CanExecute(null));
+            page.CancelCommand.Execute(null);
+        }
+        finally { release.Set(); }
+        await run;
+
+        Assert.False(page.IsBusy);
+        Assert.Contains("Lixeira", page.Message); // The result of the emptying stays on the screen.
+        Assert.Equal(new LocalizedMessages("Cleanup.AnalysisCancelled").Render(LocalizationService.SourceCulture), page.AnalysisResult.Render(LocalizationService.SourceCulture));
+        Assert.Empty(page.Categories);
+    }
 }
 
